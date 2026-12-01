@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Type-in Practice</title>
+<title>LearnTW</title>
 <link rel="apple-touch-icon" id="ati"><meta name="theme-color" content="#c2410c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#faf8f5;--card:#fff;--tx:#1d1d1f;--mut:#6b6b70;--bd:#dcd8d0;--ac:#c2410c;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;color-scheme:light}
@@ -43,7 +43,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
 </style></head><body><main>
 
 <div id="home">
-  <h1>Type-in practice</h1>
+  <h1>LearnTW</h1>
   <div class="card" id="today"></div>
   <div id="decks"></div>
   <button class="p" id="new" style="width:100%">+ Import an Anki deck</button>
@@ -98,7 +98,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
     <label class="lbl"><input type="checkbox" id="ao"> Listening mode (hide the prompt, audio only)</label>
     <label class="lbl"><input type="checkbox" id="ap" checked> Autoplay audio on each card</label>
     <div class="row"><button class="p" id="start">Start session</button></div>
-    <div class="row"><button id="reset">Reset progress</button><button class="d" id="del">Delete deck</button></div>
+    <div class="row"><button id="ren">Rename deck</button><button id="reset">Reset progress</button><button class="d" id="del">Delete deck</button></div>
   </div>
 </div>
 
@@ -658,6 +658,10 @@ $("si").onchange=()=>LS.set("si",$("si").checked?"1":"0");
 $("start").onclick=start;$("play").onclick=()=>{play();const t=ins().find(i=>!i.disabled);if(t)t.focus()};$("go").onclick=act;
 $("skip").onclick=()=>{if(checked)return;if(cur.intro){finishIntro();return}reveal("bad",true,{})};$("hint").onclick=useHint;
 $("reset").onclick=async()=>{if(confirm("Reset all progress for this deck?")){await dbPut("prog",{id:deck.id,c:{},m:{}});openDeck(deck.id)}};
+$("ren").onclick=async()=>{const n=(prompt("Rename deck to:",deck.name)||"").trim();if(!n||n===deck.name)return;
+  const dup=(await dbAll("decks")).find(d=>d.id!==deck.id&&d.name.toLowerCase()===n.toLowerCase());
+  if(dup){alert("Another deck is already named “"+dup.name+"”.");return}
+  deck.name=n;await dbPut("decks",deck);$("dt").textContent=n};
 $("del").onclick=async()=>{if(confirm("Delete this deck and its audio?")){const ms=(await dbKeys("media")).filter(k=>String(k).startsWith(deck.id+"|"));
   for(const k of ms)await dbDel("media",k);await dbDel("decks",deck.id);await dbDel("prog",deck.id);home()}};
 ["m_h","m_p","m_e","ao"].forEach(id=>$(id).addEventListener("change",e=>{if(id[0]==="m"&&!anyMode())e.target.checked=true;LS.set("mode",modeKey());LS.set("ao",$("ao").checked?"1":"0");if(deck)renderDeck()}));
