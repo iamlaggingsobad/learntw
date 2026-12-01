@@ -501,7 +501,7 @@ function setModeChecks(k){k=/^[hpe]{1,3}$/.test(k)?k:"h";MODES.split("").forEach
 function promptOf(a,ao){if(ao)return"a";if(a.includes("h")){if(!a.includes("e"))return"e";if(!a.includes("p"))return"p";return"a"}return"h"}
 function usable(c,a,ao){const pr=promptOf(a,ao);return[...a].every(f=>c[f])&&(pr==="a"?!!c.a:!!c[pr])}
 function modeLabel(a,ao){const pr=promptOf(a,ao),L=[...a].map(f=>f==="e"?"English":FLD[f].toLowerCase());
-  return (pr==="a"?"Audio only":FLD[pr==="h"?"h":pr]+" shown")+" → type "+L.join(" + ")+(L.length>1?" (all must be right)":"")}
+  return ((a.length===1&&!ao)?["h","p","e"].filter(f=>f!==a).map(f=>FLD[f]).join(" + ")+" shown":pr==="a"?"Audio only":FLD[pr==="h"?"h":pr]+" shown")+" → type "+L.join(" + ")+(L.length>1?" (all must be right)":"")}
 /* progress is kept separately for each mode; old shared progress is used as the starting point for single modes */
 const MP=(p,m)=>((p.m||(p.m={}))[m]||(p.m[m]={}));
 const getRec=(p,m,i)=>MP(p,m)[i]||(m.length===1&&p.c&&p.c[i]?p.c[i]:null);
@@ -583,7 +583,12 @@ function next(){
   const q=$("qp"),x=$("qx");x.textContent="";
   if(cur.intro){q.textContent=c.h;q.className="prompt";x.className="intro";
     const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;x.appendChild(d)};add("py",c.p);add("en",c.e);add("ex",c.x)}
-  else{x.className="hid";q.textContent=pr==="a"?"🔊":pr==="h"?c.h:pr==="p"?c.p:c.e;q.className="prompt"+(pr==="e"||pr==="p"?" small":"")}
+  else{x.className="hid";q.textContent="";
+    /* tested on one field only: show the other two (hanzi, pinyin, English); otherwise show the one prompt field */
+    const multi=L.length===1&&!sess.ao,shown=multi?["h","p","e"].filter(f=>f!==a&&c[f]):[pr];
+    if(!multi&&pr==="a"){q.textContent="🔊";q.className="prompt"}
+    else{shown.forEach((f,i)=>{const d=document.createElement("div");d.textContent=c[f];if(i)d.style.cssText="font-size:20px;color:var(--mut);margin-top:6px";q.appendChild(d)});
+      q.className="prompt"+(shown[0]==="e"||shown[0]==="p"?" small":"")}}
   $("play").classList.toggle("hid",!c.a);
   if(c.a&&$("ap").checked&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
   const inp=buildInputs();inp[0].focus();
