@@ -37,6 +37,9 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
 .chk{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}.chk label{display:flex;align-items:center;gap:6px;font-size:16px}
 .intro{text-align:center;margin:-6px 0 16px}.intro .py{font-size:22px;color:var(--ac)}.intro .en{font-size:18px;margin-top:4px}.intro .ex{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
 .al{font-size:20px;margin-top:6px}.al.dim{font-size:16px;opacity:.8}.fb .note{font-size:14px;margin-top:10px;color:var(--mut);white-space:pre-wrap}
+#quiz .card{position:relative}
+#inf{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font:italic 700 18px Georgia,serif;line-height:1}
+.info{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}.info .prompt{margin:4px 0 6px}
 </style></head><body><main>
 
 <div id="home">
@@ -91,6 +94,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
     <label class="lbl">Cards per session (due reviews first, then new)</label><input type="number" id="n" value="20" min="1">
     <label class="lbl"><input type="checkbox" id="ln" checked> Learn new words (turn off to do reviews only)</label>
     <label class="lbl">Max new words per session</label><input type="number" id="nn" value="10" min="0">
+    <label class="lbl"><input type="checkbox" id="si" checked> Show each new word first before testing it (turn off to skip the intro)</label>
     <label class="lbl"><input type="checkbox" id="ao"> Listening mode (hide the prompt, audio only)</label>
     <label class="lbl"><input type="checkbox" id="ap" checked> Autoplay audio on each card</label>
     <div class="row"><button class="p" id="start">Start session</button></div>
@@ -103,9 +107,10 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
   <div class="bar"><i id="pb" style="width:0"></i></div>
   <div class="pv c hid" id="qn"></div>
   <div class="card">
+    <button id="inf" title="Show the full meaning, pinyin and characters" aria-label="Show full meaning, pinyin and characters">i</button>
     <div class="lbl c" id="ql"></div>
     <div class="prompt" id="qp"></div>
-    <div id="qx" class="hid"></div><div id="ansbox"></div><div id="hb" class="pv c hid"></div>
+    <div id="qx" class="hid"></div><div id="ansbox"></div><div id="hb" class="pv c hid"></div><div id="ip" class="intro info hid"></div>
     <button id="play" class="hid" style="width:100%;margin-top:12px">🔊 Play audio (Ctrl+Enter)</button>
     <div id="fb" class="fb hid" aria-live="polite"></div>
     <button id="ov" class="hid" style="width:100%;margin-top:10px">I was right, mark it correct</button>
@@ -497,7 +502,7 @@ async function home(){show_("home");let ds;
 async function openDeck(id){
   deck=await dbGet("decks",id);prog=(await dbGet("prog",id))||{id,c:{}};logM=await logs();show_("dk");
   $("dt").textContent=deck.name;
-  setModeChecks(LS.get("mode","h"));$("n").value=LS.get("n","20");$("nn").value=LS.get("nn","10");$("ao").checked=LS.get("ao","0")==="1";$("ln").checked=LS.get("ln","1")==="1";syncLn();$("ap").checked=LS.get("ap","1")==="1";
+  setModeChecks(LS.get("mode","h"));$("n").value=LS.get("n","20");$("nn").value=LS.get("nn","10");$("ao").checked=LS.get("ao","0")==="1";$("ln").checked=LS.get("ln","1")==="1";$("si").checked=LS.get("si","1")==="1";syncLn();$("ap").checked=LS.get("ap","1")==="1";
   renderDeck()}
 function renderDeck(){const m=modeKey(),s=stats(deck,prog,m),tot=s.tot||1;
   $("mcap").textContent=modeLabel(m,$("ao").checked);
@@ -517,17 +522,17 @@ const norm=s=>s.replace(/[\s,.!?，。！？、'’\-~～]/g,"").toLowerCase();
 
 function start(){
   const a=modeKey(),ao=$("ao").checked,now=Date.now();
-  LS.set("mode",a);LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");
+  LS.set("mode",a);LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("si",$("si").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");
   const n=Math.max(1,+$("n").value||20),nv=parseInt($("nn").value,10),nn=!$("ln").checked?0:Number.isFinite(nv)?Math.max(0,nv):10;
   const all=deck.cards.map((c,i)=>({i,c})).filter(x=>usable(x.c,a,ao));
   if(!all.length){alert(promptOf(a,ao)==="a"?"No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked.":"No cards have all the fields this mode needs.");return}
   const rec=x=>getRec(prog,a,x.i);
   const due=all.filter(x=>rec(x)&&rec(x).d<=now).sort((x,y)=>rec(x).d-rec(y).d).slice(0,n);
-  const fresh=all.filter(x=>!rec(x)).slice(0,Math.min(nn,n-due.length)).map(x=>({...x,intro:true}));
+  const fresh=all.filter(x=>!rec(x)).slice(0,Math.min(nn,n-due.length)).map(x=>$("si").checked?{...x,intro:true}:x);
   queue=[...due,...fresh];reviewAhead=false;
   const pool=$("ln").checked?all:all.filter(x=>rec(x));
   if(!queue.length&&!pool.length){alert("Nothing to review yet. Turn on “Learn new words” to start learning.");return}
-  if(!queue.length){reviewAhead=true;queue=pool.slice().sort((x,y)=>(rec(x)?rec(x).d:1e18)-(rec(y)?rec(y).d:1e18)).slice(0,n).map(x=>rec(x)?x:{...x,intro:true})}
+  if(!queue.length){reviewAhead=true;queue=pool.slice().sort((x,y)=>(rec(x)?rec(x).d:1e18)-(rec(y)?rec(y).d:1e18)).slice(0,n).map(x=>rec(x)||!$("si").checked?x:{...x,intro:true})}
   sess={a,ao};total0=queue.length;right=0;total=0;seen=new Set();
   $("qn").textContent="Nothing is due right now, so you’re reviewing ahead.";$("qn").classList.toggle("hid",!reviewAhead);
   show_("quiz");next()}
@@ -559,6 +564,7 @@ function next(){
   if(c.a&&$("ap").checked&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
   const inp=buildInputs();inp[0].focus();
   $("fb").className="fb hid";$("ov").classList.add("hid");$("hb").className="pv c hid";$("hint").disabled=false;$("hint").classList.toggle("hid",!!cur.intro);
+  $("ip").classList.add("hid");$("inf").classList.toggle("hid",!!cur.intro);
   $("go").textContent="Check";$("skip").textContent=cur.intro?"Got it":"I don’t know";
   $("left").textContent=(queue.length+1)+" left";$("score").textContent=right+" / "+total+" first-try";
   $("pb").style.width=(100*(1-(queue.length+1)/Math.max(total0,queue.length+1)))+"%"}
@@ -636,8 +642,19 @@ const act=()=>{
   const g=grade();reveal(g.r,false,g.res)};
 $("new").onclick=()=>{$("msg").textContent="";$("map").classList.add("hid");$("file").value="";zipRef=null;media={};lastFile=null;$("ghup").checked=false;ghListDecks();show_("imp")};
 $("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>openDeck(deck.id);$("quit").onclick=()=>{aud.pause();openDeck(deck.id);ghAuto()};
-const syncLn=()=>{$("nn").disabled=!$("ln").checked};
+/* "i" button: full hanzi, pinyin and meaning on demand. Before you answer it counts as a hint; after you answer it is free. */
+function showInfo(){if(!cur)return;const p=$("ip");
+  if(!p.classList.contains("hid")){p.classList.add("hid");return}
+  const c=cur.c;p.textContent="";
+  const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;p.appendChild(d)};
+  add("prompt",c.h);add("py",c.p);add("en",c.e);add("ex",c.x);
+  if(!checked&&!cur.intro&&!hinted){hinted=true;$("hint").disabled=true;add("ex","Counted as a hint: this word will come back tomorrow.")}
+  p.classList.remove("hid");
+  if(!checked){const t=ins().find(i=>!i.disabled);if(t)t.focus()}}
+$("inf").onclick=showInfo;$("inf").addEventListener("keydown",e=>e.stopPropagation());
+const syncLn=()=>{$("nn").disabled=!$("ln").checked;$("si").disabled=!$("ln").checked};
 $("ln").onchange=()=>{LS.set("ln",$("ln").checked?"1":"0");syncLn()};
+$("si").onchange=()=>LS.set("si",$("si").checked?"1":"0");
 $("start").onclick=start;$("play").onclick=()=>{play();const t=ins().find(i=>!i.disabled);if(t)t.focus()};$("go").onclick=act;
 $("skip").onclick=()=>{if(checked)return;if(cur.intro){finishIntro();return}reveal("bad",true,{})};$("hint").onclick=useHint;
 $("reset").onclick=async()=>{if(confirm("Reset all progress for this deck?")){await dbPut("prog",{id:deck.id,c:{},m:{}});openDeck(deck.id)}};
