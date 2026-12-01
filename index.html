@@ -47,13 +47,22 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
   <div class="card" style="margin-top:14px"><b>Backup &amp; sync between devices</b>
     <p><small>Export your progress to a file, send it to your other device, and import it there. Import the same deck on both devices first.</small></p>
     <div class="row"><button id="exp">Export progress</button><button id="imb">Import progress</button></div>
-    <input type="file" id="imf" accept=".json" class="hid"><div class="pv" id="bm"></div></div>
+    <input type="file" id="imf" accept=".json" class="hid"><div class="pv" id="bm"></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
+    <b>GitHub sync</b>
+    <p><small>Saves your progress to the <code>progress/</code> folder of your repo so another device can load it. Saving needs a fine-grained token for this repo only (Contents: read and write). Loading needs no token if the repo is public.</small></p>
+    <div class="row"><button id="gsave">Save to GitHub</button><button id="gload">Load from GitHub</button></div>
+    <div class="row"><button id="gtok">Set token on this device</button></div>
+    <label class="lbl"><input type="checkbox" id="gauto"> Auto-sync: load when the app opens, save when a session ends</label>
+    <div class="pv" id="gs"></div></div>
 </div>
 
 <div id="imp" class="card hid">
   <div class="top"><b>Import a deck</b><button id="ib">Back</button></div>
   <p><small>Choose an <b>.apkg</b> export (File → Export → Anki Deck Package, with “Include media” ticked) or a .txt/.csv/.tsv. It’s saved in this browser, so you only import once.</small></p>
   <input type="file" id="file" accept=".apkg,.txt,.csv,.tsv">
+  <label class="lbl"><input type="checkbox" id="ghup"> Also upload this file to GitHub (decks/ folder) when I save the deck</label>
+  <div id="ghbox" class="hid"><label class="lbl">Or load a deck that is already in GitHub</label><div class="row"><select id="ghd"></select><button id="ghl">Load</button></div></div>
   <div id="msg" class="pv"></div>
   <div id="map" class="hid">
     <label class="lbl">Note type</label><select id="grp"></select>
@@ -410,7 +419,7 @@ function loadText(t){
 
 
 $("file").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;$("msg").textContent="Reading…";$("map").classList.add("hid");
+  const f=e.target.files[0];if(!f)return;lastFile=f;$("msg").textContent="Reading…";$("map").classList.add("hid");
   try{groups=/\.(apkg|colpkg)$/i.test(f.name)?await loadApkg(await f.arrayBuffer()):loadText(await f.text());
     if(!groups.length)throw new Error("No notes found");
     $("grp").innerHTML=groups.map((g,i)=>`<option value="${i}"></option>`).join("");
@@ -443,7 +452,9 @@ $("save").onclick=async()=>{
       const remap=(src,dst)=>{const m=new Map();old.cards.forEach((k,i)=>{if(src[i])m.set(kk(k),src[i])});cards.forEach((k,i)=>{const r=m.get(kk(k));if(r)dst[i]=r})};
       remap(op.c||{},np.c);for(const md in (op.m||{})){np.m[md]={};remap(op.m[md],np.m[md])}}
     await dbPut("decks",{id,name,cards});await dbPut("prog",np);
-    $("msg").textContent="";home();
+    let up="";if($("ghup").checked&&lastFile){$("msg").textContent="Uploading to GitHub…";
+      try{await ghUploadDeck(lastFile);up="Deck uploaded to GitHub as decks/"+lastFile.name+"."}catch(e){up="Deck saved here, but the GitHub upload failed: "+e.message}}
+    $("msg").textContent="";home();if(up)$("bm").textContent=up;
   }catch(err){$("msg").textContent="Couldn’t save: "+err.message}};
 
 /* ---------- audio ---------- */
@@ -533,7 +544,7 @@ function onKey(e){
     if(!checked&&k>=0&&k<L.length-1){L[k+1].focus();return}
     act()}}
 function next(){
-  if(!queue.length){show_("done");$("dm").textContent="Session done! First-try: "+right+" of "+total+".";return}
+  if(!queue.length){show_("done");$("dm").textContent="Session done! First-try: "+right+" of "+total+".";ghAuto();return}
   cur=queue.shift();checked=false;hinted=false;playedShow=false;
   const a=sess.a,L=[...a],pr=promptOf(a,sess.ao),c=cur.c,nm={h:"hanzi",p:"pinyin",e:"English"};
   $("ql").textContent=cur.intro?"New word. Look and listen, then type it once:":L.length>1?"Type "+L.map(f=>nm[f]).join(" + ")+" for:":a==="h"?"Type the Chinese characters for:":a==="p"?"Type the pinyin for:":"Type the English meaning of:";
@@ -620,8 +631,8 @@ const act=()=>{
   const L=ins();
   if(L.length>1&&L.some(i=>!i.value.trim())){L.find(i=>!i.value.trim()).focus();return}
   const g=grade();reveal(g.r,false,g.res)};
-$("new").onclick=()=>{$("msg").textContent="";$("map").classList.add("hid");$("file").value="";zipRef=null;media={};show_("imp")};
-$("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>openDeck(deck.id);$("quit").onclick=()=>{aud.pause();openDeck(deck.id)};
+$("new").onclick=()=>{$("msg").textContent="";$("map").classList.add("hid");$("file").value="";zipRef=null;media={};lastFile=null;$("ghup").checked=false;ghListDecks();show_("imp")};
+$("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>openDeck(deck.id);$("quit").onclick=()=>{aud.pause();openDeck(deck.id);ghAuto()};
 $("start").onclick=start;$("play").onclick=()=>{play();const t=ins().find(i=>!i.disabled);if(t)t.focus()};$("go").onclick=act;
 $("skip").onclick=()=>{if(checked)return;if(cur.intro){finishIntro();return}reveal("bad",true,{})};$("hint").onclick=useHint;
 $("reset").onclick=async()=>{if(confirm("Reset all progress for this deck?")){await dbPut("prog",{id:deck.id,c:{},m:{}});openDeck(deck.id)}};
@@ -629,16 +640,18 @@ $("del").onclick=async()=>{if(confirm("Delete this deck and its audio?")){const 
   for(const k of ms)await dbDel("media",k);await dbDel("decks",deck.id);await dbDel("prog",deck.id);home()}};
 ["m_h","m_p","m_e","ao"].forEach(id=>$(id).addEventListener("change",e=>{if(id[0]==="m"&&!anyMode())e.target.checked=true;LS.set("mode",modeKey());LS.set("ao",$("ao").checked?"1":"0");if(deck)renderDeck()}));
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.defaultPrevented&&!e.ctrlKey&&checked&&!$("quiz").classList.contains("hid")&&document.activeElement!==$("go"))next()});
-$("exp").onclick=async()=>{try{const ds=await dbAll("decks"),out={v:3,t:Date.now(),decks:[],log:await dbAll("log")};
+async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now(),decks:[],log:await dbAll("log")};
   for(const d of ds){const p=(await dbGet("prog",d.id))||{c:{}},c={},m={};
     for(const i in (p.c||{})){const k=d.cards[i];if(k)c[kk(k)]=p.c[i]}
     for(const md in (p.m||{})){m[md]={};for(const i in p.m[md]){const k=d.cards[i];if(k)m[md][kk(k)]=p.m[md][i]}}
     out.decks.push({name:d.name,n:d.cards.length,cards:d.cards.map(k=>({h:k.h,p:k.p,e:k.e,x:k.x||""})),c,m})}
+  return out}
+$("exp").onclick=async()=>{try{const out=await buildExport();
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));
   a.download="typein-progress-"+today()+".json";document.body.appendChild(a);a.click();a.remove();$("bm").textContent="Exported "+out.decks.length+" deck(s)."}catch(e){$("bm").textContent="Export failed: "+e.message}};
 $("imb").onclick=()=>$("imf").click();
-$("imf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw new Error("not a progress file");
+async function importProgress(o){
+  if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw new Error("not a progress file");
     const ds=await dbAll("decks"),num=v=>Number.isFinite(v)?v:0;let merged=0,created=0;const skipped=[];
     const take=(store,src,d)=>{let n=0;d.cards.forEach((k,i)=>{const r=src[kk(k)]||src[k.h+"|"+k.p];if(!r||typeof r!=="object")return;
       const v={b:Math.min(6,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),t:num(r.t)},l=store[i];
@@ -658,8 +671,58 @@ $("imf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
       await dbPut("prog",p)}
     const have={};(await dbAll("log")).forEach(l=>have[l.id]=l);
     await putMany("log",(o.log||[]).filter(l=>l&&l.id&&(!have[l.id]||l.n>have[l.id].n)));
-    $("bm").textContent="Imported. Updated "+merged+" card records"+(created?"; created "+created+" deck(s) from the file (no audio: import the .apkg with the same name to add it)":"")+(skipped.length?". No matching deck for: "+skipped.join(", ")+" (this is an older save file: import that deck first).":".");
-    home()}catch(err){$("bm").textContent="Couldn’t import: "+err.message}e.target.value=""};
+    return "Imported. Updated "+merged+" card records"+(created?"; created "+created+" deck(s) from the file (no audio: import the .apkg with the same name to add it)":"")+(skipped.length?". No matching deck for: "+skipped.join(", ")+" (this is an older save file: import that deck first).":".");}
+$("imf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{$("bm").textContent=await importProgress(JSON.parse(await f.text()));home()}catch(err){$("bm").textContent="Couldn’t import: "+err.message}e.target.value=""};
+/* ---------- GitHub sync (decks and progress stored in your repo) ---------- */
+const GH={owner:"iamlaggingsobad",repo:"learntw",branch:"main",decks:"decks",progress:"progress/typein-progress.json"};
+let lastFile=null,ghBusy=false;
+const ghTok=()=>LS.get("ghToken","").trim();
+const autoOn=()=>LS.get("ghAuto","1")==="1"&&!!ghTok();
+const ghUrl=p=>"https://api.github.com/repos/"+GH.owner+"/"+GH.repo+"/contents/"+p.split("/").map(encodeURIComponent).join("/");
+const ghHdr=raw=>{const h={Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json"},t=ghTok();if(t)h.Authorization="Bearer "+t;return h};
+const ghErr=(r,what)=>{const e=new Error("GitHub "+what+" failed ("+r.status+(r.status===401?", token rejected":r.status===403?", rate limit or token permissions":r.status===404?", not found":"")+")");e.status=r.status;return e};
+async function ghInfo(p){const r=await fetch(ghUrl(p)+"?ref="+GH.branch+"&_="+Date.now(),{headers:ghHdr(false),cache:"no-store"});
+  if(r.status===404)return null;if(!r.ok)throw ghErr(r,"read");return r.json()}
+async function ghBytes(p){const r=await fetch(ghUrl(p)+"?ref="+GH.branch+"&_="+Date.now(),{headers:ghHdr(true),cache:"no-store"});
+  if(!r.ok)throw ghErr(r,"download");return r.arrayBuffer()}
+const toB64=buf=>{const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function ghPut(p,buf,msg,sha){if(!ghTok())throw new Error("set your GitHub token first");
+  const body={message:msg,content:toB64(buf),branch:GH.branch};if(sha)body.sha=sha;
+  const r=await fetch(ghUrl(p),{method:"PUT",headers:{...ghHdr(false),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw ghErr(r,"write");return r.json()}
+const ghRefresh=async()=>{if(deck){const p=await dbGet("prog",deck.id);if(p)prog=p}};
+const ghParse=async p=>JSON.parse(new TextDecoder().decode(await ghBytes(p)));
+/* save = merge what is in GitHub into this device, then write the merged result back */
+async function ghSaveProgress(){
+  for(let a=0;a<3;a++){
+    const info=await ghInfo(GH.progress);
+    if(info){await importProgress(await ghParse(GH.progress));await ghRefresh()}
+    const out=await buildExport();
+    try{await ghPut(GH.progress,new TextEncoder().encode(JSON.stringify(out)),"progress "+new Date().toISOString(),info&&info.sha);return out.decks.length}
+    catch(e){if(e.status!==409&&e.status!==422)throw e}}
+  throw new Error("save conflict, please try again")}
+async function ghLoadProgress(){const info=await ghInfo(GH.progress);
+  if(!info){$("gs").textContent="No progress file in GitHub yet. Press “Save to GitHub” first.";return}
+  $("gs").textContent=await importProgress(await ghParse(GH.progress));await ghRefresh();home()}
+async function ghRun(label,fn){if(ghBusy)return;ghBusy=true;$("gs").textContent=label;
+  try{await fn()}catch(e){$("gs").textContent="GitHub: "+e.message}finally{ghBusy=false}}
+const ghAuto=()=>{if(autoOn())ghRun("Auto-saving…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Auto-saved "+n+" deck(s) at "+new Date().toLocaleTimeString()+"."})};
+$("gsave").onclick=()=>ghRun("Saving…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Saved "+n+" deck(s) to GitHub at "+new Date().toLocaleTimeString()+".";home()});
+$("gload").onclick=()=>ghRun("Loading…",ghLoadProgress);
+$("gtok").onclick=()=>{const t=prompt("Paste a fine-grained GitHub token for this repo (Contents: read and write). It stays on this device only.");
+  if(t&&t.trim()){LS.set("ghToken",t.trim());$("gs").textContent="Token saved on this device."}};
+$("gauto").checked=LS.get("ghAuto","1")==="1";$("gauto").onchange=e=>LS.set("ghAuto",e.target.checked?"1":"0");
+/* decks: list the decks/ folder, load one into the normal import screen, or upload the file you just chose */
+async function ghListDecks(){const sel=$("ghd");sel.innerHTML="";
+  try{const l=await ghInfo(GH.decks),fs=(Array.isArray(l)?l:[]).filter(x=>x.type==="file"&&/\.(apkg|colpkg|txt|csv|tsv)$/i.test(x.name));
+    fs.forEach(x=>sel.add(new Option(x.name+" ("+Math.max(1,Math.round(x.size/1024))+" KB)",x.name)));
+    $("ghbox").classList.toggle("hid",!fs.length)}catch(e){$("ghbox").classList.add("hid")}}
+$("ghl").onclick=async()=>{const n=$("ghd").value;if(!n)return;$("msg").textContent="Downloading from GitHub…";$("map").classList.add("hid");
+  try{const buf=await ghBytes(GH.decks+"/"+n);$("ghup").checked=false;await $("file").onchange({target:{files:[new File([buf],n)]}})}
+  catch(e){$("msg").textContent="Couldn’t load from GitHub: "+e.message}};
+async function ghUploadDeck(f){const p=GH.decks+"/"+f.name,info=await ghInfo(p);await ghPut(p,await f.arrayBuffer(),"deck "+f.name,info&&info.sha)}
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 home();
+if(autoOn())ghRun("Loading from GitHub…",ghLoadProgress);
 </script></body></html>
