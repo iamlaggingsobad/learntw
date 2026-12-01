@@ -376,6 +376,30 @@ const dbKeys=s=>tx(s,"readonly",o=>o.getAllKeys());
 const kk=k=>k.h+"|"+k.p+"|"+k.e;
 const putMany=(s,a)=>tx(s,"readwrite",o=>{a.forEach(v=>o.put(v))});
 
+/* ---------- remembering renames and deletes, so sync can’t bring old names or deleted decks back ---------- */
+const NK="deckNames",nk=s=>String(s).trim().toLowerCase(),idT=id=>+String(id).slice(1,14)||0;
+const nameMap=()=>{try{const o=JSON.parse(LS.get(NK,"{}"));return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}catch(e){return{}}};
+const nameSave=o=>LS.set(NK,JSON.stringify(o));
+const markLive=n=>{const o=nameMap();o[nk(n)]={s:"live",t:Date.now()};nameSave(o)};
+const markDel=n=>{const o=nameMap();o[nk(n)]={s:"del",t:Date.now()};nameSave(o)};
+const markRen=(a,b)=>{const o=nameMap(),t=Date.now();o[nk(a)]={s:"ren",to:b,t};o[nk(b)]={s:"live",t};nameSave(o)};
+function mergeNames(rem){if(!rem||typeof rem!=="object"||Array.isArray(rem))return;const o=nameMap();let ch=false;
+  for(const k in rem){const e=rem[k];if(!e||typeof e!=="object"||!["live","del","ren"].includes(e.s))continue;
+    const t=Number(e.t)||0,key=nk(k);
+    if(!o[key]||t>(Number(o[key].t)||0)){o[key]=e.s==="ren"?{s:"ren",to:String(e.to||""),t}:{s:e.s,t};ch=true}}
+  if(ch)nameSave(o)}
+function resolveName(n){const o=nameMap();let del=false;
+  for(let i=0;i<10;i++){const e=o[nk(n)];if(e&&e.s==="ren"&&e.to&&nk(e.to)!==nk(n)){n=e.to;continue}if(e&&e.s==="del")del=true;break}
+  return{name:n,del}}
+async function removeDeck(d){const ms=(await dbKeys("media")).filter(k=>String(k).startsWith(d.id+"|"));
+  for(const k of ms)await dbDel("media",k);await dbDel("decks",d.id);await dbDel("prog",d.id)}
+/* apply deletes/renames learned from another device to the decks on this one (decks made after the change are left alone) */
+async function applyNames(){const o=nameMap(),ds=await dbAll("decks");
+  for(const d of ds){const e=o[nk(d.name)];if(!e||e.s==="live"||idT(d.id)>=(Number(e.t)||0))continue;
+    if(e.s==="del"){await removeDeck(d)}
+    else if(e.s==="ren"){const r=resolveName(d.name).name;
+      if(nk(r)!==nk(d.name)&&!ds.some(x=>x.id!==d.id&&nk(x.name)===nk(r))){d.name=r;await dbPut("decks",d);if(deck&&deck.id===d.id)deck.name=r}}}}
+
 /* ---------- reading Anki / text files ---------- */
 function rv(d,p){let r=0,s=0,b;do{b=d[p.i++];r+=(b&127)*Math.pow(2,s);s+=7}while(b&128);return r}
 function parseMedia(d){
@@ -457,7 +481,7 @@ $("save").onclick=async()=>{
     if(upd){const op=(await dbGet("prog",id))||{c:{}};
       const remap=(src,dst)=>{const m=new Map();old.cards.forEach((k,i)=>{if(src[i])m.set(kk(k),src[i])});cards.forEach((k,i)=>{const r=m.get(kk(k));if(r)dst[i]=r})};
       remap(op.c||{},np.c);for(const md in (op.m||{})){np.m[md]={};remap(op.m[md],np.m[md])}}
-    await dbPut("decks",{id,name,cards});await dbPut("prog",np);
+    await dbPut("decks",{id,name,cards});await dbPut("prog",np);markLive(name);
     let up="";if($("ghup").checked&&lastFile){$("msg").textContent="Uploading to GitHub…";
       try{await ghUploadDeck(lastFile);up="Deck uploaded to GitHub as decks/"+lastFile.name+"."}catch(e){up="Deck saved here, but the GitHub upload failed: "+e.message}}
     $("msg").textContent="";home();if(up)$("bm").textContent=up;
@@ -661,12 +685,11 @@ $("reset").onclick=async()=>{if(confirm("Reset all progress for this deck?")){aw
 $("ren").onclick=async()=>{const n=(prompt("Rename deck to:",deck.name)||"").trim();if(!n||n===deck.name)return;
   const dup=(await dbAll("decks")).find(d=>d.id!==deck.id&&d.name.toLowerCase()===n.toLowerCase());
   if(dup){alert("Another deck is already named “"+dup.name+"”.");return}
-  deck.name=n;await dbPut("decks",deck);$("dt").textContent=n};
-$("del").onclick=async()=>{if(confirm("Delete this deck and its audio?")){const ms=(await dbKeys("media")).filter(k=>String(k).startsWith(deck.id+"|"));
-  for(const k of ms)await dbDel("media",k);await dbDel("decks",deck.id);await dbDel("prog",deck.id);home()}};
+  const was=deck.name;deck.name=n;await dbPut("decks",deck);markRen(was,n);$("dt").textContent=n};
+$("del").onclick=async()=>{if(confirm("Delete this deck and its audio?")){markDel(deck.name);await removeDeck(deck);home()}};
 ["m_h","m_p","m_e","ao"].forEach(id=>$(id).addEventListener("change",e=>{if(id[0]==="m"&&!anyMode())e.target.checked=true;LS.set("mode",modeKey());LS.set("ao",$("ao").checked?"1":"0");if(deck)renderDeck()}));
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.defaultPrevented&&!e.ctrlKey&&checked&&!$("quiz").classList.contains("hid")&&document.activeElement!==$("go"))next()});
-async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now(),decks:[],log:await dbAll("log")};
+async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now(),decks:[],log:await dbAll("log"),names:nameMap()};
   for(const d of ds){const p=(await dbGet("prog",d.id))||{c:{}},c={},m={};
     for(const i in (p.c||{})){const k=d.cards[i];if(k)c[kk(k)]=p.c[i]}
     for(const md in (p.m||{})){m[md]={};for(const i in p.m[md]){const k=d.cards[i];if(k)m[md][kk(k)]=p.m[md][i]}}
@@ -678,11 +701,13 @@ $("exp").onclick=async()=>{try{const out=await buildExport();
 $("imb").onclick=()=>$("imf").click();
 async function importProgress(o){
   if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw new Error("not a progress file");
+    mergeNames(o.names);await applyNames();
     const ds=await dbAll("decks"),num=v=>Number.isFinite(v)?v:0;let merged=0,created=0;const skipped=[];
     const take=(store,src,d)=>{let n=0;d.cards.forEach((k,i)=>{const r=src[kk(k)]||src[k.h+"|"+k.p];if(!r||typeof r!=="object")return;
       const v={b:Math.min(6,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),t:num(r.t)},l=store[i];
       if(!l||v.t>num(l.t)||(v.t===num(l.t)&&v.s>num(l.s))){store[i]=v;n++}});return n};
     for(const x of o.decks){if(!x||typeof x.name!=="string")continue;
+      const rs=resolveName(x.name);if(rs.del)continue;x.name=rs.name;
       let d=ds.find(d=>d.name.toLowerCase()===x.name.toLowerCase());
       if(!d&&!Array.isArray(x.cards))d=ds.find(d=>d.cards.length===x.n);
       let p;
