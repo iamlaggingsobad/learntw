@@ -2,50 +2,75 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LearnTW</title>
-<link rel="apple-touch-icon" id="ati"><meta name="theme-color" content="#c2410c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" id="ati"><meta name="theme-color" content="#b4281f"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#faf8f5;--card:#fff;--tx:#1d1d1f;--mut:#6b6b70;--bd:#dcd8d0;--ac:#c2410c;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#17161a;--card:#222126;--tx:#f2f0ec;--mut:#9d9aa3;--bd:#3a383f;--ac:#fb923c;--ok:#4ade80;--bad:#f87171;--warn:#facc15;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center}
-main{width:100%;max-width:580px;padding:20px 16px 40px}
-h1{font-size:20px;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;margin-bottom:14px}
-.prompt{font-size:34px;text-align:center;margin:10px 0 18px;line-height:1.3;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-.prompt.small{font-size:24px}
-.lbl{font-size:13px;color:var(--mut);display:block;margin:12px 0 4px}.c{text-align:center}
-input[type=text],input[type=number],select{width:100%;font-size:18px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-family:inherit}
-input[type=text].ans{font-size:22px;padding:12px}
-button{font-size:16px;padding:12px 18px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+:root{--bg:#f2ece0;--card:#fbf7ee;--tx:#241c18;--mut:#6e6259;--bd:#d8ccb6;--ac:#b4281f;--acs:#f6dcd6;--onac:#fff4ea;--gold:#a97c20;--lat:rgba(120,80,40,.07);--ok:#2e7d4f;--bad:#8a1c1c;--warn:#b7791f;--sh:0 1px 2px rgba(60,30,10,.08),0 8px 22px -10px rgba(60,30,10,.2);color-scheme:light}
+:root[data-theme="dark"]{--bg:#15110f;--card:#1f1a17;--tx:#f1e9dc;--mut:#a89c8d;--bd:#37302a;--ac:#e5584c;--acs:#3a1f1c;--onac:#1d1210;--gold:#d6a94a;--lat:rgba(255,220,170,.05);--ok:#58c08a;--bad:#ff8a7a;--warn:#e8b44f;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 26px -12px rgba(0,0,0,.7);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110f;--card:#1f1a17;--tx:#f1e9dc;--mut:#a89c8d;--bd:#37302a;--ac:#e5584c;--acs:#3a1f1c;--onac:#1d1210;--gold:#d6a94a;--lat:rgba(255,220,170,.05);--ok:#58c08a;--bad:#ff8a7a;--warn:#e8b44f;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 26px -12px rgba(0,0,0,.7);color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:560px;padding:24px 16px 56px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:22px;margin-bottom:14px;box-shadow:var(--sh)}
+.prompt{font-size:38px;text-align:center;margin:12px 0 20px;line-height:1.35;font-weight:500;font-family:"Noto Serif TC","Songti TC","PMingLiU","Noto Sans TC","PingFang TC","Microsoft JhengHei",serif}
+.prompt.small{font-size:26px}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);display:block;margin:14px 0 6px}.c{text-align:center}
+input[type=text],input[type=number],select{width:100%;font-size:17px;padding:11px 13px;border:1.5px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+input[type=text].ans{font-size:22px;padding:14px;background:var(--card)}
+button{font:inherit;font-size:16px;font-weight:500;padding:12px 18px;border-radius:12px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;transition:transform .08s,background .15s,border-color .15s}
+button:hover{border-color:var(--ac)}button:active{transform:scale(.97)}
+button:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--acs);outline-offset:2px;border-color:var(--ac)}
 button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
-.row{display:flex;gap:10px;margin-top:14px}.row>*{flex:1}
-.fb{margin-top:14px;padding:12px;border-radius:10px;text-align:center;font-size:18px}
-.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
-.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+button.p:hover{filter:brightness(1.08)}
+.row{display:flex;gap:10px;margin-top:16px}.row>*{flex:1}
+.fb{margin-top:16px;padding:14px;border-radius:14px;text-align:center;font-size:18px}
+.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
 .warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
 .fb b{font-size:24px;display:block;margin-top:4px}
-.stats{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:10px}
-.bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--ac)}
+.stats{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px;transition:width .3s}
 .hid{display:none}small,.pv{color:var(--mut);font-size:13px}.pv{margin-top:10px;white-space:pre-wrap}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.g div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.g b{display:block;font-size:20px}.g span{font-size:12px;color:var(--mut)}
-.stk{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bd);margin:8px 0}.stk i{display:block}
-.chart{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:8px}.chart i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
-.dk{cursor:pointer}.dk:hover{border-color:var(--ac)}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.g div{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}.g b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.g span{font-size:12px;color:var(--mut)}
+.stk{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bd);margin:10px 0 8px}.stk i{display:block}
+.chart{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:10px}.chart i{flex:1;background:var(--ac);border-radius:4px 4px 0 0;min-height:3px;opacity:.8}
+.dk{cursor:pointer;transition:border-color .15s,transform .1s}.dk:hover{border-color:var(--ac)}.dk:active{transform:scale(.99)}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dk .top b{font-size:18px}
+#today.card,#today{background:var(--ac);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:16px;box-shadow:var(--sh)}
+#today .top{align-items:flex-end}#today .c{text-align:right}#today b{font-size:26px!important;font-variant-numeric:tabular-nums}
 button.d{color:var(--bad)}ul{padding-left:18px;margin:6px 0}li{margin:3px 0}
 .fld+.fld{margin-top:10px}.fld .lbl{margin:6px 0 4px}
-input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{border:2px solid var(--bad)}input[type=text].ans.r-warn{border:2px solid var(--warn)}
-.chk{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}.chk label{display:flex;align-items:center;gap:6px;font-size:16px}
-.intro{text-align:center;margin:-6px 0 16px}.intro .py{font-size:22px;color:var(--ac)}.intro .en{font-size:18px;margin-top:4px}.intro .ex{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
+input[type=text].ans.r-ok{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}input[type=text].ans.r-bad{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}input[type=text].ans.r-warn{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+.chk{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.chk label{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 14px;border:1.5px solid var(--bd);border-radius:999px;cursor:pointer;background:var(--bg)}.chk label:has(input:checked){border-color:var(--ac);background:var(--acs);color:var(--ac);font-weight:600}
+input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px}
+.intro{text-align:center;margin:-6px 0 18px}.intro .py{font-size:22px;color:var(--ac);font-weight:500}.intro .en{font-size:18px;margin-top:4px}.intro .ex{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
 .al{font-size:20px;margin-top:6px}.al.dim{font-size:16px;opacity:.8}.fb .note{font-size:14px;margin-top:10px;color:var(--mut);white-space:pre-wrap}
 #quiz .card{position:relative}
-#inf{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font:italic 700 18px Georgia,serif;line-height:1}
-.info{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}.info .prompt{margin:4px 0 6px}
-</style></head><body><main>
+#inf{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font:italic 700 18px Georgia,serif;line-height:1;color:var(--ac);background:var(--acs);border-color:transparent}
+.info{margin:14px 0 0;padding:12px 14px;border:1.5px dashed var(--bd);border-radius:14px}.info .prompt{margin:4px 0 6px}
+.tk{margin-top:12px;font-size:13px;color:var(--mut)}.tk summary{cursor:pointer;padding:4px 0}#tkb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#tkb button{padding:6px 0;width:38px;font-size:18px;border-radius:10px}
+#sync{margin:-6px 0 14px}#sync.stale{color:var(--warn)}
+/* Chinese-inspired theme: rice paper, cinnabar seal, gold hairlines, lattice backdrop */
+body{background-image:linear-gradient(45deg,transparent 48.5%,var(--lat) 49.5%,var(--lat) 50.5%,transparent 51.5%),linear-gradient(-45deg,transparent 48.5%,var(--lat) 49.5%,var(--lat) 50.5%,transparent 51.5%);background-size:30px 30px;background-attachment:fixed}
+h1,.dk .top b,.prompt,.intro .py{font-family:"Noto Serif TC","Songti TC","PMingLiU","Source Han Serif TC",Georgia,serif}
+h1{display:flex;align-items:center;gap:12px;font-size:26px;letter-spacing:.04em}
+.seal{display:inline-grid;place-items:center;width:36px;height:36px;background:var(--ac);color:var(--onac);border-radius:5px;font-size:21px;font-weight:700;transform:rotate(-4deg);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--ac)}
+.card{border-radius:6px;border-color:color-mix(in srgb,var(--gold) 40%,var(--bd));box-shadow:var(--sh),inset 0 0 0 4px var(--card),inset 0 0 0 5px color-mix(in srgb,var(--gold) 38%,transparent)}
+button,input[type=text],input[type=number],select{border-radius:8px}
+button.p{color:var(--onac);letter-spacing:.03em}
+#today.card,#today{color:var(--onac);border-radius:6px;border-bottom:4px solid var(--gold);box-shadow:var(--sh)}
+.chk label{border-radius:6px}.g div{border-radius:6px;border:1px solid var(--bd)}
+.stk,.bar{border-radius:2px}.stk i,.bar i{border-radius:0}.chart i{border-radius:2px 2px 0 0}
+.fb{border-radius:6px}.info{border-radius:6px;border-color:var(--gold)}
+#thm{position:fixed;top:12px;right:12px;z-index:5;width:40px;height:40px;padding:0;border-radius:50%;font-size:18px;line-height:1;background:var(--card);border-color:var(--gold);box-shadow:var(--sh)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><button id="thm" type="button" aria-label="Switch between light and dark mode">☾</button><main>
 <div id="warn" class="fb bad hid" style="margin:0 0 12px;cursor:pointer" title="Tap to dismiss"></div>
 
 <div id="home">
-  <h1>LearnTW</h1>
-  <div class="card" id="today"></div>
+  <h1><span class="seal">學</span>LearnTW</h1>
+  <div class="card" id="today"></div><div id="sync" class="pv c hid"></div>
   <div id="decks"></div>
   <button class="p" id="new" style="width:100%">+ Import an Anki deck</button>
   <div class="card" style="margin-top:14px"><b>Backup &amp; sync between devices</b>
@@ -98,6 +123,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
     <label class="lbl">Max new words per session</label><input type="number" id="nn" value="10" min="0">
     <label class="lbl"><input type="checkbox" id="si" checked> Show each new word first before testing it (turn off to skip the intro)</label>
     <label class="lbl"><input type="checkbox" id="ao"> Listening mode (hide the prompt, audio only)</label>
+    <label class="lbl"><input type="checkbox" id="cl"> Fill-the-blank practice (a word is hidden from each sentence; doesn’t change your schedule)</label>
     <label class="lbl"><input type="checkbox" id="sb" checked> When quizzed on just one field, show the other two (turn off to show only one)</label>
     <label class="lbl"><input type="checkbox" id="ap" checked> Autoplay audio on each card</label>
     <div class="row"><button class="p" id="start">Start session</button></div>
@@ -113,7 +139,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
     <button id="inf" title="Show the full meaning, pinyin and characters" aria-label="Show full meaning, pinyin and characters">i</button>
     <div class="lbl c" id="ql"></div>
     <div class="prompt" id="qp"></div>
-    <div id="qx" class="hid"></div><div id="ansbox"></div><div id="hb" class="pv c hid"></div><div id="ip" class="intro info hid"></div>
+    <div id="qx" class="hid"></div><div id="ansbox"></div><details id="tk" class="tk hid"><summary>Tone marks</summary><div id="tkb"></div></details><div id="hb" class="pv c hid"></div><div id="ip" class="intro info hid"></div>
     <div class="row hid" id="prow" style="margin-top:12px"><button id="play">🔊 Play (Ctrl+Enter)</button><button id="slow">🐢 Slow (Ctrl+Shift+Enter)</button></div>
     <div id="fb" class="fb hid" aria-live="polite"></div>
     <button id="ov" class="hid" style="width:100%;margin-top:10px">I was right, mark it correct</button>
@@ -521,7 +547,13 @@ const logs=async()=>{const a=await dbAll("log"),m={};a.forEach(x=>m[x.id]=x);ret
 function streak(m){let n=0,d=new Date();if(!(m[d.toLocaleDateString("sv")]||{}).n)d=new Date(Date.now()-DAY);
   while((m[d.toLocaleDateString("sv")]||{}).n){n++;d=new Date(d.getTime()-DAY)}return n}
 const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
-async function home(){show_("home");let ds;
+function updSync(){const el=$("sync");if(!el)return;if(!ghTok()){el.classList.add("hid");return}
+  const last=+LS.get("ghLast","0"),edit=+LS.get("lastEdit","0"),off=!navigator.onLine,dirty=edit>last;
+  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+  el.textContent=(off?"Offline. ":"")+(last?"Last synced with GitHub "+ago(last)+".":"Not synced with GitHub yet.")+(dirty?" You have unsaved changes.":"");
+  el.className="pv c"+(dirty||off?" stale":"")}
+addEventListener("online",updSync);addEventListener("offline",updSync);
+async function home(){show_("home");updSync();let ds;
   try{ds=await dbAll("decks")}catch(e){$("today").textContent="Storage isn’t available in this browser, so progress can’t be saved. Try Chrome, Edge or Firefox.";return}
   const m=await logs(),t=m[today()]||{n:0,ok:0},mk=LS.get("mode","h");
   $("today").innerHTML=`<div class="top"><div><b style="font-size:22px">${streak(m)}</b> day streak</div><div class="c"><b style="font-size:22px">${t.n}</b> answered today</div><div class="c"><b style="font-size:22px">${pct(t.ok,t.n)}</b> correct</div></div>`;
@@ -544,7 +576,7 @@ function renderDeck(){const m=modeKey(),s=stats(deck,prog,m),tot=s.tot||1;
   $("dch").innerHTML=days.map(n=>`<i title="${n}" style="height:${100*n/mx}%"></i>`).join("");
   const w=[];deck.cards.forEach((k,i)=>{const c=getRec(prog,m,i);if(c&&c.w>0)w.push([k,c])});w.sort((x,y)=>y[1].w-x[1].w);
   $("dw").innerHTML=w.length?"<div class='lbl'>Trickiest words (this mode)</div><ul></ul>":"";
-  w.slice(0,6).forEach(([k,c])=>{const li=document.createElement("li");li.textContent=k.h+"  "+k.p+"  "+k.e+"  (missed "+c.w+"×)";$("dw").querySelector("ul").appendChild(li)})}
+  w.slice(0,6).forEach(([k,c])=>{const li=document.createElement("li");li.textContent=k.h+"  "+k.p+"  "+k.e+"  (missed "+c.w+"×"+(c.tw?", "+c.tw+" tone":"")+")"+(c.w>=LEECH?" ⚠ leech":"");$("dw").querySelector("ul").appendChild(li)})}
 
 /* ---------- quiz ---------- */
 const M={ā:"a1",á:"a2",ǎ:"a3",à:"a4",ē:"e1",é:"e2",ě:"e3",è:"e4",ī:"i1",í:"i2",ǐ:"i3",ì:"i4",ō:"o1",ó:"o2",ǒ:"o3",ò:"o4",ū:"u1",ú:"u2",ǔ:"u3",ù:"u4",ǖ:"v1",ǘ:"v2",ǚ:"v3",ǜ:"v4",ü:"v"};
@@ -552,9 +584,24 @@ function pin(s){let L="",T="";for(const c of s.toLowerCase()){if(M[c]){L+=M[c][0
 const norm=s=>s.replace(/[\s,.!?，。！？、'’\-~～]/g,"").toLowerCase();
 
 
+const LEECH=6,CJK=/[\u3400-\u9fff]/;let clz=new Map(),toneMiss=false;
+const sysDark=()=>matchMedia("(prefers-color-scheme:dark)").matches,isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":sysDark()};
+function paintTheme(){$("thm").textContent=isDark()?"☀":"☾";const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isDark()?"#15110f":"#b4281f"}
+$("thm").onclick=()=>{const n=isDark()?"light":"dark";document.documentElement.dataset.theme=n;LS.set("theme",n);paintTheme()};paintTheme();
+$("cl").checked=LS.get("cl","0")==="1";$("cl").onchange=e=>LS.set("cl",e.target.checked?"1":"0");
+function clozeOf(it){let z=clz.get(it.i);if(z)return z;const ch=[...it.c.h],ix=ch.map((c,k)=>CJK.test(c)?k:-1).filter(k=>k>=0);
+  const s0=ix[Math.floor(Math.random()*ix.length)],len=ix.length>=6&&CJK.test(ch[s0+1]||"")&&Math.random()<.5?2:1;
+  z={ans:ch.slice(s0,s0+len).join(""),shown:ch.map((c,k)=>k>=s0&&k<s0+len?"＿":c).join("")};clz.set(it.i,z);return z}
+function startCloze(){const n=Math.max(1,+$("n").value||20);LS.set("n",$("n").value);clz=new Map();
+  const pool=deck.cards.map((c,i)=>({i,c})).filter(x=>(x.c.h.match(/[\u3400-\u9fff]/g)||[]).length>=3);
+  if(!pool.length){alert("No sentences are long enough for fill-the-blank.");return}
+  pool.sort(()=>Math.random()-.5);queue=pool.slice(0,n);reviewAhead=false;
+  sess={a:"h",ao:false,sb:true,cl:true};total0=queue.length;right=0;total=0;seen=new Set();
+  $("qn").classList.add("hid");show_("quiz");next()}
 function start(){
+  if($("cl").checked)return startCloze();
   const a=modeKey(),ao=$("ao").checked,now=Date.now();
-  LS.set("mode",a);LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("si",$("si").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");LS.set("sb",$("sb").checked?"1":"0");
+  LS.set("mode",a);LS.set("modeT",String(Date.now()));LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("si",$("si").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");LS.set("sb",$("sb").checked?"1":"0");
   const n=Math.max(1,+$("n").value||20),nv=parseInt($("nn").value,10),nn=!$("ln").checked?0:Number.isFinite(nv)?Math.max(0,nv):10;
   const all=deck.cards.map((c,i)=>({i,c})).filter(x=>usable(x.c,a,ao));
   if(!all.length){alert(promptOf(a,ao)==="a"?"No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked.":"No cards have all the fields this mode needs.");return}
@@ -573,10 +620,15 @@ function buildInputs(){const box=$("ansbox");box.innerHTML="";const L=[...sess.a
     if(L.length>1){const l=document.createElement("label");l.className="lbl";l.textContent=FLD[f];w.appendChild(l)}
     const inp=document.createElement("input");inp.type="text";inp.dataset.f=f;inp.className="ans";inp.autocomplete="off";inp.autocapitalize="off";inp.setAttribute("autocorrect","off");inp.spellcheck=false;
     inp.placeholder=L.length>1?"Type the "+FLD[f].toLowerCase():"Type your answer";
-    inp.addEventListener("keydown",onKey);inp.addEventListener("input",()=>inp.classList.remove("r-bad","r-warn"));
+    inp.addEventListener("keydown",onKey);inp.addEventListener("focus",()=>{lastIn=inp});inp.addEventListener("input",()=>inp.classList.remove("r-bad","r-warn"));
     w.appendChild(inp);box.appendChild(w)});
-  return ins()}
+  $("tk").classList.toggle("hid",!L.includes("p"));return ins()}
 const ins=()=>[...$("ansbox").querySelectorAll("input")];
+let lastIn=null;const TK=["āáǎà","ēéěè","īíǐì","ōóǒò","ūúǔù","ǖǘǚǜ"];
+$("tkb").innerHTML=TK.map(g=>[...g].map(ch=>`<button type="button">${ch}</button>`).join("")).join("");
+$("tkb").addEventListener("mousedown",e=>e.preventDefault());
+$("tkb").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=lastIn&&!lastIn.disabled?lastIn:ins().find(x=>x.dataset.f==="p");if(!i)return;
+  const a=i.selectionStart??i.value.length,z=i.selectionEnd??a;i.value=i.value.slice(0,a)+b.textContent+i.value.slice(z);i.focus();i.setSelectionRange(a+1,a+1);i.dispatchEvent(new Event("input"))});
 function onKey(e){
   if(e.key==="Enter"&&e.ctrlKey){e.preventDefault();play(e.shiftKey?SLOW:1);return}
   if(e.key==="Enter"&&!e.isComposing){e.preventDefault();e.stopPropagation();
@@ -587,10 +639,12 @@ function next(){
   if(!queue.length){show_("done");$("dm").textContent="Session done! First-try: "+right+" of "+total+".";ghAuto();return}
   cur=queue.shift();checked=false;hinted=false;playedShow=false;
   const a=sess.a,L=[...a],pr=promptOf(a,sess.ao),c=cur.c,nm={h:"hanzi",p:"pinyin",e:"English"};
-  $("ql").textContent=cur.intro?"New word. Look and listen, then type it once:":L.length>1?"Type "+L.map(f=>nm[f]).join(" + ")+" for:":a==="h"?"Type the Chinese characters for:":a==="p"?"Type the pinyin for:":"Type the English meaning of:";
+  $("ql").textContent=sess.cl?"Type the missing characters:":cur.intro?"New word. Look and listen, then type it once:":L.length>1?"Type "+L.map(f=>nm[f]).join(" + ")+" for:":a==="h"?"Type the Chinese characters for:":a==="p"?"Type the pinyin for:":"Type the English meaning of:";
   const q=$("qp"),x=$("qx");x.textContent="";
   if(cur.intro){q.textContent=c.h;q.className="prompt";x.className="intro";
     const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;x.appendChild(d)};add("py",c.p);add("en",c.e);add("ex",c.x)}
+  else if(sess.cl){x.className="hid";q.textContent="";const d=document.createElement("div");d.textContent=clozeOf(cur).shown;q.appendChild(d);
+    [c.p,c.e].forEach(t=>{if(!t)return;const e=document.createElement("div");e.textContent=t;e.style.cssText="font-size:18px;color:var(--mut);margin-top:6px";q.appendChild(e)});q.className="prompt"}
   else{x.className="hid";q.textContent="";
     /* tested on one field only: show the other two (hanzi, pinyin, English); otherwise show the one prompt field */
     const multi=L.length===1&&!sess.ao&&sess.sb,shown=multi?["h","p","e"].filter(f=>f!==a&&c[f]):[pr];
@@ -598,9 +652,9 @@ function next(){
     else{shown.forEach((f,i)=>{const d=document.createElement("div");d.textContent=c[f];if(i)d.style.cssText="font-size:20px;color:var(--mut);margin-top:6px";q.appendChild(d)});
       q.className="prompt"+(shown[0]==="e"||shown[0]==="p"?" small":"")}}
   $("prow").classList.toggle("hid",!c.a);
-  if(c.a&&$("ap").checked&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
+  if(c.a&&$("ap").checked&&!sess.cl&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
   const inp=buildInputs();inp[0].focus();
-  $("fb").className="fb hid";$("ov").classList.add("hid");$("hb").className="pv c hid";$("hint").disabled=false;$("hint").classList.toggle("hid",!!cur.intro);
+  $("fb").className="fb hid";$("ov").classList.add("hid");$("hb").className="pv c hid";$("hint").disabled=false;$("hint").classList.toggle("hid",!!cur.intro||!!sess.cl);
   $("ip").classList.add("hid");$("inf").classList.toggle("hid",!!cur.intro);
   $("go").textContent="Check";$("skip").textContent=cur.intro?"Got it":"I don’t know";
   $("left").textContent=(queue.length+1)+" left";$("score").textContent=right+" / "+total+" first-try";
@@ -633,18 +687,18 @@ function meaningOk(a,def){const T=words(a);if(!T.length)return false;
     if(within(T,P))return true;
     return within(P,T)&&!T.filter(x=>!P.some(y=>weq(x,y))).some(x=>PRON.has(x))})}
 function gradeField(f,v,c){
-  if(f==="h")return norm(v)===norm(c.h)?"ok":"bad";
+  if(f==="h")return norm(v)===norm(sess.cl?clozeOf(cur).ans:c.h)?"ok":"bad";
   if(f==="p"){const x=pin(v),y=pin(c.p);if(x.L!==y.L)return"bad";return x.T===y.T?"ok":(x.T===""?"warn":"bad")}
   return meaningOk(v,c.e)?"ok":"bad"}
 function grade(){const res={};ins().forEach(i=>{res[i.dataset.f]=gradeField(i.dataset.f,i.value,cur.c)});
   const v=Object.values(res);return{res,r:v.every(x=>x==="ok")?"ok":v.includes("bad")?"bad":"warn"}}
-async function record(i,m,ok,fix,hint){
+async function record(i,m,ok,fix,hint){LS.set("lastEdit",String(Date.now()));
   const R=MP(prog,m),leg=m.length===1&&prog.c&&prog.c[i];
   const c=R[i]||(R[i]=leg?{...leg}:{b:0,d:0,s:0,r:0,w:0});
   c.s++;c.t=Date.now();
   if(ok&&hint){c.d=sod()+DAY}
   else if(ok){c.r++;c.b=Math.min(c.b+1,6);const j=INT[c.b]>=4?1+(Math.random()*.2-.1):1;c.d=sod()+Math.round(INT[c.b]*DAY*j)}
-  else{c.w++;c.b=c.b>=3?c.b-2:0;c.d=Date.now()}
+  else{c.w++;if(toneMiss)c.tw=(c.tw||0)+1;c.b=c.b>=3?c.b-2:0;c.d=Date.now();if(c.w%LEECH===0)c.d=sod()+3*DAY}
   const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};if(!fix)l.n++;if(ok&&!hint)l.ok++;
   await dbPut("prog",prog);await dbPut("log",l)}
 function reveal(r,skip,res){checked=true;res=res||{};
@@ -653,6 +707,8 @@ function reveal(r,skip,res){checked=true;res=res||{};
   f.className="fb "+(r==="ok"?"ok":r==="warn"?"warn":"bad");f.textContent="";
   const hd=document.createElement("div");
   hd.textContent=r==="ok"?(hinted?"Correct, with a hint. It will come back tomorrow.":"Correct!"):r==="warn"?"Letters right, tones missing. Check them:":skip?"Answer:":"Not quite. Answer:";f.appendChild(hd);
+  const pi=ins().find(i=>i.dataset.f==="p");toneMiss=false;
+  if(pi&&r==="bad"){const x=pin(pi.value),y=pin(c.p);if(x.L===y.L&&x.T!==y.T){toneMiss=true;const t=document.createElement("div");t.className="note";t.textContent="Right syllables, wrong tones. You typed tones "+(x.T.split("").join(" ")||"none")+"; the answer is "+y.T.split("").join(" ")+".";f.appendChild(t)}}
   if(L.length===1){const m=L[0],b=document.createElement("b");
     b.textContent=m==="h"?c.h+(c.p?"  ("+c.p+")":""):m==="p"?c.p+"  ·  "+c.h:c.e+(c.p?"  ·  "+c.p:"");f.appendChild(b)}
   else["h","p","e"].forEach(k=>{if(!c[k])return;const d=document.createElement("div");d.className="al"+(L.includes(k)?"":" dim");
@@ -660,14 +716,15 @@ function reveal(r,skip,res){checked=true;res=res||{};
   if(c.x){const n=document.createElement("div");n.className="note";n.textContent=c.x;f.appendChild(n)}
   lastRec={card:cur,first:false,done:false,prev:null,m:sess.a,p:null};
   if(!seen.has(cur.i)){seen.add(cur.i);total++;if(r==="ok"&&!hinted)right++;lastRec.first=true;
-    lastRec.prev=JSON.stringify(getRec(prog,sess.a,cur.i));lastRec.p=record(cur.i,sess.a,r==="ok",false,hinted).catch(saveFail)}
+    lastRec.prev=JSON.stringify(getRec(prog,sess.a,cur.i));lastRec.p=sess.cl?Promise.resolve():record(cur.i,sess.a,r==="ok",false,hinted).catch(saveFail);
+    const w=sess.cl?0:(getRec(prog,sess.a,cur.i)||{}).w;if(r!=="ok"&&w&&w%LEECH===0){const t=document.createElement("div");t.className="note";t.textContent="Leech: you’ve missed this card "+w+"×, so it’s paused for 3 days. Try a mnemonic and add it to the card’s notes.";f.appendChild(t)}}
   $("ov").classList.toggle("hid",r==="ok");$("hint").disabled=true;
   if(c.a&&$("ap").checked&&!playedShow)play();
   if(r!=="ok")queue.splice(Math.min(3,queue.length),0,{i:cur.i,c:cur.c});
   $("go").textContent="Next";$("score").textContent=right+" / "+total+" first-try"}
 async function override(){const L=lastRec;if(!L||L.done)return;L.done=true;
   const k=queue.findIndex(x=>x.i===L.card.i);if(k>=0)queue.splice(k,1);
-  if(L.first){await L.p;const R=MP(prog,L.m);if(L.prev&&L.prev!=="null")R[L.card.i]=JSON.parse(L.prev);else delete R[L.card.i];right++;await record(L.card.i,L.m,true,true,false)}
+  if(L.first&&!sess.cl){await L.p;const R=MP(prog,L.m);if(L.prev&&L.prev!=="null")R[L.card.i]=JSON.parse(L.prev);else delete R[L.card.i];right++;await record(L.card.i,L.m,true,true,false)}
   const fb=$("fb");fb.className="fb ok";fb.textContent="Marked correct.";const b=document.createElement("b");b.textContent=L.card.c.h+(L.card.c.p?"  ("+L.card.c.p+")":"")+"  "+L.card.c.e;fb.appendChild(b);
   $("ov").classList.add("hid");$("score").textContent=right+" / "+total+" first-try";$("left").textContent=(queue.length+1)+" left"}
 $("ov").onclick=()=>{override().catch(saveFail);$("go").focus()};
@@ -703,7 +760,7 @@ $("ren").onclick=async()=>{const n=(prompt("Rename deck to:",deck.name)||"").tri
 $("del").onclick=async()=>{if(confirm("Delete this deck and its audio?")){markDel(deck.name);await removeDeck(deck);home()}};
 ["m_h","m_p","m_e","ao"].forEach(id=>$(id).addEventListener("change",e=>{if(id[0]==="m"&&!anyMode())e.target.checked=true;LS.set("mode",modeKey());LS.set("ao",$("ao").checked?"1":"0");if(deck)renderDeck()}));
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.defaultPrevented&&!e.ctrlKey&&checked&&!$("quiz").classList.contains("hid")&&document.activeElement!==$("go"))next()});
-async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now(),decks:[],log:await dbAll("log"),names:nameMap()};
+async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now(),mode:LS.get("mode","h"),modeT:+LS.get("modeT","0"),decks:[],log:await dbAll("log"),names:nameMap()};
   for(const d of ds){const p=(await dbGet("prog",d.id))||{c:{}},c={},m={};
     for(const i in (p.c||{})){const k=d.cards[i];if(k)c[kk(k)]=p.c[i]}
     for(const md in (p.m||{})){m[md]={};for(const i in p.m[md]){const k=d.cards[i];if(k)m[md][kk(k)]=p.m[md][i]}}
@@ -731,9 +788,10 @@ $("mrg").onclick=async()=>{if(!confirm("Combine decks that contain the same card
 async function importProgress(o){
   if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw new Error("not a progress file");
     mergeNames(o.names);await applyNames();
+    if(/^[hpe]{1,3}$/.test(o.mode||"")&&(+o.modeT||0)>+LS.get("modeT","0")){LS.set("mode",o.mode);LS.set("modeT",String(o.modeT))}
     const ds=await dbAll("decks"),num=v=>Number.isFinite(v)?v:0;let merged=0,created=0;const skipped=[];
     const take=(store,src,d)=>{let n=0;d.cards.forEach((k,i)=>{const r=src[kk(k)]||src[k.h+"|"+k.p];if(!r||typeof r!=="object")return;
-      const v={b:Math.min(6,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),t:num(r.t)},l=store[i];
+      const v={b:Math.min(6,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),tw:num(r.tw),t:num(r.t)},l=store[i];
       if(!l||v.t>num(l.t)||(v.t===num(l.t)&&v.s>num(l.s))){store[i]=v;n++}});return n};
     const used=new Set();
     /* a deck that was renamed (or imported under another name) is still the same deck if it holds the same cards */
@@ -787,14 +845,14 @@ async function ghSaveProgress(){
     const info=await ghInfo(GH.progress);
     if(info){await importProgress(await ghParse(GH.progress));await ghRefresh()}
     const out=await buildExport();
-    try{await ghPut(GH.progress,new TextEncoder().encode(JSON.stringify(out)),"progress "+new Date().toISOString(),info&&info.sha);return out.decks.length}
+    try{await ghPut(GH.progress,new TextEncoder().encode(JSON.stringify(out)),"progress "+new Date().toISOString(),info&&info.sha);LS.set("ghLast",String(Date.now()));return out.decks.length}
     catch(e){if(e.status!==409&&e.status!==422)throw e}}
   throw new Error("save conflict, please try again")}
 async function ghLoadProgress(){const info=await ghInfo(GH.progress);
   if(!info){$("gs").textContent="No progress file in GitHub yet. Press “Save to GitHub” first.";return}
-  $("gs").textContent=await importProgress(await ghParse(GH.progress));await ghRefresh();home()}
+  $("gs").textContent=await importProgress(await ghParse(GH.progress));await ghRefresh();LS.set("ghLast",String(Date.now()));home()}
 async function ghRun(label,fn){if(ghBusy)return;ghBusy=true;$("gs").textContent=label;
-  try{await fn()}catch(e){$("gs").textContent="GitHub: "+e.message}finally{ghBusy=false}}
+  try{await fn()}catch(e){$("gs").textContent="GitHub: "+e.message}finally{ghBusy=false;updSync()}}
 const ghAuto=()=>{if(autoOn())ghRun("Auto-saving…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Auto-saved "+n+" deck(s) at "+new Date().toLocaleTimeString()+"."})};
 $("gsave").onclick=()=>ghRun("Saving…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Saved "+n+" deck(s) to GitHub at "+new Date().toLocaleTimeString()+".";home()});
 $("gload").onclick=()=>ghRun("Loading…",ghLoadProgress);
