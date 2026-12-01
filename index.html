@@ -41,6 +41,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
 #inf{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font:italic 700 18px Georgia,serif;line-height:1}
 .info{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}.info .prompt{margin:4px 0 6px}
 </style></head><body><main>
+<div id="warn" class="fb bad hid" style="margin:0 0 12px;cursor:pointer" title="Tap to dismiss"></div>
 
 <div id="home">
   <h1>LearnTW</h1>
@@ -50,6 +51,7 @@ input[type=text].ans.r-ok{border:2px solid var(--ok)}input[type=text].ans.r-bad{
   <div class="card" style="margin-top:14px"><b>Backup &amp; sync between devices</b>
     <p><small>Export your progress to a file, send it to your other device, and import it there. Import the same deck on both devices first.</small></p>
     <div class="row"><button id="exp">Export progress</button><button id="imb">Import progress</button></div>
+    <div class="row"><button id="mrg">Merge duplicate decks</button></div>
     <input type="file" id="imf" accept=".json" class="hid"><div class="pv" id="bm"></div>
     <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
     <b>GitHub sync</b>
@@ -370,7 +372,9 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(
 const dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("typein-practice",1);
   r.onupgradeneeded=()=>["decks","media","prog","log"].forEach(s=>r.result.createObjectStore(s,{keyPath:"id"}));
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
-const tx=async(s,m,f)=>{const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+const tx=async(s,m,f)=>{const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error||new Error("the browser refused the save"));t.onabort=()=>rej(t.error||new Error("the browser cancelled the save"))})};
+const warn=m=>{const w=$("warn");w.textContent="⚠ "+m;w.classList.remove("hid")};$("warn").onclick=()=>$("warn").classList.add("hid");
+const saveFail=e=>warn("Couldn’t save your progress ("+((e&&e.message)||e)+"). Use Export progress to keep a copy, and check the browser’s storage is not full or blocked.");
 const dbGet=(s,k)=>tx(s,"readonly",o=>o.get(k)),dbAll=s=>tx(s,"readonly",o=>o.getAll()),dbPut=(s,v)=>tx(s,"readwrite",o=>o.put(v)),dbDel=(s,k)=>tx(s,"readwrite",o=>o.delete(k));
 dbp.then(()=>navigator.storage&&navigator.storage.persist&&navigator.storage.persist()).catch(()=>{});
 const dbKeys=s=>tx(s,"readonly",o=>o.getAllKeys());
@@ -656,7 +660,7 @@ function reveal(r,skip,res){checked=true;res=res||{};
   if(c.x){const n=document.createElement("div");n.className="note";n.textContent=c.x;f.appendChild(n)}
   lastRec={card:cur,first:false,done:false,prev:null,m:sess.a,p:null};
   if(!seen.has(cur.i)){seen.add(cur.i);total++;if(r==="ok"&&!hinted)right++;lastRec.first=true;
-    lastRec.prev=JSON.stringify(getRec(prog,sess.a,cur.i));lastRec.p=record(cur.i,sess.a,r==="ok",false,hinted).catch(()=>{})}
+    lastRec.prev=JSON.stringify(getRec(prog,sess.a,cur.i));lastRec.p=record(cur.i,sess.a,r==="ok",false,hinted).catch(saveFail)}
   $("ov").classList.toggle("hid",r==="ok");$("hint").disabled=true;
   if(c.a&&$("ap").checked&&!playedShow)play();
   if(r!=="ok")queue.splice(Math.min(3,queue.length),0,{i:cur.i,c:cur.c});
@@ -666,7 +670,7 @@ async function override(){const L=lastRec;if(!L||L.done)return;L.done=true;
   if(L.first){await L.p;const R=MP(prog,L.m);if(L.prev&&L.prev!=="null")R[L.card.i]=JSON.parse(L.prev);else delete R[L.card.i];right++;await record(L.card.i,L.m,true,true,false)}
   const fb=$("fb");fb.className="fb ok";fb.textContent="Marked correct.";const b=document.createElement("b");b.textContent=L.card.c.h+(L.card.c.p?"  ("+L.card.c.p+")":"")+"  "+L.card.c.e;fb.appendChild(b);
   $("ov").classList.add("hid");$("score").textContent=right+" / "+total+" first-try";$("left").textContent=(queue.length+1)+" left"}
-$("ov").onclick=()=>{override();$("go").focus()};
+$("ov").onclick=()=>{override().catch(saveFail);$("go").focus()};
 const act=()=>{
   if(checked)return next();
   if(cur.intro)return introCheck();
@@ -709,6 +713,21 @@ $("exp").onclick=async()=>{try{const out=await buildExport();
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));
   a.download="typein-progress-"+today()+".json";document.body.appendChild(a);a.click();a.remove();$("bm").textContent="Exported "+out.decks.length+" deck(s)."}catch(e){$("bm").textContent="Export failed: "+e.message}};
 $("imb").onclick=()=>$("imf").click();
+/* decks holding the same cards (e.g. an old-named copy made by sync) become one: progress combined, newest answer per card wins */
+async function mergeDupes(){const ds=await dbAll("decks"),au=d=>d.cards.filter(c=>c.a).length;let merged=0,removed=0;const gone=new Set();
+  ds.sort((a,b)=>au(b)-au(a)||idT(a.id)-idT(b.id));
+  for(let i=0;i<ds.length;i++){const k=ds[i];if(gone.has(k.id))continue;const kidx=new Map();k.cards.forEach((c,j)=>kidx.set(kk(c),j));
+    for(let j=i+1;j<ds.length;j++){const o=ds[j];if(gone.has(o.id))continue;
+      const ks=new Set(o.cards.map(kk));let n=0;for(const c of k.cards)if(ks.has(kk(c)))n++;
+      if(n/Math.max(ks.size,k.cards.length)<.9)continue;
+      const kp=(await dbGet("prog",k.id))||{id:k.id,c:{},m:{}},op=(await dbGet("prog",o.id))||{c:{},m:{}};
+      const mv=(src,dst)=>{for(const q in src){const t=o.cards[q];if(!t)continue;const jj=kidx.get(kk(t));if(jj==null)continue;const r=src[q],l=dst[jj];
+        if(!l||(r.t||0)>(l.t||0)||((r.t||0)===(l.t||0)&&(r.s||0)>(l.s||0))){dst[jj]=r;merged++}}};
+      if(!kp.c)kp.c={};mv(op.c||{},kp.c);for(const md in (op.m||{}))mv(op.m[md]||{},MP(kp,md));
+      await dbPut("prog",kp);if(nk(o.name)!==nk(k.name))markDel(o.name);await removeDeck(o);gone.add(o.id);removed++}}
+  return removed?"Merged "+removed+" duplicate deck(s); "+merged+" card records carried over.":"No duplicate decks found."}
+$("mrg").onclick=async()=>{if(!confirm("Combine decks that contain the same cards into one? Progress is merged and the extra copy is removed."))return;
+  try{const m=await mergeDupes();deck=null;prog=null;$("bm").textContent=m;home()}catch(e){$("bm").textContent="Merge failed: "+e.message}};
 async function importProgress(o){
   if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw new Error("not a progress file");
     mergeNames(o.names);await applyNames();
@@ -716,16 +735,24 @@ async function importProgress(o){
     const take=(store,src,d)=>{let n=0;d.cards.forEach((k,i)=>{const r=src[kk(k)]||src[k.h+"|"+k.p];if(!r||typeof r!=="object")return;
       const v={b:Math.min(6,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),t:num(r.t)},l=store[i];
       if(!l||v.t>num(l.t)||(v.t===num(l.t)&&v.s>num(l.s))){store[i]=v;n++}});return n};
+    const used=new Set();
+    /* a deck that was renamed (or imported under another name) is still the same deck if it holds the same cards */
+    const byCards=x=>{if(!Array.isArray(x.cards)||!x.cards.length)return null;const ks=new Set(x.cards.map(kk));let best=null,bs=0;
+      for(const e of ds){if(used.has(e.id))continue;let n=0;for(const k of e.cards)if(ks.has(kk(k)))n++;const s=n/Math.max(ks.size,e.cards.length);if(s>bs){bs=s;best=e}}
+      return bs>=.9?best:null};
     for(const x of o.decks){if(!x||typeof x.name!=="string")continue;
-      const rs=resolveName(x.name);if(rs.del)continue;x.name=rs.name;
-      let d=ds.find(d=>d.name.toLowerCase()===x.name.toLowerCase());
-      if(!d&&!Array.isArray(x.cards))d=ds.find(d=>d.cards.length===x.n);
+      const rs=resolveName(x.name);x.name=rs.name;
+      let d=rs.del?null:ds.find(d=>d.name.toLowerCase()===x.name.toLowerCase()&&!used.has(d.id));
+      if(!d)d=byCards(x);
+      if(!d&&rs.del)continue;
+      if(!d&&!Array.isArray(x.cards))d=ds.find(d=>d.cards.length===x.n&&!used.has(d.id));
       let p;
       if(!d){
         if(!Array.isArray(x.cards)){skipped.push(x.name);continue}
         d={id:"d"+Date.now()+created,name:x.name,cards:x.cards.map(k=>({h:String(k.h||""),p:String(k.p||""),e:String(k.e||""),x:String(k.x||""),a:""}))};
         await dbPut("decks",d);ds.push(d);created++;p={id:d.id,c:{},m:{}}
-      }else p=(await dbGet("prog",d.id))||{id:d.id,c:{},m:{}};
+      }else p=(deck&&prog&&deck.id===d.id&&prog.id===d.id)?prog:(await dbGet("prog",d.id))||{id:d.id,c:{},m:{}};
+      used.add(d.id);
       if(!p.c)p.c={};
       merged+=take(p.c,x.c||{},d);
       for(const md in (x.m||{}))if(/^[hpe]{1,3}$/.test(md)&&x.m[md]&&typeof x.m[md]==="object")merged+=take(MP(p,md),x.m[md],d);
@@ -752,7 +779,7 @@ async function ghPut(p,buf,msg,sha){if(!ghTok())throw new Error("set your GitHub
   const body={message:msg,content:toB64(buf),branch:GH.branch};if(sha)body.sha=sha;
   const r=await fetch(ghUrl(p),{method:"PUT",headers:{...ghHdr(false),"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok)throw ghErr(r,"write");return r.json()}
-const ghRefresh=async()=>{if(deck){const p=await dbGet("prog",deck.id);if(p)prog=p}};
+const ghRefresh=async()=>{if(deck&&!(prog&&prog.id===deck.id)){const p=await dbGet("prog",deck.id);if(p)prog=p}};
 const ghParse=async p=>JSON.parse(new TextDecoder().decode(await ghBytes(p)));
 /* save = merge what is in GitHub into this device, then write the merged result back */
 async function ghSaveProgress(){
@@ -785,5 +812,8 @@ $("ghl").onclick=async()=>{const n=$("ghd").value;if(!n)return;$("msg").textCont
 async function ghUploadDeck(f){const p=GH.decks+"/"+f.name,info=await ghInfo(p);await ghPut(p,await f.arrayBuffer(),"deck "+f.name,info&&info.sha)}
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 home();
+(async()=>{try{await dbPut("prog",{id:"_selftest",c:{},m:{}});await dbDel("prog","_selftest")}
+  catch(e){warn("This browser isn’t letting the app save data ("+((e&&e.message)||e)+"), so progress won’t be kept. Try Chrome, Edge or Firefox, or leave private browsing.")}
+  try{const s=await navigator.storage.estimate();if(s&&s.quota&&s.quota-s.usage<20e6)warn("Browser storage is almost full, so progress may fail to save. Free some space or delete a deck you don’t use.")}catch(e){}})();
 if(autoOn())ghRun("Loading from GitHub…",ghLoadProgress);
 </script></body></html>
