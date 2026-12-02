@@ -67,6 +67,18 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .due{display:flex;gap:5px;align-items:center;color:var(--mut);font-size:13.5px;margin-top:2px;flex-wrap:wrap}.due .i{width:14px;height:14px}.due i{width:6px}
 .ring{width:46px;height:46px;flex:none}.ring circle{fill:none;stroke-width:5}
 .empty{text-align:center;color:var(--mut);padding:30px 0 26px}.empty .seal{margin:0 auto 18px}.empty b{display:block;color:var(--tx);font-size:20px;font-weight:600;margin-bottom:4px}.empty .btn{margin:18px auto 0;width:auto;display:inline-flex}
+.cal-h{display:flex;align-items:center;gap:8px}
+.cal-h button{min-height:0}.cal-n{width:38px;height:38px;padding:0;font-size:22px;line-height:1;display:grid;place-items:center;flex:none}
+.cal-t{flex:1;font-size:19px;font-weight:600;border:0;background:none;padding:6px 0;font-family:"Noto Serif TC","Noto Serif CJK TC","Songti TC",Georgia,serif}.cal-t:hover{border:0;color:var(--ac)}
+.cal-td{font-size:12px;padding:6px 10px;color:var(--ac);border-color:var(--ac);flex:none}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-w{margin-top:10px}.cal-w span{font-size:11px;color:var(--mut);text-align:center;padding:0 0 4px;letter-spacing:.04em}
+.cd{aspect-ratio:1;min-height:0;padding:0;border:1px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--bd) 38%,var(--card));color:var(--tx);font-size:13px;font-weight:500;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.cd:hover{border-color:var(--ac)}.cd.z{background:none;pointer-events:none;border:0}.cd.fut{opacity:.38;pointer-events:none}.cd.td{border-color:var(--ac);font-weight:800}.cd.sel{outline:2px solid var(--gold);outline-offset:1px}
+.cal-s{font-size:13px;color:var(--mut);text-align:center;margin-top:10px;line-height:1.5;min-height:3em}.cal-s b{color:var(--tx)}
+.cal-y{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;margin-top:12px}
+.cal-m{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:6px;text-align:left;min-height:0;border-color:transparent;background:none}.cal-m:hover{border-color:var(--bd)}.cal-m.cur{border-color:color-mix(in srgb,var(--ac) 60%,var(--bd))}.cal-m b{display:block;font-size:12px;margin-bottom:4px;color:var(--tx)}
+.cal-m .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.cal-m i{aspect-ratio:1;border-radius:2px;background:color-mix(in srgb,var(--bd) 45%,var(--card))}.cal-m i.z{background:none}.cal-m i.td{outline:1px solid var(--ac)}
 .hmg{width:min(100%,250px);margin-left:auto;margin-right:auto;display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin-top:10px}.hmg i{aspect-ratio:1;border-radius:2px;background:var(--bd);opacity:.55}.hmg i.z{background:transparent}.hmg i.on{background:var(--ac);opacity:1}
 #home{padding-bottom:96px}
 #sync.stale{color:var(--warn)}
@@ -239,7 +251,7 @@ rt{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:ma
       <label class="sw"><span>Show each new word first<small>Turn off to skip the intro before testing.</small></span><input type="checkbox" id="si" checked></label>
       <label class="sw"><span>Sentence mode<small>Quiz the example sentences instead of the words (its own progress).</small></span><input type="checkbox" id="sm"></label>
       <label class="sw"><span>Fill-the-blank practice<small>A word is hidden from each sentence; doesn’t change your schedule.</small></span><input type="checkbox" id="cl"></label>
-      <label class="sw"><span>Show the other two fields<small>When quizzed on just one field. Turn off to show only one.</small></span><input type="checkbox" id="sb" checked></label>
+      <label class="sw"><span>Show the other two fields<small>When quizzed on just one field, for the word and its example sentence. Turn off to show only one.</small></span><input type="checkbox" id="sb" checked></label>
       <label class="sw"><span>Pinyin above the hanzi<small>When both are shown together. Turn off to list them separately.</small></span><input type="checkbox" id="rb" checked></label>
       <label class="sw"><span>Show the example sentence<small>For context while quizzing (the word you’re typing is blanked out).</small></span><input type="checkbox" id="sx" checked></label>
     </details>
@@ -710,14 +722,50 @@ function updSync(){const el=$("sync");if(!el)return;if(!ghTok()){el.classList.ad
   el.textContent=(off?"Offline. ":"")+(last?"Last synced with GitHub "+ago(last)+".":"Not synced with GitHub yet.")+(dirty?" You have unsaved changes.":"");
   el.className="pv c"+(dirty||off?" stale":"")}
 addEventListener("online",updSync);addEventListener("offline",updSync);
+/* ---------- activity calendar: month view, with a whole-year view ---------- */
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"],WD=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],pad2=n=>String(n).padStart(2,"0"),dkey=(y,mo,d)=>y+"-"+pad2(mo+1)+"-"+pad2(d);
+let cal={y:new Date().getFullYear(),m:new Date().getMonth(),v:"m",sel:null};
+function paintCal(L,goal){const el=$("hm"),now=new Date(),tk=dkey(now.getFullYear(),now.getMonth(),now.getDate()),g=Math.max(1,goal);
+  const shade=n=>{if(!n)return"";const a=Math.min(1,.2+.8*n/g);return"background:color-mix(in srgb,var(--ac) "+Math.round(a*100)+"%,var(--card));"+(a>.55?"color:var(--onac);":"")};
+  const info=k=>L[k]||{n:0,ok:0},off=(y,mo)=>(new Date(y,mo,1).getDay()+6)%7,dim=(y,mo)=>new Date(y,mo+1,0).getDate();
+  const sum=(y,mo)=>{let n=0,ok=0,days=0;const last=mo==null?12:1;for(let q=mo==null?0:mo;q<(mo==null?12:mo+1);q++)for(let d=1;d<=dim(y,q);d++){const r=info(dkey(y,q,d));if(r.n){n+=r.n;ok+=r.ok||0;days++}}return{n,ok,days}};
+  const nav=(t,fn)=>{const b=document.createElement("button");b.type="button";b.className="cal-n";b.textContent=t;b.onclick=fn;return b};
+  const step=d=>{if(cal.v==="y")cal.y+=d;else{cal.m+=d;if(cal.m<0){cal.m=11;cal.y--}if(cal.m>11){cal.m=0;cal.y++}}cal.sel=null;paintCal(L,goal)};
+  el.textContent="";
+  const hd=document.createElement("div");hd.className="cal-h";
+  const pv=nav("‹",()=>step(-1));pv.setAttribute("aria-label",cal.v==="y"?"Previous year":"Previous month");
+  const nx=nav("›",()=>step(1));nx.setAttribute("aria-label",cal.v==="y"?"Next year":"Next month");
+  const tt=document.createElement("button");tt.type="button";tt.className="cal-t";tt.textContent=cal.v==="y"?String(cal.y):MONTHS[cal.m]+" "+cal.y;tt.title=cal.v==="y"?"Back to the month":"Show the whole year";
+  tt.onclick=()=>{cal.v=cal.v==="y"?"m":"y";cal.sel=null;paintCal(L,goal)};
+  hd.append(pv,tt);
+  const isNow=cal.y===now.getFullYear()&&(cal.v==="y"||cal.m===now.getMonth());
+  if(!isNow){const td=document.createElement("button");td.type="button";td.className="cal-td";td.textContent="Today";td.onclick=()=>{cal.y=now.getFullYear();cal.m=now.getMonth();cal.sel=null;paintCal(L,goal)};hd.append(td)}
+  hd.append(nx);el.append(hd);
+  const sm=document.createElement("div");sm.className="cal-s";
+  if(cal.v==="y"){const grid=document.createElement("div");grid.className="cal-y";
+    for(let q=0;q<12;q++){const b=document.createElement("button");b.type="button";b.className="cal-m"+(cal.y===now.getFullYear()&&q===now.getMonth()?" cur":"");b.setAttribute("aria-label",MONTHS[q]+" "+cal.y);
+      const t=document.createElement("b");t.textContent=MONTHS[q].slice(0,3);const mg=document.createElement("div");mg.className="mg";
+      let h="";for(let z=0;z<off(cal.y,q);z++)h+='<i class="z"></i>';
+      for(let d=1;d<=dim(cal.y,q);d++){const k=dkey(cal.y,q,d);h+='<i class="'+(k===tk?"td":"")+'" style="'+shade(info(k).n)+'"></i>'}
+      mg.innerHTML=h;b.append(t,mg);b.onclick=()=>{cal.m=q;cal.v="m";cal.sel=null;paintCal(L,goal)};grid.append(b)}
+    el.append(grid);const t=sum(cal.y);
+    sm.innerHTML=t.n?"<b>"+t.n+"</b> "+(t.n===1?"answer":"answers")+" on <b>"+t.days+"</b> "+(t.days===1?"day":"days")+" in "+cal.y+" · "+pct(t.ok,t.n)+" correct":"No practice recorded in "+cal.y+" yet.";el.append(sm);return}
+  const w=document.createElement("div");w.className="cal-w";WD.forEach(x=>{const s2=document.createElement("span");s2.textContent=x;w.append(s2)});el.append(w);
+  const gr=document.createElement("div");gr.className="cal-g";
+  for(let z=0;z<off(cal.y,cal.m);z++){const e=document.createElement("span");e.className="cd z";gr.append(e)}
+  for(let d=1;d<=dim(cal.y,cal.m);d++){const k=dkey(cal.y,cal.m,d),r=info(k),b=document.createElement("button");b.type="button";
+    b.className="cd"+(k===tk?" td":"")+(k>tk?" fut":"")+(k===cal.sel?" sel":"");b.textContent=d;b.style.cssText=shade(r.n);
+    b.setAttribute("aria-label",k+": "+r.n+" answers");b.onclick=()=>{cal.sel=cal.sel===k?null:k;paintCal(L,goal)};gr.append(b)}
+  el.append(gr);
+  if(cal.sel){const r=info(cal.sel),dt=new Date(cal.sel+"T12:00:00");sm.innerHTML="<b>"+dt.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})+"</b><br>"+(r.n?r.n+" answered · "+pct(r.ok||0,r.n)+" correct":"No practice this day.")}
+  else{const t=sum(cal.y,cal.m);sm.innerHTML=t.n?"<b>"+t.n+"</b> "+(t.n===1?"answer":"answers")+" on <b>"+t.days+"</b> "+(t.days===1?"day":"days")+" this month · "+pct(t.ok,t.n)+" correct<br>Tap a day for details.":"No practice recorded this month."}
+  el.append(sm)}
 async function home(){show_("home");updSync();lr=null;let ds;
   try{ds=await dbAll("decks")}catch(e){$("today").textContent="Storage isn’t available in this browser, so progress can’t be saved. Try Chrome, Edge or Firefox.";return}
   const m=await logs(),t=m[today()]||{n:0,ok:0},mk=LS.get("mode","h"),goal=Math.max(1,+LS.get("goal","20")||20);
   $("today").innerHTML=`<div class="chips"><div class="chip f">${ic("flame")}<b>${streak(m)}</b><small>day streak</small></div><div class="chip">${ic("pen")}<b>${t.n}</b><small>answered today</small></div><div class="chip">${ic("target")}<b>${pct(t.ok,t.n)}</b><small>correct</small></div></div><div class="gl"><i style="width:${Math.min(100,100*t.n/goal)}%"></i></div><div class="gt" id="gset">${t.n>=goal?"Daily goal reached ✓ ("+t.n+" / "+goal+")":t.n+" / "+goal+" answers today · tap to change goal"}</div>`;
   $("gset").onclick=()=>{const v=Math.round(+prompt("Daily goal (answers per day):",goal));if(v>0){LS.set("goal",String(v));home()}};
-  {const mxd=Math.max(1,...Object.values(m).map(x=>x.n||0)),st=new Date(Date.now()-83*DAY),cells=[...Array(st.getDay())].map(()=>'<i class="z"></i>');
-   for(let k=0;k<84;k++){const dt=new Date(st.getTime()+k*DAY),n=(m[dt.toLocaleDateString("sv")]||{}).n||0;cells.push(`<i title="${dt.toLocaleDateString("sv")}: ${n}" class="${n?"on":""}" style="${n?"opacity:"+(.3+.7*Math.min(1,n/Math.max(goal,mxd/2)))+";":""}"></i>`)}
-   $("hm").innerHTML='<div class="lbl" style="margin-top:0">Last 12 weeks</div><div class="hmg">'+cells.join("")+"</div>"}
+  paintCal(m,goal);
   $("decks").innerHTML="";const dueList=[];setTimeout(()=>{if(!ghInst)ghNewDecks()},50);
   for(const d of ds){const p=(await dbGet("prog",d.id))||{id:d.id,c:{}},s=stats(d,p,/^[hpe]{1,3}$/.test(mk)?mk:"h"),el=document.createElement("div");
     if(s.due>0)dueList.push({id:d.id,due:s.due});el.className="card deck";const tot=s.tot||1,f=s.m/tot*113.1;
@@ -798,6 +846,12 @@ $("hwa").onclick=()=>hwShow(hwI);$("hwq").onclick=()=>hwShow(hwI,"q");$("hwx").o
 function exampleFor(c,a){const s=(c.x||"").trim();if(!s)return"";if(!a.includes("h"))return s;
   const segs=String(c.h||"").split(/[\/／、,，;；…⋯～〜~·（）()＝=－\-＋+\s]+/).filter(Boolean).sort((p,q)=>q.length-p.length);let out=s;
   for(const g of segs)out=out.split(g).join("＿".repeat([...g].length));return out}
+/* example sentence with its other fields (pinyin above the hanzi, English underneath), matching "Show the other two fields" */
+function renderEx(x,c,a,blank,all){const s=blank?exampleFor(c,a):(c.x||"").trim();x.textContent="";
+  const showP=all||a!=="p",showE=all||a!=="e",rb=showP&&c.xp?rubyNode(s,c.xp):null,d=document.createElement("div");
+  if(rb)d.appendChild(rb);else d.textContent=s;x.appendChild(d);
+  const line=t=>{if(!t)return;const e=document.createElement("div");e.textContent=t;e.style.cssText="font-size:15px;color:var(--mut);margin-top:4px;line-height:1.4";x.appendChild(e)};
+  if(showP&&c.xp&&!rb)line(c.xp);if(showE)line(c.xe)}
 function clozeOf(it){let z=clz.get(it.i);if(z)return z;const ch=[...it.c.h],ix=ch.map((c,k)=>CJK.test(c)?k:-1).filter(k=>k>=0);
   const s0=ix[Math.floor(Math.random()*ix.length)],len=ix.length>=6&&CJK.test(ch[s0+1]||"")&&Math.random()<.5?2:1;
   z={ans:ch.slice(s0,s0+len).join(""),shown:ch.map((c,k)=>k>=s0&&k<s0+len?"＿":c).join("")};clz.set(it.i,z);return z}
@@ -921,7 +975,7 @@ function next(){
     else{const rbp=shown.includes("h")&&shown.includes("p")?rubyNode(c.h,c.p):null,sh=rbp?shown.filter(f=>f!=="p").map(f=>f==="h"?"hp":f):shown;
       sh.forEach((f,i)=>{const d=document.createElement("div");if(f==="hp")d.appendChild(rbp);else d.textContent=c[f];if(i)d.style.cssText="font-size:20px;color:var(--mut);margin-top:6px";q.appendChild(d)});
       q.className="prompt"+(shown[0]==="e"||shown[0]==="p"||sess.sent?" small":"")}
-    if(sess.sx){const ex=exampleFor(c,a);if(ex){x.className="qex";x.textContent=ex}}}
+    if(sess.sx){const ex=exampleFor(c,a);if(ex){x.className="qex";if(multi)renderEx(x,c,a,true,false);else x.textContent=ex}}}
   $("prow").classList.toggle("hid",!c.a);
   if(c.a&&$("ap").checked&&!sess.cl&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
   const inp=buildInputs();inp[0].focus();
@@ -993,7 +1047,7 @@ async function record(i,m,ok,fix,hint){LS.set("lastEdit",String(Date.now()));
   const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};if(!fix)l.n++;if(ok&&!hint)l.ok++;
   await dbPut("prog",prog);await dbPut("log",l)}
 function reveal(r,skip,res){checked=true;res=res||{};
-  const qx=$("qx"),inQx=qx.classList.contains("qex")&&!!cur.c.x;if(inQx)qx.textContent=cur.c.x;
+  const qx=$("qx"),inQx=qx.classList.contains("qex")&&!!cur.c.x;if(inQx){if(sess.a.length===1&&!sess.ao&&sess.sb)renderEx(qx,cur.c,sess.a,false,true);else qx.textContent=cur.c.x}
   ins().forEach(i=>{i.disabled=true;if(res[i.dataset.f])i.classList.add("r-"+res[i.dataset.f])});
   const f=$("fb"),c=cur.c,L=[...sess.a];
   f.className="fb "+(r==="ok"?"ok":r==="warn"?"warn":"bad");f.textContent="";
