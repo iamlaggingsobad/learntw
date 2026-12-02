@@ -64,6 +64,10 @@ button.p{color:var(--onac);letter-spacing:.03em}
 .stk,.bar{border-radius:2px}.stk i,.bar i{border-radius:0}.chart i{border-radius:2px 2px 0 0}
 .fb{border-radius:6px}.info{border-radius:6px;border-color:var(--gold)}
 #thm{position:fixed;top:12px;right:12px;z-index:5;width:40px;height:40px;padding:0;border-radius:50%;font-size:18px;line-height:1;background:var(--card);border-color:var(--gold);box-shadow:var(--sh)}
+.gl{height:6px;background:color-mix(in srgb,var(--onac) 28%,transparent);border-radius:3px;margin-top:14px;overflow:hidden}.gl i{display:block;height:100%;background:var(--onac)}.gt{font-size:13px;margin-top:6px;opacity:.92;cursor:pointer}
+.hmg{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin-top:10px}.hmg i{aspect-ratio:1;border-radius:2px;background:var(--bd);opacity:.55}.hmg i.z{background:transparent}.hmg i.on{background:var(--ac);opacity:1}
+.fc{display:flex;gap:6px;align-items:flex-end;margin-top:10px}.fc div{flex:1;text-align:center;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end}.fc i{display:block;width:100%;background:var(--ac);opacity:.8;border-radius:2px 2px 0 0}.fc span{color:var(--tx);font-variant-numeric:tabular-nums}
+.nb{margin-top:10px;padding:6px 12px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><button id="thm" type="button" aria-label="Switch between light and dark mode">☾</button><main>
 <div id="warn" class="fb bad hid" style="margin:0 0 12px;cursor:pointer" title="Tap to dismiss"></div>
@@ -71,7 +75,7 @@ button.p{color:var(--onac);letter-spacing:.03em}
 <div id="home">
   <h1><span class="seal">學</span>LearnTW</h1>
   <div class="card" id="today"></div><div id="sync" class="pv c hid"></div>
-  <div id="decks"></div>
+  <div id="decks"></div><div class="card" id="hm"></div><div id="decks_end"></div>
   <button class="p" id="new" style="width:100%">+ Import an Anki deck</button>
   <div class="card" style="margin-top:14px"><b>Backup &amp; sync between devices</b>
     <p><small>Export your progress to a file, send it to your other device, and import it there. Import the same deck on both devices first.</small></p>
@@ -111,6 +115,7 @@ button.p{color:var(--onac);letter-spacing:.03em}
     <div class="top"><b id="dt" style="font-size:18px"></b><button id="db">Back</button></div>
     <div class="g" id="dg"></div><div class="stk" id="dbar"></div>
     <div class="lbl">Last 14 days (answers per day)</div><div class="chart" id="dch"></div>
+    <div class="lbl">Reviews due, next 7 days</div><div class="fc" id="dfc"></div>
     <div id="dw"></div>
   </div>
   <div class="card">
@@ -119,6 +124,7 @@ button.p{color:var(--onac);letter-spacing:.03em}
     <div class="chk"><label><input type="checkbox" id="m_h"> Hanzi</label><label><input type="checkbox" id="m_p"> Pinyin</label><label><input type="checkbox" id="m_e"> English</label></div>
     <div class="pv" id="mcap"></div><small>Pinyin: tone marks or numbers both work (e.g. ma3). New words are shown to you first, then tested a few cards later.</small>
     <label class="lbl">Cards per session (due reviews first, then new)</label><input type="number" id="n" value="20" min="1">
+    <label class="lbl"><input type="checkbox" id="rf" checked> Finish reviews first (no new words while more reviews are due than fit in one session)</label>
     <label class="lbl"><input type="checkbox" id="ln" checked> Learn new words (turn off to do reviews only)</label>
     <label class="lbl">Max new words per session</label><input type="number" id="nn" value="10" min="0">
     <label class="lbl"><input type="checkbox" id="si" checked> Show each new word first before testing it (turn off to skip the intro)</label>
@@ -555,8 +561,12 @@ function updSync(){const el=$("sync");if(!el)return;if(!ghTok()){el.classList.ad
 addEventListener("online",updSync);addEventListener("offline",updSync);
 async function home(){show_("home");updSync();let ds;
   try{ds=await dbAll("decks")}catch(e){$("today").textContent="Storage isn’t available in this browser, so progress can’t be saved. Try Chrome, Edge or Firefox.";return}
-  const m=await logs(),t=m[today()]||{n:0,ok:0},mk=LS.get("mode","h");
-  $("today").innerHTML=`<div class="top"><div><b style="font-size:22px">${streak(m)}</b> day streak</div><div class="c"><b style="font-size:22px">${t.n}</b> answered today</div><div class="c"><b style="font-size:22px">${pct(t.ok,t.n)}</b> correct</div></div>`;
+  const m=await logs(),t=m[today()]||{n:0,ok:0},mk=LS.get("mode","h"),goal=Math.max(1,+LS.get("goal","20")||20);
+  $("today").innerHTML=`<div class="top"><div><b style="font-size:22px">${streak(m)}</b> day streak</div><div class="c"><b style="font-size:22px">${t.n}</b> answered today</div><div class="c"><b style="font-size:22px">${pct(t.ok,t.n)}</b> correct</div></div><div class="gl"><i style="width:${Math.min(100,100*t.n/goal)}%"></i></div><div class="gt" id="gset">${t.n>=goal?"Daily goal reached ✓ ("+t.n+" / "+goal+")":t.n+" / "+goal+" answers today · tap to change goal"}</div>`;
+  $("gset").onclick=()=>{const v=Math.round(+prompt("Daily goal (answers per day):",goal));if(v>0){LS.set("goal",String(v));home()}};
+  {const mxd=Math.max(1,...Object.values(m).map(x=>x.n||0)),st=new Date(Date.now()-83*DAY),cells=[...Array(st.getDay())].map(()=>'<i class="z"></i>');
+   for(let k=0;k<84;k++){const dt=new Date(st.getTime()+k*DAY),n=(m[dt.toLocaleDateString("sv")]||{}).n||0;cells.push(`<i title="${dt.toLocaleDateString("sv")}: ${n}" class="${n?"on":""}" style="${n?"opacity:"+(.3+.7*Math.min(1,n/Math.max(goal,mxd/2)))+";":""}"></i>`)}
+   $("hm").innerHTML='<div class="lbl" style="margin-top:0">Last 12 weeks</div><div class="hmg">'+cells.join("")+"</div>"}
   $("decks").innerHTML="";
   for(const d of ds){const p=(await dbGet("prog",d.id))||{id:d.id,c:{}},s=stats(d,p,/^[hpe]{1,3}$/.test(mk)?mk:"h"),el=document.createElement("div");
     el.className="card dk";const tot=s.tot||1;
@@ -566,7 +576,7 @@ async function home(){show_("home");updSync();let ds;
 async function openDeck(id){
   deck=await dbGet("decks",id);prog=(await dbGet("prog",id))||{id,c:{}};logM=await logs();show_("dk");
   $("dt").textContent=deck.name;
-  setModeChecks(LS.get("mode","h"));$("n").value=LS.get("n","20");$("nn").value=LS.get("nn","10");$("ao").checked=LS.get("ao","0")==="1";$("ln").checked=LS.get("ln","1")==="1";$("si").checked=LS.get("si","1")==="1";syncLn();$("ap").checked=LS.get("ap","1")==="1";$("sb").checked=LS.get("sb","1")==="1";
+  setModeChecks(LS.get("mode","h"));$("n").value=LS.get("n","20");$("nn").value=LS.get("nn","10");$("ao").checked=LS.get("ao","0")==="1";$("ln").checked=LS.get("ln","1")==="1";$("si").checked=LS.get("si","1")==="1";syncLn();$("ap").checked=LS.get("ap","1")==="1";$("rf").checked=LS.get("rf","1")==="1";$("sb").checked=LS.get("sb","1")==="1";
   renderDeck()}
 function renderDeck(){const m=modeKey(),s=stats(deck,prog,m),tot=s.tot||1;
   $("mcap").textContent=modeLabel(m,$("ao").checked);
@@ -574,6 +584,9 @@ function renderDeck(){const m=modeKey(),s=stats(deck,prog,m),tot=s.tot||1;
   $("dbar").innerHTML=`<i style="width:${100*s.m/tot}%;background:var(--ok)"></i><i style="width:${100*s.r/tot}%;background:var(--warn)"></i><i style="width:${100*s.l/tot}%;background:var(--ac)"></i>`;
   const days=[...Array(14)].map((_,i)=>(logM[new Date(Date.now()-(13-i)*DAY).toLocaleDateString("sv")]||{n:0}).n),mx=Math.max(1,...days);
   $("dch").innerHTML=days.map(n=>`<i title="${n}" style="height:${100*n/mx}%"></i>`).join("");
+  {const sd=new Date();sd.setHours(0,0,0,0);const f=[0,0,0,0,0,0,0];
+   deck.cards.forEach((k,i)=>{if(!usable(k,m,false))return;const c=getRec(prog,m,i);if(!c)return;const d=Math.floor((c.d-sd.getTime())/DAY);if(d<7)f[Math.max(0,d)]++});
+   const fm=Math.max(1,...f);$("dfc").innerHTML=f.map((n,i)=>`<div><span>${n}</span><i style="height:${Math.max(3,50*n/fm)}px"></i><em style="font-style:normal">${i?["Su","Mo","Tu","We","Th","Fr","Sa"][new Date(sd.getTime()+i*DAY).getDay()]:"Today"}</em></div>`).join("")}
   const w=[];deck.cards.forEach((k,i)=>{const c=getRec(prog,m,i);if(c&&c.w>0)w.push([k,c])});w.sort((x,y)=>y[1].w-x[1].w);
   $("dw").innerHTML=w.length?"<div class='lbl'>Trickiest words (this mode)</div><ul></ul>":"";
   w.slice(0,6).forEach(([k,c])=>{const li=document.createElement("li");li.textContent=k.h+"  "+k.p+"  "+k.e+"  (missed "+c.w+"×"+(c.tw?", "+c.tw+" tone":"")+")"+(c.w>=LEECH?" ⚠ leech":"");$("dw").querySelector("ul").appendChild(li)})}
@@ -601,13 +614,13 @@ function startCloze(){const n=Math.max(1,+$("n").value||20);LS.set("n",$("n").va
 function start(){
   if($("cl").checked)return startCloze();
   const a=modeKey(),ao=$("ao").checked,now=Date.now();
-  LS.set("mode",a);LS.set("modeT",String(Date.now()));LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("si",$("si").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");LS.set("sb",$("sb").checked?"1":"0");
+  LS.set("mode",a);LS.set("modeT",String(Date.now()));LS.set("n",$("n").value);LS.set("nn",$("nn").value);LS.set("ao",ao?"1":"0");LS.set("ln",$("ln").checked?"1":"0");LS.set("si",$("si").checked?"1":"0");LS.set("ap",$("ap").checked?"1":"0");LS.set("rf",$("rf").checked?"1":"0");LS.set("sb",$("sb").checked?"1":"0");
   const n=Math.max(1,+$("n").value||20),nv=parseInt($("nn").value,10),nn=!$("ln").checked?0:Number.isFinite(nv)?Math.max(0,nv):10;
   const all=deck.cards.map((c,i)=>({i,c})).filter(x=>usable(x.c,a,ao));
   if(!all.length){alert(promptOf(a,ao)==="a"?"No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked.":"No cards have all the fields this mode needs.");return}
   const rec=x=>getRec(prog,a,x.i);
   const due=all.filter(x=>rec(x)&&rec(x).d<=now).sort((x,y)=>rec(x).d-rec(y).d).slice(0,n);
-  const fresh=all.filter(x=>!rec(x)).slice(0,Math.min(nn,n-due.length)).map(x=>$("si").checked?{...x,intro:true}:x);
+  const backlog=$("rf").checked&&all.filter(x=>rec(x)&&rec(x).d<=now).length>due.length,fresh=backlog?[]:all.filter(x=>!rec(x)).slice(0,Math.min(nn,n-due.length)).map(x=>$("si").checked?{...x,intro:true}:x);
   queue=[...due,...fresh];reviewAhead=false;
   const pool=$("ln").checked?all:all.filter(x=>rec(x));
   if(!queue.length&&!pool.length){alert("Nothing to review yet. Turn on “Learn new words” to start learning.");return}
@@ -642,7 +655,7 @@ function next(){
   $("ql").textContent=sess.cl?"Type the missing characters:":cur.intro?"New word. Look and listen, then type it once:":L.length>1?"Type "+L.map(f=>nm[f]).join(" + ")+" for:":a==="h"?"Type the Chinese characters for:":a==="p"?"Type the pinyin for:":"Type the English meaning of:";
   const q=$("qp"),x=$("qx");x.textContent="";
   if(cur.intro){q.textContent=c.h;q.className="prompt";x.className="intro";
-    const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;x.appendChild(d)};add("py",c.p);add("en",c.e);add("ex",c.x)}
+    const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;x.appendChild(d)};add("py",c.p);add("en",c.e);add("ex",c.x);{const u=(prog.u||{})[cur.i];if(u&&u.t)add("ex","✎ "+u.t)}}
   else if(sess.cl){x.className="hid";q.textContent="";const d=document.createElement("div");d.textContent=clozeOf(cur).shown;q.appendChild(d);
     [c.p,c.e].forEach(t=>{if(!t)return;const e=document.createElement("div");e.textContent=t;e.style.cssText="font-size:18px;color:var(--mut);margin-top:6px";q.appendChild(e)});q.className="prompt"}
   else{x.className="hid";q.textContent="";
@@ -714,6 +727,9 @@ function reveal(r,skip,res){checked=true;res=res||{};
   else["h","p","e"].forEach(k=>{if(!c[k])return;const d=document.createElement("div");d.className="al"+(L.includes(k)?"":" dim");
     const mk=L.includes(k)&&res[k]?(res[k]==="ok"?"✓ ":res[k]==="warn"?"~ ":"✗ "):"";d.textContent=mk+FLD[k]+": "+c[k];f.appendChild(d)});
   if(c.x){const n=document.createElement("div");n.className="note";n.textContent=c.x;f.appendChild(n)}
+  {const un=(prog.u||{})[cur.i];if(un&&un.t){const n2=document.createElement("div");n2.className="note";n2.textContent="✎ "+un.t;f.appendChild(n2)}
+   const nb=document.createElement("button");nb.type="button";nb.className="nb";nb.textContent=un&&un.t?"✎ Edit note":"✎ Add note";
+   nb.onclick=async()=>{const v=prompt("Your note for this card (mnemonic, grammar, anything):",(un&&un.t)||"");if(v===null)return;(prog.u||(prog.u={}))[cur.i]={t:v.trim(),at:Date.now()};LS.set("lastEdit",String(Date.now()));await dbPut("prog",prog);nb.textContent="✎ Saved"};f.appendChild(nb)}
   lastRec={card:cur,first:false,done:false,prev:null,m:sess.a,p:null};
   if(!seen.has(cur.i)){seen.add(cur.i);total++;if(r==="ok"&&!hinted)right++;lastRec.first=true;
     lastRec.prev=JSON.stringify(getRec(prog,sess.a,cur.i));lastRec.p=sess.cl?Promise.resolve():record(cur.i,sess.a,r==="ok",false,hinted).catch(saveFail);
@@ -764,7 +780,8 @@ async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now()
   for(const d of ds){const p=(await dbGet("prog",d.id))||{c:{}},c={},m={};
     for(const i in (p.c||{})){const k=d.cards[i];if(k)c[kk(k)]=p.c[i]}
     for(const md in (p.m||{})){m[md]={};for(const i in p.m[md]){const k=d.cards[i];if(k)m[md][kk(k)]=p.m[md][i]}}
-    out.decks.push({name:d.name,n:d.cards.length,cards:d.cards.map(k=>({h:k.h,p:k.p,e:k.e,x:k.x||""})),c,m})}
+    const u={};for(const i in (p.u||{})){const k=d.cards[i];if(k)u[kk(k)]=p.u[i]}
+    out.decks.push({name:d.name,n:d.cards.length,cards:d.cards.map(k=>({h:k.h,p:k.p,e:k.e,x:k.x||""})),c,m,u})}
   return out}
 $("exp").onclick=async()=>{try{const out=await buildExport();
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));
@@ -814,6 +831,7 @@ async function importProgress(o){
       if(!p.c)p.c={};
       merged+=take(p.c,x.c||{},d);
       for(const md in (x.m||{}))if(/^[hpe]{1,3}$/.test(md)&&x.m[md]&&typeof x.m[md]==="object")merged+=take(MP(p,md),x.m[md],d);
+      if(x.u&&typeof x.u==="object"){if(!p.u)p.u={};d.cards.forEach((k,i)=>{const r=x.u[kk(k)];if(r&&typeof r.t==="string"&&(!p.u[i]||num(r.at)>num(p.u[i].at))){p.u[i]={t:r.t.slice(0,2000),at:num(r.at)};merged++}})}
       await dbPut("prog",p)}
     const have={};(await dbAll("log")).forEach(l=>have[l.id]=l);
     await putMany("log",(o.log||[]).filter(l=>l&&l.id&&(!have[l.id]||l.n>have[l.id].n)));
