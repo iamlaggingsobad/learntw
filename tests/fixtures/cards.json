@@ -1,0 +1,362 @@
+[
+{
+"h": "陳月美",
+"p": "chén yuè měi",
+"e": "a woman from Vietnam",
+"x": "陳月美是來自越南的朋友。",
+"xe": "Chen Yuemei is a friend from Vietnam.",
+"xp": "chén yuè měi shì lái zì yuè nán de péng you 。",
+"g": "B1L01"
+},
+{
+"h": "李明華",
+"p": "lǐ míng huá",
+"e": "a man from Taiwan",
+"x": "李明華是來自台灣的優秀工程師。",
+"xe": "Li Minghua is an outstanding engineer from Taiwan.",
+"xp": "lǐ míng huá shì lái zì tái wān de yōu xiù gōng chéng shī 。",
+"g": "B1L01"
+},
+{
+"h": "王開文",
+"p": "wáng kāi wén",
+"e": "a man from the US",
+"x": "王開文是一位來自美國的男子。",
+"xe": "Wang Kaiwen is a man from the United States.",
+"xp": "wáng kāi wén shì yí wèi lái zì měi guó de nán zǐ 。",
+"g": "B1L01"
+},
+{
+"h": "你",
+"p": "nǐ",
+"e": "you",
+"x": "你今天吃了幾個蘋果。",
+"xe": "How many apples did you eat today?",
+"xp": "nǐ jīn tiān chī le jǐ ge píng guǒ 。",
+"g": "B1L01"
+},
+{
+"h": "來",
+"p": "lái",
+"e": "to come",
+"x": "他明天會來我們家玩。",
+"xe": "He will come to our house to hang out tomorrow.",
+"xp": "tā míng tiān huì lái wǒ men jiā wán 。",
+"g": "B1L01"
+},
+{
+"h": "是",
+"p": "shì",
+"e": "to be",
+"x": "他是三年級的學生。",
+"xe": "He is a third-grade student.",
+"xp": "tā shì sān nián jí de xué sheng 。",
+"g": "B1L01"
+},
+{
+"h": "小姐",
+"p": "xiǎo jiě",
+"e": "Miss, Ms.",
+"x": "那位小姐正在圖書館裡安靜閱讀。",
+"xe": "That young lady is quietly reading in the library.",
+"xp": "nà wèi xiǎo jie zhèng zài tú shū guǎn lǐ ān jìng yuè dú 。",
+"g": "B1L01"
+},
+{
+"h": "嗎",
+"p": "ma",
+"e": "sentence final particle",
+"x": "你今天想喝茶嗎。",
+"xe": "Do you want to drink tea today?",
+"xp": "nǐ jīn tiān xiǎng hē chá ma 。",
+"g": "B1L02"
+},
+{
+"h": "接",
+"p": "jiē",
+"e": "to pick sb up",
+"x": "我下午三點到機場接你。",
+"xe": "I will pick you up at the airport at 3 PM.",
+"xp": "wǒ xià wǔ sān diǎn dào jī chǎng jiē nǐ 。",
+"g": "B1L02"
+},
+{
+"h": "我們",
+"p": "wǒ men",
+"e": "we, us",
+"x": "我們三個朋友一起去看電影。",
+"xe": "The three of us friends went to watch a movie together.",
+"xp": "wǒ men sān gè péng you yì qǐ qù kàn diàn yǐng 。",
+"g": "B1L02"
+},
+{
+"h": "我",
+"p": "wǒ",
+"e": "I, me",
+"x": "我每天早上七點準時起床。",
+"xe": "I get up at 7 o'clock every morning on time.",
+"xp": "wǒ měi tiān zǎo shang qī diǎn zhǔn shí qǐ chuáng 。",
+"g": "B1L02"
+},
+{
+"h": "這",
+"p": "zhè",
+"e": "this",
+"x": "這本書很好看。",
+"xe": "This book is very interesting.",
+"xp": "zhè běn shū hěn hǎo kàn 。",
+"g": "B1L02"
+},
+{
+"h": "先生",
+"p": "xiān shēng",
+"e": "Mr.",
+"x": "王先生今天下午三點會來見您。",
+"xe": "Mr. Wang will come to see you at 3 o'clock this afternoon.",
+"xp": "wáng xiān sheng jīn tiān xià wǔ sān diǎn huì lái jiàn nín 。",
+"g": "B1L02"
+},
+{
+"h": "好",
+"p": "hǎo",
+"e": "fine, well",
+"x": "我今天心情很好。",
+"xe": "I am in a good mood today.",
+"xp": "wǒ jīn tiān xīn qíng hěn hǎo 。",
+"g": "B1L02"
+},
+{
+"h": "姓",
+"p": "xìng",
+"e": "to be surnamed",
+"x": "他姓王，今年二十五歲。",
+"xe": "His surname is Wang, and he is twenty-five years old this year.",
+"xp": "tā xìng wáng ， jīn nián èr shí wǔ suì 。",
+"g": "B1L03"
+},
+{
+"h": "叫",
+"p": "jiào",
+"e": "to be called, i.e., to have the first name xx",
+"x": "我叫小芳，今年十二歲。",
+"xe": "My name is Xiaofang, and I am twelve years old this year.",
+"xp": "wǒ jiào xiǎo fāng ， jīn nián shí èr suì 。",
+"g": "B1L03"
+},
+{
+"h": "你們",
+"p": "nǐ men",
+"e": "you (plural)",
+"x": "你們三個星期天一起去公園玩。",
+"xe": "You three go to the park to play together every Sunday.",
+"xp": "nǐ men sān gè xīng qī tiān yì qǐ qù gōng yuán wán 。",
+"g": "B1L03"
+},
+{
+"h": "臺灣（＝台灣）",
+"p": "tái wān （ ＝ tái wān ）",
+"e": "Taiwan",
+"x": "臺灣有許多美麗的風景值得一遊。",
+"xe": "Taiwan has many beautiful scenic spots worth visiting.",
+"xp": "tái wān yǒu xǔ duō měi lì de fēng jǐng zhí de yì yóu 。",
+"g": "B1L03"
+},
+{
+"h": "歡迎",
+"p": "huān yíng",
+"e": "welcome",
+"x": "歡迎你參加我們的中文晚會。",
+"xe": "Welcome to join our Chinese evening party.",
+"xp": "huān yíng nǐ cān jiā wǒ men de zhōng wén wǎn huì 。",
+"g": "B1L03"
+},
+{
+"h": "請問",
+"p": "qǐng wèn",
+"e": "May I ask you... Excuse me, ...",
+"x": "請問，這裡附近有沒有二號公車站？。",
+"xe": "Excuse me, is there a bus stop for bus number 2 nearby here?",
+"xp": "qǐng wèn ， zhè lǐ fù jìn yǒu méi yǒu èr hào gōng chē zhàn ？ 。",
+"g": "B1L03"
+},
+{
+"h": "是的",
+"p": "shì de",
+"e": "yes",
+"x": "你明天會來嗎？是的，我會準時到。",
+"xe": "Will you come tomorrow? Yes, I will arrive on time.",
+"xp": "nǐ míng tiān huì lái ma ？ shì de ， wǒ huì zhǔn shí dào 。",
+"g": "B1L03"
+},
+{
+"h": "謝謝",
+"p": "xiè xie",
+"e": "Thank you.",
+"x": "謝謝你幫我拿了那三本書。",
+"xe": "Thank you for helping me get those three books.",
+"xp": "xiè xie nǐ bāng wǒ ná le nà sān běn shū 。",
+"g": "B1L04"
+},
+{
+"h": "不客氣",
+"p": "bú kè qì",
+"e": "You're welcome.",
+"x": "A: 謝謝你幫我搬東西！ B: 不客氣，舉手之勞。",
+"xe": "A: Thank you for helping me move my things! B: You're welcome, it was no trouble at all.",
+"xp": "A : xiè xie nǐ bāng wǒ bān dōng xī ！ B : bú kè qi ， jǔ shǒu zhī láo 。",
+"g": "B1L04"
+},
+{
+"h": "你好",
+"p": "nǐ hǎo",
+"e": "How are you? Hello.",
+"x": "早上好！你好，今天心情如何？",
+"xe": "Good morning! Hello, how are you feeling today?",
+"xp": "zǎo shang hǎo ！ nǐ hǎo ， jīn tiān xīn qíng rú hé ？",
+"g": "B1L04"
+},
+{
+"h": "請",
+"p": "qǐng",
+"e": "please",
+"x": "請你三點前完成作業。",
+"xe": "Please complete the homework before 3 o'clock.",
+"xp": "qǐng nǐ sān diǎn qián wán chéng zuò yè 。",
+"g": "B1L04"
+},
+{
+"h": "喝",
+"p": "hē",
+"e": "to drink",
+"x": "我每天早上喝兩杯茶。",
+"xe": "I drink two cups of tea every morning.",
+"xp": "wǒ měi tiān zǎo shang hē liǎng bēi chá 。",
+"g": "B1L04"
+},
+{
+"h": "茶",
+"p": "chá",
+"e": "tea",
+"x": "我每天早上喝一杯熱茶。",
+"xe": "I drink a cup of hot tea every morning.",
+"xp": "wǒ měi tiān zǎo shang hē yì bēi rè chá 。",
+"g": "B1L04"
+},
+{
+"h": "很",
+"p": "hěn",
+"e": "very",
+"x": "這本書很有趣。",
+"xe": "This book is very interesting.",
+"xp": "zhè běn shū hěn yǒu qù 。",
+"g": "B1L04"
+},
+{
+"h": "好喝",
+"p": "hǎo hē",
+"e": "(lit. good to drink) to taste good",
+"x": "這杯茶真的好喝。",
+"xe": "This cup of tea is really delicious.",
+"xp": "zhè bēi chá zhēn de hǎo hē 。",
+"g": "B1L05"
+},
+{
+"h": "什麼",
+"p": "shén me",
+"e": "what",
+"x": "你想吃什麼？",
+"xe": "What do you want to eat?",
+"xp": "nǐ xiǎng chī shén me ？",
+"g": "B1L05"
+},
+{
+"h": "人",
+"p": "rén",
+"e": "person, people",
+"x": "這個公園裡有十個人正在散步。",
+"xe": "There are ten people walking in this park.",
+"xp": "zhè ge gōng yuán lǐ yǒu shí gè rén zhèng zài sàn bù 。",
+"g": "B1L05"
+},
+{
+"h": "喜歡",
+"p": "xǐ huān",
+"e": "to like",
+"x": "我喜歡喝三杯茶。",
+"xe": "I like to drink three cups of tea.",
+"xp": "wǒ xǐ huan hē sān bēi chá 。",
+"g": "B1L05"
+},
+{
+"h": "呢",
+"p": "ne",
+"e": "sentence final particle",
+"x": "你今天想吃什麼呢。",
+"xe": "What do you want to eat today?",
+"xp": "nǐ jīn tiān xiǎng chī shén me ne 。",
+"g": "B1L05"
+},
+{
+"h": "他",
+"p": "tā",
+"e": "he, him",
+"x": "他每天早上七點去跑步。",
+"xe": "He goes jogging at 7 o'clock every morning.",
+"xp": "tā měi tiān zǎo shang qī diǎn qù pǎo bù 。",
+"g": "B1L05"
+},
+{
+"h": "不",
+"p": "bù",
+"e": "not",
+"x": "我今天不吃三明治。",
+"xe": "I am not eating a sandwich today.",
+"xp": "wǒ jīn tiān bù chī sān míng zhì 。",
+"g": "B1L05"
+},
+{
+"h": "哪",
+"p": "nǎ",
+"e": "which",
+"x": "你喜歡哪一種水果？",
+"xe": "Which kind of fruit do you like?",
+"xp": "nǐ xǐ huan nǎ yì zhǒng shuǐ guǒ ？",
+"g": "B1L06"
+},
+{
+"h": "要",
+"p": "yào",
+"e": "to want to",
+"x": "我今天要買三本書。",
+"xe": "I am going to buy three books today.",
+"xp": "wǒ jīn tiān yào mǎi sān běn shū 。",
+"g": "B1L06"
+},
+{
+"h": "咖啡",
+"p": "kā fēi",
+"e": "coffee",
+"x": "我每天早上喝一杯熱咖啡。",
+"xe": "I drink a cup of hot coffee every morning.",
+"xp": "wǒ měi tiān zǎo shang hē yì bēi rè kā fēi 。",
+"g": "B1L06"
+},
+{
+"h": "烏龍茶",
+"p": "wū lóng chá",
+"e": "Oolong tea",
+"x": "我每天早上喝一杯溫熱的烏龍茶。",
+"xe": "I drink a cup of warm oolong tea every morning.",
+"xp": "wǒ měi tiān zǎo shang hē yì bēi wēn rè de wū lóng chá 。",
+"g": "B1L06"
+},
+{
+"h": "日本",
+"p": "rì běn",
+"e": "Japan",
+"x": "我明年計劃去日本旅遊。",
+"xe": "I plan to travel to Japan next year.",
+"xp": "wǒ míng nián jì huà qù rì běn lǚ yóu 。",
+"g": "B1L06"
+}
+]

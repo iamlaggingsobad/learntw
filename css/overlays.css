@@ -1,22 +1,36 @@
 /* LearnTW · Stroke order, dialogs, toasts, extras */
 /* ---------- stroke-order sheet ---------- */
-.more{border-top:1px dashed var(--rule);padding-top:4px}.more>summary{padding:10px 2px;font-size:15px}.more>summary .zi{font-size:13px}
+.more{border-top:1px dashed var(--rule);padding-top:4px}
+.more>summary{padding:10px 2px;font-size:15px}
+.more>summary .zi{font-size:13px}
 .more-b{padding:2px 2px 8px}
 #mnote{width:100%;min-height:64px;resize:vertical;padding:10px 12px;font:inherit;font-size:15.5px;line-height:1.5;border:1.5px solid var(--rule);border-radius:8px;background:var(--page);color:var(--tx)}
 #mnote:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
 .mnst{font-size:12.5px;color:var(--mut);min-height:18px;margin-top:3px;text-align:right}
-#hwbox{margin-top:6px;text-align:center}#hwbox .lbl{text-align:left}
-.chars{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}.chars button{padding:6px 12px;font-size:20px}.chars button.p{background:var(--ac);color:var(--onac)}
-#hwb{width:260px;height:260px;margin:10px auto;background:var(--page);border:1px solid var(--rule);border-radius:6px;touch-action:none}#hwb svg{display:block}
+#hwbox{margin-top:6px;text-align:center}
+#hwbox .lbl{text-align:left}
+.chars{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.chars button{padding:6px 12px;font-size:20px}
+.chars button.p{background:var(--ac);color:var(--onac)}
+#hwb{width:260px;height:260px;margin:10px auto;background:var(--page);border:1px solid var(--rule);border-radius:6px;touch-action:none}
+#hwb svg{display:block}
 .dlg{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom) + var(--kb,0px));background:rgba(20,14,10,.42);animation:fade .2s ease-out}
-@media (min-width:600px){.dlg{align-items:center}}
+@media (min-width:600px){
+  .dlg{align-items:center}}
 .dlg-p{width:100%;max-width:440px;background:var(--page);border:1px solid var(--rule);border-top:4px solid var(--ac);border-radius:6px;padding:18px 18px 16px;box-shadow:0 18px 50px -12px rgba(0,0,0,.5);animation:rise .3s var(--ease) both}
-.dlg.out{animation:fade .16s ease-in reverse both}.dlg.out .dlg-p{animation:rise .18s ease-in reverse both}
-.dlg-h{display:flex;align-items:center;gap:10px}.dlg-h b{font-size:18px;line-height:1.3}
-#dlgb{margin:8px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5;white-space:pre-line}#dlgb:empty{display:none}
-#dlgi{margin-top:14px;font-size:17px;-moz-appearance:textfield}#dlgi::-webkit-inner-spin-button,#dlgi::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.dlg-a{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.dlg-a .btn{height:44px;padding:0 22px;font-size:15.5px}.dlg-a .ob{height:44px}
-.dlg.danger .dlg-p{border-top-color:var(--bad)}.dlg.danger #dlgo{background:var(--bad)}
+.dlg.out{animation:fade .16s ease-in reverse both}
+.dlg.out .dlg-p{animation:rise .18s ease-in reverse both}
+.dlg-h{display:flex;align-items:center;gap:10px}
+.dlg-h b{font-size:18px;line-height:1.3}
+#dlgb{margin:8px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5;white-space:pre-line}
+#dlgb:empty{display:none}
+#dlgi{margin-top:14px;font-size:17px;-moz-appearance:textfield}
+#dlgi::-webkit-inner-spin-button,#dlgi::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.dlg-a{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.dlg-a .btn{height:44px;padding:0 22px;font-size:15.5px}
+.dlg-a .ob{height:44px}
+.dlg.danger .dlg-p{border-top-color:var(--bad)}
+.dlg.danger #dlgo{background:var(--bad)}
 .dlg.note #dlgc{display:none}
 /* toasts: a slip of paper with a red chop mark, the same paper and ink as the cards */
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 16px 10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--page);color:var(--tx);font-size:14.5px;font-weight:500;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 24px -12px rgba(0,0,0,.45);animation:rise .25s var(--ease) both;white-space:nowrap}
@@ -27,45 +41,73 @@
 html.noscroll,html.noscroll body{overflow:hidden}
 .sheet{position:fixed;inset:0;z-index:25;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,14,10,.42);animation:fade .2s ease-out}
 .sh-p{width:100%;max-width:560px;max-height:min(90vh,900px);max-height:min(90dvh,900px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--rule);border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -18px 50px -14px rgba(0,0,0,.5);animation:shup .34s var(--ease) both}
-@keyframes shup{from{transform:translateY(100%)}}@keyframes shin{from{transform:translateX(100%)}}
-.sheet.out{animation:fade .22s ease-in reverse both}.sheet.out .sh-p{animation:shup .24s ease-in reverse both}
-@media (min-width:900px){.sheet{justify-content:flex-end;align-items:stretch}.sh-p{max-width:440px;max-height:none;height:100%;border-radius:0;border:0;border-left:1px solid var(--rule);animation-name:shin}.sheet.out .sh-p{animation-name:shin}}
+@keyframes shup{
+  from{transform:translateY(100%)}}
+@keyframes shin{
+  from{transform:translateX(100%)}}
+.sheet.out{animation:fade .22s ease-in reverse both}
+.sheet.out .sh-p{animation:shup .24s ease-in reverse both}
+@media (min-width:900px){
+  .sheet{justify-content:flex-end;align-items:stretch}
+  .sh-p{max-width:440px;max-height:none;height:100%;border-radius:0;border:0;border-left:1px solid var(--rule);animation-name:shin}
+  .sheet.out .sh-p{animation-name:shin}}
 .sh-h{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;border-bottom:3px double var(--rule);flex:none;position:relative}
 .sh-h::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--rule)}
-@media (min-width:900px){.sh-h::before{display:none}}
+@media (min-width:900px){
+  .sh-h::before{display:none}}
 .sh-h h2{flex:1;font-family:var(--serif);font-size-adjust:none;font-size:20px;font-weight:560;font-optical-sizing:none;font-variation-settings:"opsz" 30}
 .sh-b{overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .sh-n{margin:2px 2px 2px;font-size:13.5px;color:var(--mut);line-height:1.45}
 .sg{background:var(--page);border:1px solid var(--rule2);border-radius:6px;padding:4px 14px 8px;animation:rise .38s var(--ease) both}
-.sg:nth-of-type(2){animation-delay:.04s}.sg:nth-of-type(3){animation-delay:.08s}.sg:nth-of-type(4){animation-delay:.12s}.sg:nth-of-type(5){animation-delay:.16s}
+.sg:nth-of-type(2){animation-delay:.04s}
+.sg:nth-of-type(3){animation-delay:.08s}
+.sg:nth-of-type(4){animation-delay:.12s}
+.sg:nth-of-type(5){animation-delay:.16s}
 .sg-h{display:flex;align-items:center;gap:9px;padding:10px 0 8px;border-bottom:1px solid var(--rule);margin-bottom:2px}
-.sg-h b{font-family:var(--serif);font-size-adjust:none;font-size:16px;font-weight:560;font-optical-sizing:none;font-variation-settings:"opsz" 30}.sg-h .zi{font-size:12.5px}
-.sg .sw small{display:none}.sg .vol{padding:2px 0 10px}
-.sg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}.sg-r+.sg-r{border-top:1px solid var(--rule2)}.sg-r>span{font-size:15.5px}
-.seg-s{gap:4px}.seg-s label{padding:6px 10px;border-width:1px}.seg-s small{font-size:13.5px}
-.step.sm{width:136px}.step.sm .ib{width:34px;height:34px}.step.sm b{font-size:16px}
-.sg .form>.fh:first-child{margin-top:6px}.sh-v{text-align:center;font-size:12px;color:var(--pencil);margin:6px 0 0}
-.ib.setb.q{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}.ib.setb.q:hover{color:var(--ac)}
+.sg-h b{font-family:var(--serif);font-size-adjust:none;font-size:16px;font-weight:560;font-optical-sizing:none;font-variation-settings:"opsz" 30}
+.sg-h .zi{font-size:12.5px}
+.sg .sw small{display:none}
+.sg .vol{padding:2px 0 10px}
+.sg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.sg-r+.sg-r{border-top:1px solid var(--rule2)}
+.sg-r>span{font-size:15.5px}
+.seg-s{gap:4px}
+.seg-s label{padding:6px 10px;border-width:1px}
+.seg-s small{font-size:13.5px}
+.step.sm{width:136px}
+.step.sm .ib{width:34px;height:34px}
+.step.sm b{font-size:16px}
+.sg .form>.fh:first-child{margin-top:6px}
+.sh-v{text-align:center;font-size:12px;color:var(--pencil);margin:6px 0 0}
+.ib.setb.q{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
+.ib.setb.q:hover{color:var(--ac)}
 .opt .setb{display:block;margin-top:6px}
 /* settings: a live sample of the tone colours */
 .tkey{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:6px 2px 2px;font-family:var(--serif);font-size:26px;line-height:1.9}
 .tkey small{font-family:var(--sans);font-size:12px;color:var(--mut);text-align:right}
-.tkey .rb{line-height:1.9}html[data-py=b] .tkey .rb{line-height:1.2}
+.tkey .rb{line-height:1.9}
+html[data-py=b] .tkey .rb{line-height:1.2}
 .sg :is(.sw,.sg-r,.tkey)+:is(.sw,.sg-r){border-top:1px solid var(--rule2)}
 #nwrow.off{opacity:.45}
 #nwv{font-size:14px;white-space:nowrap}
 /* undo sits beside Settings in the quiz bar, just as quiet, and slides in after an answer */
-#undo{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}#undo:hover{color:var(--ac)}
+#undo{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
+#undo:hover{color:var(--ac)}
 #undo:not(.hid){animation:rise .3s var(--ease) both}
 /* account box in Settings › Sync */
 .acct{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
 .acct p{margin:0 0 12px;color:var(--mut);font-size:14.5px;line-height:1.5}
-.acct .acct-in{display:none}.acct.in .acct-in{display:block}.acct.in .acct-out{display:none}
-.acct-who{display:flex;align-items:center;gap:12px;margin-bottom:12px}.acct-who b{display:block;font-size:16px}.acct-who small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.acct .acct-in{display:none}
+.acct.in .acct-in{display:block}
+.acct.in .acct-out{display:none}
+.acct-who{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.acct-who b{display:block;font-size:16px}
+.acct-who small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
 .acct-who .zi{font-size:15px;width:2em;height:2em}
 .gbtn{min-height:44px;display:flex}
 .lnk.dng{color:var(--bad)}
-.gbtn{color-scheme:light} /* Google's frame stays transparent on the dark theme */
+.gbtn{color-scheme:light}
+/* Google's frame stays transparent on the dark theme */
 /* Google's white button, blended into the page: on paper its white becomes paper; in dark mode it is inverted
    (hue turned back, so the G keeps its colours) and screened onto the dark page. Clicks are unaffected.
    The rule targets Google's wrapper, not just its iframe, because Google first paints a plain white stand-in
@@ -73,8 +115,10 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .gbtn>div{mix-blend-mode:multiply;opacity:0;transition:opacity .3s ease}
 .gbtn.ready>div{opacity:1}
 :root[data-theme="dark"] .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
 
 /* backup status under the buttons; red-pencil when progress only lives on this device and the last copy is old */
-.bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}.bk-st:empty{display:none}
+.bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}
+.bk-st:empty{display:none}
 .bk-st.stale{color:var(--ac)}

@@ -1,41 +1,183 @@
 /* LearnTW · The Settings sheet: settings for every book, reachable from every screen */
+
 /* what the settings looked like when the sheet opened, to tell on close whether anything changed */
-const setSnap=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^(cl|gh|lastEdit|nwd|devId|stamps)/.test(k))o.push(k+"="+localStorage.getItem(k))}}catch(e){}return o.sort().join("\n")};
-let setBefore="";
-function openSettings(){const s=$("set");if(!s.classList.contains("hid"))return;clearTimeout(autoT);setBefore=setSnap();paintSettings();s.className="sheet";
-  document.documentElement.classList.add("noscroll");setTimeout(()=>$("setx").focus(),60)}
-function closeSettings(){const s=$("set");if(s.classList.contains("hid"))return;s.classList.add("out");document.documentElement.classList.remove("noscroll");
-  setTimeout(async()=>{s.className="sheet hid";if(setSnap()===setBefore)return;
-    /* something changed: redraw the screen underneath in place, without its entrance animations */
-    const r=document.documentElement;r.classList.add("calm");
-    try{if(!$("dk").classList.contains("hid")&&deck)await renderDeck();if(!$("home").classList.contains("hid"))await home()}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove("calm")))}},230)}
-function paintSettings(){const t=LS.get("theme","")||"system";document.querySelectorAll('#thseg input').forEach(i=>i.checked=i.value===t);
-  $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();paintAcct();paintBackup();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
-document.querySelectorAll(".setb").forEach(b=>b.addEventListener("click",openSettings));
-$("setx").onclick=closeSettings;$("set").addEventListener("click",e=>{if(e.target.id==="set")closeSettings()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("set").classList.contains("hid")&&$("dlg").classList.contains("hid")){e.preventDefault();closeSettings()}},true);
-$("set").addEventListener("keydown",e=>{if(e.key==="Enter")e.stopPropagation()});
-document.querySelectorAll('#thseg input').forEach(i=>i.onchange=()=>{const v=i.value,r=document.documentElement;
-  if(v==="system"){delete r.dataset.theme;try{localStorage.removeItem("theme")}catch(e){}}else{r.dataset.theme=v;LS.set("theme",v)}paintTheme();if(typeof paintAcct==="function")paintAcct()});
-const goalStep=d=>{const v=Math.max(5,Math.min(500,(+LS.get("goal","20")||20)+d));LS.set("goal",String(v));$("sgv").textContent=v};
-$("sgm").onclick=()=>goalStep(-5);$("sgp").onclick=()=>goalStep(5);
-/* Pinyin and tones: spelling (pinyin / zhuyin / both) and tone colours, with a live sample */
-function paintReading(){document.querySelectorAll('#pyseg input').forEach(i=>i.checked=i.value===pyMode());document.querySelectorAll('#tcseg input').forEach(i=>i.checked=i.value===tcMode());
-  const k=$("tkey");k.textContent="";const r=rubyNode("媽麻馬罵嗎","mā má mǎ mà ma");k.lang="zh-TW";k.append(r||pyNode("mā má mǎ mà ma"));
+const setSnap = () => {
+  const o = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!/^(cl|gh|lastEdit|nwd|devId|stamps)/.test(k)) {
+        o.push(k + "=" + localStorage.getItem(k));
+      }
+    }
+  }
+  catch (e) {
+  }
+  return o.sort().join("\n");
+};
+let setBefore = "";
+
+function openSettings() {
+  const s = $("set");
+  if (!s.classList.contains("hid")) {
+    return;
+  }
+  clearTimeout(autoT);
+  setBefore = setSnap();
+  paintSettings();
+  s.className = "sheet";
+  document.documentElement.classList.add("noscroll");
+  setTimeout(() => $("setx").focus(), 60);
 }
-document.querySelectorAll('#pyseg input,#tcseg input').forEach(i=>i.onchange=()=>{LS.set(i.name,i.value);applyReading();paintReading();
-  if(!$("quiz").classList.contains("hid")&&cur)repaintCard()});
-$("rb").addEventListener("change",()=>{if(!$("set").classList.contains("hid"))paintReading()});
+
+function closeSettings() {
+  const s = $("set");
+  if (s.classList.contains("hid")) {
+    return;
+  }
+  s.classList.add("out");
+  document.documentElement.classList.remove("noscroll");
+  setTimeout(async () => {
+    s.className = "sheet hid";
+    if (setSnap() === setBefore) {
+      return;
+    }
+    /* something changed: redraw the screen underneath in place, without its entrance animations */
+    const r = document.documentElement;
+    r.classList.add("calm");
+    try {
+      if (!$("dk").classList.contains("hid") && deck) {
+        await renderDeck();
+      }
+      if (!$("home").classList.contains("hid")) {
+        await home();
+      }
+    }
+    finally {
+      requestAnimationFrame(() => requestAnimationFrame(() => r.classList.remove("calm")));
+    }
+  }, 230);
+}
+
+function paintSettings() {
+  const t = LS.get("theme", "") || "system";
+  document.querySelectorAll('#thseg input').forEach(i => i.checked = i.value === t);
+  $("sgv").textContent = LS.get("goal", "20");
+  paintReading();
+  paintSched();
+  paintAcct();
+  paintBackup();
+  $("setv").textContent = "LearnTW · " + (document.querySelector('meta[name="app-version"]')?.content || "");
+}
+document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", openSettings));
+$("setx").onclick = closeSettings;
+$("set").addEventListener("click", e => {
+  if (e.target.id === "set") {
+    closeSettings();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("set").classList.contains("hid") && $("dlg").classList.contains("hid")) {
+    e.preventDefault();
+    closeSettings();
+  }
+}, true);
+$("set").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.stopPropagation();
+  }
+});
+document.querySelectorAll('#thseg input').forEach(i => i.onchange = () => {
+  const v = i.value;
+  const r = document.documentElement;
+  if (v === "system") {
+    delete r.dataset.theme;
+    try {
+      localStorage.removeItem("theme");
+    }
+    catch (e) {
+    }
+  } else {
+    r.dataset.theme = v;
+    LS.set("theme", v);
+  }
+  paintTheme();
+  if (typeof paintAcct === "function") {
+    paintAcct();
+  }
+});
+const goalStep = d => {
+  const v = Math.max(5, Math.min(500, (+LS.get("goal", "20") || 20) + d));
+  LS.set("goal", String(v));
+  $("sgv").textContent = v;
+};
+$("sgm").onclick = () => goalStep(-5);
+$("sgp").onclick = () => goalStep(5);
+
+/* Pinyin and tones: spelling (pinyin / zhuyin / both) and tone colours, with a live sample */
+
+function paintReading() {
+  document.querySelectorAll('#pyseg input').forEach(i => i.checked = i.value === pyMode());
+  document.querySelectorAll('#tcseg input').forEach(i => i.checked = i.value === tcMode());
+  const k = $("tkey");
+  k.textContent = "";
+  const r = rubyNode("媽麻馬罵嗎", "mā má mǎ mà ma");
+  k.lang = "zh-TW";
+  k.append(r || pyNode("mā má mǎ mà ma"));
+}
+document.querySelectorAll('#pyseg input,#tcseg input').forEach(i => i.onchange = () => {
+  LS.set(i.name, i.value);
+  applyReading();
+  paintReading();
+  if (!$("quiz").classList.contains("hid") && cur) {
+    repaintCard();
+  }
+});
+$("rb").addEventListener("change", () => {
+  if (!$("set").classList.contains("hid")) {
+    paintReading();
+  }
+});
+
 /* the open card picks up a new spelling straight away once it's answered (tone colours are pure CSS and switch on their own) */
-function repaintCard(){if(!checked||sess.sent||sess.cl)return;const q=$("qp"),keep=[...q.classList];fillPrompt();q.className=keep.join(" ");
-  const qx=$("qx");if(qx.classList.contains("qex")&&cur.c.x){renderEx(qx,cur.c,sess.a,false,true)}}
+
+function repaintCard() {
+  if (!checked || sess.sent || sess.cl) {
+    return;
+  }
+  const q = $("qp");
+  const keep = [...q.classList];
+  fillPrompt();
+  q.className = keep.join(" ");
+  const qx = $("qx");
+  if (qx.classList.contains("qex") && cur.c.x) {
+    renderEx(qx, cur.c, sess.a, false, true);
+  }
+}
+
 /* Schedule: FSRS or the simple step ladder, and a daily limit on new words across all books (0 = no limit) */
-function paintSched(){document.querySelectorAll('#scseg input').forEach(i=>i.checked=i.value===LS.get("sched","fsrs"));
-  const n=+LS.get("nwcap","0")||0;$("nwv").textContent=n?String(n):"No limit";$("nwrow").title=n?newCount()+" of "+n+" started today":"";
-  $("nwrow").classList.toggle("off",!$("ln").checked);$("wr").checked=LS.get("wr","0")==="1"}
-document.querySelectorAll('#scseg input').forEach(i=>i.onchange=()=>{LS.set("sched",i.value);paintSched()});
-const capStep=d=>{const v=Math.max(0,Math.min(200,(+LS.get("nwcap","0")||0)+d));LS.set("nwcap",String(v));paintSched()};
-$("nwm").onclick=()=>capStep(-5);$("nwp").onclick=()=>capStep(5);
-$("ln").addEventListener("change",paintSched);
-$("fci").checked=LS.get("fci","0")==="1";$("fci").onchange=()=>LS.set("fci",$("fci").checked?"1":"0");
-$("wr").checked=LS.get("wr","0")==="1";$("wr").onchange=()=>LS.set("wr",$("wr").checked?"1":"0");
+
+function paintSched() {
+  document.querySelectorAll('#scseg input').forEach(i => i.checked = i.value === LS.get("sched", "fsrs"));
+  const n = +LS.get("nwcap", "0") || 0;
+  $("nwv").textContent = n ? String(n) : "No limit";
+  $("nwrow").title = n ? newCount() + " of " + n + " started today" : "";
+  $("nwrow").classList.toggle("off", !$("ln").checked);
+  $("wr").checked = LS.get("wr", "0") === "1";
+}
+document.querySelectorAll('#scseg input').forEach(i => i.onchange = () => {
+  LS.set("sched", i.value);
+  paintSched();
+});
+const capStep = d => {
+  const v = Math.max(0, Math.min(200, (+LS.get("nwcap", "0") || 0) + d));
+  LS.set("nwcap", String(v));
+  paintSched();
+};
+$("nwm").onclick = () => capStep(-5);
+$("nwp").onclick = () => capStep(5);
+$("ln").addEventListener("change", paintSched);
+$("fci").checked = LS.get("fci", "0") === "1";
+$("fci").onchange = () => LS.set("fci", $("fci").checked ? "1" : "0");
+$("wr").checked = LS.get("wr", "0") === "1";
+$("wr").onchange = () => LS.set("wr", $("wr").checked ? "1" : "0");

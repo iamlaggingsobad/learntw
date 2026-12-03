@@ -66,13 +66,29 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
    `<link>` / `<script>` list in `index.html` and the `CORE` / `LAZY` lists in `sw.js`.
 3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) so installed copies update.
 
+## Tests
+
+```
+npm install                 # once: Playwright and tsx
+npx playwright install chromium
+npm test                    # the app, in a real browser (under a minute)
+npm run test:server         # the account server
+```
+
+| File | What it checks |
+|---|---|
+| `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
+| `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
+| `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
+| `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code |
+| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation |
+
+GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
+Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
+
 ## Testing locally
 
-Open `index.html` directly, or for the offline cache and "Install app" run a local server in this folder:
-
-```
-python -m http.server 8000
-```
+Run `npm run serve` (or `python -m http.server 8000`) in this folder and open the address it prints.
 
 then visit http://localhost:8000. Local copies keep their own progress, separate from the live site.
 

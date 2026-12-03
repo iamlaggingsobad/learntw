@@ -14,6 +14,9 @@ The owner is a computer science student and a Chinese beginner, and uses the app
 - `js/` files are plain classic scripts loaded in order and share global scope. A file can't call, at load time,
   a function from a later file.
 - English must stay readable (beginner). Keep UI text short; the owner dislikes clutter.
+- Code style: one statement per line, braces on every if/else/loop, 2-space indents, comments explaining why. In CSS,
+  one rule per line. (The code was reformatted to this; keep new code the same.)
+- Run `npm test` (app) and `npm run test:server` before saying a change works. Add a test for each bug fixed.
 
 ## Design language
 
@@ -49,7 +52,7 @@ Station stamp book: paper and ink.
   be committed (`.gitignore` covers `client_secret*.json`).
 - Deploy server changes with `cd server && npm run deploy`. Add schema changes as new files in `server/migrations/`,
   then run `npm run db:migrate`.
-- Tests: `cd server && npm test` (10 tests).
+- Tests: `npm test` for the app (tests/), `npm run test:server` for the server. CI runs both on push.
 - Ideas: a GitHub Action for tests and deploys (needs a `CLOUDFLARE_API_TOKEN` repo secret, created by the owner),
   rate limiting, syncing settings and deck renames.
 

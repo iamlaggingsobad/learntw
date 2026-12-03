@@ -1,135 +1,606 @@
 /* LearnTW · Showing cards and the help button */
-function onKey(e){
-  if(e.key==="Enter"&&e.ctrlKey){e.preventDefault();play(e.shiftKey?SLOW:1);return}
-  if(e.key==="Enter"&&!e.isComposing){e.preventDefault();e.stopPropagation();
-    const L=ins(),k=L.indexOf(e.target);
-    if(!checked&&k>=0&&k<L.length-1){L[k+1].focus();return}
-    act()}}
-function next(){
-  if(checked&&cur&&!(lastRec&&lastRec.undone&&lastRec.card===cur))snapCard();closePeek(true);
-  if(!queue.length){clearTimeout(autoT);finishSession({right,total,missed:missed.slice()});return}
-  cur=queue.shift();checked=false;hinted=false;playedShow=false;{const sl=document.querySelector("#quiz .slip");sl.classList.remove("deal");void sl.offsetWidth;sl.classList.add("deal");sfx("deal")}
-  const a=sess.a,L=[...a],pr=promptOf(a,sess.ao),c=cur.c,nm={h:"hanzi",p:"pinyin",e:"English"};
-  const flash=flashNow();
-  $("ql").textContent=flash?(cur.intro?"New word: flip to meet it":"Flashcard: recall the "+L.map(f=>nm[f]).join(" + ")):sess.cl?"Type the missing characters":cur.intro?"New word: type it once":L.length>1?"Type "+L.map(f=>nm[f]).join(" + "):a==="h"?(pickOn()?"Pick the hanzi":"Type the hanzi"):a==="p"?"Type the pinyin":"Type the English";
+
+function onKey(e) {
+  if (e.key === "Enter" && e.ctrlKey) {
+    e.preventDefault();
+    play(e.shiftKey ? SLOW : 1);
+    return;
+  }
+  if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    e.stopPropagation();
+    const L = ins();
+    const k = L.indexOf(e.target);
+    if (!checked && k >= 0 && k < L.length - 1) {
+      L[k + 1].focus();
+      return;
+    }
+    act();
+  }
+}
+
+function next() {
+  if (checked && cur && !(lastRec && lastRec.undone && lastRec.card === cur)) {
+    snapCard();
+  }
+  closePeek(true);
+  if (!queue.length) {
+    clearTimeout(autoT);
+    finishSession({ right, total, missed: missed.slice() });
+    return;
+  }
+  cur = queue.shift();
+  checked = false;
+  hinted = false;
+  playedShow = false;
+  {
+    const sl = document.querySelector("#quiz .slip");
+    sl.classList.remove("deal");
+    void sl.offsetWidth;
+    sl.classList.add("deal");
+    sfx("deal");
+  }
+  const a = sess.a;
+  const L = [...a];
+  const pr = promptOf(a, sess.ao);
+  const c = cur.c;
+  const nm = { h: "hanzi", p: "pinyin", e: "English" };
+  const flash = flashNow();
+  $("ql").textContent = flash ? (cur.intro ? "New word: flip to meet it" : "Flashcard: recall the " + L.map(f => nm[f]).join(" + ")) : sess.cl ? "Type the missing characters" : cur.intro ? "New word: type it once" : L.length > 1 ? "Type " + L.map(f => nm[f]).join(" + ") : a === "h" ? (pickOn() ? "Pick the hanzi" : "Type the hanzi") : a === "p" ? "Type the pinyin" : "Type the English";
   paintTag();
-  const q=$("qp"),x=$("qx");x.textContent="";
-  if(cur.intro&&!flash){const rb=rubyNode(c.h,c.p);q.textContent="";q.appendChild(rb||gridNode(c.h));q.className="prompt";x.className="intro";
-    const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;if(cls==="py")setPy(d,t);else d.textContent=t;x.appendChild(d)};if(!rb)add("py",c.p);add("en",c.e);
+  const q = $("qp");
+  const x = $("qx");
+  x.textContent = "";
+  if (cur.intro && !flash) {
+    const rb = rubyNode(c.h, c.p);
+    q.textContent = "";
+    q.appendChild(rb || gridNode(c.h));
+    q.className = "prompt";
+    x.className = "intro";
+    const add = (cls, t) => {
+      if (!t) {
+        return;
+      }
+      const d = document.createElement("div");
+      d.className = cls;
+      if (cls === "py") {
+        setPy(d, t);
+      } else {
+        d.textContent = t;
+      }
+      x.appendChild(d);
+    };
+    if (!rb) {
+      add("py", c.p);
+    }
+    add("en", c.e);
     /* the example sentence in full, as on the answer card: pinyin over the hanzi, English under it */
-    if(c.x&&!sess.sent){const ex=document.createElement("div");ex.className="qex";ex.lang="zh-TW";renderEx(ex,c,sess.a,false,true);x.appendChild(ex)}{const u=(prog.u||{})[cur.i];if(u&&u.t)add("ex","✎ "+u.t)}}
-  else if(sess.cl){x.className="hid";q.textContent="";const d=document.createElement("div"),zs=clozeOf(cur).shown,rbz=rubyNode(zs,c.p);if(rbz)d.appendChild(rbz);else d.textContent=zs;q.appendChild(d);
-    (rbz?[c.e]:[c.p,c.e]).forEach(t=>{if(!t)return;const e=document.createElement("div");if(t===c.p)setPy(e,t);else e.textContent=t;e.style.cssText="font-size:18px;color:var(--mut);margin-top:6px";q.appendChild(e)});q.className="prompt"}
-  else{x.className="hid";q.textContent="";
+    if (c.x && !sess.sent) {
+      const ex = document.createElement("div");
+      ex.className = "qex";
+      ex.lang = "zh-TW";
+      renderEx(ex, c, sess.a, false, true);
+      x.appendChild(ex);
+    }
+    {
+      const u = (prog.u || {})[cur.i];
+      if (u && u.t) {
+        add("ex", "✎ " + u.t);
+      }
+    }
+  } else if (sess.cl) {
+    x.className = "hid";
+    q.textContent = "";
+    const d = document.createElement("div");
+    const zs = clozeOf(cur).shown;
+    const rbz = rubyNode(zs, c.p);
+    if (rbz) {
+      d.appendChild(rbz);
+    } else {
+      d.textContent = zs;
+    }
+    q.appendChild(d);
+    (rbz ? [c.e] : [c.p, c.e]).forEach(t => {
+      if (!t) {
+        return;
+      }
+      const e = document.createElement("div");
+      if (t === c.p) {
+        setPy(e, t);
+      } else {
+        e.textContent = t;
+      }
+      e.style.cssText = "font-size:18px;color:var(--mut);margin-top:6px";
+      q.appendChild(e);
+    });
+    q.className = "prompt";
+  } else {
+    x.className = "hid";
+    q.textContent = "";
     /* tested on one field only: show the other two (hanzi, pinyin, English); otherwise show the one prompt field */
-    const multi=L.length===1&&!sess.ao&&sess.sb,shown=multi?["h","p","e"].filter(f=>f!==a&&c[f]):[pr];
-    if(!multi&&pr==="a"){q.textContent="🔊";q.className="prompt"}
-    else{const rbp=shown.includes("h")&&shown.includes("p")?rubyNode(c.h,c.p):null,sh=rbp?shown.filter(f=>f!=="p").map(f=>f==="h"?"hp":f):shown;
-      sh.forEach((f,i)=>{const d=document.createElement("div");if(f==="hp")d.appendChild(rbp);else if(f==="h")d.appendChild(gridNode(c.h));else if(f==="p")setPy(d,c.p);else d.textContent=c[f];if(i)d.style.cssText="font-size:20px;color:var(--mut);margin-top:6px";q.appendChild(d)});
-      q.className="prompt"+(shown[0]==="e"||shown[0]==="p"||sess.sent?" small":"")}
-    if(sess.sx){const ex=exampleFor(c,a);if(ex){x.className="qex";renderEx(x,c,a,true,false,!multi)}}}
-  $("prow").classList.toggle("hid",!c.a);
-  if(c.a&&$("ap").checked&&!sess.cl&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
-  clearTimeout(autoT);paintMore(!!cur.intro&&!flash);const inp=flash?($("ansbox").textContent="",[]):buildInputs();{const fi=inp.find(i=>i.type!=="hidden");if(fi)fi.focus();else if(document.activeElement)document.activeElement.blur()}paintKbTip();
-  $("fb").className="fb hid";$("ov").classList.add("hid");$("hb").className="pv c hid";$("ip").classList.add("hid");help=0;
-  setGo("Check");setSkip(!!cur.intro);$("skip").classList.toggle("hid",!cur.intro);paintHelp();
-  paintScore();paintUndo();paintBack();flashDock();
-  $("pb").style.width=(100*(1-(queue.length+1)/Math.max(total0,queue.length+1)))+"%"}
-function paintScore(){$("left").textContent=(queue.length+1)+" left"+(total?"  ·  "+right+"/"+total:"")}
-function finishIntro(){queue.splice(Math.min(3,queue.length),0,{i:cur.i,c:cur.c});next()}
-function introCheck(){const g=grade();if(g.r==="ok"){finishIntro();return}
-  const f=$("fb");f.className="fb warn";f.textContent="Not quite. Compare with the card above and try again.";
-  ins().forEach(i=>{const v=g.res[i.dataset.f];i.classList.toggle("r-bad",v==="bad");i.classList.toggle("r-warn",v==="warn")});
-  const bad=ins().find(i=>g.res[i.dataset.f]!=="ok");if(bad)bad.focus()}
-function hintStr(f,c){
-  const shape=t=>t.split(/\s+/).filter(Boolean).map(w=>{const g=[...w];return g[0]+"_".repeat(g.length-1)}).join(" ");
-  if(f==="h"){const g=[...c.h];return g[0]+"＿".repeat(g.length-1)}
-  if(f==="p")return shape(c.p);
-  return shape(c.e.replace(/\([^)]*\)|\[[^\]]*\]/g," ").split(/[;/,]| or /)[0]||c.e)}
+    const multi = L.length === 1 && !sess.ao && sess.sb;
+    const shown = multi ? ["h", "p", "e"].filter(f => f !== a && c[f]) : [pr];
+    if (!multi && pr === "a") {
+      q.textContent = "🔊";
+      q.className = "prompt";
+    } else {
+      const rbp = shown.includes("h") && shown.includes("p") ? rubyNode(c.h, c.p) : null;
+      const sh = rbp ? shown.filter(f => f !== "p").map(f => f === "h" ? "hp" : f) : shown;
+      sh.forEach((f, i) => {
+        const d = document.createElement("div");
+        if (f === "hp") {
+          d.appendChild(rbp);
+        } else if (f === "h") {
+          d.appendChild(gridNode(c.h));
+        } else if (f === "p") {
+          setPy(d, c.p);
+        } else {
+          d.textContent = c[f];
+        }
+        if (i) {
+          d.style.cssText = "font-size:20px;color:var(--mut);margin-top:6px";
+        }
+        q.appendChild(d);
+      });
+      q.className = "prompt" + (shown[0] === "e" || shown[0] === "p" || sess.sent ? " small" : "");
+    }
+    if (sess.sx) {
+      const ex = exampleFor(c, a);
+      if (ex) {
+        x.className = "qex";
+        renderEx(x, c, a, true, false, !multi);
+      }
+    }
+  }
+  $("prow").classList.toggle("hid", !c.a);
+  if (c.a && $("ap").checked && !sess.cl && (cur.intro || pr === "a" || !a.includes("p"))) {
+    playedShow = true;
+    play();
+  }
+  clearTimeout(autoT);
+  paintMore(!!cur.intro && !flash);
+  const inp = flash ? ($("ansbox").textContent = "", []) : buildInputs();
+  {
+    const fi = inp.find(i => i.type !== "hidden");
+    if (fi) {
+      fi.focus();
+    } else if (document.activeElement) {
+      document.activeElement.blur();
+    }
+  }
+  paintKbTip();
+  $("fb").className = "fb hid";
+  $("ov").classList.add("hid");
+  $("hb").className = "pv c hid";
+  $("ip").classList.add("hid");
+  help = 0;
+  setGo("Check");
+  setSkip(!!cur.intro);
+  $("skip").classList.toggle("hid", !cur.intro);
+  paintHelp();
+  paintScore();
+  paintUndo();
+  paintBack();
+  flashDock();
+  $("pb").style.width = (100 * (1 - (queue.length + 1) / Math.max(total0, queue.length + 1))) + "%";
+}
+
+function paintScore() {
+  $("left").textContent = (queue.length + 1) + " left" + (total ? "  ·  " + right + "/" + total : "");
+}
+
+function finishIntro() {
+  queue.splice(Math.min(3, queue.length), 0, { i: cur.i, c: cur.c });
+  next();
+}
+
+function introCheck() {
+  const g = grade();
+  if (g.r === "ok") {
+    finishIntro();
+    return;
+  }
+  const f = $("fb");
+  f.className = "fb warn";
+  f.textContent = "Not quite. Compare with the card above and try again.";
+  ins().forEach(i => {
+    const v = g.res[i.dataset.f];
+    i.classList.toggle("r-bad", v === "bad");
+    i.classList.toggle("r-warn", v === "warn");
+  });
+  const bad = ins().find(i => g.res[i.dataset.f] !== "ok");
+  if (bad) {
+    bad.focus();
+  }
+}
+
+function hintStr(f, c) {
+  const shape = t => t.split(/\s+/).filter(Boolean).map(w => {
+    const g = [...w];
+    return g[0] + "_".repeat(g.length - 1);
+  }).join(" ");
+  if (f === "h") {
+    const g = [...c.h];
+    return g[0] + "＿".repeat(g.length - 1);
+  }
+  if (f === "p") {
+    return shape(c.p);
+  }
+  return shape(c.e.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").split(/[;/,]| or /)[0] || c.e);
+}
+
 /* one help button: hint → full card → give up. The label always says what the next tap does. */
-let help=0;
-const helpSteps=()=>!cur||cur.intro?[]:sess.cl?["show"]:["hint","more","show"];
-function paintHelp(){const b=$("hint"),st=helpSteps(),k=Math.min(help,st.length-1),nx=st[k];b.classList.toggle("hid",!st.length||checked);if(!st.length)return;
-  const lab={hint:["bulb","Hint","A clue to the answer. The word comes back tomorrow."],more:["book","More help","Shows the full card. Still comes back tomorrow."],show:["eye","Show answer","Reveals the answer. Counts as wrong."]}[nx];
-  b.innerHTML=`<span class="hl">${ic(lab[0])}<span>${lab[1]}</span></span>`+(st.length>1?`<span class="dots">${st.map((_,i)=>`<i class="${i<help?"on":""}"></i>`).join("")}</span>`:"")+(nx==="show"&&st.length>1?"":"");
-  if(nx==="show"&&st.length>1)b.querySelector(".dots").outerHTML='<small>counts as wrong</small>';
-  b.classList.toggle("last",nx==="show");b.title=lab[2];b.setAttribute("aria-label",lab[1]+". "+lab[2])}
-function helpTap(){if(!cur||checked||cur.intro)return;const st=helpSteps(),nx=st[Math.min(help,st.length-1)];
-  if(nx==="show"){reveal("bad",true,{});return}
-  if(nx==="hint")useHint();else if(nx==="more")showInfo(true);
-  help++;paintHelp();const b=$("hint");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}
-function useHint(){if(!cur||checked||cur.intro)return;hinted=true;const L=[...sess.a];
-  $("hb").textContent="Hint: "+L.map(f=>(L.length>1?FLD[f]+" ":"")+hintStr(f,cur.c)).join("   ·   ");$("hb").classList.remove("hid");
-  const t=ins().find(i=>!i.value&&i.type!=="hidden");if(t)t.focus()}
+let help = 0;
+const helpSteps = () => !cur || cur.intro ? [] : sess.cl ? ["show"] : ["hint", "more", "show"];
+
+function paintHelp() {
+  const b = $("hint");
+  const st = helpSteps();
+  const k = Math.min(help, st.length - 1);
+  const nx = st[k];
+  b.classList.toggle("hid", !st.length || checked);
+  if (!st.length) {
+    return;
+  }
+  const lab = { hint: ["bulb", "Hint", "A clue to the answer. The word comes back tomorrow."], more: ["book", "More help", "Shows the full card. Still comes back tomorrow."], show: ["eye", "Show answer", "Reveals the answer. Counts as wrong."] }[nx];
+  b.innerHTML = `<span class="hl">${ic(lab[0])}<span>${lab[1]}</span></span>` + (st.length > 1 ? `<span class="dots">${st.map((_, i) => `<i class="${i < help ? "on" : ""}"></i>`).join("")}</span>` : "") + (nx === "show" && st.length > 1 ? "" : "");
+  if (nx === "show" && st.length > 1) {
+    b.querySelector(".dots").outerHTML = '<small>counts as wrong</small>';
+  }
+  b.classList.toggle("last", nx === "show");
+  b.title = lab[2];
+  b.setAttribute("aria-label", lab[1] + ". " + lab[2]);
+}
+
+function helpTap() {
+  if (!cur || checked || cur.intro) {
+    return;
+  }
+  const st = helpSteps();
+  const nx = st[Math.min(help, st.length - 1)];
+  if (nx === "show") {
+    reveal("bad", true, {});
+    return;
+  }
+  if (nx === "hint") {
+    useHint();
+  } else if (nx === "more") {
+    showInfo(true);
+  }
+  help++;
+  paintHelp();
+  const b = $("hint");
+  b.classList.remove("bump");
+  void b.offsetWidth;
+  b.classList.add("bump");
+}
+
+function useHint() {
+  if (!cur || checked || cur.intro) {
+    return;
+  }
+  hinted = true;
+  const L = [...sess.a];
+  $("hb").textContent = "Hint: " + L.map(f => (L.length > 1 ? FLD[f] + " " : "") + hintStr(f, cur.c)).join("   ·   ");
+  $("hb").classList.remove("hid");
+  const t = ins().find(i => !i.value && i.type !== "hidden");
+  if (t) {
+    t.focus();
+  }
+}
+
 /* ================= Back: look at cards you've already answered =================
    Each answered card is kept as a still copy of how it looked when you finished it. Back shows the one before,
    Back again goes further, Return to card brings you to where you were. Looking back changes nothing;
    "Answer it again" on the most recent one is the same as Undo. */
-let hist=[],peekAt=-1;
-function snapCard(){const st=document.querySelector("#quiz .stage");if(!st)return;const n=st.cloneNode(true);
-  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,.hid").forEach(e=>e.remove());
-  n.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));n.querySelectorAll("input,button,textarea").forEach(e=>{e.disabled=true;e.tabIndex=-1});
-  hist.push({card:cur,s:sess,node:n});if(hist.length>12)hist.shift()}
-const histNow=()=>hist.filter(h=>h.s===sess);
-function paintBack(){const peeking=peekAt>=0,H=histNow();$("bk").classList.toggle("hid",peeking?peekAt<=0:!H.length)}
-function openPeek(k){const H=histNow();if(!H.length)return;clearTimeout(autoT);peekAt=Math.max(0,Math.min(k,H.length-1));const h=H[peekAt],p=$("peek");p.textContent="";
-  const tag=document.createElement("div");tag.className="pk-tag";const back=H.length-peekAt;
-  tag.innerHTML='<span class="zi">回</span>';tag.append(back===1?"The card before":back+" cards back");
-  const L=lastRec;if(back===1&&L&&!L.undone&&L.s===sess&&L.card===h.card&&!checked){const a=document.createElement("button");a.type="button";a.className="lnk";a.textContent="Answer it again";a.onclick=()=>{closePeek();undo().catch(saveFail)};tag.append(a)}
-  p.append(tag,h.node);p.classList.remove("hid");document.querySelector("#quiz .stage:not(.peek)").classList.add("hid");
-  p.classList.remove("in");void p.offsetWidth;p.classList.add("in");
-  ["hint","skip","go","undo"].forEach(id=>$(id).classList.add("peekhid"));$("pret").classList.remove("hid");paintBack();
-  if(document.activeElement)document.activeElement.blur();sfx("deal");scrollTo({top:0})}
-function closePeek(quiet){if(peekAt<0)return;peekAt=-1;$("peek").classList.add("hid");$("peek").textContent="";document.querySelector("#quiz .stage:not(.peek)").classList.remove("hid");
-  ["hint","skip","go","undo"].forEach(id=>$(id).classList.remove("peekhid"));$("pret").classList.add("hid");paintBack();
-  if(!quiet){const t=ins().find(i=>!i.disabled&&i.type!=="hidden");if(t)t.focus();else $("go").focus()}}
-const peeking=()=>peekAt>=0;
-$("bk").onclick=()=>openPeek(peeking()?peekAt-1:histNow().length-1);
-$("pret").onclick=()=>closePeek();
-document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hid")||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(peeking()){if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();closePeek()}else if(e.key==="b"||e.key==="B"||e.key==="ArrowLeft"){e.preventDefault();if(peekAt>0)openPeek(peekAt-1)}return}
-  const t=document.activeElement;if(t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!t.disabled&&t.type==="text")))return;
-  if((e.key==="b"||e.key==="B")&&histNow().length){e.preventDefault();openPeek(histNow().length-1)}},true);
+let hist = [];
+let peekAt = -1;
+
+function snapCard() {
+  const st = document.querySelector("#quiz .stage");
+  if (!st) {
+    return;
+  }
+  const n = st.cloneNode(true);
+  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,.hid").forEach(e => e.remove());
+  n.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  n.querySelectorAll("input,button,textarea").forEach(e => {
+    e.disabled = true;
+    e.tabIndex = -1;
+  });
+  hist.push({ card: cur, s: sess, node: n });
+  if (hist.length > 12) {
+    hist.shift();
+  }
+}
+const histNow = () => hist.filter(h => h.s === sess);
+
+function paintBack() {
+  const peeking = peekAt >= 0;
+  const H = histNow();
+  $("bk").classList.toggle("hid", peeking ? peekAt <= 0 : !H.length);
+}
+
+function openPeek(k) {
+  const H = histNow();
+  if (!H.length) {
+    return;
+  }
+  clearTimeout(autoT);
+  peekAt = Math.max(0, Math.min(k, H.length - 1));
+  const h = H[peekAt];
+  const p = $("peek");
+  p.textContent = "";
+  const tag = document.createElement("div");
+  tag.className = "pk-tag";
+  const back = H.length - peekAt;
+  tag.innerHTML = '<span class="zi">回</span>';
+  tag.append(back === 1 ? "The card before" : back + " cards back");
+  const L = lastRec;
+  if (back === 1 && L && !L.undone && L.s === sess && L.card === h.card && !checked) {
+    const a = document.createElement("button");
+    a.type = "button";
+    a.className = "lnk";
+    a.textContent = "Answer it again";
+    a.onclick = () => {
+      closePeek();
+      undo().catch(saveFail);
+    };
+    tag.append(a);
+  }
+  p.append(tag, h.node);
+  p.classList.remove("hid");
+  document.querySelector("#quiz .stage:not(.peek)").classList.add("hid");
+  p.classList.remove("in");
+  void p.offsetWidth;
+  p.classList.add("in");
+  ["hint", "skip", "go", "undo"].forEach(id => $(id).classList.add("peekhid"));
+  $("pret").classList.remove("hid");
+  paintBack();
+  if (document.activeElement) {
+    document.activeElement.blur();
+  }
+  sfx("deal");
+  scrollTo({ top: 0 });
+}
+
+function closePeek(quiet) {
+  if (peekAt < 0) {
+    return;
+  }
+  peekAt = -1;
+  $("peek").classList.add("hid");
+  $("peek").textContent = "";
+  document.querySelector("#quiz .stage:not(.peek)").classList.remove("hid");
+  ["hint", "skip", "go", "undo"].forEach(id => $(id).classList.remove("peekhid"));
+  $("pret").classList.add("hid");
+  paintBack();
+  if (!quiet) {
+    const t = ins().find(i => !i.disabled && i.type !== "hidden");
+    if (t) {
+      t.focus();
+    } else {
+      $("go").focus();
+    }
+  }
+}
+const peeking = () => peekAt >= 0;
+$("bk").onclick = () => openPeek(peeking() ? peekAt - 1 : histNow().length - 1);
+$("pret").onclick = () => closePeek();
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  if (peeking()) {
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closePeek();
+    } else if (e.key === "b" || e.key === "B" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (peekAt > 0) {
+        openPeek(peekAt - 1);
+      }
+    }
+    return;
+  }
+  const t = document.activeElement;
+  if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !t.disabled && t.type === "text"))) {
+    return;
+  }
+  if ((e.key === "b" || e.key === "B") && histNow().length) {
+    e.preventDefault();
+    openPeek(histNow().length - 1);
+  }
+}, true);
 
 /* the card's tag under the instruction: 新 New for a word you haven't learned yet (it stays "new" for the rest of this session), and its lesson */
-function paintTag(){const t=$("qtag");t.textContent="";if(!cur)return;const c=cur.c;
-  if(!sess.newSet||sess.newSet.s!==sess){sess.newSet=new Set();sess.newSet.s=sess}
-  const r=sess.cl?null:getRec(prog,sess.mk||sess.a,cur.i);if(!sess.cl&&(cur.intro||!r||!r.s))sess.newSet.add(cur.i);
-  const isNew=sess.newSet.has(cur.i),ln=lessonName(c.g);
-  if(isNew){const n=document.createElement("span");n.className="qnew";n.innerHTML='<span class="zi" aria-hidden="true">新</span>New word';t.append(n)}
-  if(ln){const l=document.createElement("span");l.className="qles";l.textContent=ln;t.append(l)}
-  t.classList.toggle("hid",!t.childNodes.length)}
+
+function paintTag() {
+  const t = $("qtag");
+  t.textContent = "";
+  if (!cur) {
+    return;
+  }
+  const c = cur.c;
+  if (!sess.newSet || sess.newSet.s !== sess) {
+    sess.newSet = new Set();
+    sess.newSet.s = sess;
+  }
+  const r = sess.cl ? null : getRec(prog, sess.mk || sess.a, cur.i);
+  if (!sess.cl && (cur.intro || !r || !r.s)) {
+    sess.newSet.add(cur.i);
+  }
+  const isNew = sess.newSet.has(cur.i);
+  const ln = lessonName(c.g);
+  if (isNew) {
+    const n = document.createElement("span");
+    n.className = "qnew";
+    n.innerHTML = '<span class="zi" aria-hidden="true">新</span>New word';
+    t.append(n);
+  }
+  if (ln) {
+    const l = document.createElement("span");
+    l.className = "qles";
+    l.textContent = ln;
+    t.append(l);
+  }
+  t.classList.toggle("hid", !t.childNodes.length);
+}
 
 /* ================= Flashcards =================
    A flashcard shows the front (what you'd be prompted with), you recall the rest, then flip.
    In a Flashcards session you rate yourself: Again (missed), Hard (with effort, back tomorrow), Good, Easy.
    With "Introduce as a flashcard" on, a new word's intro card is a flashcard you flip; you type it later in the session. */
-const fcIntroOn=()=>LS.get("fci","0")==="1";
-const flashNow=()=>!!(cur&&sess&&!sess.cl&&!sess.sent&&(sess.fc||(cur.intro&&fcIntroOn())));
-function flashDock(){const on=flashNow(),rate=on&&checked&&!cur.intro;
-  ["hint","skip"].forEach(id=>$(id).classList.toggle("fchid",on));["go","bk"].forEach(id=>$(id).classList.toggle("fchid",rate));$("fcr").classList.toggle("hid",!rate);
-  if(on&&!checked){$("go").innerHTML="<span>Show answer</span>"+ic("eye")}else if(on&&cur.intro){$("go").innerHTML="<span>Got it</span>"+ic("check")}
-  if(rate)["1","2","3","4"].forEach(g=>{$("fcr").querySelector('[data-g="'+g+'"] small').textContent=fcIvl(+g)})}
-function flashAct(){if(!checked)return flip();if(cur.intro)return finishIntro();return rate(3)}
-function flip(){if(!flashNow()||checked)return;checked=true;const c=cur.c;
-  fillPrompt(true);const x=$("qx");if(c.x){x.className="qex";renderEx(x,c,sess.a,false,true);x.classList.remove("fillin");void x.offsetWidth;x.classList.add("fillin")}else x.className="hid";
-  {const u=(prog.u||{})[cur.i];if(u&&u.t){const n=document.createElement("div");n.className="note";n.textContent="✎ "+u.t;x.appendChild(n);x.classList.remove("hid")}}
-  const s=document.querySelector("#quiz .slip");s.classList.remove("flip");void s.offsetWidth;s.classList.add("flip");sfx("tick");
-  if(c.a&&$("ap").checked&&!playedShow){playedShow=true;play()}
-  paintMore(true);flashDock();$("prow").classList.toggle("hid",!c.a);
-  const f=cur.intro?$("go"):$("fcr").querySelector(".g3");if(f)f.focus({preventScroll:true})}
-const fmtDays=d=>d<1?"now":d<30?d+"d":d<365?Math.round(d/30)+"mo":(Math.round(d/36.5)/10)+"y";
-function fcIvl(g){if(g===1)return"again";if(g===2)return"1d";const R=getRec(prog,sess.mk||sess.a,cur.i)||{b:0,s:0},now=Date.now();
-  if(fsrsOn()){const st=FSRS.next(R.S&&R.L===R.t?{S:R.S,D:R.D,L:R.L}:FSRS.from(R,now),g,now);return fmtDays(FSRS.ivl(st.S))}
-  return fmtDays(INT[Math.min((R.b||0)+(g===4?2:1),INT.length-1)])}
-function rate(g){if(!flashNow()||!checked||cur.intro)return;const ok=g>1,hint=g===2,m=sess.mk||sess.a;
-  lastRec={card:cur,first:false,done:true,prev:null,m,p:null,r:ok?"ok":"bad",h:hint,s:sess,ins:null};
-  if(!seen.has(cur.i)){seen.add(cur.i);total++;if(ok&&!hint)right++;else missed.push({i:cur.i,c:cur.c});lastRec.first=true;
-    lastRec.prev=JSON.stringify(getRec(prog,m,cur.i));lastRec.p=record(cur.i,m,ok,false,hint,g===4).catch(saveFail)}
-  if(!ok){const o={i:cur.i,c:cur.c};queue.splice(Math.min(3,queue.length),0,o);lastRec.ins=o}
-  sfx(ok?"stamp":"wrong",0);buzz(ok?10:[20,40,20]);$("fcr").classList.add("hid");next()}
-$("fcr").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(b)rate(+b.dataset.g)});
-document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hid")||!flashNow()||peeking()||e.ctrlKey||e.metaKey||e.altKey)return;
-  const t=document.activeElement;if(t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&t.type==="text")))return;if(!$("set").classList.contains("hid")||!$("dlg").classList.contains("hid"))return;
-  if(e.key===" "||e.key==="Enter"){e.preventDefault();e.stopPropagation();flashAct();return}
-  if(checked&&!cur.intro&&/^[1-4]$/.test(e.key)){e.preventDefault();e.stopPropagation();rate(+e.key)}},true);
+const fcIntroOn = () => LS.get("fci", "0") === "1";
+const flashNow = () => !!(cur && sess && !sess.cl && !sess.sent && (sess.fc || (cur.intro && fcIntroOn())));
+
+function flashDock() {
+  const on = flashNow();
+  const rate = on && checked && !cur.intro;
+  ["hint", "skip"].forEach(id => $(id).classList.toggle("fchid", on));
+  ["go", "bk"].forEach(id => $(id).classList.toggle("fchid", rate));
+  $("fcr").classList.toggle("hid", !rate);
+  if (on && !checked) {
+    $("go").innerHTML = "<span>Show answer</span>" + ic("eye");
+  } else if (on && cur.intro) {
+    $("go").innerHTML = "<span>Got it</span>" + ic("check");
+  }
+  if (rate) {
+    ["1", "2", "3", "4"].forEach(g => {
+      $("fcr").querySelector('[data-g="' + g + '"] small').textContent = fcIvl(+g);
+    });
+  }
+}
+
+function flashAct() {
+  if (!checked) {
+    return flip();
+  }
+  if (cur.intro) {
+    return finishIntro();
+  }
+  return rate(3);
+}
+
+function flip() {
+  if (!flashNow() || checked) {
+    return;
+  }
+  checked = true;
+  const c = cur.c;
+  fillPrompt(true);
+  const x = $("qx");
+  if (c.x) {
+    x.className = "qex";
+    renderEx(x, c, sess.a, false, true);
+    x.classList.remove("fillin");
+    void x.offsetWidth;
+    x.classList.add("fillin");
+  } else {
+    x.className = "hid";
+  }
+  {
+    const u = (prog.u || {})[cur.i];
+    if (u && u.t) {
+      const n = document.createElement("div");
+      n.className = "note";
+      n.textContent = "✎ " + u.t;
+      x.appendChild(n);
+      x.classList.remove("hid");
+    }
+  }
+  const s = document.querySelector("#quiz .slip");
+  s.classList.remove("flip");
+  void s.offsetWidth;
+  s.classList.add("flip");
+  sfx("tick");
+  if (c.a && $("ap").checked && !playedShow) {
+    playedShow = true;
+    play();
+  }
+  paintMore(true);
+  flashDock();
+  $("prow").classList.toggle("hid", !c.a);
+  const f = cur.intro ? $("go") : $("fcr").querySelector(".g3");
+  if (f) {
+    f.focus({ preventScroll: true });
+  }
+}
+const fmtDays = d => d < 1 ? "now" : d < 30 ? d + "d" : d < 365 ? Math.round(d / 30) + "mo" : (Math.round(d / 36.5) / 10) + "y";
+
+function fcIvl(g) {
+  if (g === 1) {
+    return "again";
+  }
+  if (g === 2) {
+    return "1d";
+  }
+  const R = getRec(prog, sess.mk || sess.a, cur.i) || { b: 0, s: 0 };
+  const now = Date.now();
+  if (fsrsOn()) {
+    const st = FSRS.next(R.S && R.L === R.t ? { S: R.S, D: R.D, L: R.L } : FSRS.from(R, now), g, now);
+    return fmtDays(FSRS.ivl(st.S));
+  }
+  return fmtDays(INT[Math.min((R.b || 0) + (g === 4 ? 2 : 1), INT.length - 1)]);
+}
+
+function rate(g) {
+  if (!flashNow() || !checked || cur.intro) {
+    return;
+  }
+  const ok = g > 1;
+  const hint = g === 2;
+  const m = sess.mk || sess.a;
+  lastRec = { card: cur, first: false, done: true, prev: null, m, p: null, r: ok ? "ok" : "bad", h: hint, s: sess, ins: null };
+  if (!seen.has(cur.i)) {
+    seen.add(cur.i);
+    total++;
+    if (ok && !hint) {
+      right++;
+    } else {
+      missed.push({ i: cur.i, c: cur.c });
+    }
+    lastRec.first = true;
+    lastRec.prev = JSON.stringify(getRec(prog, m, cur.i));
+    lastRec.p = record(cur.i, m, ok, false, hint, g === 4).catch(saveFail);
+  }
+  if (!ok) {
+    const o = { i: cur.i, c: cur.c };
+    queue.splice(Math.min(3, queue.length), 0, o);
+    lastRec.ins = o;
+  }
+  sfx(ok ? "stamp" : "wrong", 0);
+  buzz(ok ? 10 : [20, 40, 20]);
+  $("fcr").classList.add("hid");
+  next();
+}
+$("fcr").addEventListener("click", e => {
+  const b = e.target.closest("button[data-g]");
+  if (b) {
+    rate(+b.dataset.g);
+  }
+});
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hid") || !flashNow() || peeking() || e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  const t = document.activeElement;
+  if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type === "text"))) {
+    return;
+  }
+  if (!$("set").classList.contains("hid") || !$("dlg").classList.contains("hid")) {
+    return;
+  }
+  if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    e.stopPropagation();
+    flashAct();
+    return;
+  }
+  if (checked && !cur.intro && /^[1-4]$/.test(e.key)) {
+    e.preventDefault();
+    e.stopPropagation();
+    rate(+e.key);
+  }
+}, true);

@@ -1,0 +1,42 @@
+# Runs every test on each push and pull request: the server's API tests, then the app's browser tests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["decks/**", "**.md"]
+  pull_request:
+
+jobs:
+  server:
+    name: Server (Worker + database)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  app:
+    name: App (browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm test

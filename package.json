@@ -1,0 +1,20 @@
+{
+  "name": "learntw",
+  "private": true,
+  "type": "module",
+  "description": "Typing practice for Traditional Chinese, built on Anki decks. Static PWA + Cloudflare Worker.",
+  "scripts": {
+    "test": "node --import tsx --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "test:grading": "node --import tsx --test tests/grading.test.mjs",
+    "test:server": "npm --prefix server test",
+    "test:all": "npm run test:server && npm test",
+    "serve": "node -e \"import('./tests/helpers/app.mjs').then(async m=>{const s=await m.serveApp();console.log('LearnTW at '+s.url)})\""
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "tsx": "^4.19.0"
+  }
+}

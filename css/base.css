@@ -10,13 +10,15 @@
   --t1:#b3322a;--t2:#a8711a;--t3:#4a6e58;--t4:#3e4f84;--t5:#8a7f73}
 :root[data-theme="dark"]{--bg:#12100e;--page:#1d1a16;--tx:#efe6d8;--mut:#a89b8a;--rule:#3a342d;--rule2:#2b2621;--ac:#e3584b;--acs:#3b1e1a;--onac:#1b100d;
   --indigo:#86a3e6;--jade:#62c4a8;--ochre:#e0a052;--pencil:#6f665c;--ink:#efe6d8;--ink-red:#d9483c;--ink-black:#d6cab6;--ink-gold:#d4ae55;--ink-indigo:var(--ink-black);--ink-plum:var(--ink-red);--ink-ochre:var(--ink-gold);--ok:#d4ae55;--bad:#ff8a7a;--warn:#b9a68e;--sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark;--t1:#e8705f;--t2:#dcaa50;--t3:#9db09a;--t4:#a6acd2;--t5:#8f8577}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12100e;--page:#1d1a16;--tx:#efe6d8;--mut:#a89b8a;--rule:#3a342d;--rule2:#2b2621;--ac:#e3584b;--acs:#3b1e1a;--onac:#1b100d;
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#12100e;--page:#1d1a16;--tx:#efe6d8;--mut:#a89b8a;--rule:#3a342d;--rule2:#2b2621;--ac:#e3584b;--acs:#3b1e1a;--onac:#1b100d;
   --indigo:#86a3e6;--jade:#62c4a8;--ochre:#e0a052;--pencil:#6f665c;--ink:#efe6d8;--ink-red:#d9483c;--ink-black:#d6cab6;--ink-gold:#d4ae55;--ink-indigo:var(--ink-black);--ink-plum:var(--ink-red);--ink-ochre:var(--ink-gold);--ok:#d4ae55;--bad:#ff8a7a;--warn:#b9a68e;--sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark;--t1:#e8705f;--t2:#dcaa50;--t3:#9db09a;--t4:#a6acd2;--t5:#8f8577}}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
-@font-face{font-family:"Han";src:local("Noto Serif TC"),local("Noto Serif CJK TC"),local("Source Han Serif TC"),local("Songti TC"),local("Songti SC"),local("Noto Serif CJK SC");unicode-range:U+02C7,U+02CA-02CB,U+02D9,U+2E80-2FDF,U+3000-303F,U+3100-312F,U+31A0-31BF,U+31C0-31EF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF}
+@font-face{
+  font-family:"Han";src:local("Noto Serif TC"),local("Noto Serif CJK TC"),local("Source Han Serif TC"),local("Songti TC"),local("Songti SC"),local("Noto Serif CJK SC");unicode-range:U+02C7,U+02CA-02CB,U+02D9,U+2E80-2FDF,U+3000-303F,U+3100-312F,U+31A0-31BF,U+31C0-31EF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .app{max-width:1080px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(max(16px,env(safe-area-inset-bottom)) + var(--kb,0px));display:flex;flex-direction:column}
@@ -24,38 +26,77 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Se
 #quiz,#tn,#done,#imp{width:100%;max-width:640px;margin:0 auto}
 .hid{display:none!important}
 .off{opacity:.45;pointer-events:none}
-.c{text-align:center}.mut,small,.pv{color:var(--mut)}small{font-size:13px}
+.c{text-align:center}
+.mut,small,.pv{color:var(--mut)}
+small{font-size:13px}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 h1,h2{margin:0;font-weight:650}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-ul{padding-left:18px;margin:6px 0}li{margin:3px 0;font-size:14px}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes fade{from{opacity:0}}
-@keyframes stamp{0%{transform:scale(2) rotate(-14deg);opacity:0}55%{transform:scale(.92) rotate(0);opacity:1}75%{transform:scale(1.04)}100%{transform:none;opacity:1}}
-@keyframes dab{0%{transform:scale(1.7) rotate(var(--r,0deg));opacity:0}70%{transform:scale(.94) rotate(var(--r,0deg))}100%{transform:scale(1) rotate(var(--r,0deg));opacity:var(--o,.5)}}
-@keyframes deal{0%{opacity:0;transform:translateY(22px) rotate(-1.2deg) scale(.985)}100%{opacity:1;transform:none}}
-@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
-@keyframes thud{0%,100%{transform:none}45%{transform:translateY(3px) scale(.995)}}
-@keyframes ring{0%{transform:scale(.4);opacity:.55}100%{transform:scale(2.1);opacity:0}}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
-@keyframes spin{from{transform:rotate(-90deg) scale(.6);opacity:0}}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.warn{color:var(--warn)}
+ul{padding-left:18px;margin:6px 0}
+li{margin:3px 0;font-size:14px}
+@keyframes rise{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}}
+@keyframes fade{
+  from{opacity:0}}
+@keyframes stamp{
+  0%{transform:scale(2) rotate(-14deg);opacity:0}
+  55%{transform:scale(.92) rotate(0);opacity:1}
+  75%{transform:scale(1.04)}
+  100%{transform:none;opacity:1}}
+@keyframes dab{
+  0%{transform:scale(1.7) rotate(var(--r,0deg));opacity:0}
+  70%{transform:scale(.94) rotate(var(--r,0deg))}
+  100%{transform:scale(1) rotate(var(--r,0deg));opacity:var(--o,.5)}}
+@keyframes deal{
+  0%{opacity:0;transform:translateY(22px) rotate(-1.2deg) scale(.985)}
+  100%{opacity:1;transform:none}}
+@keyframes shake{
+  0%,100%{transform:none}
+  20%{transform:translateX(-7px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(2px)}}
+@keyframes thud{
+  0%,100%{transform:none}
+  45%{transform:translateY(3px) scale(.995)}}
+@keyframes ring{
+  0%{transform:scale(.4);opacity:.55}
+  100%{transform:scale(2.1);opacity:0}}
+@keyframes pop{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.04)}
+  100%{transform:scale(1)}}
+@keyframes spin{
+  from{transform:rotate(-90deg) scale(.6);opacity:0}}
 /* screens and lists arrive; each list item waits its turn (--i set where the list is built, capped) */
 .scr:not(.hid){animation:rise .3s var(--ease) both}
 .stg{animation:rise .38s var(--ease) both;animation-delay:calc(min(var(--i,0),12)*38ms)}
 details[open]>:not(summary){animation:rise .28s var(--ease) both}
-.tix{animation:rise .42s var(--ease) both}.tix-s svg{animation:stamp .5s .28s var(--ease) both}
+.tix{animation:rise .42s var(--ease) both}
+.tix-s svg{animation:stamp .5s .28s var(--ease) both}
 .cd.on::before{animation:dab .38s var(--ease) both}
 .press{animation:stamp .5s var(--ease) both}
 #thm svg{animation:spin .4s var(--ease)}
-.deck .dk-st{transition:transform .25s var(--ease)}.deck:hover .dk-st{transform:rotate(-6deg) scale(1.05)}
+.deck .dk-st{transition:transform .25s var(--ease)}
+.deck:hover .dk-st{transform:rotate(-6deg) scale(1.05)}
 /* quiz: each card is dealt like a slip of paper, answers land with a thud and a stamp */
 .slip.deal{animation:deal .42s var(--ease) both}
 .fb:not(.hid),#hb:not(.hid),.kbtip:not(.hid),#ov:not(.hid){animation:rise .3s var(--ease) both}
 input[type=text].ans.r-bad,input[type=text].ans.r-warn{animation:shake .36s ease-out}
 input[type=text].ans.r-ok{animation:pop .3s ease-out}
-.pick button.ok,.topt.ok{animation:pop .32s ease-out}.pick button.bad,.topt.bad{animation:shake .36s ease-out}
-.done>*{animation:rise .45s var(--ease) both}.done>#dm{animation-delay:.32s}.done>#dsub{animation-delay:.4s}.done>#dnew{animation-delay:.5s}.done>#dmiss{animation-delay:.6s}.done>.dock{animation-delay:.68s}
+.pick button.ok,.topt.ok{animation:pop .32s ease-out}
+.pick button.bad,.topt.bad{animation:shake .36s ease-out}
+.done>*{animation:rise .45s var(--ease) both}
+.done>#dm{animation-delay:.32s}
+.done>#dsub{animation-delay:.4s}
+.done>#dnew{animation-delay:.5s}
+.done>#dmiss{animation-delay:.6s}
+.done>.dock{animation-delay:.68s}
 .done>.dstamp{animation:none}
 .bktabs button{transition:background .2s,color .2s,border-color .2s}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
