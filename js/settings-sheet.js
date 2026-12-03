@@ -10,7 +10,7 @@ $("setx").onclick=closeSettings;$("set").addEventListener("click",e=>{if(e.targe
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("set").classList.contains("hid")&&$("dlg").classList.contains("hid")){e.preventDefault();closeSettings()}},true);
 $("set").addEventListener("keydown",e=>{if(e.key==="Enter")e.stopPropagation()});
 document.querySelectorAll('#thseg input').forEach(i=>i.onchange=()=>{const v=i.value,r=document.documentElement;
-  if(v==="system"){delete r.dataset.theme;try{localStorage.removeItem("theme")}catch(e){}}else{r.dataset.theme=v;LS.set("theme",v)}paintTheme()});
+  if(v==="system"){delete r.dataset.theme;try{localStorage.removeItem("theme")}catch(e){}}else{r.dataset.theme=v;LS.set("theme",v)}paintTheme();if(typeof paintAcct==="function")paintAcct()});
 const goalStep=d=>{const v=Math.max(5,Math.min(500,(+LS.get("goal","20")||20)+d));LS.set("goal",String(v));$("sgv").textContent=v};
 $("sgm").onclick=()=>goalStep(-5);$("sgp").onclick=()=>goalStep(5);
 /* Pinyin and tones: spelling (pinyin / zhuyin / both) and tone colours, with a live sample */
