@@ -31,9 +31,6 @@ service-account*.json
 *.log
 npm-debug.log*
 
-# Claude Code: personal settings (the shared CLAUDE.md is kept)
-.claude/settings.local.json
-
 # Editors and operating systems (Windows, OneDrive, macOS)
 .vscode/
 .idea/
