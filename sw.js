@@ -1,4 +1,4 @@
-const C="learntw-v41",FONTS="learntw-fonts-1",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","apple-touch-icon.png","favicon-64.png","favicon-192.png"];
+const C="learntw-v42",FONTS="learntw-fonts-1",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","apple-touch-icon.png","favicon-64.png","favicon-192.png"];
 const FONT_HOSTS=["fonts.googleapis.com","fonts.gstatic.com"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==FONTS).map(x=>caches.delete(x)))));self.clients.claim()});

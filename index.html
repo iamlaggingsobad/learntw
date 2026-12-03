@@ -361,7 +361,15 @@ rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-s
 .hz{display:inline-block}
 .prompt .hz,.fb .hz,.al .hz{width:1.2em;height:1.2em;line-height:1.2em;text-align:center;margin:0 1.5px;border:1px solid color-mix(in srgb,var(--ac) 42%,transparent);background:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--ac) 35%,transparent) 0 3px,transparent 3px 6px) center/1px 100% no-repeat,repeating-linear-gradient(to right,color-mix(in srgb,var(--ac) 35%,transparent) 0 3px,transparent 3px 6px) center/100% 1px no-repeat}
 .prompt .rb{display:inline-block;line-height:1.9}.prompt .rb.l1{font-size:.78em}.prompt .rb.l2{font-size:.6em}
-.qex rt{font-size:10px}.qex ruby{padding:0 .06em}
+.qex rt{font-size:11px}.qex ruby{padding:0 .05em}
+.ex-h{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px;font-size:12.5px;font-weight:600;color:var(--mut);font-family:var(--sans)}.ex-h .zi{font-size:11px}
+.ex-z{line-height:1.6}.qex .rb{display:inline;line-height:2.15}
+.ex-p{font-size:15px;color:var(--ac);margin-top:4px;line-height:1.4}
+.ex-e{font-family:var(--serif);font-size-adjust:none;font-style:italic;font-size:16px;color:var(--mut);margin-top:6px;line-height:1.45}
+.qex.fillin .ex-e,.qex.fillin .ex-p,.qex.fillin rt{animation:rise .35s var(--ease) both}
+.prompt.filled .pf-e{font-family:var(--serif);font-size:20px;font-weight:400;color:var(--mut);margin-top:6px;line-height:1.35;animation:rise .35s .08s var(--ease) both}
+.prompt.filled .pf-p{font-size:22px;color:var(--ac);margin-top:4px;animation:rise .35s var(--ease) both}
+.prompt.filled rt{animation:fade .35s var(--ease) both}
 
 /* what was wrong */
 .diff{margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule)}.diff .dl{font-size:13px;color:var(--mut)!important;margin-bottom:4px}
@@ -1411,7 +1419,7 @@ $("lf").onchange=$("lt").onchange=()=>{calcLR();renderDeck()};
 /* pinyin above each hanzi: only when the number of pinyin syllables equals the number of characters (＿ blanks count as one); otherwise the old side-by-side display is used */
 const ZH=/[\u3400-\u9fff\uf900-\ufaff＿]/,rbOn=()=>LS.get("rb","1")==="1";
 function rubyNode(h,p){if(!rbOn()||!h||!p)return null;
-  const ch=[...h],syl=p.trim().split(/[\s'’\-]+/).filter(t=>/[\p{L}\p{N}]/u.test(t));
+  const ch=[...h],syl=p.trim().split(/[\s'’\-]+/).filter(t=>/[\p{L}\p{N}]/u.test(t)).map(t=>t.replace(/[^\p{L}\p{M}\p{N}]/gu,""));
   if(!syl.length||syl.length!==ch.filter(x=>ZH.test(x)).length)return null;
   const root=hzRoot(ch.filter(x=>ZH.test(x)).length);let k=0;
   for(const x of ch){if(ZH.test(x)){const r=document.createElement("ruby"),t=document.createElement("rt"),z=document.createElement("span");z.className="hz";z.textContent=x;r.append(z);t.textContent=syl[k++];r.append(t);root.append(r)}else root.append(x)}
@@ -1443,11 +1451,17 @@ function exampleFor(c,a){const s=(c.x||"").trim();if(!s)return"";if(!a.includes(
   const segs=String(c.h||"").split(/[\/／、,，;；…⋯～〜~·（）()＝=－\-＋+\s]+/).filter(Boolean).sort((p,q)=>q.length-p.length);let out=s;
   for(const g of segs)out=out.split(g).join("＿".repeat([...g].length));return out}
 /* example sentence with its other fields (pinyin above the hanzi, English underneath), matching "Show the other two fields" */
-function renderEx(x,c,a,blank,all){const s=blank?exampleFor(c,a):(c.x||"").trim();x.textContent="";
-  const showP=all||a!=="p",showE=all||a!=="e",rb=showP&&c.xp?rubyNode(s,c.xp):null,d=document.createElement("div");
+function renderEx(x,c,a,blank,all,bare){const s=blank?exampleFor(c,a):(c.x||"").trim();x.textContent="";
+  const hd=document.createElement("div");hd.className="ex-h";hd.innerHTML='<span class="zi">例</span><span>Example sentence</span>';x.appendChild(hd);
+  const showP=!bare&&(all||a!=="p"),showE=!bare&&(all||a!=="e"),rb=showP&&c.xp?rubyNode(s,c.xp):null,d=document.createElement("div");d.className="ex-z";d.lang="zh-TW";
   if(rb)d.appendChild(rb);else d.textContent=s;x.appendChild(d);
-  const line=t=>{if(!t)return;const e=document.createElement("div");e.textContent=t;e.style.cssText="font-size:15px;color:var(--mut);margin-top:4px;line-height:1.4";x.appendChild(e)};
-  if(showP&&c.xp&&!rb)line(c.xp);if(showE)line(c.xe)}
+  const line=(t,k)=>{if(!t)return;const e=document.createElement("div");e.className=k;e.textContent=t;x.appendChild(e)};
+  if(showP&&c.xp&&!rb)line(c.xp.replace(/\s*[。，．.]\s*$/,""),"ex-p");if(showE)line(c.xe,"ex-e")}
+/* after an answer: the prompt fills in with every field, pinyin over the hanzi and the meaning under it */
+function fillPrompt(){if(!cur||sess.sent||sess.cl||cur.intro)return;const c=cur.c,q=$("qp");q.textContent="";q.className="prompt filled";
+  const rb=rubyNode(c.h,c.p);q.appendChild(rb||gridNode(c.h));
+  const ln=(t,k)=>{if(!t)return;const d=document.createElement("div");d.className=k;d.textContent=t;q.appendChild(d)};
+  if(!rb)ln(c.p,"pf-p");ln(c.e,"pf-e")}
 function clozeOf(it){let z=clz.get(it.i);if(z)return z;const ch=[...it.c.h],ix=ch.map((c,k)=>CJK.test(c)?k:-1).filter(k=>k>=0);
   const s0=ix[Math.floor(Math.random()*ix.length)],len=ix.length>=6&&CJK.test(ch[s0+1]||"")&&Math.random()<.5?2:1;
   z={ans:ch.slice(s0,s0+len).join(""),shown:ch.map((c,k)=>k>=s0&&k<s0+len?"＿":c).join("")};clz.set(it.i,z);return z}
@@ -1571,7 +1585,7 @@ function next(){
     else{const rbp=shown.includes("h")&&shown.includes("p")?rubyNode(c.h,c.p):null,sh=rbp?shown.filter(f=>f!=="p").map(f=>f==="h"?"hp":f):shown;
       sh.forEach((f,i)=>{const d=document.createElement("div");if(f==="hp")d.appendChild(rbp);else if(f==="h")d.appendChild(gridNode(c.h));else d.textContent=c[f];if(i)d.style.cssText="font-size:20px;color:var(--mut);margin-top:6px";q.appendChild(d)});
       q.className="prompt"+(shown[0]==="e"||shown[0]==="p"||sess.sent?" small":"")}
-    if(sess.sx){const ex=exampleFor(c,a);if(ex){x.className="qex";if(multi)renderEx(x,c,a,true,false);else x.textContent=ex}}}
+    if(sess.sx){const ex=exampleFor(c,a);if(ex){x.className="qex";renderEx(x,c,a,true,false,!multi)}}}
   $("prow").classList.toggle("hid",!c.a);
   if(c.a&&$("ap").checked&&!sess.cl&&(cur.intro||pr==="a"||!a.includes("p"))){playedShow=true;play()}
   clearTimeout(autoT);paintMore(!!cur.intro);const inp=buildInputs();{const fi=inp.find(i=>i.type!=="hidden");if(fi)fi.focus();else if(document.activeElement)document.activeElement.blur()}paintKbTip();
@@ -1607,7 +1621,7 @@ function useHint(){if(!cur||checked||cur.intro)return;hinted=true;const L=[...se
   const t=ins().find(i=>!i.value&&i.type!=="hidden");if(t)t.focus()}
 const STOP=new Set(["a","an","the","to","be","is","are","of","ones","someone","something","somebody","sb","sth","lit","ie","eg","etc","xx","x"]);
 /* small linking words that do not count against coverage ("agree" for "to agree with") */
-const MINOR=new Set(["with","for","at","on","in","from","about","as","into","by","oneself","one","s"]);
+const MINOR=new Set(["with","for","at","on","in","from","about","as","into","by","oneself","one","s","i","am","im","it","its"]);
 const PRON=new Set(["i","me","you","he","she","we","they","him","her","us","them","my","your","his","their","our"]);
 const EXP={dont:"do not",doesnt:"does not",didnt:"did not",cant:"can not",cannot:"can not",wont:"will not",isnt:"is not",arent:"are not",wasnt:"was not",werent:"were not",havent:"have not",hasnt:"has not",hadnt:"had not",shouldnt:"should not",wouldnt:"would not",couldnt:"could not",im:"i am",ive:"i have",youre:"you are",theyre:"they are",weve:"we have",hes:"he is",shes:"she is",thats:"that is",whats:"what is",lets:"let us",no:"not",never:"not"};
 /* one stem for both sides, so grade/grades, bike/bikes, like/liked, use/used all meet */
@@ -1626,7 +1640,7 @@ const stem=w=>{if(w.length<=3||/\d/.test(w)||NOSTEM.has(w))return w.replace(/^ev
 const SYN={bike:"bicycle",cellphone:"phone",cellular:"phone",mobile:"phone",telephone:"phone",tv:"television",telly:"television",movie:"film",flick:"film",mister:"mr",mrs:"mrs",ok:"okay",hi:"hello",bye:"goodbye",midday:"noon",photo:"photograph",pic:"picture",pals:"friend",pal:"friend",buddy:"friend",kid:"child",kids:"children",mom:"mother",mum:"mother",mommy:"mother",dad:"father",daddy:"father",
   favourite:"favorite",colour:"color",centre:"center",theatre:"theater",metre:"meter",kilometre:"kilometer",neighbour:"neighbor",apologise:"apologize",organise:"organize",realise:"realize",travelling:"traveling",cancelled:"canceled",grey:"gray",programme:"program",cheque:"check",licence:"license",practise:"practice",
   ma:"madam",maam:"madam",sir:"sir",automobile:"car",auto:"car",taxicab:"taxi",cab:"taxi",subway:"metro",underground:"metro",mrt:"metro",lorry:"truck",holiday:"vacation",autumn:"fall",shop:"store",sweets:"candy",biscuit:"cookie",chips:"fries",flat:"apartment",lift:"elevator",trousers:"pants",rubbish:"trash",garbage:"trash"};
-const words=t=>{const all=t.toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g," ").replace(/['’]/g,"").replace(/[^a-z0-9\u00c0-\u024f ]/g," ").split(/\s+/).filter(Boolean).flatMap(w=>(EXP[w]||SYN[w]||SYN[w.replace(/s$/,"")]||w).split(" "));
+const words=t=>{const all=t.toLowerCase().replace(/\b(you all|you guys|y[’']?all|all of you|you two|you lot)\b/g,"you plural").replace(/\([^)]*\)|\[[^\]]*\]/g," ").replace(/['’]/g,"").replace(/[^a-z0-9\u00c0-\u024f ]/g," ").split(/\s+/).filter(Boolean).flatMap(w=>(EXP[w]||SYN[w]||SYN[w.replace(/s$/,"")]||w).split(" "));
   const f=all.filter(w=>!STOP.has(w));return(f.length?f:all).map(stem)};
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 /* typo tolerance: same first letter, one slip for words of 5+ letters, two for 10+ (so book/cook, back/bank, teach/each, basketball/baseball are different words) */
@@ -1651,7 +1665,7 @@ function meaningOk(a,def){litHit="";if(meaningCore(a,def))return true;
 function meaningCore(a,def){
   if(norm(a)&&norm(a)===norm(def))return true;
   /* split at commas, semicolons, slashes, "or", and sentence ends ("How are you? Hello." is two answers), but not "Mr." or "lit." */
-  const SEP=/[;/,!?！？。]| or |(?<![Ll]it)(?<!\b(?:Mr|Ms|Mrs|Dr|St|Mt|Jr|Sr|vs|No))(?<=[A-Za-z]{2})\.(?=\s|$)/,clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g," "),open=t=>t.replace(/[()[\]]/g," ");
+  const SEP=/[;/,!?！？。…]|\.{2,}| or |(?<![Ll]it)(?<!\b(?:Mr|Ms|Mrs|Dr|St|Mt|Jr|Sr|vs|No))(?<=[A-Za-z]{2})\.(?=\s|$)/,clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g," "),open=t=>t.replace(/[()[\]]/g," ");
   /* definition parts with the brackets dropped, and with their words kept ("to play (ball games)" accepts "play" and "play ball games") */
   const D=[...clean(def).split(SEP),...open(def).split(SEP),...def.replace(/(\w)\((\w+)\)/g,"$1$2").split(SEP)].map(t=>t.replace(/\blit\..*$/i,"")).map(words).filter(x=>x.length),T=words(a);
   if(!T.length||!D.length)return false;
@@ -1685,7 +1699,8 @@ async function record(i,m,ok,fix,hint){LS.set("lastEdit",String(Date.now()));
   const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};if(!fix)l.n++;if(ok&&!hint)l.ok++;
   await dbPut("prog",prog);await dbPut("log",l)}
 function reveal(r,skip,res){checked=true;res=res||{};if(skip)litHit="";
-  const qx=$("qx"),inQx=qx.classList.contains("qex")&&!!cur.c.x;if(inQx){if(sess.a.length===1&&!sess.ao&&sess.sb)renderEx(qx,cur.c,sess.a,false,true);else qx.textContent=cur.c.x}
+  const qx=$("qx"),inQx=qx.classList.contains("qex")&&!!cur.c.x;if(inQx){renderEx(qx,cur.c,sess.a,false,true);qx.classList.remove("fillin");void qx.offsetWidth;qx.classList.add("fillin")}
+  fillPrompt();
   ins().forEach(i=>{i.disabled=true;if(res[i.dataset.f])i.classList.add("r-"+res[i.dataset.f])});
   const f=$("fb"),c=cur.c,L=[...sess.a];
   f.className="fb "+(r==="ok"?"ok":r==="warn"?"warn":"bad");f.textContent="";
