@@ -75,3 +75,6 @@ html.noscroll,html.noscroll body{overflow:hidden}
 :root[data-theme="dark"] .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
 
+/* backup status under the buttons; red-pencil when progress only lives on this device and the last copy is old */
+.bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}.bk-st:empty{display:none}
+.bk-st.stale{color:var(--ac)}

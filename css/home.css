@@ -100,3 +100,4 @@
 .ver:hover{color:var(--ac);border-color:var(--ac)}
 .ver.chk{animation:pop .5s ease-in-out infinite}
 .ver.upd{background:var(--ac);border-color:var(--ac);color:var(--onac);animation:stamp .5s var(--ease) both}
+#sync.nudge{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>LearnTW</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v68"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v69"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/home.css">
@@ -57,8 +57,9 @@
               <div class="dact"><button class="lnk" id="acout" type="button">Sign out</button><button class="lnk dng" id="acdel" type="button">Delete account</button></div></div>
             <div class="pv" id="acs" aria-live="polite"></div>
           </div>
-          <div class="fh"><b>Save file</b><small>Move progress by hand. Import the same decks on both devices first.</small></div>
-          <div class="brow"><button class="ob" id="exp" type="button" data-i="download">Export</button><button class="ob" id="imb" type="button" data-i="upload">Import</button></div>
+          <div class="fh"><b>Backup file</b><small id="bkh"></small></div>
+          <div class="brow"><button class="ob" id="exp" type="button" data-i="download">Save a backup</button><button class="ob" id="imb" type="button" data-i="upload">Restore</button></div>
+          <div class="bk-st" id="bks" aria-live="polite"></div>
           <input type="file" id="imf" accept=".json" class="hid">
           <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div>
         </div></section>

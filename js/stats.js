@@ -33,7 +33,12 @@ const logs=async()=>{const a=await dbAll("log"),m={};a.forEach(x=>m[x.id]=x);ret
 function streak(m){let n=0,d=new Date();if(!(m[d.toLocaleDateString("sv")]||{}).n)d=new Date(Date.now()-DAY);
   while((m[d.toLocaleDateString("sv")]||{}).n){n++;d=new Date(d.getTime()-DAY)}return n}
 const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
-function updSync(){const el=$("sync");if(!el)return;if(typeof clSignedIn!=="function"||!clSignedIn()){el.classList.add("hid");return}
+function updSync(){const el=$("sync");if(!el)return;el.onclick=null;
+  if(typeof clSignedIn!=="function"||!clSignedIn()){
+    /* not signed in: once you've been studying a while (2+ stamps) and have no recent backup, a quiet reminder that links to Settings */
+    const bk=+LS.get("bkLast","0"),studied=Object.keys(stampsGot()).length>=2;
+    if(studied&&Date.now()-bk>14*864e5){el.textContent=(typeof clOn==="function"&&clOn()?"Your progress is only saved in this browser. Sign in, or save a backup, in Settings.":"Your progress is only saved in this browser. Save a backup in Settings.");el.className="pv c stale nudge";el.onclick=()=>openSettings()}
+    else el.classList.add("hid");return}
   const last=+LS.get("clLast","0"),edit=+LS.get("lastEdit","0"),off=!navigator.onLine,dirty=edit>last,where="your account";
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
   el.textContent=(off?"Offline. ":"")+(last?"Last synced with "+where+" "+ago(last)+".":"Not synced with "+where+" yet.")+(dirty?" You have unsaved changes.":"");

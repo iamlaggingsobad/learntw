@@ -6,9 +6,23 @@ async function buildExport(){const ds=await dbAll("decks"),out={v:3,t:Date.now()
     const u={};for(const i in (p.u||{})){const k=d.cards[i];if(k)u[kk(k)]=p.u[i]}
     out.decks.push({name:d.name,n:d.cards.length,cards:d.cards.map(k=>({h:k.h,p:k.p,e:k.e,x:k.x||"",g:k.g||""})),c,m,u})}
   return out}
-$("exp").onclick=async()=>{try{const out=await buildExport();
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));
-  a.download="typein-progress-"+today()+".json";document.body.appendChild(a);a.click();a.remove();$("bm").textContent="Exported "+out.decks.length+" deck(s)."}catch(e){$("bm").textContent="Export failed: "+e.message}};
+/* ---------- backup files: a copy of your progress you keep yourself (works without an account) ---------- */
+const BK_PRE="LearnTW backup ";
+/* what a backup holds, in words people use: books, words studied, when it was made */
+function bkSummary(o){const books=(o.decks||[]).filter(d=>d&&typeof d==="object"),seen=d=>{const k=new Set();for(const m of Object.values(d.m||{}))for(const c in (m||{}))k.add(c);for(const c in (d.c||{}))k.add(c);return k.size};
+  const words=books.reduce((n,d)=>n+seen(d),0),when=o.t?new Date(o.t):null;
+  return{books:books.length,words,names:books.map(d=>prettyDeck(d.name)),when,whenText:when?when.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+", "+when.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}):"an unknown date"}}
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+function bkAgo(t){if(!t)return"";const d=Math.floor((Date.now()-t)/864e5);return d<1?"today":d===1?"yesterday":d+" days ago"}
+/* the line under the buttons: when the last backup was made, and a nudge when progress only lives on this device */
+function paintBackup(msg){const last=+LS.get("bkLast","0"),acct=typeof clSignedIn==="function"&&clSignedIn(),el=$("bks");
+  $("bkh").textContent=acct?"Your account already keeps your progress. A backup is an extra copy you control.":"Without an account your progress lives only in this browser. Save a backup now and then, or use it to move your progress to another device.";
+  const stale=!acct&&(!last||Date.now()-last>14*864e5);
+  el.textContent=msg||(last?"Last backup: "+bkAgo(last)+".":"No backup saved yet.");el.classList.toggle("stale",!msg&&stale)}
+$("exp").onclick=async()=>{try{const out=await buildExport(),sm=bkSummary(out),name=BK_PRE+today()+".json",blob=new Blob([JSON.stringify(out)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    LS.set("bkLast",String(Date.now()));paintBackup("Saved “"+name+"” to your downloads: "+plural(sm.books,"book")+", "+plural(sm.words,"word")+" studied.");sfx("stamp");toast("Backup saved")}
+  catch(e){paintBackup("Couldn’t save the backup: "+e.message)}};
 $("imb").onclick=()=>$("imf").click();
 /* decks holding the same cards (e.g. an old-named copy made by sync) become one: progress combined, newest answer per card wins */
 async function mergeDupes(){const ds=await dbAll("decks"),au=d=>d.cards.filter(c=>c.a).length;let merged=0,removed=0;const gone=new Set();
@@ -60,6 +74,15 @@ async function importProgress(o){
       await dbPut("prog",p)}
     const have={};(await dbAll("log")).forEach(l=>have[l.id]=l);
     await putMany("log",(o.log||[]).filter(l=>l&&l.id&&(!have[l.id]||l.n>have[l.id].n)));
-    return "Imported. Updated "+merged+" card records"+(created?"; created "+created+" deck(s) from the file (no audio: import the .apkg with the same name to add it)":"")+(skipped.length?". No matching deck for: "+skipped.join(", ")+" (this is an older save file: import that deck first).":".");}
-$("imf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{$("bm").textContent=await importProgress(JSON.parse(await f.text()));home()}catch(err){$("bm").textContent="Couldn’t import: "+err.message}e.target.value=""};
+    return "Restored: "+plural(merged,"word")+" updated"+(merged?"":" (this device already had everything in the file)")+"."+(created?" Added "+plural(created,"book")+" without audio: install "+(created===1?"it":"them")+" to hear words and see stroke order.":"")+(skipped.length?" Couldn’t match: "+skipped.join(", ")+" (install those books first, then restore again).":"");}
+/* restoring: show what the file holds first, then merge it (the newer answer wins for every word, so nothing is lost) */
+$("imf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let o;
+  try{o=JSON.parse(await f.text());if(![1,2,3].includes(o.v)||!Array.isArray(o.decks))throw 0}
+  catch(x){paintBackup("“"+f.name+"” isn’t a LearnTW backup file.");return}
+  const sm=bkSummary(o),here=new Set((await dbAll("decks")).map(d=>nk(d.name))),missing=(o.decks||[]).filter(d=>d&&!here.has(nk(resolveName(d.name).name))).map(d=>prettyDeck(d.name));
+  const ok=await uiConfirm("Restore this backup?","Made "+sm.whenText+": "+plural(sm.books,"book")+", "+plural(sm.words,"word")+" studied.\n\nIt’s combined with what’s on this device: for each word the most recent answer is kept, so nothing you’ve done since is lost."+(missing.length?"\n\nNot on this device yet: "+missing.join(", ")+". Their progress is added now; install those books for audio and stroke order.":""),{ok:"Restore",zi:"復"});
+  if(!ok)return;
+  try{const r=await importProgress(o);await ghRefreshDeck();LS.set("lastEdit",String(Date.now()));paintBackup(r);sfx("stamp");toast("Backup restored");if(typeof cloudSync==="function")cloudSync(true)}
+  catch(err){paintBackup("Couldn’t restore: "+err.message)}};
+/* after a restore, the open book (if any) reads its progress again */
+async function ghRefreshDeck(){if(deck){const p=await dbGet("prog",deck.id);if(p)prog=p}}

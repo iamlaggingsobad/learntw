@@ -10,7 +10,7 @@ function closeSettings(){const s=$("set");if(s.classList.contains("hid"))return;
     const r=document.documentElement;r.classList.add("calm");
     try{if(!$("dk").classList.contains("hid")&&deck)await renderDeck();if(!$("home").classList.contains("hid"))await home()}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove("calm")))}},230)}
 function paintSettings(){const t=LS.get("theme","")||"system";document.querySelectorAll('#thseg input').forEach(i=>i.checked=i.value===t);
-  $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();paintAcct();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
+  $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();paintAcct();paintBackup();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
 document.querySelectorAll(".setb").forEach(b=>b.addEventListener("click",openSettings));
 $("setx").onclick=closeSettings;$("set").addEventListener("click",e=>{if(e.target.id==="set")closeSettings()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("set").classList.contains("hid")&&$("dlg").classList.contains("hid")){e.preventDefault();closeSettings()}},true);
