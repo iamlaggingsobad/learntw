@@ -86,14 +86,13 @@ function clForget(){["clTok","clUser","clSince","clSent","clInit","clLast","clDe
 async function onGoogle(resp){try{paintAcct("Signing in…");const r=await api("POST","/auth/google",{credential:resp.credential,device:devId()});
     LS.set("clTok",r.token);LS.set("clUser",JSON.stringify(r.user||{}));paintAcct();toast("Signed in as "+((r.user&&(r.user.name||r.user.email))||"you"));await cloudSync()}
   catch(e){paintAcct("Couldn’t sign in: "+e.message)}}
-/* Google's own button (its rules don't allow a home-made one), set to match the app: square-cornered like the other
-   buttons, white with a thin border on paper, near-black in dark mode. Drawn again each time, so it follows the theme. */
+/* Google's own button (its rules don't allow a home-made one). It is drawn in Google's light "outline" style and blended
+   into the page by CSS (overlays.css), so its white turns into the paper colour, or into the dark page in dark mode. */
 let gInit=false;
 async function gButton(){const host=$("gbtn");if(!host)return;
   try{await loadJS("https://accounts.google.com/gsi/client");
     if(!gInit){google.accounts.id.initialize({client_id:CL.gid,callback:onGoogle,ux_mode:"popup",auto_select:false,cancel_on_tap_outside:true});gInit=true}
-    const dark=document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
-    host.textContent="";google.accounts.id.renderButton(host,{type:"standard",theme:dark?"filled_black":"outline",size:"large",shape:"rectangular",text:"signin_with",logo_alignment:"left",width:Math.min(320,Math.max(220,host.clientWidth||300))})}
+    host.textContent="";google.accounts.id.renderButton(host,{type:"standard",theme:"outline",size:"large",shape:"rectangular",text:"signin_with",logo_alignment:"left",width:Math.min(320,Math.max(220,host.clientWidth||300))})}
   catch(e){host.innerHTML="<p class=\"pv\">Google sign-in couldn’t load. Check your connection, then open Settings again.</p>"}}
 /* ---- the Account box in Settings ---- */
 function paintAcct(msg){const box=$("acct");if(!box)return;box.classList.toggle("hid",!clOn());$("ghblock").classList.toggle("hid",clOn());if(!clOn())return;

@@ -18,7 +18,9 @@
 .dlg-a{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.dlg-a .btn{height:44px;padding:0 22px;font-size:15.5px}.dlg-a .ob{height:44px}
 .dlg.danger .dlg-p{border-top-color:var(--bad)}.dlg.danger #dlgo{background:var(--bad)}
 .dlg.note #dlgc{display:none}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:var(--tx);color:var(--bg);font-size:14.5px;font-weight:500;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);animation:rise .25s var(--ease) both;white-space:nowrap}
+/* toasts: a slip of paper with a red chop mark, the same paper and ink as the cards */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 16px 10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--page);color:var(--tx);font-size:14.5px;font-weight:500;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 24px -12px rgba(0,0,0,.45);animation:rise .25s var(--ease) both;white-space:nowrap}
+.toast::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--ac);transform:rotate(45deg);opacity:.9}
 #warn{margin:12px 0 0;cursor:pointer;text-align:left;font-size:15px}
 
 /* ---------- settings sheet: slides up on phones, in from the right on wide screens ---------- */
@@ -63,4 +65,9 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .acct-who .zi{font-size:15px;width:2em;height:2em}
 .gbtn{min-height:44px;display:flex}
 .lnk.dng{color:var(--bad)}
-.gbtn{color-scheme:light} /* Google's button frame stays transparent on the dark theme */
+.gbtn{color-scheme:light} /* Google's frame stays transparent on the dark theme */
+/* Google's white button, blended into the page: on paper its white becomes paper; in dark mode it is inverted
+   (hue turned back, so the G keeps its colours) and screened onto the dark page. Clicks are unaffected. */
+.gbtn iframe{mix-blend-mode:multiply}
+:root[data-theme="dark"] .gbtn iframe{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn iframe{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
