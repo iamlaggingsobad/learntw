@@ -7,8 +7,7 @@ The owner is a computer science student and a Chinese beginner, and uses the app
 
 ## How to work here
 
-- Don't commit or push unless asked. Never force-push: the app commits `progress/` to this repo after sessions,
-  so always `git pull` before pushing.
+- Don't commit or push unless asked. Never force-push; `git pull` before pushing.
 - Every release:
   - bump `VERSION` in `sw.js` (`learntw-vNN`) and `<meta name="app-version">` in `index.html` to the same number;
   - add any new js/css file to both the `<script>`/`<link>` list in `index.html` and `CORE` in `sw.js`.
@@ -40,28 +39,19 @@ Station stamp book: paper and ink.
 - Accounts and sync:
   - `js/config.js` holds the API URL and Google client ID. Leave both empty to keep everything on the device.
   - `js/cloud.js` is the client side; `server/` is a Cloudflare Worker (TypeScript) with D1. See `server/README.md`.
-  - Old GitHub-file sync lives in `js/github-sync.js` and is hidden once accounts are configured.
+  - `js/github-sync.js` now only installs decks from the repo's `decks/` folder. The old GitHub-file progress sync
+    (token + `progress/` file) was removed once account sync was working.
 
-## Current task: setting up accounts (Cloudflare Workers + D1 + Google sign-in)
+## Accounts: live
 
-The code is written and tested; the deployment isn't done yet.
-- Tests: 10 server tests pass via `cd server && npm test`, using a SQLite stand-in for D1 and real RSA signatures.
-- A two-browser end-to-end sync test passed against a local copy of the server.
-
-Next steps, from `server/README.md`:
-1. `cd server && npm install`. This was failing on a workers-types version clash; it's fixed in `package.json`.
-2. `npx wrangler login`, then `npx wrangler d1 create learntw`. Put the printed `database_id` into `server/wrangler.toml`.
-3. Run `npm run db:migrate`.
-4. Create a Google OAuth client ID:
-   - type Web application;
-   - authorized JavaScript origins `https://iamlaggingsobad.github.io` and `http://localhost:8000`;
-   - put it into `GOOGLE_CLIENT_ID` in `wrangler.toml`.
-5. `npm run deploy`. Check that `/health` on the printed URL returns `{"ok":true}`.
-6. Fill in `js/config.js` with that URL and the client ID, bump the version, and push.
-7. Sign in first on the device that has the most progress, then on the others.
-   - Afterwards remove `progress/` from the repo and the GitHub tokens from devices.
-8. Optional: a GitHub Action that runs `npm test` and deploys the Worker on push to `server/`. It needs a
-   `CLOUDFLARE_API_TOKEN` repo secret, created by the owner and never pasted into chat.
+- API: https://learntw-api.iamlaggingsobad.workers.dev (Worker `learntw-api`, D1 database `learntw`, region APAC)
+- Google OAuth client ID is in `server/wrangler.toml` and `js/config.js`. The client secret is unused and must never
+  be committed (`.gitignore` covers `client_secret*.json`).
+- Deploy server changes with `cd server && npm run deploy`. Add schema changes as new files in `server/migrations/`,
+  then run `npm run db:migrate`.
+- Tests: `cd server && npm test` (10 tests).
+- Ideas: a GitHub Action for tests and deploys (needs a `CLOUDFLARE_API_TOKEN` repo secret, created by the owner),
+  rate limiting, syncing settings and deck renames.
 
 Known limits:
 - Decks don't sync, only progress. Progress for a book waits on the server until that book is installed on the device.

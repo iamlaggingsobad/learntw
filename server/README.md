@@ -49,8 +49,8 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    `googleClientId` (from step 3). Push the site. Settings › Sync and save files now shows **Sign in with Google**.
 
 6. **Move your progress over**: sign in on the device with your progress first, then on your other devices.
-   Once every device shows "Synced", you can delete the `progress/` folder from the repo and the GitHub token
-   from your devices (the GitHub sync is hidden once accounts are set up).
+   Once every device shows "Synced", you can delete the `progress/` folder from the repo. (The old GitHub-file
+   sync has been removed from the app; it also forgets any GitHub token saved on a device.)
 
 Neither the client ID nor the API address is a secret: both are visible in the page by design. Who can read
 what is decided by the server, from the signed-in session.

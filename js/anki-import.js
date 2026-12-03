@@ -90,7 +90,5 @@ $("save").onclick=async()=>{
       const remap=(src,dst)=>{const m=new Map();old.cards.forEach((k,i)=>{if(src[i])m.set(kk(k),src[i])});cards.forEach((k,i)=>{const r=m.get(kk(k));if(r)dst[i]=r})};
       remap(op.c||{},np.c);for(const md in (op.m||{})){np.m[md]={};remap(op.m[md],np.m[md])}}
     await dbPut("decks",{id,name,cards});await dbPut("prog",np);markLive(name);
-    let up="";if($("ghup").checked&&lastFile){$("msg").textContent="Uploading to GitHub…";
-      try{await ghUploadDeck(lastFile);up="Deck uploaded to GitHub as decks/"+lastFile.name+"."}catch(e){up="Deck saved here, but the GitHub upload failed: "+e.message}}
-    $("msg").textContent="";$("ibar").classList.add("hid");home();if(up)$("bm").textContent=up;
+    $("msg").textContent="";$("ibar").classList.add("hid");home();
   }catch(err){$("msg").textContent="Couldn’t save: "+err.message}};

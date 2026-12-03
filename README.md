@@ -46,7 +46,7 @@ js/               app code, plain scripts loaded in this order (later files use 
   settings.js       settings toggles, deck actions
   settings-sheet.js the Settings sheet (global settings), opened from every screen
   save-file.js      export / import save files
-  github-sync.js    GitHub sync, installing decks from this repo
+  github-sync.js    installing decks from this repo's decks/ folder
   cloud.js          accounts (Sign in with Google) and syncing progress with the server
   main.js           start-up
 
@@ -57,7 +57,6 @@ vendor/           third-party libraries, loaded only when needed
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install from GitHub
-progress/         progress saved by GitHub sync (written by the app, don't edit by hand)
 ```
 
 ## Making changes

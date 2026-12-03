@@ -13,14 +13,8 @@ home();
 (async()=>{try{await dbPut("prog",{id:"_selftest",c:{},m:{}});await dbDel("prog","_selftest")}
   catch(e){warn("This browser isn’t letting the app save data ("+((e&&e.message)||e)+"), so progress won’t be kept. Try Chrome, Edge or Firefox, or leave private browsing.")}
   try{const s=await navigator.storage.estimate();if(s&&s.quota&&s.quota-s.usage<20e6)warn("Browser storage is almost full, so progress may fail to save. Free some space or delete a deck you don’t use.")}catch(e){}})();
-if(autoOn())ghRun("Loading from GitHub…",ghLoadProgress);
-/* coming back to the app pulls what the other device saved; leaving it pushes anything unsaved */
-const quizOpen=()=>!$("quiz").classList.contains("hid")||!$("tn").classList.contains("hid");
-const isDirty=()=>+LS.get("lastEdit","0")>+LS.get("ghLast","0");
-document.addEventListener("visibilitychange",()=>{if(!autoOn()||ghBusy)return;
-  if(document.visibilityState==="hidden"){if(isDirty())ghAuto()}
-  else if(!quizOpen()&&Date.now()-(+LS.get("ghLast","0"))>12e4&&!isDirty())ghRun("Checking GitHub…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Up to date "+new Date().toLocaleTimeString()+".";if(!quizOpen())home()})});
-addEventListener("online",()=>{if(autoOn()&&isDirty()&&!ghBusy)ghAuto()});
+/* GitHub progress sync was replaced by accounts: forget its token and settings on this device */
+["ghToken","ghAuto","ghLast"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
 /* account sync: on start, when coming back to the app (at most once a minute), when leaving it with changes, when back online */
 if(clSignedIn())cloudSync(true);
 document.addEventListener("visibilitychange",()=>{if(!clSignedIn())return;

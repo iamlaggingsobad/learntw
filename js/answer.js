@@ -81,4 +81,4 @@ const act=()=>{
   const L=ins();
   if(L.length>1&&L.some(i=>!i.value.trim())){L.find(i=>!i.value.trim()).focus();return}
   const g=grade();reveal(g.r,false,g.res)};
-$("new").onclick=()=>{$("msg").textContent="";$("map").classList.add("hid");$("file").value="";zipRef=null;media={};lastFile=null;$("ghup").checked=false;ghListDecks();show_("imp")};
+$("new").onclick=()=>{$("msg").textContent="";$("map").classList.add("hid");$("file").value="";zipRef=null;media={};lastFile=null;ghListDecks();show_("imp")};

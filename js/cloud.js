@@ -100,7 +100,7 @@ async function gButton(){const host=$("gbtn");if(!host)return;
     google.accounts.id.renderButton(host,{type:"standard",theme:"outline",size:"large",shape:"rectangular",text:"signin_with",logo_alignment:"left",width:Math.min(320,Math.max(220,host.clientWidth||300))})}
   catch(e){host.innerHTML="<p class=\"pv\">Google sign-in couldn’t load. Check your connection, then open Settings again.</p>"}}
 /* ---- the Account box in Settings ---- */
-function paintAcct(msg){const box=$("acct");if(!box)return;box.classList.toggle("hid",!clOn());$("ghblock").classList.toggle("hid",clOn());if(!clOn())return;
+function paintAcct(msg){const box=$("acct");if(!box)return;box.classList.toggle("hid",!clOn());if(!clOn())return;
   const u=clUser(),inn=clSignedIn();box.classList.toggle("in",inn);
   if(inn){$("acn").textContent=(u&&u.name)||"Signed in";$("ace").textContent=(u&&u.email)||"";
     const last=+LS.get("clLast","0"),ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};

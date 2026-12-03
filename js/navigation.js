@@ -24,7 +24,7 @@ addEventListener("popstate",async()=>{
   if(Date.now()-exitArm<2000){history.back();return}
   exitArm=Date.now();toast("Press back again to exit");guard()});
 try{history.replaceState({ltw:0},"");guard()}catch(e){}
-$("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>{chain=[];openDeck(deck.id)};$("nxt").onclick=()=>runChain();$("quit").onclick=()=>{aud.pause();chain=[];openDeck(deck.id);ghAuto()};
+$("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>{chain=[];openDeck(deck.id)};$("nxt").onclick=()=>runChain();$("quit").onclick=()=>{aud.pause();chain=[];openDeck(deck.id);cloudSync(true)};
 /* "i" button: full hanzi, pinyin and meaning on demand. Before you answer it counts as a hint; after you answer it is free. */
 function showInfo(){if(!cur)return;const p=$("ip");
   const c=cur.c;p.textContent="";

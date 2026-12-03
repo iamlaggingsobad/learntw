@@ -22,4 +22,4 @@ async function finishSession(o){show_("done");const tot=o.total||0,r=tot?o.right
   const all=[...nw];const g=stampsGot();
   if(all.length){buzz([18,70,26]);all.slice(0,6).forEach((x,k)=>{const c=stampCell({...x,ok:true,date:g[x.id]||today()});c.querySelector("small").textContent="New stamp!";c.firstChild.classList.add("press");c.firstChild.style.animationDelay=(0.35+k*.28)+"s";dn.appendChild(c);sfx("stamp",.35+k*.28+.27)});sfx("bell",.35+Math.min(all.length,6)*.28+.25);
     if(all.length>6){const m=document.createElement("div");m.className="scell";m.textContent="+"+(all.length-6)+" more in your stamp book";dn.appendChild(m)}}
-  ghAuto();cloudSync(true)}
+  cloudSync(true)}

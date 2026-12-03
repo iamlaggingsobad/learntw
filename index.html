@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>LearnTW</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v67"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v68"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/home.css">
@@ -60,11 +60,7 @@
           <div class="fh"><b>Save file</b><small>Move progress by hand. Import the same decks on both devices first.</small></div>
           <div class="brow"><button class="ob" id="exp" type="button" data-i="download">Export</button><button class="ob" id="imb" type="button" data-i="upload">Import</button></div>
           <input type="file" id="imf" accept=".json" class="hid">
-          <div id="ghblock"><div class="fh"><b>GitHub</b><small>Keeps <code>progress/</code> in your repo in step across devices. Saving needs a fine-grained token (Contents: read and write).</small></div>
-          <div class="brow"><button class="ob" id="gsave" type="button" data-i="upload">Save</button><button class="ob" id="gload" type="button" data-i="download">Load</button></div>
-          <label class="sw"><span>Auto-sync<small>Load when the app opens, save when a session ends.</small></span><input type="checkbox" id="gauto"></label>
-          <div class="pv" id="gs"></div>
-          <div class="dact"><button class="lnk" id="gtok" type="button">Set token on this device</button><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div></div>
+          <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div>
         </div></section>
     <p class="sh-v" id="setv"></p>
   </div></div></div>
@@ -99,7 +95,6 @@
 <section id="imp" class="scr hid">
   <header class="hd"><button class="ib" id="ib" type="button" data-i="back" aria-label="Back"></button><h1>Add a deck</h1></header>
   <label class="drop" style="margin-top:14px"><svg class="i"><use href="#i-file"/></svg><b>Choose a file</b><span>.apkg (Anki, “Include media” ticked) · .txt · .csv · .tsv</span><small>Saved in this browser, so you only import once.</small><input type="file" id="file" accept=".apkg,.txt,.csv,.tsv"></label>
-  <label class="sw"><span>Also upload this file to GitHub<small>Puts it in the decks/ folder when you save the deck.</small></span><input type="checkbox" id="ghup"></label>
   <div id="ghbox" class="hid card"><div class="lbl" style="margin-top:0">Or load a deck that is already in GitHub</div><div class="row" style="margin-top:6px"><select id="ghd"></select><button id="ghl" type="button" style="flex:none">Load</button></div></div>
   <div class="gl ibar hid" id="ibar"><i></i></div><div id="msg" class="pv"></div>
   <div id="map" class="hid card">
