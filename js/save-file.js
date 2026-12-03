@@ -33,6 +33,7 @@ async function importProgress(o){
     const ds=await dbAll("decks"),num=v=>Number.isFinite(v)?v:0;let merged=0,created=0;const skipped=[];
     const take=(store,src,d)=>{let n=0;d.cards.forEach((k,i)=>{const r=src[kk(k)]||src[k.h+"|"+k.p];if(!r||typeof r!=="object")return;
       const v={b:Math.min(INT.length-1,Math.max(0,num(r.b))),d:num(r.d),s:num(r.s),r:num(r.r),w:num(r.w),tw:num(r.tw),t:num(r.t)},l=store[i];
+      /* FSRS memory state travels with the card */if(Number.isFinite(r.S)&&Number.isFinite(r.D)&&Number.isFinite(r.L)){v.S=r.S;v.D=r.D;v.L=r.L}
       if(!l||v.t>num(l.t)||(v.t===num(l.t)&&v.s>num(l.s))){store[i]=v;n++}});return n};
     const used=new Set();
     /* a deck that was renamed (or imported under another name) is still the same deck if it holds the same cards */
