@@ -92,7 +92,11 @@ let gInit=false;
 async function gButton(){const host=$("gbtn");if(!host)return;
   try{await loadJS("https://accounts.google.com/gsi/client");
     if(!gInit){google.accounts.id.initialize({client_id:CL.gid,callback:onGoogle,ux_mode:"popup",auto_select:false,cancel_on_tap_outside:true});gInit=true}
-    host.textContent="";google.accounts.id.renderButton(host,{type:"standard",theme:"outline",size:"large",shape:"rectangular",text:"signin_with",logo_alignment:"left",width:Math.min(320,Math.max(220,host.clientWidth||300))})}
+    host.textContent="";host.classList.remove("ready");
+    /* show it once Google's real button has loaded (or after 2.5 s whatever happens) */
+    const show=()=>host.classList.add("ready"),t=setTimeout(show,2500);
+    new MutationObserver((m,o)=>{const f=host.querySelector("iframe");if(f){o.disconnect();f.addEventListener("load",()=>{clearTimeout(t);setTimeout(show,60)},{once:true})}}).observe(host,{childList:true,subtree:true});
+    google.accounts.id.renderButton(host,{type:"standard",theme:"outline",size:"large",shape:"rectangular",text:"signin_with",logo_alignment:"left",width:Math.min(320,Math.max(220,host.clientWidth||300))})}
   catch(e){host.innerHTML="<p class=\"pv\">Google sign-in couldn’t load. Check your connection, then open Settings again.</p>"}}
 /* ---- the Account box in Settings ---- */
 function paintAcct(msg){const box=$("acct");if(!box)return;box.classList.toggle("hid",!clOn());$("ghblock").classList.toggle("hid",clOn());if(!clOn())return;

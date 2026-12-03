@@ -67,7 +67,11 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .lnk.dng{color:var(--bad)}
 .gbtn{color-scheme:light} /* Google's frame stays transparent on the dark theme */
 /* Google's white button, blended into the page: on paper its white becomes paper; in dark mode it is inverted
-   (hue turned back, so the G keeps its colours) and screened onto the dark page. Clicks are unaffected. */
-.gbtn iframe{mix-blend-mode:multiply}
-:root[data-theme="dark"] .gbtn iframe{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn iframe{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
+   (hue turned back, so the G keeps its colours) and screened onto the dark page. Clicks are unaffected.
+   The rule targets Google's wrapper, not just its iframe, because Google first paints a plain white stand-in
+   button for a moment before the real one loads; both get the same treatment, and the whole thing fades in. */
+.gbtn>div{mix-blend-mode:multiply;opacity:0;transition:opacity .3s ease}
+.gbtn.ready>div{opacity:1}
+:root[data-theme="dark"] .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn>div{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
+
