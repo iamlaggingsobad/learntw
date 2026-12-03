@@ -63,3 +63,4 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .acct-who .zi{font-size:15px;width:2em;height:2em}
 .gbtn{min-height:44px;display:flex}
 .lnk.dng{color:var(--bad)}
+.gbtn{color-scheme:light} /* Google's button frame stays transparent on the dark theme */
