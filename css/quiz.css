@@ -1,0 +1,153 @@
+/* LearnTW · Quiz card, answers, pinyin over hanzi, tone drill */
+/* ---------- quiz ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 0 10px}
+.bar{flex:1;height:6px;background:var(--rule);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+#left,#tleft{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+#score,#tscore{display:none}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding:6px 0 16px}
+.stage .lbl{margin:0}
+#qn{margin:0 0 4px}
+.slip{display:flex;flex-direction:column;gap:12px;background:var(--page);border:1px solid var(--rule);border-radius:6px;padding:14px 26px 24px 30px;box-shadow:var(--sh);position:relative}
+.slip::before{content:"";position:absolute;left:11px;top:12px;bottom:12px;border-left:2px dashed color-mix(in srgb,var(--ac) 55%,transparent)}
+.slip-h{display:flex;align-items:center;gap:10px;min-height:40px}
+.slip-h .lbl{flex:1;font-weight:600;font-size:14px;color:var(--mut)}
+.slip .qex{border-top:1px dashed var(--rule)}
+.slip .intro{border-top:1px solid var(--rule);padding-top:12px}
+.prompt{font-size:44px;text-align:center;line-height:1.25;font-weight:500;word-break:break-word;margin:0}.prompt.small{font-size:28px}
+@media (min-width:900px){.prompt{font-size:54px}.prompt.small{font-size:32px}}
+.prow{display:flex;gap:6px;flex:none}
+.round{width:40px;height:40px;border-radius:50%;padding:0;background:var(--acs);color:var(--ac);border-color:transparent;display:grid;place-items:center;font-size:14px;font-weight:700}
+.round .i{width:19px;height:19px}
+.fld+.fld{margin-top:10px}.fld .lbl{margin:4px 0}
+input[type=text].ans{height:58px;font-size:22px;text-align:center;border-width:2px;background:var(--page)}
+input[type=text].ans.r-ok{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
+input[type=text].ans.r-bad{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}
+input[type=text].ans.r-warn{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+.tk{font-size:13.5px;color:var(--mut)}.tk summary{padding:2px 0;justify-content:center;font-weight:500}.tk summary::after{margin-left:6px}
+#tkb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;justify-content:center}#tkb button{padding:0;width:40px;height:40px;font-size:19px}
+.fb{position:relative;padding:16px 58px 14px;border-radius:6px;text-align:center;font-size:18px;background:var(--page);border:1px solid var(--rule);border-top:4px solid var(--ok);box-shadow:var(--sh)}
+.fb.ok{border-top-color:var(--ok)}.fb.bad{border-top-color:var(--bad)}.fb.warn{border-top-color:var(--warn)}
+.fb *{color:var(--tx)}.fb>div:first-child{font-weight:650}.fb.ok>div:first-child{color:var(--ok)}.fb.bad>div:first-child{color:var(--bad)}.fb.warn>div:first-child{color:var(--warn)}
+.fb b{font-size:24px;display:block;margin-top:4px}
+.fb.ok::after{content:"好";position:absolute;right:12px;top:9px;width:46px;height:46px;display:grid;place-items:center;font-size:26px;font-weight:700;line-height:1;color:var(--ink-red);border:2.6px solid var(--ink-red);border-radius:6px;box-shadow:inset 0 0 0 2.4px var(--page),inset 0 0 0 3.6px var(--ink-red);filter:url(#inkt);opacity:.92;transform:rotate(8deg);animation:okst .4s .08s cubic-bezier(.3,.55,.25,1) both}
+@keyframes okst{0%{transform:rotate(13deg) scale(1.5);opacity:0}65%{transform:rotate(8deg) scale(.97);opacity:.95}100%{transform:rotate(8deg) scale(1);opacity:.9}}
+.al{font-size:20px;margin-top:6px}.al.dim{font-size:16px;opacity:.8}
+.fb .note{font-size:14px;margin-top:10px;color:var(--mut);white-space:pre-wrap}
+.rbm{font-size:13px;color:var(--mut);margin-top:4px}
+.nb{display:inline-block;margin:10px 6px 0;padding:4px 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--ac)!important;text-decoration:underline;text-underline-offset:3px}
+.intro{text-align:center}.intro .py{font-size:24px;color:var(--ac);font-weight:500}.intro .en{font-size:18px;margin-top:4px}.intro .ex{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
+.intro .nb{text-decoration:none;border:1px solid var(--rule);border-radius:8px;padding:6px 12px}
+.info{padding:12px 14px;border:1.5px dashed var(--rule);border-radius:6px}.info .prompt{margin:4px 0 6px}
+.qex{font-size:20px;line-height:1.55;text-align:center;opacity:.92;padding-top:12px}
+#ov{width:100%}
+.dock{display:flex;gap:10px;align-items:center;position:sticky;bottom:0;z-index:3;padding:10px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,transparent)}
+.dock .btn{flex:1}
+.kbtip{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mut);background:var(--page);border:1px dashed var(--rule);border-radius:6px;padding:12px 14px}.kbtip b{color:var(--tx);font-weight:600}
+.kbtip .row{margin-top:8px;gap:8px}.kbtip button{font-size:14px;padding:8px 10px}
+
+/* hanzi on practice squares, pinyin above */
+ruby{ruby-position:over;ruby-align:center;padding:0 .12em}
+rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:max(.36em,11px);font-weight:500;color:var(--ac);letter-spacing:0;line-height:1.15}
+.prompt.small rt{font-size:max(.45em,12px)}
+.fb rt{color:var(--ac)}.fb b rt{font-size:max(.42em,11px)}.al rt{font-size:max(.5em,11px)}
+.fb .rb,.al .rb{font-size:30px;line-height:1.9;display:inline-block}.fb b .rb{font-size:30px}
+.hz{display:inline-block}
+.prompt .hz,.fb .hz,.al .hz{width:1.2em;height:1.2em;line-height:1.2em;text-align:center;margin:0 1.5px;border:1px solid color-mix(in srgb,var(--ac) 42%,transparent);background:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--ac) 35%,transparent) 0 3px,transparent 3px 6px) center/1px 100% no-repeat,repeating-linear-gradient(to right,color-mix(in srgb,var(--ac) 35%,transparent) 0 3px,transparent 3px 6px) center/100% 1px no-repeat}
+.prompt .rb{display:inline-block;line-height:1.9}.prompt .rb.l1{font-size:.78em}.prompt .rb.l2{font-size:.6em}
+/* sentence pinyin: each character is a small column (pinyin, then hanzi), so the gap between them is fixed instead of depending on the line height */
+.qex ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:bottom;padding:0 2.5px;margin:4px 0;line-height:1.15}
+.qex rt{display:block;font-family:var(--sans);font-size-adjust:none;font-size:11.5px;font-weight:600;letter-spacing:-.02em;line-height:1;margin-bottom:3px}
+.ex-h{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:18px;font-size:12.5px;font-weight:600;color:var(--mut);font-family:var(--sans)}.ex-h .zi{font-size:11px}
+.ex-z{line-height:1.15}.qex .rb{display:inline;line-height:1.1}
+.ex-p{font-size:15px;color:var(--ac);margin-top:4px;line-height:1.4}
+.ex-e{font-family:var(--serif);font-size-adjust:none;font-style:italic;font-size:16px;color:var(--mut);margin-top:6px;line-height:1.45}
+.qex.fillin .ex-e,.qex.fillin .ex-p,.qex.fillin rt{animation:rise .35s var(--ease) both}
+.prompt.filled .pf-e{font-family:var(--serif);font-size:20px;font-weight:400;color:var(--mut);margin-top:6px;line-height:1.35;animation:rise .35s .08s var(--ease) both}
+.prompt.filled .pf-p{font-size:22px;color:var(--ac);margin-top:4px;animation:rise .35s var(--ease) both}
+.prompt.filled rt{animation:fade .35s var(--ease) both}
+/* the field you were asked for is underlined in the result colour, so the card above doubles as the answer */
+.prompt.filled{--rc:var(--ok)}.prompt.filled.r-bad{--rc:var(--bad)}.prompt.filled.r-warn{--rc:var(--warn)}
+.prompt.filled.ask-e .pf-e{color:var(--tx);text-decoration:underline 2px var(--rc);text-underline-offset:7px}
+.prompt.filled.ask-p rt,.prompt.filled.ask-p .pf-p{text-decoration:underline 2px var(--rc);text-underline-offset:4px}
+.prompt.filled.ask-h .hz{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc)}
+.fb.slim{padding-top:14px;padding-bottom:14px;min-height:72px;display:flex;flex-direction:column;justify-content:center}
+.fb.slim>div:first-child{font-size:21px}.fb.slim .diff{text-align:center}
+
+/* what was wrong */
+.diff{margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule)}.diff .dl{font-size:13px;color:var(--mut)!important;margin-bottom:4px}
+.sy{display:inline-flex;flex-direction:column;align-items:center;margin:2px;padding:3px 7px;border-radius:4px;line-height:1.25}
+.sy b{font-size:18px!important;display:inline!important;margin:0!important}.sy small{font-size:11.5px;color:var(--mut)!important}
+.fb .sy.ok b{color:var(--ok)}.sy.tone{background:color-mix(in srgb,var(--warn) 20%,transparent)}.sy.bad{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.fb .hz.miss{background-color:color-mix(in srgb,var(--bad) 20%,transparent)}
+.dtyped{font-size:14px;color:var(--mut)!important;margin-top:4px}
+
+/* pick the hanzi */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{position:relative;min-height:64px;font-size:26px;font-weight:500;background:var(--page)}.pick button small{position:absolute;left:8px;top:5px;font-size:11.5px;color:var(--mut);font-weight:400}
+.pick button.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.pick button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--page))}.pick button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--page))}
+.pick button:disabled{opacity:1}
+
+/* tone drill */
+.topts{display:grid;gap:10px}
+.topt{display:block;width:100%;min-height:60px;padding:10px 12px;font-size:24px;font-weight:500;text-align:center;background:var(--page);border:1.5px solid var(--rule);border-radius:8px}
+.topt:hover:not([disabled]){border-color:var(--ac)}.topt[disabled]{opacity:1;cursor:default}
+.topt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--page))}.topt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--page))}
+.topt small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
+#tn .slip-h{justify-content:space-between}
+/* ---- tone colours: four muted pigments (cinnabar, ochre, pine, indigo ink) and pencil grey for the neutral tone.
+   Only on when Settings › Tone colours is on; they replace the red the pinyin is otherwise printed in. ---- */
+html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn1,html[data-tc=h] .hz.tn1{color:var(--t1)}
+html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn2,html[data-tc=h] .hz.tn2{color:var(--t2)}
+html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn3,html[data-tc=h] .hz.tn3{color:var(--t3)}
+html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn4,html[data-tc=h] .hz.tn4{color:var(--t4)}
+html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn5,html[data-tc=h] .hz.tn5{color:var(--t5)}
+/* ---- zhuyin (bopomofo): over the hanzi it sits a little smaller so three symbols fit one character's width ---- */
+rt.zy,.rz{font-family:"Noto Serif TC","Han",var(--serif);letter-spacing:-.06em;font-weight:500}
+rt.zy{font-size:max(.34em,11px)}.rbk{white-space:nowrap}
+.pyz{font-family:"Noto Serif TC","Han",var(--serif);font-weight:500}
+html[data-py=b] .pyx .pyz{display:block;font-size:.82em;margin-top:1px}
+/* both: zhuyin above pinyin, stacked over each character */
+html[data-py=b] ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:bottom}
+html[data-py=b] rt{display:flex;flex-direction:column;align-items:center;line-height:1.1;margin-bottom:2px}
+html[data-py=b] .rz{font-size:.86em}
+html[data-py=b] .prompt .rb{line-height:1.2}
+/* look-up links in the note drawer: small printed tabs */
+#lkbox{margin:2px 0 16px}
+.lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.lk a{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--page);color:var(--tx);text-decoration:none;font-size:14px;transition:border-color .2s,transform .2s var(--ease)}
+.lk a:hover{border-color:var(--ac)}.lk a:active{transform:translateY(1px)}
+.lk a .zi{font-size:12px}.lk a .i{width:15px;height:15px;color:var(--mut)}
+/* Back: an earlier card, shown as it was when you finished it (a still copy, nothing in it can be changed) */
+.peek.in{animation:peekin .32s var(--ease) both}
+@keyframes peekin{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.peek .slip{opacity:.97}
+.pk-tag{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--mut)}.pk-tag .zi{font-size:12px}
+.pk-tag .lnk{margin-left:auto;font-size:14px}
+.peek input:disabled,.peek button:disabled{pointer-events:none}
+.peekhid{display:none!important}
+#pret{flex:1}
+.dock #bk span{font-size:15px}
+@media (max-width:380px){.dock #bk span{display:none}}
+.diff .rb{display:inline-flex;flex-wrap:wrap;justify-content:center;max-width:100%}
+/* card tag: 新 New word in ink red, the lesson in pencil */
+.qh{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.qtag{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.qnew{display:inline-flex;align-items:center;gap:5px;color:var(--ac)}.qnew .zi{font-size:11px;width:1.6em;height:1.6em}
+.qtag .qnew+.qles::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--rule);vertical-align:middle;margin-right:8px}
+.qtag:not(.hid){animation:fade .35s var(--ease) both}
+.qnew .zi{animation:dab .38s .12s var(--ease) both;--o:1}
+.qh .lbl{flex:none}
+.intro .qex{margin-top:16px;padding-top:16px;border-top:1px dashed var(--rule)}
+.intro .ex-h,.intro .ex-h span:not(.zi){font-family:var(--sans);font-size-adjust:.52;font-weight:600}
+/* ---- flashcards: flip, then rate. Again in ink red, Good in gold (the same red and gold as wrong / right), Hard and Easy in plain ink ---- */
+.fchid{display:none!important}
+.slip.flip{animation:fcflip .42s var(--ease) both}
+@keyframes fcflip{0%{transform:perspective(900px) rotateY(-14deg) scale(.985);opacity:.55}100%{transform:none;opacity:1}}
+.fcr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;animation:rise .28s var(--ease) both}
+.fcr button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:6px 4px;border:1px solid var(--rule);border-radius:10px;background:var(--page);color:var(--tx);font:inherit;cursor:pointer;transition:transform .15s var(--ease),border-color .2s,background .2s}
+.fcr button b{font-size:15px;font-weight:650}.fcr button small{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.fcr button:active{transform:translateY(1px) scale(.98)}
+.fcr .g1{border-color:color-mix(in srgb,var(--bad) 55%,var(--rule));color:var(--bad)}.fcr .g1:hover{background:color-mix(in srgb,var(--bad) 9%,var(--page))}
+.fcr .g3{background:var(--ok);border-color:var(--ok);color:var(--onac)}.fcr .g3 small{color:inherit;opacity:.85}.fcr .g3:hover{filter:brightness(1.06)}
+.fcr .g2:hover,.fcr .g4:hover{border-color:var(--tx)}
+.fcr button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}

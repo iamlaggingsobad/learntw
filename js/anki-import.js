@@ -1,0 +1,96 @@
+/* LearnTW · Reading Anki .apkg and text decks */
+/* ---------- reading Anki / text files ---------- */
+function rv(d,p){let r=0,s=0,b;do{b=d[p.i++];r+=(b&127)*Math.pow(2,s);s+=7}while(b&128);return r}
+function parseMedia(d){
+  if(d[0]===0x7b){const j=JSON.parse(new TextDecoder().decode(d)),m={};for(const k in j)m[j[k]]=k;return m}
+  try{d=fzstd.decompress(d)}catch(e){}
+  const p={i:0},m={};let idx=0;
+  while(p.i<d.length){rv(d,p);const len=rv(d,p),end=p.i+len,q={i:p.i};let name="";
+    while(q.i<end){const t=rv(d,q),f=t>>3,w=t&7;
+      if(w===2){const l=rv(d,q);if(f===1)name=new TextDecoder().decode(d.subarray(q.i,q.i+l));q.i+=l}
+      else if(w===0)rv(d,q);else if(w===1)q.i+=8;else if(w===5)q.i+=4;else break}
+    m[name]=String(idx++);p.i=end}
+  return m}
+async function zipBytes(name){
+  let d=await zipRef.file(media[name]).async("uint8array");
+  if(d[0]===0x28&&d[1]===0xb5&&d[2]===0x2f&&d[3]===0xfd)d=fzstd.decompress(d);return d}
+const mime=n=>({mp3:"audio/mpeg",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",wav:"audio/wav",m4a:"audio/mp4",mp4:"audio/mp4",flac:"audio/flac"}[n.split(".").pop().toLowerCase()]||"audio/mpeg");
+const soundsOf=t=>[...String(t).matchAll(/\[sound:([^\]]+)\]/g)].map(m=>m[1]);
+async function loadApkg(buf){await need("import");
+  const zip=await JSZip.loadAsync(buf);
+  let name=["collection.anki21b","collection.anki21","collection.anki2"].find(n=>zip.file(n));
+  if(!name)throw new Error("No collection found in this .apkg");
+  let data=await zip.file(name).async("uint8array");
+  if(name.endsWith("21b"))data=fzstd.decompress(data);
+  media={};zipRef=zip;
+  const mf=zip.file("media");if(mf){try{media=parseMedia(await mf.async("uint8array"))}catch(e){media={}}}
+  const SQL=await initSqlJs({wasmBinary:b64(self.WASM_B64).buffer});
+  const db=new SQL.Database(data);
+  const names={},fnames={};
+  try{const r=db.exec("select models from col")[0];const m=JSON.parse(r.values[0][0]);
+    for(const id in m){names[id]=m[id].name;fnames[id]=m[id].flds.map(f=>f.name)}}catch(e){}
+  try{const r=db.exec("select id,name from notetypes");if(r[0])r[0].values.forEach(v=>names[v[0]]=v[1]);
+    const f=db.exec("select ntid,ord,name from fields order by ntid,ord");
+    if(f[0])f[0].values.forEach(v=>{(fnames[v[0]]=fnames[v[0]]||[])[v[1]]=v[2]})}catch(e){}
+  const res=db.exec("select mid,flds from notes");const g={};
+  if(res[0])for(const [mid,flds] of res[0].values){
+    const parts=String(flds).split("\x1f").map(strip);parts.audio=soundsOf(flds);
+    const key=mid+"_"+parts.length;
+    (g[key]=g[key]||{name:(names[mid]||"Note type "+mid),fields:(fnames[mid]&&fnames[mid].length===parts.length?fnames[mid]:parts.map((_,i)=>"Field "+(i+1))),rows:[]}).rows.push(parts)}
+  db.close();return Object.values(g).sort((a,b)=>b.rows.length-a.rows.length)}
+
+function loadText(t){
+  const lines=t.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith("#"));
+  const tab=lines.some(l=>l.includes("\t"));
+  media={};zipRef=null;const rows=lines.map(l=>{const r=(tab?l.split("\t"):l.split(",")).map(strip);r.audio=soundsOf(l);return r});
+  const n=Math.max(...rows.map(r=>r.length));
+  return [{name:"Text file",fields:Array.from({length:n},(_,i)=>"Column "+(i+1)),rows:rows.filter(r=>r.length===n||tab)}]}
+
+
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;lastFile=f;$("msg").textContent="Reading "+f.name+" ("+Math.max(1,Math.round(f.size/1048576))+" MB)… big decks take a few seconds.";$("ibar").classList.add("hid");$("map").classList.add("hid");
+  try{groups=/\.(apkg|colpkg)$/i.test(f.name)?await loadApkg(await f.arrayBuffer()):loadText(await f.text());
+    if(!groups.length)throw new Error("No notes found");
+    $("grp").innerHTML=groups.map((g,i)=>`<option value="${i}"></option>`).join("");
+    [...$("grp").options].forEach((o,i)=>o.textContent=groups[i].name+" ("+groups[i].rows.length+" notes)");
+    $("dn").value=f.name.replace(/\.[^.]+$/,"");$("msg").textContent="Loaded “"+f.name+"”.";$("map").classList.remove("hid");fillFields();
+  }catch(err){$("msg").textContent="Couldn’t read that file: "+err.message+". If this is a newer Anki export, tick “Support older Anki versions” when exporting."}};
+function fillFields(){const g=groups[$("grp").value],opts=g.fields.map((n,i)=>`<option value="${i}"></option>`).join("");
+  for(const[id,gs]of[["fh",0],["fp",1],["fe",2]]){const s=$(id);s.innerHTML=opts;[...s.options].forEach((o,i)=>o.textContent=g.fields[i]);
+    const hit=g.fields.findIndex(n=>(id==="fh"&&/han|char|chinese|simpl|trad|word|front/i.test(n))||(id==="fp"&&/pin|zhuyin|roman|read/i.test(n))||(id==="fe"&&/eng|mean|defin|trans|back/i.test(n)));
+    s.value=hit>=0?hit:Math.min(gs,g.fields.length-1)}
+  const sx=$("fx");sx.innerHTML="";sx.add(new Option("(none)","-1"));g.fields.forEach((n,i)=>sx.add(new Option(n,String(i))));
+  const hx=g.fields.findIndex(n=>/exam|sent|note|usage|context|grammar/i.test(n));sx.value=hx>=0?String(hx):"-1";
+  for(const[id,test]of[["fxe",n=>/(exam|sent)/i.test(n)&&/(transl|english|meaning)/i.test(n)],["fxp",n=>/(exam|sent)/i.test(n)&&/pin/i.test(n)&&!/with/i.test(n)]]){
+     const s=$(id);s.innerHTML="";s.add(new Option("(none)","-1"));g.fields.forEach((n,i)=>s.add(new Option(n,String(i))));const k=g.fields.findIndex(test);s.value=k>=0?String(k):"-1"}
+   const sg=$("fg");sg.innerHTML="";sg.add(new Option("(none)","-1"));g.fields.forEach((n,i)=>sg.add(new Option(n,String(i))));
+  const hg=g.fields.findIndex((n,i)=>/^id$/i.test(n)||g.rows.slice(0,5).every(r=>/^B\d+L\d+/i.test(r[i]||"")));sg.value=hg>=0?String(hg):"-1";
+  preview()}
+function preview(){const g=groups[$("grp").value],na=g.rows.filter(r=>(r.audio||[]).some(n=>n in media)).length;
+  $("pv").textContent="Audio found for "+na+" of "+g.rows.length+" notes"+(zipRef&&!Object.keys(media).length?" (no media in this file)":"")+".\nPreview:\n"+g.rows.slice(0,3).map(r=>[r[$("fh").value],r[$("fp").value],r[$("fe").value]].join("  |  ")).join("\n")}
+$("grp").onchange=fillFields;["fh","fp","fe"].forEach(i=>$(i).onchange=preview);
+$("save").onclick=async()=>{
+  const g=groups[$("grp").value],a=$("fh").value,b=$("fp").value,c=$("fe").value,xi=+$("fx").value,xei=+$("fxe").value,xpi=+$("fxp").value,gi=+$("fg").value;
+  const lessonOf=t=>{const m=/^B(\d+)L(\d+)/i.exec(String(t||"").trim());return m?"B"+m[1]+"L"+m[2].padStart(2,"0"):""};
+  const srt=gi>=0?g.rows.slice().sort((p,q)=>String(p[gi]||"")<String(q[gi]||"")?-1:String(p[gi]||"")>String(q[gi]||"")?1:0):g.rows;
+  const cards=srt.map(r=>({h:r[a]||"",p:r[b]||"",e:r[c]||"",x:xi>=0?(r[xi]||""):"",xe:xei>=0?(r[xei]||""):"",xp:xpi>=0?(r[xpi]||""):"",g:gi>=0?lessonOf(r[gi]):"",a:(r.audio||[]).find(n=>n in media)||""})).filter(x=>x.h&&(x.p||x.e));
+  if(!cards.length){uiAlert("No usable cards","None of the notes have both a hanzi field and a pinyin or English field. Check the field choices above.");return}
+  const name=$("dn").value||"My deck";
+  const old=(await dbAll("decks")).find(d=>d.name.toLowerCase()===name.toLowerCase());
+  const upd=!!old&&await uiConfirm("Update “"+old.name+"”?","A deck with this name already exists. Update it with this file and keep your progress, or save this as a separate copy.",{ok:"Update it",cancel:"Save a copy",zi:"冊"});
+  const id=upd?old.id:"d"+Date.now(),names=[...new Set(cards.map(x=>x.a).filter(Boolean))];
+  try{const recs=[];let i=0;
+    const bar=$("ibar"),setB=f=>{bar.classList.remove("hid");bar.firstChild.style.width=Math.round(f*100)+"%"};
+    for(const n of names){$("msg").textContent="Saving audio "+(++i)+" / "+names.length+"…";setB(.85*i/Math.max(1,names.length));recs.push({id:id+"|"+n,d:await zipBytes(n),t:mime(n)})}
+    const hz=[...new Set(cards.flatMap(k=>[...k.h]).filter(ch=>CJK.test(ch)&&("hanzi_writer_"+ch+".json") in media))];let j=0;
+    for(const ch of hz){if(++j%100===0){$("msg").textContent="Saving stroke data "+j+" / "+hz.length+"…";setB(.85+.15*j/hz.length)}recs.push({id:id+"|hw|"+ch,d:await zipBytes("hanzi_writer_"+ch+".json"),t:"application/json"})}
+    await putMany("media",recs);
+    const np={id,c:{},m:{}};
+    if(upd){const op=(await dbGet("prog",id))||{c:{}};
+      const remap=(src,dst)=>{const m=new Map();old.cards.forEach((k,i)=>{if(src[i])m.set(kk(k),src[i])});cards.forEach((k,i)=>{const r=m.get(kk(k));if(r)dst[i]=r})};
+      remap(op.c||{},np.c);for(const md in (op.m||{})){np.m[md]={};remap(op.m[md],np.m[md])}}
+    await dbPut("decks",{id,name,cards});await dbPut("prog",np);markLive(name);
+    let up="";if($("ghup").checked&&lastFile){$("msg").textContent="Uploading to GitHub…";
+      try{await ghUploadDeck(lastFile);up="Deck uploaded to GitHub as decks/"+lastFile.name+"."}catch(e){up="Deck saved here, but the GitHub upload failed: "+e.message}}
+    $("msg").textContent="";$("ibar").classList.add("hid");home();if(up)$("bm").textContent=up;
+  }catch(err){$("msg").textContent="Couldn’t save: "+err.message}};

@@ -1,0 +1,75 @@
+# LearnTW · 學台灣
+
+Typing practice for Traditional Chinese (hanzi, pinyin, English) built on Anki decks.
+A static web app: no server, works offline, installable as an app on Android, iPhone and PC.
+
+Live at **https://iamlaggingsobad.github.io/learntw/**
+
+## Folders
+
+```
+index.html        the page: markup only, loads the styles and scripts below
+sw.js             service worker (offline cache). Bump VERSION when anything changes.
+manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
+
+css/              styles, loaded in this order
+  base.css          colour tokens (light/dark), base elements, animations
+  controls.css      buttons, inputs, collapsible sections
+  home.css          header, Today ticket, book list, calendar, stamp-book row
+  forms.css         switches, steppers, chips
+  deck.css          deck screen, statistics panels, import screen
+  quiz.css          question card, answers, pinyin over hanzi, tone drill
+  stamps.css        stamps, stamp book, end-of-session screen
+  overlays.css      stroke order, dialogs, toasts
+  type.css          fonts (Source Serif 4, Source Sans 3, Noto Serif TC)
+
+js/               app code, plain scripts loaded in this order (later files use earlier ones)
+  core.js           shared helpers, app state, settings storage, on-demand library loader
+  tones.js          pinyin syllables and tones, pinyin → zhuyin, tone colours
+  fsrs.js           FSRS scheduler (the "Simple" step ladder lives in answer.js)
+  sfx.js            sound effects, synthesised in the browser (no audio files)
+  db.js             IndexedDB storage (decks, audio, progress, daily log)
+  anki-import.js    reading .apkg / .txt / .csv / .tsv decks
+  stats.js          audio playback, quiz modes, per-deck statistics
+  home.js           home screen, calendar, deck screen
+  dialog.js         in-app dialogs (instead of alert / confirm / prompt)
+  stamps.js         stamps and the stamp book
+  session-end.js    end-of-session screen
+  answer-help.js    answer breakdown, pick-the-hanzi, practice modes, note drawer
+  session.js        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
+  tone-drill.js     tone ear drill
+  quiz.js           showing cards, the help button
+  grading.js        checking answers
+  answer.js         recording answers, showing the result
+  navigation.js     Android / browser back button
+  settings.js       settings toggles, deck actions
+  settings-sheet.js the Settings sheet (global settings), opened from every screen
+  save-file.js      export / import save files
+  github-sync.js    GitHub sync, installing decks from this repo
+  main.js           start-up
+
+vendor/           third-party libraries, loaded only when needed
+  jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
+  hanzi-writer.min.js                                        for stroke order
+
+icons/            app and browser icons
+decks/            Anki decks (.apkg) that the app can install from GitHub
+progress/         progress saved by GitHub sync (written by the app, don't edit by hand)
+```
+
+## Making changes
+
+1. Edit the file you need.
+2. If you add, rename or remove a file in `css/`, `js/`, `vendor/` or `icons/`, also update the
+   `<link>` / `<script>` list in `index.html` and the `CORE` / `LAZY` lists in `sw.js`.
+3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) so installed copies update.
+
+## Testing locally
+
+Open `index.html` directly, or for the offline cache and "Install app" run a local server in this folder:
+
+```
+python -m http.server 8000
+```
+
+then visit http://localhost:8000. Local copies keep their own progress, separate from the live site.

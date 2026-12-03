@@ -1,0 +1,17 @@
+/* LearnTW · Typography */
+/* ---- type: Source Serif 4 for what you read (it shares its Latin with the Ming-style hanzi), Inter for the controls ---- */
+:root{--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{font-family:var(--sans);font-size-adjust:.52}
+/* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */
+.prompt,.fb,.fb *,.qex,.intro,.intro *,.hd-t b,.hd h1,#tkt,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,.done .prompt,.miss .me,.tw-e,.cal-t,.tw-h,.al,.topt,details>summary,.fh b,.bkrow b,.pr b,.gh-row .nm b,.empty b{font-family:var(--serif);font-size-adjust:none}
+.fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-size-adjust:.52}
+.fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-family:var(--sans)}
+rt{font-family:var(--serif);font-weight:600}
+.prompt.small{font-size:30px}.fb>div:first-child{font-weight:700}.fb b{font-weight:600}
+.hd-t b{font-size:24px;font-weight:700}.sec-h h2{font-size:18px}#tkt{font-size:24px;line-height:1.15}
+/* Source Serif 4 has an optical-size axis: browsers pick the chunky small-text cut at 14–18px.
+   Use the sharper display cut for headings and big text, and a crisp text cut for the rest. */
+.prompt,.fb,.qex,.intro,.tw-e,.miss .me,.cal-t,.topt,.al{font-optical-sizing:none;font-variation-settings:"opsz" 28}
+.prompt,.fb b,.al,#tkt,.hd-t b,.hd h1,.sec-h h2,.page h2,.dlg-h b,.done .prompt,.nm b,.lst-h b,.fb>div:first-child,details>summary,.fh b,.bkrow b,.pr b,.empty b{font-optical-sizing:none;font-variation-settings:"opsz" 30;letter-spacing:.012em}
+.hd-t b,#tkt,.fb>div:first-child{font-weight:560}.sec-h h2,.nm b,.lst-h b,.page h2,.dlg-h b,details>summary,.fh b,.bkrow b,.pr b,.empty b{font-weight:560}.fb b{font-weight:480}.done .prompt{font-weight:560}
+.sec-d>summary,.prac>summary,.opt>summary{font-size:17px}.more>summary{font-size:16px}.calx>summary{font-weight:500}

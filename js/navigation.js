@@ -1,0 +1,35 @@
+/* LearnTW · System back button, info panel */
+/* ================= system back button (Android, browser back) ================= */
+/* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
+const cur_=()=>["quiz","tn","done","book","dk","imp","home"].find(x=>!$(x).classList.contains("hid"));
+let exitArm=0;
+function toast(t,ms){const e=$("toast");e.textContent=t;e.classList.remove("hid");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.add("hid"),ms||1800)}
+function guard(){try{history.pushState({ltw:1},"")}catch(e){}}
+async function appBack(){
+  if(!$("dlg").classList.contains("hid")){$("dlgc").click();return true}
+  if(!$("set").classList.contains("hid")){closeSettings();return true}
+  if($("more").open){$("more").open=false;return true}
+  if(typeof peeking==="function"&&peeking()){closePeek();return true}
+  if(cal&&cal.exp){$("calt").click();return true}
+  switch(cur_()){
+    case "quiz":if(await uiConfirm("End this session?","Answers so far are saved.",{ok:"End session",cancel:"Keep going",zi:"止"}))$("quit").click();return true;
+    case "tn":$("tq").click();return true;
+    case "done":$("again").click();return true;
+    case "book":$("bb").click();return true;
+    case "dk":$("db").click();return true;
+    case "imp":$("ib").click();return true}
+  return false}
+addEventListener("popstate",async()=>{
+  if(await appBack()){exitArm=0;guard();return}
+  if(Date.now()-exitArm<2000){history.back();return}
+  exitArm=Date.now();toast("Press back again to exit");guard()});
+try{history.replaceState({ltw:0},"");guard()}catch(e){}
+$("ib").onclick=home;$("db").onclick=home;$("again").onclick=()=>{chain=[];openDeck(deck.id)};$("nxt").onclick=()=>runChain();$("quit").onclick=()=>{aud.pause();chain=[];openDeck(deck.id);ghAuto()};
+/* "i" button: full hanzi, pinyin and meaning on demand. Before you answer it counts as a hint; after you answer it is free. */
+function showInfo(){if(!cur)return;const p=$("ip");
+  const c=cur.c;p.textContent="";
+  const add=(cls,t)=>{if(!t)return;const d=document.createElement("div");d.className=cls;d.textContent=t;p.appendChild(d)};
+  {const rb=rubyNode(c.h,c.p);if(rb){const d=document.createElement("div");d.className="prompt";d.appendChild(rb);p.appendChild(d)}else{add("prompt",c.h);add("py",c.p)}}add("en",c.e);add("ex",c.x);
+  if(!checked&&!cur.intro)hinted=true;$("hb").classList.add("hid");
+  p.classList.remove("hid");
+  if(!checked){const t=ins().find(i=>!i.disabled);if(t)t.focus()}}
