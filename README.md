@@ -24,6 +24,7 @@ css/              styles, loaded in this order
   type.css          fonts (Source Serif 4, Source Sans 3, Noto Serif TC)
 
 js/               app code, plain scripts loaded in this order (later files use earlier ones)
+  config.js         where the account server is (empty = no accounts, progress stays on the device)
   core.js           shared helpers, app state, settings storage, on-demand library loader
   tones.js          pinyin syllables and tones, pinyin → zhuyin, tone colours
   fsrs.js           FSRS scheduler (the "Simple" step ladder lives in answer.js)
@@ -46,12 +47,14 @@ js/               app code, plain scripts loaded in this order (later files use 
   settings-sheet.js the Settings sheet (global settings), opened from every screen
   save-file.js      export / import save files
   github-sync.js    GitHub sync, installing decks from this repo
+  cloud.js          accounts (Sign in with Google) and syncing progress with the server
   main.js           start-up
 
 vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 
+server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install from GitHub
 progress/         progress saved by GitHub sync (written by the app, don't edit by hand)
@@ -73,3 +76,8 @@ python -m http.server 8000
 ```
 
 then visit http://localhost:8000. Local copies keep their own progress, separate from the live site.
+
+## License
+
+The code is MIT licensed (see `LICENSE`). The decks and the libraries in `vendor/` keep their own terms: see
+`THIRD_PARTY_NOTICES.md`. What the account feature stores is described in `PRIVACY.md`.

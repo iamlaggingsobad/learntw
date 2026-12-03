@@ -21,3 +21,9 @@ document.addEventListener("visibilitychange",()=>{if(!autoOn()||ghBusy)return;
   if(document.visibilityState==="hidden"){if(isDirty())ghAuto()}
   else if(!quizOpen()&&Date.now()-(+LS.get("ghLast","0"))>12e4&&!isDirty())ghRun("Checking GitHub…",async()=>{const n=await ghSaveProgress();$("gs").textContent="Up to date "+new Date().toLocaleTimeString()+".";if(!quizOpen())home()})});
 addEventListener("online",()=>{if(autoOn()&&isDirty()&&!ghBusy)ghAuto()});
+/* account sync: on start, when coming back to the app (at most once a minute), when leaving it with changes, when back online */
+if(clSignedIn())cloudSync(true);
+document.addEventListener("visibilitychange",()=>{if(!clSignedIn())return;
+  if(document.visibilityState==="hidden"){if(clDirty())cloudSync(true)}
+  else if(Date.now()-(+LS.get("clLast","0"))>6e4)cloudSync(true)});
+addEventListener("online",()=>{if(clSignedIn())cloudSync(true)});

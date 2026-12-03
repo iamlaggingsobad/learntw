@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>LearnTW</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v60"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v62"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/home.css">
@@ -50,14 +50,21 @@
         <label class="sw"><span>Pick the hanzi<small>Choose from four instead of typing. No Chinese keyboard needed.</small></span><input type="checkbox" id="pk"></label></section>
     <section class="sg"><div class="sg-h"><span class="zi">同</span><b>Sync and save files</b></div>
       <div class="form">
+          <div class="acct hid" id="acct">
+            <div class="acct-out"><p>Sign in to keep your progress on every device, and safe if this one is lost.</p><div id="gbtn" class="gbtn"></div></div>
+            <div class="acct-in"><div class="acct-who"><span class="zi" aria-hidden="true">帳</span><span><b id="acn"></b><small id="ace"></small></span></div>
+              <div class="brow"><button class="ob" id="acsync" type="button" data-i="reset">Sync now</button></div>
+              <div class="dact"><button class="lnk" id="acout" type="button">Sign out</button><button class="lnk dng" id="acdel" type="button">Delete account</button></div></div>
+            <div class="pv" id="acs" aria-live="polite"></div>
+          </div>
           <div class="fh"><b>Save file</b><small>Move progress by hand. Import the same decks on both devices first.</small></div>
           <div class="brow"><button class="ob" id="exp" type="button" data-i="download">Export</button><button class="ob" id="imb" type="button" data-i="upload">Import</button></div>
           <input type="file" id="imf" accept=".json" class="hid">
-          <div class="fh"><b>GitHub</b><small>Keeps <code>progress/</code> in your repo in step across devices. Saving needs a fine-grained token (Contents: read and write).</small></div>
+          <div id="ghblock"><div class="fh"><b>GitHub</b><small>Keeps <code>progress/</code> in your repo in step across devices. Saving needs a fine-grained token (Contents: read and write).</small></div>
           <div class="brow"><button class="ob" id="gsave" type="button" data-i="upload">Save</button><button class="ob" id="gload" type="button" data-i="download">Load</button></div>
           <label class="sw"><span>Auto-sync<small>Load when the app opens, save when a session ends.</small></span><input type="checkbox" id="gauto"></label>
           <div class="pv" id="gs"></div>
-          <div class="dact"><button class="lnk" id="gtok" type="button">Set token on this device</button><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div>
+          <div class="dact"><button class="lnk" id="gtok" type="button">Set token on this device</button><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div></div>
         </div></section>
     <p class="sh-v" id="setv"></p>
   </div></div></div>
@@ -216,6 +223,7 @@
   <div class="dock"><button class="btn alt hid" id="redo" type="button"></button><button class="btn hid" id="nxt" type="button"></button><button class="btn" id="again" type="button"><svg class="i"><use href="#i-back"/></svg>Back to deck</button></div></section>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/tones.js"></script>
 <script src="js/fsrs.js"></script>
@@ -238,5 +246,6 @@
 <script src="js/settings-sheet.js"></script>
 <script src="js/save-file.js"></script>
 <script src="js/github-sync.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/main.js"></script>
 </body></html>

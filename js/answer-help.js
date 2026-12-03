@@ -74,7 +74,7 @@ function wrNext(s){const W=wrStep;W.m+=s.totalMistakes;W.i++;
   $("hwm").textContent=poor?"Written, with "+W.m+" slips. This word comes back tomorrow.":"Written ✓";sfx(poor?"warn":"stamp");
   if(poor&&L===lastRec&&L.r==="ok"&&!L.h&&!L.undone&&!sess.cl)regradeHint(L).catch(saveFail);$("go").focus()}
 async function regradeHint(L){await L.p;const R=MP(prog,L.m);if(L.prev&&L.prev!=="null")R[L.card.i]=JSON.parse(L.prev);else delete R[L.card.i];
-  const l=await dbGet("log",today());if(l){l.ok=Math.max(0,l.ok-1);await dbPut("log",l)}
+  const l=await dbGet("log",today());if(l){logAdd(l,0,-1);await dbPut("log",l)}
   L.h=true;right=Math.max(0,right-1);missed.push({i:L.card.i,c:L.card.c});L.p=record(L.card.i,L.m,true,true,true);await L.p;paintScore()}
 $("more").addEventListener("toggle",()=>{clearTimeout(autoT);if($("more").open&&cur&&CJK.test(cur.c.h))openHW(cur.c,wrStep?"q":undefined);else hwClose()});
 $("more").addEventListener("pointerdown",()=>clearTimeout(autoT));

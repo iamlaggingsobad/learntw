@@ -37,7 +37,7 @@ async function tnAnswer(i){if(tn.answered)return;tn.answered=true;const o=tn.opt
   if(!good){const r=tn.opts[i].real;if(r){const e=document.createElement("div");e.style.cssText="font-size:14px;color:var(--mut);margin-top:6px";e.textContent="You picked "+wordText(o.w)+(r.e?"  ·  "+r.e:"");f.appendChild(e)}}
   $("tscore").textContent=tn.ok+" / "+tn.k+" right";$("tpb").style.width=(100*tn.k/tn.qs.length)+"%";
   $("tnext").textContent=tn.k>=tn.qs.length?"Finish":"Next";$("tnext").classList.remove("hid");$("tnext").focus();
-  const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};l.n++;if(good)l.ok++;await dbPut("log",l);LS.set("lastEdit",String(Date.now()))}
+  const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};logAdd(l,1,good?1:0);await dbPut("log",l);LS.set("lastEdit",String(Date.now()))}
 function tnFinish(){const c=Object.entries(tn.conf).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>k.replace("→"," heard as ")+" ("+v+"×)").join("\n");
   const nm=t=>t==="0"?"neutral":["1st","2nd","3rd","4th"][+t-1]+" tone";
   const msg="Tone drill"+(c?"\nMost mixed up: "+Object.entries(tn.conf).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>{const[a,b]=k.split("→");return nm(a)+" heard as "+nm(b)+" ("+v+"×)"}).join(", "):"\nNo tone mix-ups");

@@ -1,0 +1,20 @@
+# Privacy
+
+LearnTW is a personal study app. This is what it stores and where.
+
+**Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
+Nothing is sent anywhere.
+
+**With an account** (Sign in with Google):
+
+- **From Google** the app receives your name, email address and Google's account id. It never sees your Google password.
+- **Stored on the server** (Cloudflare D1): that name and email; your study progress per card; your notes; how many
+  answers you gave each day; the stamps you earned; and sign-in sessions (stored as hashes).
+- **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else
+  from your Google account.
+- **Who can see it**: only you, through your own sign-in. It isn't sold, shared or used for ads, and there are no
+  analytics or tracking scripts.
+- **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
+  for it on the server straight away. Progress on your devices is left alone.
+
+Questions: open an issue at https://github.com/iamlaggingsobad/learntw/issues.

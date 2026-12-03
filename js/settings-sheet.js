@@ -4,7 +4,7 @@ function openSettings(){const s=$("set");if(!s.classList.contains("hid"))return;
 function closeSettings(){const s=$("set");if(s.classList.contains("hid"))return;s.classList.add("out");document.documentElement.classList.remove("noscroll");
   setTimeout(()=>{s.className="sheet hid";if(!$("dk").classList.contains("hid")&&deck)renderDeck();if(!$("home").classList.contains("hid"))home()},230)}
 function paintSettings(){const t=LS.get("theme","")||"system";document.querySelectorAll('#thseg input').forEach(i=>i.checked=i.value===t);
-  $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
+  $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();paintAcct();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
 document.querySelectorAll(".setb").forEach(b=>b.addEventListener("click",openSettings));
 $("setx").onclick=closeSettings;$("set").addEventListener("click",e=>{if(e.target.id==="set")closeSettings()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("set").classList.contains("hid")&&$("dlg").classList.contains("hid")){e.preventDefault();closeSettings()}},true);

@@ -33,9 +33,9 @@ const logs=async()=>{const a=await dbAll("log"),m={};a.forEach(x=>m[x.id]=x);ret
 function streak(m){let n=0,d=new Date();if(!(m[d.toLocaleDateString("sv")]||{}).n)d=new Date(Date.now()-DAY);
   while((m[d.toLocaleDateString("sv")]||{}).n){n++;d=new Date(d.getTime()-DAY)}return n}
 const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
-function updSync(){const el=$("sync");if(!el)return;if(!ghTok()){el.classList.add("hid");return}
-  const last=+LS.get("ghLast","0"),edit=+LS.get("lastEdit","0"),off=!navigator.onLine,dirty=edit>last;
+function updSync(){const el=$("sync");if(!el)return;const cl=typeof clSignedIn==="function"&&clSignedIn();if(!cl&&!ghTok()){el.classList.add("hid");return}
+  const last=+LS.get(cl?"clLast":"ghLast","0"),edit=+LS.get("lastEdit","0"),off=!navigator.onLine,dirty=edit>last,where=cl?"your account":"GitHub";
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
-  el.textContent=(off?"Offline. ":"")+(last?"Last synced with GitHub "+ago(last)+".":"Not synced with GitHub yet.")+(dirty?" You have unsaved changes.":"");
+  el.textContent=(off?"Offline. ":"")+(last?"Last synced with "+where+" "+ago(last)+".":"Not synced with "+where+" yet.")+(dirty?" You have unsaved changes.":"");
   el.className="pv c"+(dirty||off?" stale":"")}
 addEventListener("online",updSync);addEventListener("offline",updSync);

@@ -1,0 +1,15 @@
+# Store text files with LF line endings, whatever the computer uses, so Windows edits don't show every line as changed.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch line endings, never try to diff
+*.apkg binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.wasm binary

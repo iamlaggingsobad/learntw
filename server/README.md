@@ -1,0 +1,113 @@
+# LearnTW API
+
+Accounts and synced progress for LearnTW: a Cloudflare Worker (TypeScript) with a D1 database (SQLite).
+The app stays a static site on GitHub Pages; this is the only server.
+
+## Setting it up (once, about 20 minutes)
+
+You need Node.js 20 or newer, a free Cloudflare account and a Google account.
+
+1. **Install the tools**
+
+   ```
+   cd server
+   npm install
+   npx wrangler login
+   ```
+
+2. **Create the database**
+
+   ```
+   npx wrangler d1 create learntw
+   ```
+
+   Copy the `database_id` it prints into `wrangler.toml`, then create the tables:
+
+   ```
+   npm run db:migrate
+   ```
+
+3. **Get a Google sign-in client ID** at https://console.cloud.google.com
+   - Create a project (any name, e.g. LearnTW).
+   - Open **Google Auth Platform** (called "OAuth consent screen" in some versions). Choose **External**, fill in the app name and your email.
+   - Under **Audience**, add your own Google account and your friends' as **test users**.
+     Alternatively, press **Publish app**: sign-in only asks for name and email, which needs no review from Google.
+   - Under **Clients**, create a client of type **Web application**. Under **Authorized JavaScript origins**, add
+     `https://iamlaggingsobad.github.io` and `http://localhost:8000`. No redirect URIs are needed.
+   - Copy the **Client ID** (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `wrangler.toml`.
+
+4. **Deploy**
+
+   ```
+   npm run deploy
+   ```
+
+   It prints the API's address, e.g. `https://learntw-api.yourname.workers.dev`.
+   Open `https://…workers.dev/health` in a browser: it should say `{"ok":true}`.
+
+5. **Point the app at it**: in `js/config.js` at the top of the repo, fill in `api` (the address from step 4) and
+   `googleClientId` (from step 3). Push the site. Settings › Sync and save files now shows **Sign in with Google**.
+
+6. **Move your progress over**: sign in on the device with your progress first, then on your other devices.
+   Once every device shows "Synced", you can delete the `progress/` folder from the repo and the GitHub token
+   from your devices (the GitHub sync is hidden once accounts are set up).
+
+Neither the client ID nor the API address is a secret: both are visible in the page by design. Who can read
+what is decided by the server, from the signed-in session.
+
+## Working on it
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the API tests on your machine (SQLite stands in for D1, real RSA signatures stand in for Google) |
+| `npm run typecheck` | TypeScript check |
+| `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing. |
+| `npx wrangler tail` | Live logs from the deployed Worker |
+| `npm run deploy` | Publishes changes |
+
+To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`.
+Never edit a migration that has already run.
+
+## How it works
+
+```
+ Phone / laptop (static site + IndexedDB)               Cloudflare
+ ┌──────────────────────────────┐   HTTPS + Bearer token   ┌───────────────┐     ┌──────────┐
+ │ study offline, saves locally │ ───── POST /sync/push ──▶ │    Worker     │ ──▶ │ D1 (SQL) │
+ │ cloud.js: what changed?      │ ◀──── GET  /sync/pull ─── │ src/index.ts  │ ◀── │          │
+ └──────────────────────────────┘                           └───────────────┘     └──────────┘
+          │  Google sign-in button gives an ID token (JWT)          ▲
+          └──────────────── POST /auth/google ──────────────────────┘ checks Google's signature → session
+```
+
+**Offline first.** The app never waits for the server: answers are saved on the device and synced later
+(on open, on return to the app, at the end of a session, and from Settings).
+
+**Sign-in** (`src/auth.ts`). Google's button gives the app an ID token, a JWT signed by Google. The Worker checks
+the RS256 signature against Google's published keys (cached), plus the issuer, the audience (it must be *our*
+client ID, so a token made for another site is useless here) and the expiry. It then issues its own random
+session token, valid 90 days and renewed on use. Only a SHA-256 hash of the token is stored.
+
+**Isolation.** Every table's primary key starts with `user_id`, and every query takes the user id from the
+session, never from the request. Tested: a user id sent in a request body is ignored.
+
+**Sync and conflicts** (`src/sync.ts`). The app sends only rows whose fingerprint changed since the last sync.
+Conflicts are settled per row inside a single SQL upsert, so requests can arrive in any order, or twice:
+
+| Data | Rule | Why |
+|---|---|---|
+| Card progress | later answer time wins, then more reviews | last-writer-wins per card, never per file |
+| Notes | later edit wins | |
+| Answers per day | one row per device, totals are sums | two devices studying the same day add up instead of overwriting |
+| Stamps | earliest date wins | |
+
+Pulls are incremental (`updated_at > since`) with keyset pagination over `(updated_at, deck, mode, card)`, so
+large first syncs come in pages without skipping or repeating rows. The app keeps a 10-second overlap on `since`;
+since every merge is idempotent, re-reading a row is harmless.
+
+**Limits.** Request bodies are capped (2 MB, 2,000 items per push), every field is validated before it reaches
+SQL, and all SQL uses bound parameters. The free plans (Workers: 100,000 requests/day; D1: 100,000 rows
+written/day, 5 GB) cover far more than a study group needs.
+
+**Ideas for later:** per-IP rate limiting with Cloudflare's rate-limit binding, syncing settings and deck renames,
+storing imported decks in R2, a GitHub Action that runs `npm test` on every push.

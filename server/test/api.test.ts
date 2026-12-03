@@ -1,0 +1,190 @@
+/* End-to-end tests of the Worker: real routing, real SQL (SQLite), real RSA signatures. Run with `npm test`. */
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import worker from "../src/index.ts";
+import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
+import { D1Shim } from "./d1-shim.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const CLIENT_ID = "test-client.apps.googleusercontent.com";
+const ORIGIN = "https://iamlaggingsobad.github.io";
+let env: any;
+let keys: CryptoKeyPair;
+
+before(async () => {
+  keys = (await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const pub = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  setCertFetcher(async () => ({ keys: [{ ...pub, kid: "k1" }], maxAge: 3600 }));
+  env = { DB: new D1Shim(join(here, "..", "migrations")), GOOGLE_CLIENT_ID: CLIENT_ID, ALLOWED_ORIGINS: ORIGIN + ",http://localhost:8000" };
+});
+
+const enc = (o: unknown) => b64urlEncode(new TextEncoder().encode(JSON.stringify(o)));
+async function googleToken(claims: Record<string, unknown>, key = keys.privateKey, kid = "k1") {
+  const now = Math.floor(Date.now() / 1000);
+  const body = enc({ iss: "https://accounts.google.com", aud: CLIENT_ID, iat: now, exp: now + 3600, ...claims });
+  const head = enc({ alg: "RS256", kid, typ: "JWT" });
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64urlEncode(sig)}`;
+}
+
+async function call(method: string, path: string, body?: unknown, token?: string, origin = ORIGIN) {
+  const headers: Record<string, string> = { Origin: origin };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await worker.fetch(new Request("https://api.test" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, body: (await res.json().catch(() => null)) as any, headers: res.headers };
+}
+async function signIn(sub: string, device = "device-aaaa") {
+  const r = await call("POST", "/auth/google", { credential: await googleToken({ sub, email: sub + "@example.com", name: sub }), device });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body.token as string;
+}
+const card = (card: string, t: number, s: number, extra: object = {}) => ({ deck: "ACICC_Book1", mode: "h", card, rec: { b: 1, d: 0, s, r: 1, w: 0, t, ...extra } });
+const pullAll = async (tok: string, device = "device-aaaa", since = 0) => {
+  const out: any = { cards: [] };
+  let after: string | null = null;
+  do {
+    const q = `/sync/pull?device=${device}&since=${since}` + (after ? `&after=${encodeURIComponent(after)}` : "");
+    const r = await call("GET", q, undefined, tok);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    out.cards.push(...r.body.cards);
+    if (!after) Object.assign(out, { notes: r.body.notes, days: r.body.days, stamps: r.body.stamps, now: r.body.now });
+    after = r.body.next;
+  } while (after);
+  return out;
+};
+
+test("health and CORS", async () => {
+  const ok = await call("GET", "/health");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("Access-Control-Allow-Origin"), ORIGIN);
+  const other = await call("GET", "/health", undefined, undefined, "https://evil.example");
+  assert.equal(other.headers.get("Access-Control-Allow-Origin"), null);
+  const pre = await worker.fetch(new Request("https://api.test/sync/push", { method: "OPTIONS", headers: { Origin: ORIGIN } }), env);
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get("Access-Control-Allow-Headers") ?? "", /Authorization/);
+});
+
+test("sign-in checks Google's signature and claims", async () => {
+  assert.ok(await signIn("alice"));
+  const bad = async (claims: object, key?: CryptoKey, kid?: string) =>
+    (await call("POST", "/auth/google", { credential: await googleToken(claims, key, kid), device: "device-aaaa" })).status;
+  assert.equal(await bad({ sub: "x", aud: "someone-else" }), 401, "wrong audience");
+  assert.equal(await bad({ sub: "x", iss: "https://evil.example" }), 401, "wrong issuer");
+  assert.equal(await bad({ sub: "x", exp: Math.floor(Date.now() / 1000) - 3600 }), 401, "expired");
+  const other = (await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  assert.equal(await bad({ sub: "x" }, other.privateKey), 401, "signed by someone else");
+  assert.equal(await bad({ sub: "x" }, undefined, "unknown-kid"), 401, "unknown key");
+  assert.equal((await call("POST", "/auth/google", { credential: "eyJub3Q.YSBqd3QgYXQgYWxs.c2ln", device: "device-aaaa" })).status, 401);
+});
+
+test("data routes need a valid session", async () => {
+  assert.equal((await call("GET", "/me")).status, 401);
+  assert.equal((await call("GET", "/me", undefined, "x".repeat(43))).status, 401);
+  const tok = await signIn("bob");
+  const me = await call("GET", "/me", undefined, tok);
+  assert.equal(me.body.user.email, "bob@example.com");
+  assert.equal((await call("POST", "/auth/logout", {}, tok)).status, 200);
+  assert.equal((await call("GET", "/me", undefined, tok)).status, 401, "token dead after logout");
+});
+
+test("newest answer wins, whatever order pushes arrive in", async () => {
+  const tok = await signIn("carol");
+  const push = (cards: object[]) => call("POST", "/sync/push", { device: "device-aaaa", cards }, tok);
+  assert.equal((await push([card("好|hǎo|good", 1000, 3)])).body.stored, 1);
+  assert.equal((await push([card("好|hǎo|good", 900, 9)])).body.stored, 0, "older answer ignored");
+  assert.equal((await push([card("好|hǎo|good", 1000, 2)])).body.stored, 0, "same time, fewer reviews ignored");
+  assert.equal((await push([card("好|hǎo|good", 1000, 4)])).body.stored, 1, "same time, more reviews wins");
+  assert.equal((await push([card("好|hǎo|good", 2000, 5, { S: 3.2, D: 5.1, L: 2000 })])).body.stored, 1);
+  assert.equal((await push([card("好|hǎo|good", 2000, 5, { S: 3.2, D: 5.1, L: 2000 })])).body.stored, 0, "repeat push is a no-op");
+  const p = await pullAll(tok);
+  assert.equal(p.cards.length, 1);
+  assert.deepEqual(p.cards[0].rec, { b: 1, d: 0, s: 5, r: 1, w: 0, t: 2000, S: 3.2, D: 5.1, L: 2000 });
+});
+
+test("people never see or overwrite each other's data", async () => {
+  const a = await signIn("dave"), b = await signIn("erin");
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("你|nǐ|you", 5000, 1)], notes: [{ deck: "ACICC_Book1", card: "你|nǐ|you", text: "dave's note", t: 1 }] }, a);
+  await call("POST", "/sync/push", { device: "device-bbbb", cards: [card("你|nǐ|you", 9000, 7)] }, b);
+  const pa = await pullAll(a), pb = await pullAll(b, "device-bbbb");
+  assert.equal(pa.cards[0].rec.t, 5000, "erin's newer answer didn't touch dave's row");
+  assert.equal(pb.cards[0].rec.t, 9000);
+  assert.equal(pb.notes.length, 0, "erin can't see dave's note");
+  // A user id in the body is ignored: identity only comes from the session.
+  await call("POST", "/sync/push", { device: "device-bbbb", user_id: "whatever", cards: [card("他|tā|he", 1, 1)] }, b);
+  assert.equal((await pullAll(a)).cards.length, 1);
+});
+
+test("two devices studying the same day add up; history isn't counted twice", async () => {
+  const tok = await signIn("frank");
+  await call("POST", "/sync/push", { device: "phone-1234", days: [{ day: "2026-12-03", n: 100, ok: 90 }] }, tok);
+  await call("POST", "/sync/push", { device: "laptop-123", days: [{ day: "2026-12-03", n: 40, ok: 30 }] }, tok);
+  const fromPhone = await pullAll(tok, "phone-1234");
+  assert.deepEqual(fromPhone.days, [{ day: "2026-12-03", n: 40, ok: 30 }], "the phone gets the laptop's answers");
+  // The phone later does more: its own row is replaced, the laptop's is untouched.
+  await call("POST", "/sync/push", { device: "phone-1234", days: [{ day: "2026-12-03", n: 120, ok: 100 }] }, tok);
+  assert.deepEqual((await pullAll(tok, "laptop-123")).days, [{ day: "2026-12-03", n: 120, ok: 100 }]);
+  // A new tablet's first sync carries a copy of old history: kept only for days nobody reported.
+  await call("POST", "/sync/push", { device: "tablet-12", days: [{ day: "2026-12-03", n: 100, ok: 90, history: true }, { day: "2026-11-30", n: 12, ok: 10, history: true }] }, tok);
+  const fromLaptop = await pullAll(tok, "laptop-123");
+  const byDay = Object.fromEntries(fromLaptop.days.map((d: any) => [d.day, d.n]));
+  assert.equal(byDay["2026-12-03"], 120, "copied history didn't double the 3rd");
+  assert.equal(byDay["2026-11-30"], 12, "but a day only the tablet knew is kept");
+});
+
+test("notes: latest edit wins; stamps: earliest date wins", async () => {
+  const tok = await signIn("gina");
+  const n = (text: string, t: number) => call("POST", "/sync/push", { device: "device-aaaa", notes: [{ deck: "B", card: "k", text, t }], stamps: [] }, tok);
+  await n("first", 10);
+  await n("old edit", 5);
+  await n("latest", 20);
+  assert.equal((await pullAll(tok)).notes[0].text, "latest");
+  const s = (day: string) => call("POST", "/sync/push", { device: "device-aaaa", stamps: [{ k: "streak7", day }] }, tok);
+  await s("2026-12-03");
+  await s("2026-12-05");
+  await s("2026-12-01");
+  assert.deepEqual((await pullAll(tok)).stamps, [{ k: "streak7", day: "2026-12-01" }]);
+});
+
+test("incremental pulls and paging", async () => {
+  const tok = await signIn("hank");
+  const all = Array.from({ length: 4500 }, (_, i) => card("w" + i, 100 + i, 1));
+  for (let i = 0; i < all.length; i += 2000) {
+    const r = await call("POST", "/sync/push", { device: "device-aaaa", cards: all.slice(i, i + 2000) }, tok);
+    assert.equal(r.status, 200);
+  }
+  const first = await pullAll(tok);
+  assert.equal(first.cards.length, 4500, "three pages, nothing lost or repeated");
+  assert.equal(new Set(first.cards.map((c: any) => c.card)).size, 4500);
+  await new Promise((r) => setTimeout(r, 5));
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("w7", 99999, 2)] }, tok);
+  const later = await pullAll(tok, "device-aaaa", first.now);
+  assert.deepEqual(later.cards.map((c: any) => c.card), ["w7"], "only what changed since last time");
+});
+
+test("bad input is refused before it reaches the database", async () => {
+  const tok = await signIn("ivan");
+  const p = (body: object) => call("POST", "/sync/push", { device: "device-aaaa", ...body }, tok);
+  assert.equal((await p({ days: [{ day: "yesterday", n: 1, ok: 1 }] })).status, 400);
+  assert.equal((await p({ days: [{ day: "2026-12-03", n: 1, ok: 5 }] })).status, 400, "more right than answered");
+  assert.equal((await p({ cards: [{ deck: "d", mode: "h", card: "k", rec: { s: 1 } }] })).status, 400, "no time");
+  assert.equal((await p({ cards: Array.from({ length: 2001 }, (_, i) => card("x" + i, 1, 1)) })).status, 413);
+  assert.equal((await call("POST", "/sync/push", { device: "bad device!", cards: [] }, tok)).status, 400);
+  assert.equal((await call("GET", "/nope", undefined, tok)).status, 404);
+});
+
+test("deleting the account removes everything", async () => {
+  const tok = await signIn("judy");
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("k", 1, 1)], days: [{ day: "2026-12-01", n: 1, ok: 1 }] }, tok);
+  assert.equal((await call("DELETE", "/me", undefined, tok)).status, 200);
+  assert.equal((await call("GET", "/me", undefined, tok)).status, 401);
+  const tok2 = await signIn("judy");
+  const p = await pullAll(tok2);
+  assert.equal(p.cards.length + p.days.length, 0, "a fresh account starts empty");
+});

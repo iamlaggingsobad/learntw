@@ -55,3 +55,11 @@ html.noscroll,html.noscroll body{overflow:hidden}
 /* undo sits beside Settings in the quiz bar, just as quiet, and slides in after an answer */
 #undo{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}#undo:hover{color:var(--ac)}
 #undo:not(.hid){animation:rise .3s var(--ease) both}
+/* account box in Settings › Sync */
+.acct{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
+.acct p{margin:0 0 12px;color:var(--mut);font-size:14.5px;line-height:1.5}
+.acct .acct-in{display:none}.acct.in .acct-in{display:block}.acct.in .acct-out{display:none}
+.acct-who{display:flex;align-items:center;gap:12px;margin-bottom:12px}.acct-who b{display:block;font-size:16px}.acct-who small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.acct-who .zi{font-size:15px;width:2em;height:2em}
+.gbtn{min-height:44px;display:flex}
+.lnk.dng{color:var(--bad)}

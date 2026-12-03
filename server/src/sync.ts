@@ -1,0 +1,171 @@
+/* Sync: the app pushes what changed on this device, then pulls what changed elsewhere.
+
+   Conflicts are settled per row, inside SQL, so the order requests arrive in never matters:
+   - a card: the record with the later answer time (t) wins; on a tie, the one seen more often (s)
+   - a note: the later edit wins
+   - a day's answer count: each device owns its own row; totals are the sum across devices
+   - a stamp: the earliest date wins
+   Pushing the same data twice changes nothing, so a retry after a dropped connection is always safe. */
+
+import { Env, HttpError, device, int, json, list, obj, readJson, str } from "./http";
+
+const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several requests
+const PAGE = 2000; // cards per pull page
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** POST /sync/push  { device, cards, notes, days, stamps }  →  { stored } */
+export async function push(req: Request, env: Env, userId: string): Promise<Response> {
+  const b = await readJson(req, 2_000_000);
+  const dev = device(b.device);
+  const cards = list(b.cards, "cards"),
+    notes = list(b.notes, "notes"),
+    days = list(b.days, "days"),
+    stamps = list(b.stamps, "stamps");
+  if (cards.length + notes.length + days.length + stamps.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
+
+  const now = Date.now();
+  const db = env.DB;
+  const stmts: D1PreparedStatement[] = [];
+
+  const cardSql = db.prepare(
+    `INSERT INTO cards (user_id, deck, mode, card, rec, t, s, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+     ON CONFLICT (user_id, deck, mode, card) DO UPDATE
+       SET rec = excluded.rec, t = excluded.t, s = excluded.s, updated_at = excluded.updated_at
+       WHERE excluded.t > cards.t OR (excluded.t = cards.t AND excluded.s > cards.s)`,
+  );
+  for (const raw of cards) {
+    const c = obj(raw, "card");
+    const rec = obj(c.rec, "card record");
+    const recJson = JSON.stringify(rec);
+    if (recJson.length > 2000) throw new HttpError(400, "card record too large");
+    const t = int(rec.t, "card time");
+    const s = int(rec.s, "card count", 0, 1_000_000);
+    stmts.push(cardSql.bind(userId, str(c.deck, "deck", 300), str(c.mode, "mode", 8), str(c.card, "card key", 600), recJson, t, s, now));
+  }
+
+  const noteSql = db.prepare(
+    `INSERT INTO notes (user_id, deck, card, text, t, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+     ON CONFLICT (user_id, deck, card) DO UPDATE SET text = excluded.text, t = excluded.t, updated_at = excluded.updated_at
+       WHERE excluded.t > notes.t`,
+  );
+  for (const raw of notes) {
+    const n = obj(raw, "note");
+    stmts.push(noteSql.bind(userId, str(n.deck, "deck", 300), str(n.card, "card key", 600), str(n.text, "note", 4000, 0), int(n.t, "note time"), now));
+  }
+
+  // A device's very first sync may carry history it once copied from another device (an old GitHub sync or a
+  // save file). Those days are only kept if no other device has reported that day yet, so nothing is counted twice.
+  const daySql = db.prepare(
+    `INSERT INTO days (user_id, device, day, n, ok, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+     ON CONFLICT (user_id, day, device) DO UPDATE SET n = excluded.n, ok = excluded.ok, updated_at = excluded.updated_at`,
+  );
+  const dayGuardSql = db.prepare(
+    `INSERT INTO days (user_id, device, day, n, ok, updated_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+       WHERE NOT EXISTS (SELECT 1 FROM days WHERE user_id = ?1 AND day = ?3 AND device <> ?2)
+     ON CONFLICT (user_id, day, device) DO UPDATE SET n = excluded.n, ok = excluded.ok, updated_at = excluded.updated_at`,
+  );
+  for (const raw of days) {
+    const d = obj(raw, "day");
+    const day = str(d.day, "day", 10, 10);
+    if (!DAY_RE.test(day)) throw new HttpError(400, "invalid day");
+    const n = int(d.n, "answer count", 0, 100_000);
+    const ok = int(d.ok, "right count", 0, n);
+    stmts.push((d.history === true ? dayGuardSql : daySql).bind(userId, dev, day, n, ok, now));
+  }
+
+  const stampSql = db.prepare(
+    `INSERT INTO stamps (user_id, k, day, updated_at) VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (user_id, k) DO UPDATE SET day = excluded.day, updated_at = excluded.updated_at WHERE excluded.day < stamps.day`,
+  );
+  for (const raw of stamps) {
+    const s = obj(raw, "stamp");
+    const day = str(s.day, "stamp day", 10, 10);
+    if (!DAY_RE.test(day)) throw new HttpError(400, "invalid stamp day");
+    stmts.push(stampSql.bind(userId, str(s.k, "stamp", 100), day, now));
+  }
+
+  let stored = 0;
+  for (let i = 0; i < stmts.length; i += 200) {
+    const res = await db.batch(stmts.slice(i, i + 200));
+    for (const r of res) stored += r.meta?.changes ?? 0;
+  }
+  return json({ stored });
+}
+
+interface CardRow {
+  deck: string;
+  mode: string;
+  card: string;
+  rec: string;
+  updated_at: number;
+}
+
+/** GET /sync/pull?device=…&since=…[&after=…]
+    Everything changed after `since`. Cards come in pages: when `next` is set, call again with after=next. */
+export async function pull(url: URL, env: Env, userId: string): Promise<Response> {
+  const now = Date.now(); // taken first, so a change that lands while we read is picked up next time
+  const dev = device(url.searchParams.get("device"));
+  const since = int(Number(url.searchParams.get("since") ?? "0"), "since");
+  const afterRaw = url.searchParams.get("after");
+  const db = env.DB;
+
+  let rows: CardRow[];
+  if (afterRaw) {
+    let a: [number, string, string, string];
+    try {
+      a = JSON.parse(afterRaw);
+    } catch {
+      throw new HttpError(400, "invalid page cursor");
+    }
+    if (!Array.isArray(a) || a.length !== 4) throw new HttpError(400, "invalid page cursor");
+    rows = (
+      await db
+        .prepare(
+          `SELECT deck, mode, card, rec, updated_at FROM cards
+           WHERE user_id = ?1 AND updated_at > ?2 AND (updated_at, deck, mode, card) > (?3, ?4, ?5, ?6)
+           ORDER BY updated_at, deck, mode, card LIMIT ?7`,
+        )
+        .bind(userId, since, int(a[0], "cursor"), str(a[1], "cursor", 300), str(a[2], "cursor", 8), str(a[3], "cursor", 600), PAGE + 1)
+        .all<CardRow>()
+    ).results;
+  } else {
+    rows = (
+      await db
+        .prepare(
+          `SELECT deck, mode, card, rec, updated_at FROM cards WHERE user_id = ?1 AND updated_at > ?2
+           ORDER BY updated_at, deck, mode, card LIMIT ?3`,
+        )
+        .bind(userId, since, PAGE + 1)
+        .all<CardRow>()
+    ).results;
+  }
+  const more = rows.length > PAGE;
+  if (more) rows = rows.slice(0, PAGE);
+  const last = rows[rows.length - 1];
+  const out: Record<string, unknown> = {
+    now,
+    cards: rows.map((r) => ({ deck: r.deck, mode: r.mode, card: r.card, rec: JSON.parse(r.rec) })),
+    next: more && last ? JSON.stringify([last.updated_at, last.deck, last.mode, last.card]) : null,
+  };
+
+  // The small tables come with the first page only.
+  if (!afterRaw) {
+    const [notes, days, stamps] = await db.batch([
+      db.prepare("SELECT deck, card, text, t FROM notes WHERE user_id = ?1 AND updated_at > ?2").bind(userId, since),
+      // For each day that changed, the answers from every *other* device (this device knows its own).
+      db
+        .prepare(
+          `SELECT day, SUM(n) AS n, SUM(ok) AS ok FROM days
+           WHERE user_id = ?1 AND device <> ?2 AND day IN (SELECT day FROM days WHERE user_id = ?1 AND updated_at > ?3)
+           GROUP BY day`,
+        )
+        .bind(userId, dev, since),
+      db.prepare("SELECT k, day FROM stamps WHERE user_id = ?1 AND updated_at > ?2").bind(userId, since),
+    ]);
+    out.notes = notes.results;
+    out.days = days.results;
+    out.stamps = stamps.results;
+  }
+  return json(out);
+}

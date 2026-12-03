@@ -1,8 +1,8 @@
 /* LearnTW service worker: keeps the app working offline.
    Bump VERSION whenever any file changes so phones pick up the new version. */
-const VERSION="learntw-v59",FONTS="learntw-fonts-1";
+const VERSION="learntw-v62",FONTS="learntw-fonts-1";
 /* the app itself: cached on install */
-const CORE=["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/navigation.js", "js/settings.js","js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/main.js", "icons/apple-touch-icon.png", "icons/favicon-192.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CORE=["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/config.js", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/navigation.js", "js/settings.js","js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/cloud.js", "js/main.js", "icons/apple-touch-icon.png", "icons/favicon-192.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png"];
 /* import and stroke-order libraries: cached on install too, so adding a deck works offline */
 const LAZY=["vendor/jszip.min.js", "vendor/fzstd.js", "vendor/sql-wasm.js", "vendor/sql-wasm-binary.js", "vendor/hanzi-writer.min.js"];
 const FONT_HOSTS=["fonts.googleapis.com","fonts.gstatic.com"];

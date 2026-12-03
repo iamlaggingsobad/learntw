@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Cloudflare Wrangler: local database, caches and local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+
+# Credentials and keys: never commit these
+# (Google OAuth downloads, service accounts, private keys, Android signing keys, npm tokens)
+client_secret*.json
+*credentials*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+.npmrc
+
+# Half-finished downloads and temp files
+*.crdownload
+*.tmp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Claude Code: personal settings (the shared CLAUDE.md is kept)
+.claude/settings.local.json
+
+# Editors and operating systems (Windows, OneDrive, macOS)
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*

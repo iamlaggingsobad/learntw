@@ -1,0 +1,17 @@
+# Cloudflare Worker for LearnTW: accounts and synced progress.
+# Fill in database_id (from `wrangler d1 create learntw`) and GOOGLE_CLIENT_ID, then `npm run deploy`.
+name = "learntw-api"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "learntw"
+database_id = "88d5dd59-7ad4-4605-b379-666280450fec"
+migrations_dir = "migrations"
+
+[vars]
+# The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.
+GOOGLE_CLIENT_ID = "925570235937-md1u2j93l7p5ce1er1dtbqlhehc8n19o.apps.googleusercontent.com"
+# Sites allowed to call this API (comma separated). Add http://localhost:8000 for local testing.
+ALLOWED_ORIGINS = "https://iamlaggingsobad.github.io,http://localhost:8000"

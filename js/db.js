@@ -10,6 +10,9 @@ const dbGet=(s,k)=>tx(s,"readonly",o=>o.get(k)),dbAll=s=>tx(s,"readonly",o=>o.ge
 dbp.then(()=>navigator.storage&&navigator.storage.persist&&navigator.storage.persist()).catch(()=>{});
 const dbKeys=s=>tx(s,"readonly",o=>o.getAllKeys());
 const kk=k=>k.h+"|"+k.p+"|"+k.e;
+/* a day's answer count changes: the total, and this device's own share (synced devices add their shares together) */
+function logAdd(l,dn,dok){if(l.mn==null){l.mn=Math.max(0,l.n-(l.xn||0));l.mok=Math.max(0,l.ok-(l.xok||0))}
+  l.n=Math.max(0,l.n+dn);l.ok=Math.max(0,l.ok+dok);l.mn=Math.max(0,l.mn+dn);l.mok=Math.max(0,l.mok+dok);return l}
 const putMany=(s,a)=>tx(s,"readwrite",o=>{a.forEach(v=>o.put(v))});
 
 /* ---------- remembering renames and deletes, so sync can’t bring old names or deleted decks back ---------- */

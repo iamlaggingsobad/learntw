@@ -9,7 +9,7 @@ async function record(i,m,ok,fix,hint,easy){const now=Date.now();LS.set("lastEdi
   if(ok&&hint){c.d=sod()+DAY}
   else if(ok){c.r++;c.b=Math.min(c.b+(easy?2:1),INT.length-1);const days=ivl||INT[c.b],j=days>=4?1+(Math.random()*.2-.1):1;c.d=sod()+Math.round(days*j)*DAY}
   else{c.w++;if(toneMiss)c.tw=(c.tw||0)+1;c.b=c.b>=3?c.b-2:0;c.d=now;if(c.w%LEECH===0)c.d=sod()+3*DAY}
-  const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};if(!fix)l.n++;if(ok&&!hint)l.ok++;
+  const id=today(),l=(await dbGet("log",id))||{id,n:0,ok:0};logAdd(l,fix?0:1,ok&&!hint?1:0);
   await dbPut("prog",prog);await dbPut("log",l)}
 /* new words started today, across every book (for the daily limit) */
 function newCount(add){let o={};try{o=JSON.parse(LS.get("nwd","{}"))||{}}catch(e){}if(o.d!==today())o={d:today(),n:0};
@@ -64,7 +64,7 @@ async function undo(){const L=lastRec;if(!L||L.undone||L.s!==sess||$("quiz").cla
   if(L.ins){const k=queue.indexOf(L.ins);if(k>=0)queue.splice(k,1)}
   if(L.first){seen.delete(L.card.i);total=Math.max(0,total-1);if(L.r==="ok"&&!L.h)right=Math.max(0,right-1);else{const k=missed.map(x=>x.i).lastIndexOf(L.card.i);if(k>=0)missed.splice(k,1)}
     if(!sess.cl){await L.p;const R=MP(prog,L.m);if(L.prev&&L.prev!=="null")R[L.card.i]=JSON.parse(L.prev);else{delete R[L.card.i];newCount(-1)}
-      const l=await dbGet("log",today());if(l){l.n=Math.max(0,l.n-1);if(L.r==="ok"&&!L.h)l.ok=Math.max(0,l.ok-1);await dbPut("log",l)}
+      const l=await dbGet("log",today());if(l){logAdd(l,-1,L.r==="ok"&&!L.h?-1:0);await dbPut("log",l)}
       LS.set("lastEdit",String(Date.now()));await dbPut("prog",prog)}}
   hist=hist.filter(h=>h.card!==L.card);
   if(!checked&&cur&&cur!==L.card)queue.unshift(cur);
