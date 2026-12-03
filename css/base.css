@@ -58,3 +58,4 @@ input[type=text].ans.r-ok{animation:pop .3s ease-out}
 .done>.dstamp{animation:none}
 .bktabs button{transition:background .2s,color .2s,border-color .2s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}

@@ -1,6 +1,6 @@
 /* LearnTW service worker: keeps the app working offline.
    Bump VERSION whenever any file changes so phones pick up the new version. */
-const VERSION="learntw-v66",FONTS="learntw-fonts-1";
+const VERSION="learntw-v67",FONTS="learntw-fonts-1";
 /* the app itself: cached on install */
 const CORE=["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/config.js", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/navigation.js", "js/settings.js","js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/cloud.js", "js/main.js", "icons/apple-touch-icon.png", "icons/favicon-192.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png"];
 /* import and stroke-order libraries: cached on install too, so adding a deck works offline */
@@ -14,5 +14,5 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
   if(u.origin!==location.origin)return;
   /* the page, scripts and styles: network first so updates show up, cache when offline */
   const fresh=r.mode==="navigate"||/\.(js|css|json)$/.test(u.pathname)&&!u.pathname.includes("/vendor/");
-  if(fresh)e.respondWith(fetch(r).then(x=>{if(x.ok){const y=x.clone();caches.open(VERSION).then(c=>c.put(r.mode==="navigate"?"index.html":r,y))}return x}).catch(()=>caches.match(r.mode==="navigate"?"index.html":r)));
+  if(fresh)e.respondWith(fetch(r,{cache:"no-cache"}).then(x=>{if(x.ok){const y=x.clone();caches.open(VERSION).then(c=>c.put(r.mode==="navigate"?"index.html":r,y))}return x}).catch(()=>caches.match(r.mode==="navigate"?"index.html":r)));
   else e.respondWith(caches.match(r).then(x=>x||fetch(r)))});

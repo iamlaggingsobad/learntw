@@ -1,8 +1,14 @@
 /* LearnTW · The Settings sheet: settings for every book, reachable from every screen */
-function openSettings(){const s=$("set");if(!s.classList.contains("hid"))return;clearTimeout(autoT);paintSettings();s.className="sheet";
+/* what the settings looked like when the sheet opened, to tell on close whether anything changed */
+const setSnap=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^(cl|gh|lastEdit|nwd|devId|stamps)/.test(k))o.push(k+"="+localStorage.getItem(k))}}catch(e){}return o.sort().join("\n")};
+let setBefore="";
+function openSettings(){const s=$("set");if(!s.classList.contains("hid"))return;clearTimeout(autoT);setBefore=setSnap();paintSettings();s.className="sheet";
   document.documentElement.classList.add("noscroll");setTimeout(()=>$("setx").focus(),60)}
 function closeSettings(){const s=$("set");if(s.classList.contains("hid"))return;s.classList.add("out");document.documentElement.classList.remove("noscroll");
-  setTimeout(()=>{s.className="sheet hid";if(!$("dk").classList.contains("hid")&&deck)renderDeck();if(!$("home").classList.contains("hid"))home()},230)}
+  setTimeout(async()=>{s.className="sheet hid";if(setSnap()===setBefore)return;
+    /* something changed: redraw the screen underneath in place, without its entrance animations */
+    const r=document.documentElement;r.classList.add("calm");
+    try{if(!$("dk").classList.contains("hid")&&deck)await renderDeck();if(!$("home").classList.contains("hid"))await home()}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove("calm")))}},230)}
 function paintSettings(){const t=LS.get("theme","")||"system";document.querySelectorAll('#thseg input').forEach(i=>i.checked=i.value===t);
   $("sgv").textContent=LS.get("goal","20");paintReading();paintSched();paintAcct();$("setv").textContent="LearnTW · "+(document.querySelector('meta[name="app-version"]')?.content||"")}
 document.querySelectorAll(".setb").forEach(b=>b.addEventListener("click",openSettings));

@@ -90,6 +90,7 @@ async function onGoogle(resp){try{paintAcct("Signing in…");const r=await api("
    into the page by CSS (overlays.css), so its white turns into the paper colour, or into the dark page in dark mode. */
 let gInit=false;
 async function gButton(){const host=$("gbtn");if(!host)return;
+  const theme=document.documentElement.dataset.theme||"system";if(host.dataset.drawn===theme&&host.querySelector("iframe"))return;host.dataset.drawn=theme;
   try{await loadJS("https://accounts.google.com/gsi/client");
     if(!gInit){google.accounts.id.initialize({client_id:CL.gid,callback:onGoogle,ux_mode:"popup",auto_select:false,cancel_on_tap_outside:true});gInit=true}
     host.textContent="";host.classList.remove("ready");
