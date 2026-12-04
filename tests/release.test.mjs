@@ -123,6 +123,22 @@ test("every file the service worker caches on install exists", async () => {
   }
 });
 
+/* CI copies only a list of files and folders to GitHub Pages. A cached file left off it is a 404 there, which fails
+   the service worker's install, so installed copies quietly stay on the old version (v1.4.0 missed data/). */
+test("every file the service worker caches is published to the site", async () => {
+  const ci = await read(".github/workflows/test.yml");
+  const m = /cp -r (.+) _site\//.exec(ci);
+  assert.ok(m, "test.yml has no `cp -r … _site/` line");
+  const published = m[1].trim().split(/\s+/);
+  for (const f of [...swList("CORE"), ...swList("STATIC"), ...swList("FONT_SET")]) {
+    if (f === "./") {
+      continue;
+    }
+    const ok = published.some((p) => f === p || f.startsWith(p + "/"));
+    assert.ok(ok, `${f} is cached by sw.js but test.yml doesn't publish it`);
+  }
+});
+
 test("fonts are self-hosted: every font file named in fonts.css exists, and nothing loads from Google Fonts", async () => {
   const css = await read("fonts/fonts.css");
   const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
