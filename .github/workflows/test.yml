@@ -1,7 +1,7 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests).
 # On a push to main that passes, it then:
 #   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
-#   - tags the release vNN (from app-version in index.html) if that tag doesn't exist yet;
+#   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - publishes the site, if the SITE_HOST repo variable says how (see the "site" job). Unset: GitHub Pages keeps
 #     publishing straight from the branch, as before.
 name: CI
@@ -108,11 +108,11 @@ jobs:
         with:
           sparse-checkout: index.html
           sparse-checkout-cone-mode: false
-      - name: Tag vNN if it's new
+      - name: Tag the version if it's new
         run: |
-          # "vNN" from <meta name="app-version" content="vNN">
-          v=$(sed -n 's/.*<meta name="app-version" content="\(v[0-9][0-9]*\)">.*/\1/p' index.html | head -n 1)
-          if ! [[ "$v" =~ ^v[0-9]+$ ]]; then
+          # "v1.2.3" from <meta name="app-version" content="v1.2.3">
+          v=$(sed -n 's/.*<meta name="app-version" content="\(v[0-9][0-9.]*\)">.*/\1/p' index.html | head -n 1)
+          if ! [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Couldn't read app-version from index.html (got '$v')"
             exit 1
           fi

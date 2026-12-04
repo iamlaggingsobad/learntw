@@ -23,13 +23,17 @@ function swConst(name) {
   assert.ok(m, `sw.js has no ${name}`);
   return m[1];
 }
-const appVersion = () => /<meta name="app-version" content="v(\d+)">/.exec(html)?.[1];
+/* versions are vMAJOR.MINOR.PATCH, chosen by what a release holds: see "CHANGELOG.md follows the version rules" */
+const SEMVER = /^v(\d+)\.(\d+)\.(\d+)$/;
+const appVersion = () => /<meta name="app-version" content="(v[^"]+)">/.exec(html)?.[1];
+const CATEGORIES = ["Added", "Changed", "Removed", "Fixed", "Security"];
 const onDisk = async (dir, ext) => (await readdir(join(ROOT, dir))).filter((f) => f.endsWith(ext)).map((f) => `${dir}/${f}`);
 
 test("the service worker's VERSION matches the app-version in index.html", () => {
   const v = appVersion();
-  assert.ok(v, "index.html has no <meta name=\"app-version\" content=\"vNN\">");
-  assert.equal(swConst("VERSION"), `learntw-v${v}`);
+  assert.ok(v, "index.html has no <meta name=\"app-version\" content=\"v1.2.3\">");
+  assert.match(v, SEMVER, `app-version must look like v1.2.3 (got ${v})`);
+  assert.equal(swConst("VERSION"), `learntw-${v}`);
 });
 
 test("the Content Security Policy allows the inline script, and nothing else is inline", async () => {
@@ -46,10 +50,51 @@ test("the Content Security Policy allows the inline script, and nothing else is 
   assert.doesNotMatch(csp[1], /'unsafe-eval'|script-src[^;]*'unsafe-inline'/, "scripts stay locked down");
 });
 
+/* the release sections of CHANGELOG.md, newest first, each with its ### categories */
+async function releases() {
+  const log = await read("CHANGELOG.md");
+  const heads = [...log.matchAll(/^## (v\d+\.\d+\.\d+) · .*$/gm)];
+  const before = log.search(/^## Before /m);
+  const last = before === -1 ? log.length : before;
+  return heads.map((h, i) => {
+    const body = log.slice(h.index + h[0].length, heads[i + 1] ? heads[i + 1].index : last);
+    return { version: h[1], cats: [...body.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim()) };
+  });
+}
+
 test("CHANGELOG.md starts with this version", async () => {
-  const top = /^## v(\d+)\b/m.exec(await read("CHANGELOG.md"));
-  assert.ok(top, "CHANGELOG.md has no '## vNN' heading");
-  assert.equal(top[1], appVersion(), "add a '## vNN' section to CHANGELOG.md for this version");
+  const [top] = await releases();
+  assert.ok(top, "CHANGELOG.md has no '## v1.2.3 · YYYY-MM-DD' heading");
+  assert.equal(top.version, appVersion(), "add a '## v1.2.3 · YYYY-MM-DD' section to CHANGELOG.md for this version");
+});
+
+/* PATCH (1.2.3 → 1.2.4): only Fixed and Security. MINOR (1.2.3 → 1.3.0): anything new or changed that old data
+   and other devices still work with. MAJOR (1.2.3 → 2.0.0): saved data, backups or sync change in a way an older
+   copy can't handle, or a feature is removed. Each release goes up exactly one step from the one before. */
+test("CHANGELOG.md follows the version rules", async () => {
+  const list = await releases();
+  for (const { version, cats } of list) {
+    assert.ok(cats.length > 0, `${version} has no '### Added/Changed/Removed/Fixed/Security' section`);
+    for (const c of cats) {
+      assert.ok(CATEGORIES.includes(c), `${version}: '### ${c}' isn't one of ${CATEGORIES.join(", ")}`);
+    }
+  }
+  for (let i = 0; i + 1 < list.length; i++) {
+    const [, ma, mi, pa] = SEMVER.exec(list[i].version).map(Number);
+    const [, pma, pmi, ppa] = SEMVER.exec(list[i + 1].version).map(Number);
+    const step = ma === pma + 1 && mi === 0 && pa === 0 ? "major"
+      : ma === pma && mi === pmi + 1 && pa === 0 ? "minor"
+      : ma === pma && mi === pmi && pa === ppa + 1 ? "patch" : null;
+    assert.ok(step, `${list[i].version} must be the next patch, minor or major after ${list[i + 1].version}`);
+    const cats = list[i].cats;
+    if (step === "patch") {
+      const extra = cats.filter((c) => c !== "Fixed" && c !== "Security");
+      assert.deepEqual(extra, [], `${list[i].version} is a patch but has ${extra.join(", ")}: make it ${ma}.${mi + 1}.0`);
+    }
+    if (cats.includes("Removed")) {
+      assert.equal(step, "major", `${list[i].version} removes something: make it ${ma + 1}.0.0`);
+    }
+  }
 });
 
 test("every js/ and css/ file is loaded by index.html and cached by the service worker, in the same order", async () => {

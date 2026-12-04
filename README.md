@@ -66,8 +66,9 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
 1. Edit the file you need.
 2. If you add, rename or remove a file in `css/`, `js/`, `vendor/` or `icons/`, also update the
    `<link>` / `<script>` list in `index.html` and the `CORE` / `STATIC` lists in `sw.js`.
-3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) and `app-version` in `index.html` to the
-   same number, so installed copies update (and `LIBS` if a library or icon changed, `FONTS` if fonts/ changed).
+3. Bump `VERSION` in `sw.js` (for example `learntw-v1.0.0` → `learntw-v1.0.1`) and `app-version` in `index.html`
+   to the same version, so installed copies update. Fixes only bump the last number, new or changed things the
+   middle one, breaking changes the first (the table is at the top of `CHANGELOG.md`) (and `LIBS` if a library or icon changed, `FONTS` if fonts/ changed).
 4. Add a section for the new version at the top of `CHANGELOG.md`. `npm test` checks steps 2–4.
 
 ## Tests
@@ -81,7 +82,7 @@ npm run test:server         # the account server
 
 | File | What it checks |
 |---|---|
-| `tests/release.test.mjs` | Release check, no browser: versions match, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
+| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
@@ -92,7 +93,7 @@ npm run test:server         # the account server
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 When they pass on `main`, CI also deploys the server (once the `CLOUDFLARE_API_TOKEN` secret exists) and tags the
-release `vNN`. See the comments at the top of the workflow.
+release `vX.Y.Z`. See the comments at the top of the workflow.
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
 
 ## Testing locally
