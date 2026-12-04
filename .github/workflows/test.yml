@@ -155,9 +155,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          # one name per attempt: a re-run uploads again, and two uploads with one name stop deploy-pages
+          name: github-pages-${{ github.run_attempt }}
       # the upload and deploy actions are a matched pair (same major version): mixing majors can make deploy-pages
       # miss the artifact ("No artifacts named github-pages")
       - id: deploy
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages
+          artifact_name: github-pages-${{ github.run_attempt }}
