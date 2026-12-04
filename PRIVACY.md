@@ -9,7 +9,8 @@ Nothing is sent anywhere.
 
 - **From Google** the app receives your name, email address and Google's account id. It never sees your Google password.
 - **Stored on the server** (Cloudflare D1): that name and email; your study progress per card; your notes; how many
-  answers you gave each day; the stamps you earned; and sign-in sessions (stored as hashes).
+  answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
+  earned; and sign-in sessions (stored as hashes).
 - **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else
   from your Google account.
 - **Who can see it**: only you, through your own sign-in. It isn't sold, shared or used for ads, and there are no

@@ -1,7 +1,10 @@
 /* LearnTW · Recording answers and showing the result */
 
-async function record(i, m, ok, fix, hint, easy) {
+/* was: when an answer is changed afterwards ("Mark correct", a poor handwriting step), its review-log record, which is
+   then updated instead of a second one being added. Returns the review-log record. */
+async function record(i, m, ok, fix, hint, easy, was) {
   const now = Date.now();
+  const g = ok ? (hint ? 2 : easy ? 4 : 3) : 1;
   LS.set("lastEdit", String(now));
   const R = MP(prog, m);
   const leg = m.length === 1 && prog.c && prog.c[i];
@@ -10,10 +13,14 @@ async function record(i, m, ok, fix, hint, easy) {
   if (isNew && !fix) {
     newCount(1);
   }
+  const t0 = c.t || 0;
   /* FSRS keeps its own memory model next to the step counter b (b still decides learning / reviewing / mastered) */
   let ivl = 0;
-  if (fsrsOn()) {
-    const st = FSRS.next(c.S && c.L === c.t ? { S: c.S, D: c.D, L: c.L } : FSRS.from(c, now), ok ? (hint ? 2 : easy ? 4 : 3) : 1, now);
+  let st0 = null;
+  const fs = fsrsOn();
+  if (fs) {
+    st0 = c.S && c.L === c.t ? { S: c.S, D: c.D, L: c.L } : FSRS.from(c, now);
+    const st = FSRS.next(st0, g, now);
     c.S = +st.S.toFixed(3);
     c.D = +st.D.toFixed(3);
     c.L = now;
@@ -42,6 +49,35 @@ async function record(i, m, ok, fix, hint, easy) {
   }
   await dbPut("prog", prog);
   await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
+  return revLog(i, m, g, c, now, t0, fs ? st0 : null, fs, fix, was);
+}
+
+/* the answer's record in the review log (db.js). A changed answer keeps its id and time, and counts one more edit. */
+
+async function revLog(i, m, g, c, now, t0, st0, fs, fix, was) {
+  const k = deck && deck.id === prog.id && deck.cards[i];
+  if (!k) {
+    return null;
+  }
+  const rv = { id: was ? was.id : newId(), deck: deckKey(deck), card: kk(k), mode: m, t: was ? was.t : now, g, v: was ? (was.v || 0) + 1 : 0, el: was ? was.el : (t0 ? Math.max(0, now - t0) : 0), iv: Math.max(0, Math.floor((c.d - sod()) / DAY)), q: 1 };
+  if (was && was.ms != null) {
+    rv.ms = was.ms;
+  } else if (!fix && cur && cur.i === i && shownAt) {
+    rv.ms = Math.min(REV_MS_MAX, Math.max(0, Math.round(performance.now() - shownAt)));
+  }
+  if (st0) {
+    rv.S0 = +st0.S.toFixed(3);
+    rv.D0 = +st0.D.toFixed(3);
+  }
+  if (fs) {
+    rv.S = c.S;
+    rv.D = c.D;
+  }
+  if (was && was.sy != null) {
+    rv.sy = was.sy;
+  }
+  await revPut(rv);
+  return rv;
 }
 
 /* new words started today, across every book (for the daily limit) */
@@ -264,7 +300,7 @@ async function override() {
   }
   missed = missed.filter(x => x.i !== L.card.i);
   if (L.first && !sess.cl) {
-    await L.p;
+    const was = await L.p;
     const R = MP(prog, L.m);
     if (L.prev && L.prev !== "null") {
       R[L.card.i] = JSON.parse(L.prev);
@@ -272,7 +308,8 @@ async function override() {
       delete R[L.card.i];
     }
     right++;
-    await record(L.card.i, L.m, true, true, false);
+    L.p = record(L.card.i, L.m, true, true, false, false, was);
+    await L.p;
   }
   const fb = $("fb");
   fb.className = "fb ok";
@@ -315,7 +352,7 @@ async function undo() {
       }
     }
     if (!sess.cl) {
-      await L.p;
+      const rv = await L.p;
       const R = MP(prog, L.m);
       if (L.prev && L.prev !== "null") {
         R[L.card.i] = JSON.parse(L.prev);
@@ -324,6 +361,7 @@ async function undo() {
         newCount(-1);
       }
       await logBump(today(), -1, L.r === "ok" && !L.h ? -1 : 0, true);
+      await revUndo(rv && rv.id);
       LS.set("lastEdit", String(Date.now()));
       await dbPut("prog", prog);
     }

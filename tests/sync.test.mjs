@@ -241,3 +241,121 @@ test("a sync that pulls new answers while a book page is open refreshes it inste
   assert.doesNotMatch(await A.page.evaluate(() => $("acs").textContent), /Couldn/, "no sync error is shown");
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
+
+/* ---- the review log ---- */
+const rev = (id, t, extra = {}) => ({ id, deck: "ACICC_Book1", card: "k" + id, mode: "h", t, g: 3, v: 0, el: 0, iv: 3, S: 3.2, D: 5, q: 1, ...extra });
+const revs = (page) => page.evaluate(() => dbAll("revs").then((a) => a.sort((x, y) => (x.id < y.id ? -1 : 1))));
+const queued = (page) => page.evaluate(() => revsQueued().then((a) => a.length));
+const putRevs = (page, list) => page.evaluate((l) => Promise.all(l.map((r) => revPut(r))), list);
+
+test("review log: two devices' answers add up on both, and nothing is sent twice", async () => {
+  const A = await device("revs-two", {}, []);
+  const B = await device("revs-two", {}, []);
+  await putRevs(A.page, [rev("rev-a-000001", T0 + 1), rev("rev-a-000002", T0 + 2)]);
+  await putRevs(B.page, [rev("rev-b-000001", T0 + 3, { g: 1, iv: 0 })]);
+  await sync(A.page);
+  await sync(B.page);
+  await sync(A.page);
+  const a = await revs(A.page);
+  const b = await revs(B.page);
+  assert.deepEqual(a.map((r) => r.id), ["rev-a-000001", "rev-a-000002", "rev-b-000001"]);
+  assert.deepEqual(b.map((r) => r.id), a.map((r) => r.id));
+  assert.equal(b.find((r) => r.id === "rev-a-000002").S, 3.2, "with all its fields");
+  assert.equal(await queued(A.page), 0, "nothing left to send");
+  assert.equal(await queued(B.page), 0);
+  assert.equal(api.rows("reviews").filter((r) => r.id.startsWith("rev-a-") || r.id.startsWith("rev-b-")).length, 3, "each answer once on the server");
+  const before = api.rows("reviews").map((r) => r.updated_at).join();
+  await sync(A.page);
+  await sync(B.page);
+  assert.equal(api.rows("reviews").map((r) => r.updated_at).join(), before, "syncing again changes nothing");
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("review log: an answer made in a session reaches the other device, and so does its undo", async () => {
+  const A = await device("revs-undo", {}, []);
+  const B = await device("revs-undo", {}, []);
+  await A.page.evaluate(() => {
+    localStorage.setItem("si", "0");
+    localStorage.setItem("aa", "0");
+    localStorage.setItem("mode@d1", "p");
+    return openDeck("d1");
+  });
+  await A.page.waitForTimeout(250);
+  await A.page.evaluate(() => start());
+  await A.page.waitForTimeout(400);
+  await A.page.fill("#ansbox input", "wrong");
+  await A.page.click("#go");
+  await A.page.waitForTimeout(350);
+  await sync(A.page);
+  await sync(B.page);
+  const [r] = await revs(B.page);
+  assert.equal(r.g, 1);
+  /* undone after it was synced: marked undone, and that reaches B */
+  await A.page.keyboard.press("u");
+  await A.page.waitForTimeout(350);
+  await sync(A.page);
+  await sync(B.page);
+  const [u] = await revs(B.page);
+  assert.deepEqual([u.id, u.x, u.v], [r.id, 1, 1]);
+  assert.deepEqual([...A.errors, ...B.errors], []);
+});
+
+test("review log: a device whose clock is a day ahead logs its answers on the server's clock", async () => {
+  const DAY = 86400000;
+  const now = Date.now();
+  const B = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
+  await B.context.addInitScript((DAY) => {
+    const real = Date.now;
+    Date.now = () => real() + DAY;
+  }, DAY);
+  await seed(B.page, { cards, prog: {}, logs: [] });
+  await putRevs(B.page, [rev("rev-clock-01", now + DAY - 5000, { el: 2 * DAY })]);
+  await B.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("revs-clock"));
+  const [r] = await revs(B.page);
+  assert.ok(Math.abs(r.t - (now - 5000)) < 2000, "moved onto the server's clock");
+  assert.equal(r.el, 2 * DAY, "a length of time isn't moved");
+  assert.equal(api.rows("reviews").find((x) => x.id === "rev-clock-01").t, r.t, "the device and the server agree");
+  /* edited later (Undo): sent again, but its time isn't moved twice */
+  await B.page.evaluate(() => revUndo("rev-clock-01"));
+  await sync(B.page);
+  assert.equal((await revs(B.page))[0].t, r.t);
+  assert.equal(api.rows("reviews").find((x) => x.id === "rev-clock-01").t, r.t);
+  assert.deepEqual(B.errors, []);
+});
+
+test("review log: an older server without it is skipped quietly, and the answers wait on the device", async () => {
+  const A = await device("revs-old", {}, []);
+  await putRevs(A.page, [rev("rev-old-0001", T0)]);
+  /* an older server: no /sync/reviews, and a push answer that doesn't mention reviews */
+  await A.context.route("**/sync/reviews*", (route) => route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not found"}', headers: { "Access-Control-Allow-Origin": app.url.replace(/\/$/, "") } }));
+  await A.context.route("**/sync/push", async (route) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    delete j.reviews;
+    delete j.reviewsFull;
+    return route.fulfill({ response: res, body: JSON.stringify(j) });
+  });
+  const res = await sync(A.page);
+  assert.ok(res, "the sync finishes");
+  assert.doesNotMatch(await A.page.evaluate(() => $("acs").textContent), /Couldn/);
+  assert.equal(await queued(A.page), 1, "still waiting");
+  /* the server is updated: the answer goes up */
+  await A.context.unroute("**/sync/reviews*");
+  await A.context.unroute("**/sync/push");
+  await A.page.evaluate(() => localStorage.setItem("lastEdit", String(Date.now())));
+  await sync(A.page);
+  assert.equal(await queued(A.page), 0);
+  assert.ok(api.rows("reviews").some((x) => x.id === "rev-old-0001"));
+  assert.deepEqual(A.errors, []);
+});
+
+test("review log: signing in to an account sends the whole log once", async () => {
+  const A = await device("revs-first", {}, []);
+  /* answers that were synced to another account before (sy set, nothing queued) */
+  await putRevs(A.page, [{ ...rev("rev-first-01", T0), q: undefined, sy: 0 }]);
+  await A.page.evaluate(() => clForget());
+  await A.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("revs-first-2"));
+  const owner = api.rows("users").find((u) => u.google_sub === "revs-first-2").id;
+  assert.ok(api.rows("reviews").some((x) => x.id === "rev-first-01" && x.user_id === owner));
+  assert.deepEqual(A.errors, []);
+});

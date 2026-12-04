@@ -5,6 +5,7 @@
    - a note: the later edit wins
    - a day's answer count: each device owns its own row; totals are the sum across devices
    - a stamp: the earliest date wins
+   - a review (one answer in the review log): never conflicts, each has its own id (src/reviews.ts)
    Pushing the same data twice changes nothing, so a retry after a dropped connection is always safe.
 
    Answer times come from the device's clock. A device whose clock is wrong would win every conflict (or lose every
@@ -14,13 +15,14 @@
    its own copy (fixTime in js/cloud.js), so device and server agree. */
 
 import { Env, HttpError, device, int, json, list, obj, readJson, str } from "./http";
+import { MODE_RE, REVIEW_ROOM, reviewStatements } from "./reviews";
 
 const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several requests
 const PAGE = 2000; // cards per pull page
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK_SLACK = 2 * 60_000; // ordinary drift and network delay stay below this; only a really wrong clock is corrected
-/* The quiz modes the app keeps progress for: "c" (the old shared record), and h/p/e combinations, "s:" for sentences. */
-const MODE_RE = /^(c|(s:)?[hpe]{1,3})$/;
+/* The quiz modes the app keeps progress for (MODE_RE, in reviews.ts): "c" (the old shared record), and h/p/e
+   combinations, "s:" for sentences. */
 /* Storage per account, in characters (users.used, kept by triggers in migrations/0002_usage.sql). All six books in every
    mode come to about 5 million, so this leaves room to grow while one account can't fill the database. */
 export const USAGE_CAP = 25_000_000;
@@ -37,16 +39,19 @@ export function fixTime(t: number, skew: number, now: number): number {
   return Math.max(1, Math.min(t + skew, now));
 }
 
-/** POST /sync/push  { device, clock, cards, notes, days, stamps }  →  { stored, skew, now, skipped }
-    clock is the device's Date.now() when it sent the push; older apps leave it out. */
+/** POST /sync/push  { device, clock, cards, notes, days, stamps, reviews }
+      →  { stored, skew, now, skipped, reviews, reviewsFull }
+    clock is the device's Date.now() when it sent the push; older apps leave it out. `reviews` in the answer is how
+    many reviews were stored (an app that sees no number knows the server doesn't keep the review log yet). */
 export async function push(req: Request, env: Env, userId: string): Promise<Response> {
   const b = await readJson(req, 2_000_000);
   const dev = device(b.device);
   const cards = list(b.cards, "cards"),
     notes = list(b.notes, "notes"),
     days = list(b.days, "days"),
-    stamps = list(b.stamps, "stamps");
-  if (cards.length + notes.length + days.length + stamps.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
+    stamps = list(b.stamps, "stamps"),
+    reviews = list(b.reviews, "reviews");
+  if (cards.length + notes.length + days.length + stamps.length + reviews.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
 
   const used = await env.DB.prepare("SELECT used FROM users WHERE id = ?").bind(userId).first<{ used: number }>();
   if (used && used.used >= USAGE_CAP) throw new HttpError(413, "this account's online storage is full");
@@ -132,18 +137,26 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     stmts.push(stampSql.bind(userId, str(s.k, "stamp", 100), day, now));
   }
 
+  // the review log, last; checked whole before anything is written. Past REVIEW_ROOM it isn't stored (see reviews.ts).
+  const reviewsFull = reviews.length > 0 && !!used && used.used >= USAGE_CAP - REVIEW_ROOM;
+  const revStmts = reviewStatements(db, reviews, userId, dev, now, (t) => fixTime(t, skew, now));
+  const revFrom = stmts.length;
+  if (!reviewsFull) stmts.push(...revStmts);
+
   let stored = 0;
+  let storedReviews = 0;
   const skipped: string[] = [];
   for (let i = 0; i < stmts.length; i += 200) {
     const res = await db.batch(stmts.slice(i, i + 200));
     res.forEach((r, j) => {
       const changes = r.meta?.changes ?? 0;
       stored += changes;
+      if (i + j >= revFrom) storedReviews += changes;
       const day = historyAt.get(i + j);
       if (day && !changes) skipped.push(day);
     });
   }
-  return json({ stored, skew, now, skipped });
+  return json({ stored, skew, now, skipped, reviews: storedReviews, reviewsFull });
 }
 
 interface CardRow {

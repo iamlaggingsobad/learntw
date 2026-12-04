@@ -394,6 +394,115 @@ async function clPull() {
   return pulled;
 }
 
+/* ---- the review log (db.js): every answer, append-only and matched by id, so two devices' logs simply add up ----
+   Pushed and pulled on their own, after the cards: a server that doesn't know the log yet (not updated) is skipped
+   quietly and the answers wait on this device. */
+
+/* after a push: the answers the server now has stop waiting. The first time an answer reaches the server its time is
+   moved onto the server's clock, as the server did (fixTime); a later edit keeps the time. */
+const revsDone = (sent, skew, now) => tx("revs", "readwrite", o => {
+  for (const s of sent) {
+    const g = o.get(s.id);
+    g.onsuccess = () => {
+      const r = g.result;
+      /* only if it wasn't changed (Undo) while the push was on its way */
+      if (!r || int0(r.v) !== s.v) {
+        return;
+      }
+      if (r.sy == null && now) {
+        r.t = fixTime(int0(r.t), skew, now);
+      }
+      delete r.q;
+      r.sy = int0(r.v);
+      o.put(r);
+    };
+  }
+});
+
+async function clPushRevs() {
+  /* the account is close to its storage limit: the server keeps the rest for progress. Try again a day later. */
+  if (Date.now() - num(LS.get("clRevFull", "0")) < DAY) {
+    return 0;
+  }
+  /* after signing in, everything is sent once (the server ignores answers it already has) */
+  const all = LS.get("clInit", "") !== "1";
+  const rows = all ? await dbAll("revs") : await revsQueued();
+  const bad = rows.filter(r => !revOk(r));
+  if (bad.length) {
+    /* can't be sent (damaged): keep it here, stop retrying */
+    await revsDone(bad.map(r => ({ id: r.id, v: int0(r.v) })), 0, 0);
+  }
+  const good = rows.filter(revOk).map(revOut);
+  let pushed = 0;
+  for (let i = 0; i < good.length; i += 1500) {
+    const part = good.slice(i, i + 1500);
+    const r = await api("POST", "/sync/push", { device: devId(), clock: Date.now(), reviews: part });
+    /* an older server ignores the log: keep the answers for when it is updated */
+    if (!r || typeof r.reviews !== "number") {
+      return pushed;
+    }
+    if (r.reviewsFull) {
+      LS.set("clRevFull", String(Date.now()));
+      return pushed;
+    }
+    await revsDone(part.map(x => ({ id: x.id, v: x.v })), num(r.skew), num(r.now));
+    pushed += part.length;
+  }
+  return pushed;
+}
+
+/* other devices' answers: added, or replaced by a later edit (higher v) */
+
+async function revsMerge(list) {
+  let n = 0;
+  await tx("revs", "readwrite", o => {
+    for (const x of list) {
+      if (!revOk(x)) {
+        continue;
+      }
+      const g = o.get(x.id);
+      g.onsuccess = () => {
+        const l = g.result;
+        if (!l || int0(x.v) > int0(l.v)) {
+          const v = revOut(x);
+          v.sy = v.v;
+          o.put(v);
+          n++;
+        }
+      };
+    }
+  });
+  return n;
+}
+
+async function clPullRevs() {
+  const since = num(LS.get("clRevSince", "0"));
+  let after = null;
+  let now = 0;
+  let n = 0;
+  do {
+    let r;
+    try {
+      r = await api("GET", "/sync/reviews?device=" + encodeURIComponent(devId()) + "&since=" + since + (after ? "&after=" + encodeURIComponent(after) : ""));
+    }
+    catch (e) {
+      /* an older server: nothing to pull yet */
+      if (/not found|404/.test(e.message)) {
+        return 0;
+      }
+      throw e;
+    }
+    if (!after) {
+      now = num(r.now);
+    }
+    n += await revsMerge(r.reviews || []);
+    after = r.next;
+  } while (after);
+  /* 5 minutes early, like the cards: a push still being written is picked up next time */
+  LS.set("clRevSince", String(Math.max(0, now - 5 * 60000)));
+  return n;
+}
+
 /* ---- running a sync ---- */
 let clBusy = false;
 const clDirty = () => +LS.get("lastEdit", "0") > +LS.get("clLast", "0");
@@ -413,6 +522,8 @@ async function cloudSync(quiet) {
   try {
     const pushed = await clPush();
     const pulled = await clPull();
+    await clPushRevs();
+    await clPullRevs();
     LS.set("clInit", "1");
     LS.set("clLast", String(Date.now()));
     paintAcct();
@@ -438,7 +549,7 @@ async function cloudSync(quiet) {
 /* ---- signing in and out ---- */
 
 function clForget() {
-  ["clTok", "clUser", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew"].forEach(k => {
+  ["clTok", "clUser", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
     try {
       localStorage.removeItem(k);
     }

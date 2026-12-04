@@ -9,6 +9,14 @@ How it works:
 - Each release is tagged `vNN` in git. CI adds the tag after the tests pass on `main`; to tag by hand:
   `git tag -a v73 -m "v73" && git push origin v73`. Then `git diff v72 v73` shows everything a release changed.
 
+## v75 · 2026-12-04
+
+### Added
+- A review log: every answer is now saved on its own (when, how you rated it, how long you took, and the card's
+  memory before and after). Nothing changes on screen yet; it is the start of better statistics and of a scheduler
+  tuned to you. Undo and "Mark correct" change the logged answer too.
+- The review log syncs with your account (answers from all your devices add up) and is saved in backup files.
+
 ## v74 · 2026-12-04
 
 ### Changed

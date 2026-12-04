@@ -7,6 +7,7 @@ import worker from "../src/index.ts";
 import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
 import { USAGE_CAP } from "../src/sync.ts";
+import { REVIEW_ROOM } from "../src/reviews.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -243,12 +244,119 @@ test("each account's storage is counted, and a full account can't push more", as
 
 test("deleting the account removes everything", async () => {
   const tok = await signIn("judy");
-  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("k", 1, 1)], days: [{ day: "2026-12-01", n: 1, ok: 1 }] }, tok);
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("k", 1, 1)], days: [{ day: "2026-12-01", n: 1, ok: 1 }], reviews: [review("judy-rev-1", 5)] }, tok);
   assert.equal((await call("DELETE", "/me", undefined, tok)).status, 200);
   assert.equal((await call("GET", "/me", undefined, tok)).status, 401);
   const tok2 = await signIn("judy");
   const p = await pullAll(tok2);
   assert.equal(p.cards.length + p.days.length, 0, "a fresh account starts empty");
+  assert.equal((await pullReviews(tok2, "device-bbbb")).length, 0, "the review log is gone too");
+});
+
+/* ---- the review log ---- */
+const review = (id: string, t: number, extra: object = {}) => ({ id, deck: "ACICC_Book1", mode: "h", card: "好|hǎo|good", t, g: 3, v: 0, el: 0, iv: 3, ms: 2400, S: 3.17, D: 5.3, ...extra });
+const pullReviews = async (tok: string, device = "device-aaaa", since = 0) => {
+  const out: any[] = [];
+  let after: string | null = null;
+  do {
+    const r = await call("GET", `/sync/reviews?device=${device}&since=${since}` + (after ? `&after=${encodeURIComponent(after)}` : ""), undefined, tok);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    out.push(...r.body.reviews);
+    after = r.body.next;
+  } while (after);
+  return out;
+};
+
+test("reviews: stored once per id, from every device; an edit with a higher count replaces the row", async () => {
+  const tok = await signIn("kim");
+  const push = (device: string, reviews: object[]) => call("POST", "/sync/push", { device, reviews }, tok);
+  const r = await push("phone-1234", [review("rev-phone-01", 1000), review("rev-phone-02", 2000, { g: 1, iv: 0, S0: 3.17, D0: 5.3 })]);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.reviews, 2);
+  assert.equal(r.body.reviewsFull, false);
+  assert.equal((await push("phone-1234", [review("rev-phone-01", 1000)])).body.reviews, 0, "pushing the same answer again changes nothing");
+  // two devices answering offline: their logs add up, nothing is overwritten
+  await push("laptop-123", [review("rev-laptop-1", 1500)]);
+  assert.deepEqual((await pullReviews(tok, "phone-1234", 1)).map((x: any) => x.id), ["rev-laptop-1"], "a device gets the others' answers, not its own");
+  const all = await pullReviews(tok, "phone-1234", 0);
+  assert.deepEqual(all.map((x: any) => x.id).sort(), ["rev-laptop-1", "rev-phone-01", "rev-phone-02"], "a full pull has everything");
+  assert.deepEqual(all.find((x: any) => x.id === "rev-phone-02"), { id: "rev-phone-02", deck: "ACICC_Book1", mode: "h", card: "好|hǎo|good", t: 2000, g: 1, v: 0, el: 0, iv: 0, ms: 2400, S0: 3.17, D0: 5.3, S: 3.17, D: 5.3 });
+  // undone on the phone: the edit (v 1) replaces the row, an older copy (v 0) can't bring it back; the time stays
+  assert.equal((await push("phone-1234", [review("rev-phone-01", 9999, { v: 1, x: 1 })])).body.reviews, 1);
+  assert.equal((await push("tablet-12", [review("rev-phone-01", 1000, { v: 0 })])).body.reviews, 0);
+  const undone = (await pullReviews(tok, "laptop-123", 0)).find((x: any) => x.id === "rev-phone-01");
+  assert.equal(undone.x, 1);
+  assert.equal(undone.t, 1000, "the answer time never changes once stored");
+  // another person's log is separate, even with the same ids
+  const other = await signIn("lee");
+  assert.equal((await call("POST", "/sync/push", { device: "phone-1234", reviews: [review("rev-phone-01", 5)] }, other)).body.reviews, 1);
+  assert.equal((await pullReviews(other)).length, 1);
+  assert.equal((await pullReviews(tok, "x-device-1")).length, 3);
+});
+
+test("reviews: a wrong device clock is corrected once; later edits keep the time", async () => {
+  const tok = await signIn("mia");
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const r = await call("POST", "/sync/push", { device: "device-aaaa", clock: now + DAY, reviews: [review("rev-clock-1", now + DAY - 5000, { el: 3 * DAY })] }, tok);
+  assert.ok(Math.abs(r.body.skew + DAY) < 1000);
+  const got = (await pullReviews(tok, "device-bbbb"))[0];
+  assert.ok(Math.abs(got.t - (now - 5000)) < 1000, "moved onto the server's clock");
+  assert.equal(got.el, 3 * DAY, "a length of time isn't moved");
+  await call("POST", "/sync/push", { device: "device-aaaa", clock: now + DAY, reviews: [review("rev-clock-1", got.t, { v: 1, g: 2 })] }, tok);
+  const again = (await pullReviews(tok, "device-bbbb"))[0];
+  assert.equal(again.g, 2);
+  assert.equal(again.t, got.t, "not moved a second time");
+  // a time in the future is never stored
+  await call("POST", "/sync/push", { device: "device-aaaa", reviews: [review("rev-future", now + 10 * DAY)] }, tok);
+  assert.ok((await pullReviews(tok, "device-bbbb")).find((x: any) => x.id === "rev-future").t <= Date.now());
+});
+
+test("reviews: pulled in pages", async () => {
+  const tok = await signIn("ned");
+  const all = Array.from({ length: 6000 }, (_, i) => review("rev-page-" + String(i).padStart(5, "0"), 100 + i));
+  for (let i = 0; i < all.length; i += 2000) assert.equal((await call("POST", "/sync/push", { device: "device-aaaa", reviews: all.slice(i, i + 2000) }, tok)).status, 200);
+  const got = await pullReviews(tok, "device-bbbb");
+  assert.equal(got.length, 6000);
+  assert.equal(new Set(got.map((x: any) => x.id)).size, 6000, "nothing lost or repeated");
+  assert.equal((await call("GET", "/sync/reviews?device=device-bbbb&since=0&after=nope", undefined, tok)).status, 400);
+});
+
+test("reviews: bad input is refused whole, and only the known quiz modes are taken", async () => {
+  const tok = await signIn("ola");
+  const p = (reviews: object[]) => call("POST", "/sync/push", { device: "device-aaaa", reviews }, tok);
+  const bad: [string, object][] = [
+    ["short id", { id: "x" }],
+    ["id with spaces", { id: "has spaces in it" }],
+    ["unknown mode", { mode: "zz" }],
+    ["grade 5", { g: 5 }],
+    ["no time", { t: undefined }],
+    ["negative interval", { iv: -1 }],
+    ["answer time too long", { ms: 3_600_000 }],
+    ["difficulty out of range", { D: 11 }],
+    ["stability not a number", { S: "big" }],
+    ["undone not 0/1", { x: 2 }],
+  ];
+  for (const [what, extra] of bad) assert.equal((await p([review("rev-ok-0001", 5), review("rev-bad-0001", 5, extra)])).status, 400, what);
+  assert.equal((await pullReviews(tok)).length, 0, "nothing from a refused push was stored");
+  for (const mode of ["c", "hpe", "s:p"]) assert.equal((await p([review("rev-mode-" + mode.replace(":", ""), 5, { mode })])).status, 200, mode);
+  const big = Array.from({ length: 2001 }, (_, i) => review("rev-many-" + i, 5));
+  assert.equal((await p(big)).status, 413, "the per-push limit counts reviews");
+});
+
+test("reviews: counted in the account's storage, and stopped before the limit so progress keeps its room", async () => {
+  const tok = await signIn("pia");
+  const used = () => (env.DB.db.prepare("SELECT used FROM users WHERE google_sub = 'pia'").get() as { used: number }).used;
+  const push = (body: object) => call("POST", "/sync/push", { device: "device-aaaa", ...body }, tok);
+  await push({ reviews: [review("rev-used-01", 5)] });
+  assert.ok(used() > 60, "a review is counted");
+  env.DB.db.prepare("UPDATE users SET used = ? WHERE google_sub = 'pia'").run(USAGE_CAP - REVIEW_ROOM);
+  const r = await push({ reviews: [review("rev-used-02", 6)], cards: [card("k9", 7, 1)] });
+  assert.equal(r.status, 200, "the push still works");
+  assert.equal(r.body.reviewsFull, true);
+  assert.equal(r.body.reviews, 0, "but the review isn't stored");
+  assert.equal((await pullAll(tok)).cards.length, 1, "while progress still is");
+  assert.equal((await pullReviews(tok, "device-bbbb")).length, 1);
 });
 
 /* a stand-in for Cloudflare's rate limiter: `n` requests per key, then refused */

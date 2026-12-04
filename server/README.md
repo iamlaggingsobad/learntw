@@ -86,8 +86,11 @@ and the app shows "Couldn't sync: too many requests". `/health` is never limited
 ### Storage limit
 
 Each account may store up to 25 million characters (`USAGE_CAP` in `src/sync.ts`; all six books in every mode take
-about 5 million). `users.used` keeps the count, updated by triggers (`migrations/0002_usage.sql`). A full account gets
-413 "this account's online storage is full" on push; pulling still works.
+about 5 million). `users.used` keeps the count, updated by triggers (`migrations/0002_usage.sql`, and
+`0003_reviews.sql` for the review log). A full account gets 413 "this account's online storage is full" on push;
+pulling still works. The review log (about 150 characters an answer) stops being stored 5 million characters before
+the limit (`REVIEW_ROOM` in `src/reviews.ts`), so it can never crowd out progress: the push still succeeds, says
+`reviewsFull`, and the app keeps those answers on the device.
 
 To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`.
 Never edit a migration that has already run.
@@ -124,6 +127,7 @@ Conflicts are settled per row inside a single SQL upsert, so requests can arrive
 | Notes | later edit wins | |
 | Answers per day | one row per device, totals are sums | two devices studying the same day add up instead of overwriting |
 | Stamps | earliest date wins | |
+| Review log | each answer has its own id, made on the device: a row is stored once; only an edit of that answer (Undo, "Mark correct", with a higher edit count `v`) replaces it, and its time never changes | append-only, so two devices' logs simply add up (`src/reviews.ts`, `GET /sync/reviews`) |
 
 Pulls are incremental (`updated_at > since`) with keyset pagination over `(updated_at, deck, mode, card)`, so
 large first syncs come in pages without skipping or repeating rows. The app keeps a 10-second overlap on `since`;

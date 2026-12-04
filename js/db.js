@@ -3,8 +3,12 @@
 /* ---------- storage (IndexedDB) ---------- */
 /* Raise DB_VERSION to add a store. Upgrades only create the stores that are missing: creating one that already exists
    throws, which would abort the upgrade and leave the app unable to open its storage at all. */
-const DB_VERSION = 1;
-const STORES = ["decks", "media", "prog", "log"];
+const DB_VERSION = 2;
+/* v2 added "revs", the review log (see revAdd below) */
+const STORES = ["decks", "media", "prog", "log", "revs"];
+/* indexes, made the same way (only when missing). revs: "q" holds only the answers still to sync (an index skips
+   records without the field), "t" lists answers in time order. */
+const INDEXES = { revs: ["q", "t"] };
 const dbp = new Promise((res, rej) => {
   try {
     const r = indexedDB.open("typein-practice", DB_VERSION);
@@ -13,6 +17,14 @@ const dbp = new Promise((res, rej) => {
       for (const s of STORES) {
         if (!d.objectStoreNames.contains(s)) {
           d.createObjectStore(s, { keyPath: "id" });
+        }
+      }
+      for (const s in INDEXES) {
+        const o = r.transaction.objectStore(s);
+        for (const ix of INDEXES[s]) {
+          if (!o.indexNames.contains(ix)) {
+            o.createIndex(ix, ix);
+          }
         }
       }
     };
@@ -85,6 +97,72 @@ const logBump = (id, dn, dok, onlyIfThere) => logEdit(id, l => (l || !onlyIfTher
 const putMany = (s, a) => tx(s, "readwrite", o => {
   a.forEach(v => o.put(v));
 });
+
+/* ---------- the review log: one record per answer, never rewritten by sync ----------
+   {id, deck, card, mode, t, g, v, ms, el, S0, D0, S, D, iv, x, q, sy}
+   id    made on this device, unique across devices; sync and backups match answers by it
+   deck  the deck's sync key (deckKey), card its key (kk), mode the quiz mode (as in prog.m)
+   t     when it was answered; g the grade: 1 wrong, 2 right with a hint, 3 right, 4 easy (flashcards)
+   v     edit count: Undo, "Mark correct" and a poor handwriting step edit the last answer; the higher v wins
+   ms    time from showing the card to answering (capped at 10 min), when known
+   el    time since the card's previous answer, in ms (0: a new card)
+   S0 D0 the FSRS memory before this answer, S D after (missing when the scheduler is Simple)
+   iv    days until the card is due again (0: again today)
+   x     1 when undone: kept, so the undo reaches other devices, but left out of stats and tuning
+   q     1 while it still has to be synced; sy the v last synced.
+   el and iv are lengths of time, not clock times, so only t needs the sync's clock fix. */
+const REV_MS_MAX = 600000;
+const newId = () => Date.now().toString(36) + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join("");
+const revPut = r => dbPut("revs", r);
+const revGet = id => dbGet("revs", id);
+const revInt = v => Math.max(0, Math.round(Number.isFinite(+v) ? +v : 0));
+const REV_ID = /^[A-Za-z0-9_-]{8,40}$/;
+const REV_MODE = /^(c|(s:)?[hpe]{1,3})$/;
+const revOk = r => !!r && typeof r.id === "string" && REV_ID.test(r.id) && typeof r.deck === "string" && r.deck.length >= 1 && r.deck.length <= 300 && typeof r.card === "string" && r.card.length >= 1 && r.card.length <= 600 && typeof r.mode === "string" && REV_MODE.test(r.mode) && revInt(r.t) > 0 && [1, 2, 3, 4].includes(+r.g);
+/* a review as it is synced, saved in a backup or read back from one: plain numbers only, within the server's limits
+   (server/src/reviews.ts) */
+
+function revOut(r) {
+  const o = { id: r.id, deck: r.deck, mode: r.mode, card: r.card, t: revInt(r.t), g: +r.g, v: Math.min(1000, revInt(r.v)), el: revInt(r.el), iv: Math.min(36500, revInt(r.iv)) };
+  if (r.ms != null && Number.isFinite(+r.ms)) {
+    o.ms = Math.min(REV_MS_MAX, revInt(r.ms));
+  }
+  for (const k of ["S0", "S"]) {
+    if (Number.isFinite(r[k]) && r[k] >= 0 && r[k] <= 36500) {
+      o[k] = +r[k];
+    }
+  }
+  for (const k of ["D0", "D"]) {
+    if (Number.isFinite(r[k]) && r[k] >= 0 && r[k] <= 10) {
+      o[k] = +r[k];
+    }
+  }
+  if (r.x) {
+    o.x = 1;
+  }
+  return o;
+}
+
+/* every answer still to sync */
+const revsQueued = () => tx("revs", "readonly", o => o.index("q").getAll());
+
+/* Undo: an answer that never left this device is simply removed; one that was synced is marked undone (x) so other
+   devices learn about it too. */
+
+async function revUndo(id) {
+  const r = id && await revGet(id);
+  if (!r) {
+    return;
+  }
+  if (r.sy == null) {
+    await dbDel("revs", id);
+    return;
+  }
+  r.x = 1;
+  r.v = (r.v || 0) + 1;
+  r.q = 1;
+  await revPut(r);
+}
 
 /* ---------- remembering renames and deletes, so sync can’t bring old names or deleted decks back ---------- */
 const NK = "deckNames";

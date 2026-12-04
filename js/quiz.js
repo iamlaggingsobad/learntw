@@ -30,6 +30,7 @@ function next() {
     return;
   }
   cur = queue.shift();
+  shownAt = performance.now();
   checked = false;
   hinted = false;
   playedShow = false;

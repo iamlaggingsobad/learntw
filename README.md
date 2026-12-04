@@ -29,7 +29,7 @@ js/               app code, plain scripts loaded in this order (later files use 
   tones.js          pinyin syllables and tones, pinyin → zhuyin, tone colours
   fsrs.js           FSRS scheduler (the "Simple" step ladder lives in answer.js)
   sfx.js            sound effects, synthesised in the browser (no audio files)
-  db.js             IndexedDB storage (decks, audio, progress, daily log)
+  db.js             IndexedDB storage (decks, audio, progress, daily log, review log)
   anki-import.js    reading .apkg / .txt / .csv / .tsv decks
   stats.js          audio playback, quiz modes, per-deck statistics
   home.js           home screen, calendar, deck screen
@@ -82,11 +82,12 @@ npm run test:server         # the account server
 | File | What it checks |
 |---|---|
 | `tests/release.test.mjs` | Release check, no browser: versions match, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
-| `tests/storage.test.mjs` | A future storage version opens without losing data |
+| `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
+| `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
-| `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code |
+| `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.

@@ -395,7 +395,7 @@ function wrNext(s) {
 }
 
 async function regradeHint(L) {
-  await L.p;
+  const was = await L.p;
   const R = MP(prog, L.m);
   if (L.prev && L.prev !== "null") {
     R[L.card.i] = JSON.parse(L.prev);
@@ -406,7 +406,7 @@ async function regradeHint(L) {
   L.h = true;
   right = Math.max(0, right - 1);
   missed.push({ i: L.card.i, c: L.card.c });
-  L.p = record(L.card.i, L.m, true, true, true);
+  L.p = record(L.card.i, L.m, true, true, true, false, was);
   await L.p;
   paintScore();
 }

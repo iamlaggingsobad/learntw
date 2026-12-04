@@ -8,10 +8,12 @@
      DELETE /me              delete my account and all my data
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
+     GET    /sync/reviews    get the review log from the other devices
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
+import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
 
 export type { Env };
@@ -45,6 +47,8 @@ async function route(req: Request, env: Env): Promise<Response> {
       return push(req, env, (await signedIn(req, env)).userId);
     case "GET /sync/pull":
       return pull(url, env, (await signedIn(req, env)).userId);
+    case "GET /sync/reviews":
+      return pullReviews(url, env, (await signedIn(req, env)).userId);
     default:
       throw new HttpError(404, "not found");
   }

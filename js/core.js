@@ -42,6 +42,8 @@ $("np").onclick = () => stepV("n", 5, 5, 200);
 $("nnm").onclick = () => stepV("nn", -5, 0, 100);
 $("nnp").onclick = () => stepV("nn", 5, 0, 100);
 let lastRec = null;
+/* when the card on screen was shown (performance.now()), for the time-to-answer in the review log */
+let shownAt = 0;
 let zipRef = null;
 let media = {};
 let groups = [];

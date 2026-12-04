@@ -2,7 +2,7 @@
 
 async function buildExport() {
   const ds = await dbAll("decks");
-  const out = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), decks: [], log: await dbAll("log"), names: nameMap() };
+  const out = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile) };
   for (const d of ds) {
     const p = (await dbGet("prog", d.id)) || { c: {} };
     const c = {};
@@ -32,6 +32,43 @@ async function buildExport() {
     out.decks.push({ name: d.name, src: d.src || "", n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
   }
   return out;
+}
+
+/* the review log in a backup: the answers themselves, not this device's sync state (q, sy) */
+
+function revFile(r) {
+  const o = { ...r };
+  delete o.q;
+  delete o.sy;
+  return o;
+}
+
+/* restoring the review log: answers are matched by id, so restoring twice, or a file from another device, never adds an
+   answer twice. A restored answer is synced like a new one (the server ignores answers it already has). */
+
+async function revsRestore(list) {
+  if (!Array.isArray(list)) {
+    return 0;
+  }
+  let n = 0;
+  await tx("revs", "readwrite", o => {
+    for (const x of list) {
+      if (!revOk(x)) {
+        continue;
+      }
+      const g = o.get(x.id);
+      g.onsuccess = () => {
+        const l = g.result;
+        if (!l || revInt(x.v) > revInt(l.v)) {
+          const v = revOut(x);
+          v.q = 1;
+          o.put(v);
+          n++;
+        }
+      };
+    }
+  });
+  return n;
 }
 
 /* ---------- backup files: a copy of your progress you keep yourself (works without an account) ---------- */
@@ -330,6 +367,7 @@ async function importProgress(o) {
     return e;
   });
   await putMany("log", days);
+  await revsRestore(o.revs);
   return "Restored: " + plural(merged, "word") + " updated" + (merged ? "" : " (this device already had everything in the file)") + "." + (created ? " Added " + plural(created, "book") + " without audio: install " + (created === 1 ? "it" : "them") + " to hear words and see stroke order." : "") + (skipped.length ? " Couldn’t match: " + skipped.join(", ") + " (install those books first, then restore again)." : "");
 }
 
