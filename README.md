@@ -68,7 +68,8 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
    `<link>` / `<script>` list in `index.html` and the `CORE` / `STATIC` lists in `sw.js`.
 3. Bump `VERSION` in `sw.js` (for example `learntw-v1.0.0` → `learntw-v1.0.1`) and `app-version` in `index.html`
    to the same version, so installed copies update. Fixes only bump the last number, new or changed things the
-   middle one, breaking changes the first (the table is at the top of `CHANGELOG.md`) (and `LIBS` if a library or icon changed, `FONTS` if fonts/ changed).
+   middle one, breaking changes the first (the table is at the top of `CHANGELOG.md`). Also bump `LIBS` if a
+   library or icon changed, and `FONTS` if fonts/ changed.
 4. Add a section for the new version at the top of `CHANGELOG.md`. `npm test` checks steps 2–4.
 
 ## Tests
