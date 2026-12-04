@@ -21,6 +21,12 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.2.2 · 2026-12-04
+
+### Fixed
+- Back (the card before) no longer shows the drawing pad's character as big misshapen blobs; the pad is left out
+  of that view.
+
 ## v1.2.1 · 2026-12-04
 
 ### Fixed
