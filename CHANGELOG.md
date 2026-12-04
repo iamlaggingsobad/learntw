@@ -21,6 +21,16 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.3.0 · 2026-12-04
+
+### Added
+- Back: when you look more than one card back, a Next button (or N) steps forward one card.
+
+### Changed
+- With Draw after the answer on, stroke order (Animate, Practise) is in the Draw it pad, and the note drawer is
+  just notes and dictionaries. With it off, the drawer is as before.
+- Back keeps the note drawer and the Draw it pad at the bottom, for the card you're looking at.
+
 ## v1.2.2 · 2026-12-04
 
 ### Fixed
