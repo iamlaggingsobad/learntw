@@ -21,6 +21,13 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.2.0 · 2026-12-04
+
+### Added
+- Draw after the answer (Settings › On the card, off by default): after each answer, draw the word stroke by stroke
+  on a small pad. Practice only: it doesn't change the score or when the word comes back. Skip, Next or Enter moves
+  on. Works offline with the stroke data that comes with each book.
+
 ## v1.1.1 · 2026-12-04
 
 ### Fixed
