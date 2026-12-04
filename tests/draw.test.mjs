@@ -189,3 +189,17 @@ test("flashcards: the pad shows after the flip, Skip closes it, and grading stil
   assert.ok(await page.evaluate(() => getRec(prog, "p", 0).t > Date.now() - 60000), "graded as usual");
   assert.deepEqual(errors, []);
 });
+
+test("a word with stroke data for only some characters gets no pad, rather than half the word", async () => {
+  // 一丁: only 一 has stroke data here
+  const { page, errors } = await fresh({}, ["一"]);
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  assert.equal(await padShown(page), true, "一 alone has its data");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => cur.c.h), "一丁");
+  await answer(page, "yi1 ding1");
+  assert.equal(await padShown(page), false);
+  assert.deepEqual(errors, []);
+});

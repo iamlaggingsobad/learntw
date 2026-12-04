@@ -13,15 +13,16 @@ function drawChars(h) {
   return [...w].filter(ch => CJK.test(ch));
 }
 
-/* the stroke data saved with the book on import; characters without it are left out, so an old import or a
-   restored backup without audio and strokes simply shows no pad */
+/* the stroke data saved with the book on import. If any character lacks it, nothing is returned: drawing only part
+   of a word would teach it wrong. So an old import, or a restored backup without audio and strokes, shows no pad. */
 async function drawData(chars) {
   const out = [];
   for (const ch of chars) {
     const r = await dbGet("media", deck.id + "|hw|" + ch).catch(() => null);
-    if (r && r.d) {
-      out.push({ ch, data: JSON.parse(new TextDecoder().decode(r.d)) });
+    if (!r || !r.d) {
+      return [];
     }
+    out.push({ ch, data: JSON.parse(new TextDecoder().decode(r.d)) });
   }
   return out;
 }
