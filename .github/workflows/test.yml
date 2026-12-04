@@ -27,8 +27,8 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -43,10 +43,10 @@ jobs:
     name: App (browser)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install test tools
@@ -68,7 +68,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       # check out first: the job runs in server/, which only exists after checkout
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: server
       - name: Check for the Cloudflare token
@@ -80,7 +80,7 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.token.outputs.ok == 'true'
         with:
           node-version: 22
@@ -104,7 +104,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: index.html
           sparse-checkout-cone-mode: false
@@ -138,21 +138,26 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_HOST == 'github-pages'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # only what the browser needs: no server code, tests, notes or anything else in the repo
       - name: Collect the site's files
         run: |
           mkdir _site
           cp -r index.html manifest.json sw.js css js icons vendor fonts decks LICENSE THIRD_PARTY_NOTICES.md PRIVACY.md _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # the upload and deploy actions are a matched pair (same major version): mixing majors can make deploy-pages
+      # miss the artifact ("No artifacts named github-pages")
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages
