@@ -80,6 +80,29 @@ test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; 
   assert.equal(await page.evaluate(() => $("rtrow").classList.contains("off")), false);
   await page.click('#scseg input[value="simple"]', { force: true });
   assert.equal(await page.evaluate(() => $("rtrow").classList.contains("off")), true, "only FSRS uses it");
+  /* dimmed means it can't be changed */
+  assert.deepEqual([await page.isDisabled("#rtm"), await page.isDisabled("#rtp")], [true, true]);
+  await page.click("#rtp", { force: true });
+  assert.equal(await page.innerText("#rtv"), "80%", "unchanged while dimmed");
+  await page.click('#scseg input[value="fsrs"]', { force: true });
+  assert.deepEqual([await page.isDisabled("#rtm"), await page.isDisabled("#rtp")], [true, false], "back to FSRS: only the limit holds");
+  assert.deepEqual(errors, []);
+});
+
+test("New words a day can't be changed while Learn new words is off", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(300);
+  assert.deepEqual([await page.isDisabled("#nwm"), await page.isDisabled("#nwp")], [false, false]);
+  await page.click("#ln", { force: true });
+  assert.equal(await page.evaluate(() => $("nwrow").classList.contains("off")), true);
+  assert.deepEqual([await page.isDisabled("#nwm"), await page.isDisabled("#nwp")], [true, true]);
+  const before = await page.innerText("#nwv");
+  await page.click("#nwp", { force: true });
+  assert.equal(await page.innerText("#nwv"), before, "unchanged while dimmed");
+  await page.click("#ln", { force: true });
+  assert.deepEqual([await page.isDisabled("#nwm"), await page.isDisabled("#nwp")], [false, false]);
   assert.deepEqual(errors, []);
 });
 

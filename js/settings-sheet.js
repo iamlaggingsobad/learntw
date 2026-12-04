@@ -162,15 +162,19 @@ function paintSched() {
   const r = retPct(LS.get("ret", String(RET_DEF)));
   $("rtv").textContent = r + "%";
   $("rtn").textContent = "You’ll still know about " + r + "% of words when they come back. Lower means fewer reviews but more forgetting.";
-  $("rtm").disabled = r <= RET_MIN;
-  $("rtp").disabled = r >= RET_MAX;
-  /* only FSRS uses it: the Simple ladder has fixed steps */
-  $("rtrow").classList.toggle("off", !fsrsOn());
-  $("rtrow").title = fsrsOn() ? "" : "Used by the FSRS scheduler only.";
+  /* only FSRS uses it: the Simple ladder has fixed steps. Dimmed rows can't be changed, so nothing changes unseen. */
+  const fs = fsrsOn();
+  $("rtm").disabled = !fs || r <= RET_MIN;
+  $("rtp").disabled = !fs || r >= RET_MAX;
+  $("rtrow").classList.toggle("off", !fs);
+  $("rtrow").title = fs ? "" : "Used by the FSRS scheduler only.";
   const n = +LS.get("nwcap", "0") || 0;
   $("nwv").textContent = n ? String(n) : "No limit";
   $("nwrow").title = n ? newCount() + " of " + n + " started today" : "";
-  $("nwrow").classList.toggle("off", !$("ln").checked);
+  const ln = $("ln").checked;
+  $("nwrow").classList.toggle("off", !ln);
+  $("nwm").disabled = !ln;
+  $("nwp").disabled = !ln;
   $("wr").checked = LS.get("wr", "0") === "1";
 }
 document.querySelectorAll('#scseg input').forEach(i => i.onchange = () => {
