@@ -25,6 +25,12 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.5.1 · 2026-12-04
+
+### Fixed
+- What's new now also shows after an update on a device that has no books yet.
+- If the browser won't save settings, the What's new note no longer comes back on every start.
+
 ## v1.5.0 · 2026-12-04
 
 ### Added

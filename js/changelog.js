@@ -2,6 +2,19 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.5.1",
+    "d": "2026-12-04",
+    "s": [
+      [
+        "Fixed",
+        [
+          "What’s new now also shows after an update on a device that has no books yet.",
+          "If the browser won’t save settings, the What’s new note no longer comes back on every start."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.5.0",
     "d": "2026-12-04",
     "s": [
