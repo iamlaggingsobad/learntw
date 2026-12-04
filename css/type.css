@@ -21,6 +21,5 @@ rt{font-family:var(--serif);font-weight:600}
 .sec-h h2,.nm b,.lst-h b,.page h2,.dlg-h b,details>summary,.fh b,.bkrow b,.pr b,.empty b{font-weight:560}
 .fb b{font-weight:480}
 .done .prompt{font-weight:560}
-.sec-d>summary,.prac>summary,.opt>summary{font-size:17px}
+.prac>summary,.opt>summary{font-size:17px}
 .more>summary{font-size:16px}
-.calx>summary{font-weight:500}

@@ -402,11 +402,7 @@ async function regradeHint(L) {
   } else {
     delete R[L.card.i];
   }
-  const l = await dbGet("log", today());
-  if (l) {
-    logAdd(l, 0, -1);
-    await dbPut("log", l);
-  }
+  await logBump(today(), 0, -1, true);
   L.h = true;
   right = Math.max(0, right - 1);
   missed.push({ i: L.card.i, c: L.card.c });

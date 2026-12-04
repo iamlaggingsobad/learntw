@@ -127,3 +127,61 @@ test("a finished lesson moves the Today ticket on to the next lesson", async () 
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
   assert.deepEqual(errors, []);
 });
+
+/* Lesson 1 learned (cards 0-6), with "Just Lesson 1" picked on the book. dueL1 / dueL2: which lesson has a review due. */
+const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
+  const m = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: dueL1 ? 1 : 9e12, s: 2, r: 2, w: 0, t: 1 }]));
+  if (dueL2) {
+    m[7] = { b: 2, d: 1, s: 2, r: 2, w: 0, t: 1 };
+  }
+  return { m: { h: m } };
+};
+
+test("the Today ticket names the book and lesson its reviews come from, and what comes next", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
+  assert.match(await page.innerText("#tks"), /7 reviews due: ACICC Book 1, Lesson 1$/);
+  assert.match(await page.innerText("#tkn"), /New words after that: ACICC Book 1, Lesson 2/);
+  assert.equal(await page.isVisible("#tkl"), false, "lesson picker link only when learning new words");
+  assert.deepEqual(errors, []);
+});
+
+test("reviews from the Today ticket ignore the book's lesson filter", async () => {
+  // only a Lesson 2 card is due, but the book is set to "Just Lesson 1": the old code re-drilled Lesson 1 instead
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
+  assert.match(await page.innerText("#tks"), /1 review due: ACICC Book 1, Lesson 2$/);
+  await page.click("#allbtn");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
+  assert.equal(await page.evaluate(() => reviewAhead), false);
+  assert.equal(await page.evaluate(() => lr && lr.join("|")), "B1L01|B1L01", "the book's own filter is kept");
+  assert.deepEqual(errors, []);
+});
+
+test("starting a finished lesson from the book offers the next lesson", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone());
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(250);
+  await page.evaluate(() => start());
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText("#dlgt"), /Lesson 1 is done/);
+  assert.match(await page.innerText("#dlgo"), /Go to Lesson 2/);
+  await page.click("#dlgo");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => localStorage.getItem("lr_d1")), "B1L02|B1L02");
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L02");
+  assert.deepEqual(errors, []);
+});
+
+test("choosing to stay on a finished lesson reviews it ahead, and says which lesson", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone());
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(250);
+  await page.evaluate(() => start());
+  await page.waitForTimeout(300);
+  await page.click("#dlgc");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => localStorage.getItem("lr_d1")), "B1L01|B1L01");
+  assert.equal(await page.evaluate(() => cur.c.g), "B1L01");
+  assert.match(await page.innerText("#qn"), /Nothing is due in Lesson 1 right now/);
+  assert.deepEqual(errors, []);
+});

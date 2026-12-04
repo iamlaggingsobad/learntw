@@ -68,9 +68,6 @@
 .tt td.z{color:var(--pencil);font-weight:400}
 .trk{margin-top:0}
 .trk .lbl{margin-bottom:2px}
-.trk-h{display:flex;align-items:baseline;justify-content:space-between}
-.trk-h .lbl{margin-bottom:2px}
-.trk-h small{font-size:12.5px}
 .trk-l{position:relative;max-height:var(--cap,999px);overflow:hidden;transition:max-height .42s var(--ease)}
 .trk-l.has-more:not(.all){-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .trk-l.all{max-height:min(var(--full,999px),340px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
@@ -87,14 +84,7 @@
 .tw-c .zi{font-size:11.5px}
 .tw-c .lc{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;color:var(--ink-red);font-size:12.5px;font-weight:700;transform:rotate(-6deg)}
 .tw-c .lc::before{content:"";position:absolute;inset:0;border:1.8px solid currentColor;border-radius:3px;filter:url(#ink)}
-.tile{text-align:center}
-.tile .i{display:none}
-.tile small{font-size:12.5px}
-.tile b{display:block;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}
 .stk{display:none!important}
-details.sub{margin-top:0}
-.chart{display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:8px}
-.chart i{flex:1;background:var(--ac);border-radius:2px 2px 0 0;min-height:3px;opacity:.8}
 .fc{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
 .fc div{flex:1;text-align:center;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end}
 .fc i{display:block;width:100%;background:var(--ac);opacity:.8;border-radius:2px 2px 0 0}

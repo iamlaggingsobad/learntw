@@ -44,7 +44,6 @@
 .step{display:flex;align-items:center;background:var(--page);border:1px solid var(--rule);border-radius:8px;padding:2px}
 .step b{flex:1;text-align:center;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
 .step .ib{width:38px;height:38px;border:0;background:none}
-.tgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chp{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--page);color:var(--mut);font-size:14.5px;cursor:pointer;user-select:none}
 .chp input{position:absolute;opacity:0;pointer-events:none}
 .chp .zi{font-size:12px}

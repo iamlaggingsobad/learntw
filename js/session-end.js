@@ -2,7 +2,6 @@
 
 /* ================= end of a session ================= */
 let missed = [];
-let lastSess = null;
 
 async function finishSession(o) {
   show_("done");
@@ -73,7 +72,6 @@ async function finishSession(o) {
     right = 0;
     total = 0;
     seen = new Set();
-    missed = [];
     missed = [];
     reviewAhead = false;
     $("qn").classList.add("hid");

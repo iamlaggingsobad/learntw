@@ -237,10 +237,7 @@ async function tnAnswer(i) {
   $("tnext").textContent = tn.k >= tn.qs.length ? "Finish" : "Next";
   $("tnext").classList.remove("hid");
   $("tnext").focus();
-  const id = today();
-  const l = (await dbGet("log", id)) || { id, n: 0, ok: 0 };
-  logAdd(l, 1, good ? 1 : 0);
-  await dbPut("log", l);
+  await logBump(today(), 1, good ? 1 : 0);
   LS.set("lastEdit", String(Date.now()));
 }
 

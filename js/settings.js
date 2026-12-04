@@ -87,8 +87,12 @@ $("skip").onclick = () => {
 };
 $("hint").onclick = helpTap;
 $("reset").onclick = async () => {
-  if (await uiConfirm("Reset this deck?", "All progress for “" + deck.name + "” goes back to new. Your stamps stay.", { ok: "Reset", danger: true })) {
-    await dbPut("prog", { id: deck.id, c: {}, m: {} });
+  if (await uiConfirm("Reset this deck?", "All progress for “" + deck.name + "” goes back to new. Your stamps and notes stay.", { ok: "Reset", danger: true })) {
+    /* rs: when it was reset. Sync then ignores answers from before it, so older progress kept in your account (or
+       pulled again later) can't bring the deck back. Notes are not progress: they stay. */
+    const old = ((prog && prog.id === deck.id) ? prog : await dbGet("prog", deck.id)) || {};
+    await dbPut("prog", { id: deck.id, c: {}, m: {}, u: old.u || {}, rs: Date.now() });
+    LS.set("lastEdit", String(Date.now()));
     openDeck(deck.id);
   }
 };
@@ -103,6 +107,8 @@ $("ren").onclick = async () => {
     return;
   }
   const was = deck.name;
+  /* sync knows the deck by the name it was installed under, so it keeps syncing after a rename */
+  deck.src = deck.src || was;
   deck.name = n;
   await dbPut("decks", deck);
   markRen(was, n);

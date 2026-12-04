@@ -29,7 +29,7 @@ async function buildExport() {
         u[kk(k)] = p.u[i];
       }
     }
-    out.decks.push({ name: d.name, n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
+    out.decks.push({ name: d.name, src: d.src || "", n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
   }
   return out;
 }
@@ -265,7 +265,8 @@ async function importProgress(o) {
     }
     const rs = resolveName(x.name);
     x.name = rs.name;
-    let d = rs.del ? null : ds.find(d => d.name.toLowerCase() === x.name.toLowerCase() && !used.has(d.id));
+    const same = d => d.name.toLowerCase() === x.name.toLowerCase() || (!!x.src && String(d.src || d.name).toLowerCase() === String(x.src).toLowerCase());
+    let d = rs.del ? null : ds.find(d => same(d) && !used.has(d.id));
     if (!d) {
       d = byCards(x);
     }
@@ -281,7 +282,7 @@ async function importProgress(o) {
         skipped.push(x.name);
         continue;
       }
-      d = { id: "d" + Date.now() + created, name: x.name, cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: String(k.g || ""), a: "" })) };
+      d = { id: "d" + Date.now() + created, name: x.name, src: typeof x.src === "string" && x.src ? x.src : x.name, cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: String(k.g || ""), a: "" })) };
       await dbPut("decks", d);
       ds.push(d);
       created++;
@@ -315,7 +316,20 @@ async function importProgress(o) {
   }
   const have = {};
   (await dbAll("log")).forEach(l => have[l.id] = l);
-  await putMany("log", (o.log || []).filter(l => l && l.id && (!have[l.id] || l.n > have[l.id].n)));
+  /* A day from the file counts as this device's own answers, but it may be a copy of another device's answers that
+     are already in your account. h marks past days as copies: sync sends them as history, and the server keeps
+     them only if no other device reported that day (so a restore never counts a day twice). */
+  const td = today();
+  const days = (o.log || []).filter(l => l && typeof l.id === "string" && Number.isFinite(l.n) && (!have[l.id] || l.n > have[l.id].n)).map(l => {
+    const n = Math.max(0, Math.round(l.n));
+    const ok = Math.min(n, Math.max(0, Math.round(Number(l.ok) || 0)));
+    const e = { id: l.id, n, ok, mn: n, mok: ok, xn: 0, xok: 0 };
+    if (l.id < td) {
+      e.h = 1;
+    }
+    return e;
+  });
+  await putMany("log", days);
   return "Restored: " + plural(merged, "word") + " updated" + (merged ? "" : " (this device already had everything in the file)") + "." + (created ? " Added " + plural(created, "book") + " without audio: install " + (created === 1 ? "it" : "them") + " to hear words and see stroke order." : "") + (skipped.length ? " Couldn’t match: " + skipped.join(", ") + " (install those books first, then restore again)." : "");
 }
 

@@ -5,15 +5,35 @@
    - a note: the later edit wins
    - a day's answer count: each device owns its own row; totals are the sum across devices
    - a stamp: the earliest date wins
-   Pushing the same data twice changes nothing, so a retry after a dropped connection is always safe. */
+   Pushing the same data twice changes nothing, so a retry after a dropped connection is always safe.
+
+   Answer times come from the device's clock. A device whose clock is wrong would win every conflict (or lose every
+   one), so each push also sends the device's clock: when it is more than CLOCK_SLACK off the server's, every time in
+   the push is moved by that gap. That keeps the real order of answers made offline, as long as the clock was just as
+   wrong when they were made. As a last guard, no time is ever stored in the future. The app applies the same fix to
+   its own copy (fixTime in js/cloud.js), so device and server agree. */
 
 import { Env, HttpError, device, int, json, list, obj, readJson, str } from "./http";
 
 const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several requests
 const PAGE = 2000; // cards per pull page
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const CLOCK_SLACK = 2 * 60_000; // ordinary drift and network delay stay below this; only a really wrong clock is corrected
 
-/** POST /sync/push  { device, cards, notes, days, stamps }  →  { stored } */
+/** How far the device clock is behind the server's (negative: ahead), or 0 when it is close enough. */
+export function clockSkew(deviceClock: number, now: number): number {
+  const skew = now - deviceClock;
+  return Math.abs(skew) > CLOCK_SLACK ? skew : 0;
+}
+
+/** A device time moved onto the server's clock, and never later than now. 0 means "no time" and stays 0. */
+export function fixTime(t: number, skew: number, now: number): number {
+  if (t <= 0) return t;
+  return Math.max(1, Math.min(t + skew, now));
+}
+
+/** POST /sync/push  { device, clock, cards, notes, days, stamps }  →  { stored, skew, now, skipped }
+    clock is the device's Date.now() when it sent the push; older apps leave it out. */
 export async function push(req: Request, env: Env, userId: string): Promise<Response> {
   const b = await readJson(req, 2_000_000);
   const dev = device(b.device);
@@ -24,6 +44,7 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
   if (cards.length + notes.length + days.length + stamps.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
 
   const now = Date.now();
+  const skew = b.clock === undefined ? 0 : clockSkew(int(b.clock, "device clock"), now);
   const db = env.DB;
   const stmts: D1PreparedStatement[] = [];
 
@@ -36,9 +57,16 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
   for (const raw of cards) {
     const c = obj(raw, "card");
     const rec = obj(c.rec, "card record");
+    if (JSON.stringify(rec).length > 2000) throw new HttpError(400, "card record too large");
+    const t0 = int(rec.t, "card time");
+    const t = fixTime(t0, skew, now);
+    rec.t = t;
+    // L is the FSRS "last review" time, the same moment as t; the app only trusts the FSRS state while L === t,
+    // so L moves with t (a time on its own is moved like t)
+    if (typeof rec.L === "number" && rec.L > 0) rec.L = rec.L === t0 ? t : fixTime(rec.L, skew, now);
+    // the due date was worked out on the same wrong clock; it may be in the future, so it is only shifted
+    if (skew && typeof rec.d === "number" && rec.d > 0) rec.d = rec.d + skew;
     const recJson = JSON.stringify(rec);
-    if (recJson.length > 2000) throw new HttpError(400, "card record too large");
-    const t = int(rec.t, "card time");
     const s = int(rec.s, "card count", 0, 1_000_000);
     stmts.push(cardSql.bind(userId, str(c.deck, "deck", 300), str(c.mode, "mode", 8), str(c.card, "card key", 600), recJson, t, s, now));
   }
@@ -50,11 +78,13 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
   );
   for (const raw of notes) {
     const n = obj(raw, "note");
-    stmts.push(noteSql.bind(userId, str(n.deck, "deck", 300), str(n.card, "card key", 600), str(n.text, "note", 4000, 0), int(n.t, "note time"), now));
+    stmts.push(noteSql.bind(userId, str(n.deck, "deck", 300), str(n.card, "card key", 600), str(n.text, "note", 4000, 0), fixTime(int(n.t, "note time"), skew, now), now));
   }
 
   // A device's very first sync may carry history it once copied from another device (an old GitHub sync or a
   // save file). Those days are only kept if no other device has reported that day yet, so nothing is counted twice.
+  // A day this device already reported is its own, so it is always updated (signing in again resends its history).
+  // The days that were turned away come back in `skipped`, so the app can drop its copy of them.
   const daySql = db.prepare(
     `INSERT INTO days (user_id, device, day, n, ok, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
      ON CONFLICT (user_id, day, device) DO UPDATE SET n = excluded.n, ok = excluded.ok, updated_at = excluded.updated_at`,
@@ -63,15 +93,22 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     `INSERT INTO days (user_id, device, day, n, ok, updated_at)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6
        WHERE NOT EXISTS (SELECT 1 FROM days WHERE user_id = ?1 AND day = ?3 AND device <> ?2)
+          OR EXISTS (SELECT 1 FROM days WHERE user_id = ?1 AND day = ?3 AND device = ?2)
      ON CONFLICT (user_id, day, device) DO UPDATE SET n = excluded.n, ok = excluded.ok, updated_at = excluded.updated_at`,
   );
+  const historyAt = new Map<number, string>(); // statement index → history day it writes
   for (const raw of days) {
     const d = obj(raw, "day");
     const day = str(d.day, "day", 10, 10);
     if (!DAY_RE.test(day)) throw new HttpError(400, "invalid day");
     const n = int(d.n, "answer count", 0, 100_000);
     const ok = int(d.ok, "right count", 0, n);
-    stmts.push((d.history === true ? dayGuardSql : daySql).bind(userId, dev, day, n, ok, now));
+    if (d.history === true) {
+      historyAt.set(stmts.length, day);
+      stmts.push(dayGuardSql.bind(userId, dev, day, n, ok, now));
+    } else {
+      stmts.push(daySql.bind(userId, dev, day, n, ok, now));
+    }
   }
 
   const stampSql = db.prepare(
@@ -86,11 +123,17 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
   }
 
   let stored = 0;
+  const skipped: string[] = [];
   for (let i = 0; i < stmts.length; i += 200) {
     const res = await db.batch(stmts.slice(i, i + 200));
-    for (const r of res) stored += r.meta?.changes ?? 0;
+    res.forEach((r, j) => {
+      const changes = r.meta?.changes ?? 0;
+      stored += changes;
+      const day = historyAt.get(i + j);
+      if (day && !changes) skipped.push(day);
+    });
   }
-  return json({ stored });
+  return json({ stored, skew, now, skipped });
 }
 
 interface CardRow {

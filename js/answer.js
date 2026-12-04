@@ -40,11 +40,8 @@ async function record(i, m, ok, fix, hint, easy) {
       c.d = sod() + 3 * DAY;
     }
   }
-  const id = today();
-  const l = (await dbGet("log", id)) || { id, n: 0, ok: 0 };
-  logAdd(l, fix ? 0 : 1, ok && !hint ? 1 : 0);
   await dbPut("prog", prog);
-  await dbPut("log", l);
+  await logBump(today(), fix ? 0 : 1, ok && !hint ? 1 : 0);
 }
 
 /* new words started today, across every book (for the daily limit) */
@@ -326,11 +323,7 @@ async function undo() {
         delete R[L.card.i];
         newCount(-1);
       }
-      const l = await dbGet("log", today());
-      if (l) {
-        logAdd(l, -1, L.r === "ok" && !L.h ? -1 : 0);
-        await dbPut("log", l);
-      }
+      await logBump(today(), -1, L.r === "ok" && !L.h ? -1 : 0, true);
       LS.set("lastEdit", String(Date.now()));
       await dbPut("prog", prog);
     }

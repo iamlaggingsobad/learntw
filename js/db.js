@@ -51,6 +51,18 @@ function logAdd(l, dn, dok) {
   l.mok = Math.max(0, l.mok + dok);
   return l;
 }
+/* change a day's counts inside one transaction: answers are saved without waiting for each other, and two saves that
+   both read the count before either wrote it would lose one answer. onlyIfThere: leave a missing day missing (undo) */
+const logEdit = (id, f) => tx("log", "readwrite", o => {
+  const g = o.get(id);
+  g.onsuccess = () => {
+    const l = f(g.result);
+    if (l) {
+      o.put(l);
+    }
+  };
+});
+const logBump = (id, dn, dok, onlyIfThere) => logEdit(id, l => (l || !onlyIfThere) ? logAdd(l || { id, n: 0, ok: 0 }, dn, dok) : null);
 const putMany = (s, a) => tx(s, "readwrite", o => {
   a.forEach(v => o.put(v));
 });

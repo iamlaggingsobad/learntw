@@ -73,9 +73,11 @@ const words = (t, loose) => {
   return (g.length ? g : all).map(stem);
 };
 
-/* common words a definition lists by its near-synonyms: "good" for "fine, well". Accepted only when the definition
-   names at least two others from the same family, so "a well" or "a fine" (penalty) never take "good". */
-const FAM = [["good", "fine", "well", "nice", "okay", "ok"], ["big", "large", "huge"], ["small", "little", "tiny"], ["happy", "glad", "pleased", "joyful"], ["pretty", "beautiful", "lovely", "good-looking"], ["fast", "quick", "rapid"], ["start", "begin", "commence"], ["finish", "end", "complete"]];
+/* word families a definition may name by one of its members. Close families are true synonyms, so one member in the
+   meaning is enough ("beautiful" for "pretty"). Loose families have words with other senses ("a well", "fine (penalty)",
+   "a little" is not "small"), so they only count when the meaning already names two others from the family. */
+const FAM_CLOSE = [["pretty", "beautiful", "lovely", "good-looking"], ["big", "large"], ["fast", "quick", "rapid"], ["start", "begin"], ["happy", "glad"]];
+const FAM_LOOSE = [["good", "fine", "well", "nice", "okay", "ok"], ["small", "little", "tiny"], ["big", "large", "huge"], ["happy", "glad", "pleased", "joyful"], ["finish", "end", "complete"], ["start", "begin", "commence"]];
 
 function famOk(a, def) {
   const w = a.trim().toLowerCase().replace(/^to\s+/, "");
@@ -83,7 +85,22 @@ function famOk(a, def) {
     return false;
   }
   const d = def.toLowerCase().replace(/\([^)]*\)/g, " ").split(/[;,/]| or /).map(x => x.trim().replace(/^(to|a|an|the)\s+/, ""));
-  return FAM.some(f => f.includes(w) && f.filter(x => x !== w && d.includes(x)).length >= 2);
+  const hits = f => f.filter(x => x !== w && d.includes(x)).length;
+  return FAM_CLOSE.some(f => f.includes(w) && hits(f) >= 1) || FAM_LOOSE.some(f => f.includes(w) && hits(f) >= 2);
+}
+
+/* right answers the deck leaves out because they are a different phrase, not a different spelling ("no problem" for
+   不客氣). Keyed by hanzi; each one is graded like the deck's own meaning, so typos still pass. */
+const ALSO = {
+  "不客氣": ["no problem", "not at all", "don't mention it", "my pleasure", "you are welcome"],
+  "沒關係": ["it doesn't matter", "never mind", "that's okay", "it's okay", "no problem"],
+  "對不起": ["my apologies", "I apologize"],
+  "謝謝": ["thanks"],
+};
+
+function alsoOk(a, h) {
+  const xs = altForms(h).flatMap(x => ALSO[x.trim()] || []);
+  return xs.some(x => meaningCore(a, x));
 }
 
 function lev(a, b) {
@@ -155,9 +172,12 @@ const litParts = def => {
 };
 const litMeaning = def => def.replace(/\(?\s*\blit\.[^)\];]*\)?\s*[;,]?/gi, " ").replace(/\s+/g, " ").replace(/^[\s;,]+|[\s;,]+$/g, "");
 
-function meaningOk(a, def) {
+function meaningOk(a, def, h) {
   litHit = "";
   a = String(a || "");
+  if (h && alsoOk(a, h)) {
+    return true;
+  }
   const pf = placeFix(a, def);
   const tries = [a, pf, compounds(pf, def), typoFix(compounds(pf, def), def), /\b(someone|somebody|sb)\b/i.test(def) ? pf.replace(/\b(other people|people|others|a person)\b/gi, "someone") : a].filter((x, i, A) => A.indexOf(x) === i);
   if (tries.some(x => meaningCore(x, def)) || famOk(a, def)) {
@@ -318,7 +338,7 @@ function gradeField(f, v, c) {
     }
     return best;
   }
-  return (sess.sent ? sentOk(v, c.e) : meaningOk(v, c.e)) ? "ok" : "bad";
+  return (sess.sent ? sentOk(v, c.e) : meaningOk(v, c.e, c.h)) ? "ok" : "bad";
 }
 
 /* hanzi: variant forms Taiwanese keyboards and textbooks both use count as the same character */

@@ -30,7 +30,9 @@
 .tix-k{font-size:13px;font-weight:600;color:var(--ac)}
 #tkt{font-size:24px;line-height:1.2}
 #tks{color:var(--mut);font-size:14.5px}
-.tix-m .btn{align-self:flex-start;margin-top:12px;height:46px;padding:0 20px}
+.tix-b{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:12px}
+.tix-m .btn{height:46px;padding:0 20px}
+#tkn{color:var(--mut);font-size:13.5px}
 .tix-s{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 8px;border-left:2px dashed var(--rule);position:relative;text-align:center}
 .tix-s::before,.tix-s::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:1px solid var(--rule)}
 .tix-s::before{top:-9px}
@@ -99,9 +101,6 @@
   from{opacity:0;transform:translateX(18px)}}
 @keyframes sll{
   from{opacity:0;transform:translateX(-18px)}}
-.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
-.wk div{display:flex;flex-direction:column;align-items:center;gap:4px}
-.wk small{font-size:12px}
 .cd{position:relative;isolation:isolate;height:42px;width:100%;min-height:0;padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--tx);font-size:14px;font-weight:500;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .cd.on::before{content:"";position:absolute;inset:12%;z-index:-1;background:var(--ac);opacity:var(--o,.5);border-radius:3px;transform:rotate(var(--r,0deg))}
 .cd:hover{border-color:var(--ac)}
@@ -109,9 +108,6 @@
 .cd.fut{color:var(--pencil);pointer-events:none}
 .cd.td{border-color:var(--ac);font-weight:800}
 .cd.sel{outline:2px solid var(--ac);outline-offset:1px}
-.wk .cd{pointer-events:none}
-.calx{margin-top:8px}
-.calx>summary{font-size:14px;font-weight:500;color:var(--mut);padding:8px 0}
 .cal-h{display:flex;align-items:center;gap:8px;padding:4px 0 2px}
 .cal-n{width:36px;height:36px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
 .cal-t{flex:1;text-align:left;font-size:17px;font-weight:650;border:0;background:none;padding:6px 2px}
@@ -140,8 +136,6 @@
 .bkrow b{font-size:16px}
 .bkrow small{font-size:13.5px}
 .bkrow:hover b{color:var(--ac)}
-.sec-d{margin-top:26px;border-top:1px solid var(--rule);padding-top:12px}
-.sec-d>summary{font-size:17px;padding:4px 0}
 .form{margin-top:6px}
 .fh{display:flex;flex-direction:column;gap:2px;margin:16px 0 8px;padding-top:12px;border-top:1px dashed var(--rule)}
 .form>.fh:first-child{border-top:0;padding-top:0;margin-top:8px}

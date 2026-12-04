@@ -452,7 +452,10 @@ async function runChain() {
     return;
   }
   await openDeck(id);
-  const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0") };
+  const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
+  /* the Today ticket counts every due card in the book, so its reviews ignore the book's lesson filter.
+     Otherwise "Just Lesson 1" would hide reviews from other lessons and re-drill Lesson 1 instead. */
+  lr = null;
   $("ln").checked = false;
   $("sm").checked = false;
   $("cl").checked = false;
@@ -461,6 +464,7 @@ async function runChain() {
     start();
   }
   finally {
+    lr = sv.lr;
     $("ln").checked = sv.ln;
     $("sm").checked = sv.sm;
     $("cl").checked = sv.cl;
@@ -470,10 +474,50 @@ async function runChain() {
   }
 }
 let fcStart = false;
+let stayLesson = false;
+
+/* the lessons picked on this book have no new words left: offer the next lesson that has some, instead of quietly
+   reviewing the same lesson again. Returns true when it is asking (start() runs again once answered). */
+function offerNextLesson(weak, fc) {
+  if (stayLesson || weak === true || !lr || !$("ln").checked || isSent() || $("cl").checked) {
+    stayLesson = false;
+    return false;
+  }
+  const a = modeKey();
+  const left = (+LS.get("nwcap", "0") || 0) ? Math.max(0, +LS.get("nwcap", "0") - newCount()) : 1;
+  if (!left || deck.cards.some((k, i) => inL(k, deck) && usable(k, a, false) && !getRec(prog, a, i))) {
+    return false;
+  }
+  /* nextNew() reads the book's saved mode, so save the one picked now first */
+  bookSet("mode", a);
+  const n = nextNew(deck, prog, a);
+  if (!n || !n.moved || !n.g) {
+    return false;
+  }
+  const from = lr[0] === lr[1] ? lessonName(lr[0]) : lessonName(lr[0]) + " to " + lessonName(lr[1]);
+  const to = lessonName(n.g);
+  uiConfirm(from + " is done", "Every word in " + from + " has been started. Learn new words from " + to + " now?", { ok: "Go to " + to.replace(/^Book \d+ · /, ""), cancel: lr[0] === lr[1] ? "Stay on " + from.replace(/^Book \d+ · /, "") : "Stay on these", zi: "課" }).then(go => {
+    if (go) {
+      /* a single lesson moves on to the next one; a range grows to take it in (as the Today ticket does) */
+      $("lf").value = lr[0] === lr[1] ? n.g : lr[0];
+      $("lt").value = n.g;
+      calcLR();
+      renderDeck();
+    } else {
+      stayLesson = true;
+    }
+    fcStart = fc;
+    start(weak);
+  });
+  return true;
+}
 
 function start(weak) {
   const fc = fcStart;
   fcStart = false;
+  if (offerNextLesson(weak, fc)) {
+    return;
+  }
   if ($("cl").checked && weak !== true) {
     return startCloze();
   }
@@ -550,7 +594,7 @@ function start(weak) {
   total = 0;
   seen = new Set();
   missed = [];
-  $("qn").textContent = reviewAhead ? "Nothing is due right now, so you’re reviewing ahead." : "Today’s new-word limit (" + cap + ") is reached, so this session is reviews only.";
+  $("qn").textContent = reviewAhead ? "Nothing is due " + (lr ? "in " + $("lrs").textContent.split(" · ")[0] + " " : "") + "right now, so you’re reviewing ahead." : "Today’s new-word limit (" + cap + ") is reached, so this session is reviews only.";
   $("qn").classList.toggle("hid", !reviewAhead && !(capped && !fresh.length));
   show_("quiz");
   next();

@@ -236,9 +236,19 @@ $("save").onclick = async () => {
     return;
   }
   const name = $("dn").value || "My deck";
-  const old = (await dbAll("decks")).find(d => d.name.toLowerCase() === name.toLowerCase());
+  const all = await dbAll("decks");
+  /* the same book, even if it was renamed since it was installed */
+  const old = all.find(d => d.name.toLowerCase() === name.toLowerCase()) || all.find(d => String(d.src || "").toLowerCase() === name.toLowerCase());
   const upd = !!old && await uiConfirm("Update “" + old.name + "”?", "A deck with this name already exists. Update it with this file and keep your progress, or save this as a separate copy.", { ok: "Update it", cancel: "Save a copy", zi: "冊" });
   const id = upd ? old.id : "d" + Date.now();
+  /* a separate copy gets its own name ("Book (2)"): two decks with one name would share their progress in sync */
+  let nm = name;
+  if (old && !upd) {
+    const taken = new Set(all.map(d => d.name.toLowerCase()));
+    for (let k = 2; taken.has(nm.toLowerCase()); k++) {
+      nm = name + " (" + k + ")";
+    }
+  }
   const names = [...new Set(cards.map(x => x.a).filter(Boolean))];
   try {
     const recs = [];
@@ -285,10 +295,28 @@ $("save").onclick = async () => {
         np.m[md] = {};
         remap(op.m[md], np.m[md]);
       }
+      /* notes and the reset time belong to the deck too */
+      if (op.u) {
+        np.u = {};
+        remap(op.u, np.u);
+      }
+      if (op.rs) {
+        np.rs = op.rs;
+      }
     }
-    await dbPut("decks", { id, name, cards });
+    /* src: the name sync knows this deck by; it stays the same when the deck is renamed or updated */
+    const nd = { id, name: upd ? old.name : nm, src: (upd && (old.src || old.name)) || nm, cards };
+    await dbPut("decks", nd);
     await dbPut("prog", np);
-    markLive(name);
+    /* the open book's copies in memory are from before the update (old card order): replace them, or the next save
+       or sync would write the old progress back over the new one */
+    if (prog && prog.id === id) {
+      prog = np;
+    }
+    if (deck && deck.id === id) {
+      deck = nd;
+    }
+    markLive(nd.name);
     $("msg").textContent = "";
     $("ibar").classList.add("hid");
     home();

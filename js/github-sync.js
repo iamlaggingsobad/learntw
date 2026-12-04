@@ -134,7 +134,7 @@ async function ghNewDecks() {
     const need = [];
     for (const f of fs) {
       const base = f.name.replace(/\.[^.]+$/, "");
-      const d = ds.find(x => nk(x.name) === nk(base));
+      const d = ds.find(x => nk(x.name) === nk(base) || nk(x.src || "") === nk(base)); /* also a book renamed since */
       const pk = /\.(apkg|colpkg)$/i.test(f.name);
       if (!d) {
         need.push({ f, why: "new" });

@@ -63,8 +63,8 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
 
 1. Edit the file you need.
 2. If you add, rename or remove a file in `css/`, `js/`, `vendor/` or `icons/`, also update the
-   `<link>` / `<script>` list in `index.html` and the `CORE` / `LAZY` lists in `sw.js`.
-3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) so installed copies update.
+   `<link>` / `<script>` list in `index.html` and the `CORE` / `STATIC` lists in `sw.js`.
+3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) so installed copies update (and `LIBS` if a library or icon changed).
 
 ## Tests
 

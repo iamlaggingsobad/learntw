@@ -51,6 +51,8 @@ export async function startApi(allowedOrigin) {
     clientId: CLIENT_ID,
     googleToken,
     rows: (table) => db.db.prepare(`SELECT * FROM ${table}`).all(),
+    /** runs one SQL statement on the test database (for setting up states that are hard to reach through the API) */
+    exec: (sql, ...args) => db.db.prepare(sql).run(...args),
     close: () => new Promise((ok) => server.close(ok)),
   };
 }

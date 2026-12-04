@@ -295,13 +295,28 @@ async function home() {
   {
     const N = dueList.reduce((a, x) => a + x.due, 0);
     const b = $("allbtn");
+    const pk = $("tkl");
     chain = [];
     $("ticket").classList.toggle("hid", !ds.length);
     const last = ds.find(d => d.id === LS.get("lastDeck", "") && newCount[d.id] > 0) || ds.find(d => newCount[d.id] > 0);
+    /* the book and lesson that new words come from next, e.g. "Book 1, Lesson 2" */
+    const nextUp = last ? prettyDeck(last.name) + nextLesson(last, P.get(last.id), mk) : "";
+    $("tkn").textContent = "";
+    pk.classList.add("hid");
     if (N > 0) {
+      /* name the books and lessons the reviews come from, so it's clear why an old lesson comes back */
+      const byDeck = new Map(ds.map(d => [d.id, d]));
+      const where = dueList.map(x => {
+        const d = byDeck.get(x.id);
+        const lsn = lessonSpan(dueGroups(d, P.get(d.id), mk), d);
+        return prettyDeck(d.name) + (lsn ? (dueList.length > 1 ? " (" + lsn + ")" : ", " + lsn) : "");
+      });
       $("tkt").textContent = "Study today";
-      $("tks").textContent = N + " review" + (N === 1 ? "" : "s") + " due" + (dueList.length > 1 ? " across " + dueList.length + " books" : "");
-      b.innerHTML = "<span>Start</span>" + ic("arrow");
+      $("tks").textContent = N + " review" + (N === 1 ? "" : "s") + " due: " + where.join(", ");
+      if (nextUp) {
+        $("tkn").textContent = "New words after that: " + nextUp;
+      }
+      b.innerHTML = "<span>Start reviews</span>" + ic("arrow");
       b.onclick = () => {
         chain = dueList.map(x => x.id);
         runChain();
@@ -309,7 +324,7 @@ async function home() {
       b.classList.remove("hid");
     } else if (last) {
       $("tkt").textContent = "Learn new words";
-      $("tks").textContent = "Reviews all done. Next up: " + prettyDeck(last.name) + nextLesson(last, P.get(last.id), mk);
+      $("tks").textContent = "Reviews all done. Next up: " + nextUp;
       b.innerHTML = "<span>Start</span>" + ic("arrow");
       b.onclick = async () => {
         const n = nextNew(last, P.get(last.id), mk);
@@ -321,11 +336,21 @@ async function home() {
         start();
       };
       b.classList.remove("hid");
+      /* a way to pick another lesson without hunting for it: opens the book on its lesson picker */
+      pk.classList.toggle("hid", !lessonSpan(last.cards.map(k => k.g), last));
+      pk.onclick = async () => {
+        await openDeck(last.id);
+        const r = $("lrow");
+        if (r && !r.classList.contains("hid")) {
+          r.scrollIntoView({ block: "center" });
+        }
+      };
     } else {
       $("tkt").textContent = "All done for today";
       $("tks").textContent = "Come back tomorrow for your next reviews.";
       b.classList.add("hid");
     }
+    $("tkn").classList.toggle("hid", !$("tkn").textContent);
   }
   if (LS.get("stampsInit", "0") !== "1") {
     checkStamps(pre).then(() => {
@@ -338,35 +363,6 @@ async function home() {
   if (!ds.length) {
     $("decks").innerHTML = `<div class="empty"><span class="seal lg" aria-hidden="true">學</span><b>Welcome to LearnTW</b>Import an Anki deck to start typing practice.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt").onclick = () => $("new").click();
-  }
-}
-
-/* this week: Monday to Sunday, practised days carry a stamp */
-
-function paintWeek(L, goal, el) {
-  const now = new Date();
-  const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
-  const mon = new Date(now);
-  mon.setHours(12, 0, 0, 0);
-  mon.setDate(mon.getDate() - ((now.getDay() + 6) % 7));
-  el.innerHTML = "";
-  for (let k = 0; k < 7; k++) {
-    const d = new Date(mon.getTime() + k * DAY);
-    const key = dkey(d.getFullYear(), d.getMonth(), d.getDate());
-    const r = L[key] || { n: 0 };
-    const c = document.createElement("div");
-    const b = document.createElement("span");
-    b.className = "cd" + (r.n ? " on" : "") + (key === tk ? " td" : "") + (key > tk ? " fut" : "");
-    b.textContent = d.getDate();
-    if (r.n) {
-      const a = Math.min(1, .28 + .72 * r.n / Math.max(1, goal));
-      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + ((d.getDate() * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:#fff6ec;" : "");
-    }
-    b.title = key + ": " + r.n + " answers";
-    const w = document.createElement("small");
-    w.textContent = WD[k][0];
-    c.append(w, b);
-    el.appendChild(c);
   }
 }
 
@@ -579,4 +575,47 @@ function nextLesson(d, p, mk) {
   const n = nextNew(d, p, mk);
   const ln = n && lessonName(n.g, d);
   return ln ? ", " + ln : "";
+}
+
+/* the lessons ("B1L01"...) that have reviews due in this book */
+
+function dueGroups(d, p, mk) {
+  const mkd = LS.get("mode@" + d.id, mk);
+  const m = /^[hpe]{1,3}$/.test(mkd) ? mkd : "h";
+  const now = Date.now();
+  const gs = new Set();
+  d.cards.forEach((k, i) => {
+    if (!k.g || !usable(k, m, false)) {
+      return;
+    }
+    const c = getRec(p, m, i);
+    if (c && c.d <= now) {
+      gs.add(k.g);
+    }
+  });
+  return [...gs].sort();
+}
+
+/* a short name for a set of lessons: "Lesson 1", "Lessons 1–3", "Lessons 1, 4" or "6 lessons" */
+
+function lessonSpan(gs, d) {
+  const u = [...new Set(gs.filter(g => /^B\d+L\d+/i.test(g || "")))].sort();
+  if (!u.length) {
+    return "";
+  }
+  if (u.length === 1) {
+    return lessonName(u[0], d);
+  }
+  const books = new Set(u.map(g => /^B(\d+)/i.exec(g)[1]));
+  if (books.size > 1) {
+    return u.length + " lessons";
+  }
+  const first = lessonName(u[0], d);
+  const nums = u.map(g => +/L(\d+)/i.exec(g)[1]);
+  const run = nums.every((x, i) => !i || x === nums[i - 1] + 1);
+  const pre = first.replace(/Lesson \d+$/, "");
+  if (run) {
+    return pre + "Lessons " + nums[0] + "–" + nums[nums.length - 1];
+  }
+  return nums.length <= 3 ? pre + "Lessons " + nums.join(", ") : nums.length + " lessons";
 }

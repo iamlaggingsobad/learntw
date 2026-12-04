@@ -194,3 +194,45 @@ test("Pinyin and hanzi: special cases", async () => {
   });
   assert.deepEqual(got.filter((x) => x[2] !== x[3]), []);
 });
+
+const meaningOkH = (rows) => page.evaluate((R) => R.map(([h, def, ans]) => meaningOk(ans, def, h)), rows);
+
+test("B4: right answers in other words (不客氣 → no problem), with typos; still refuses half of them", async () => {
+  const yes = [
+    ["不客氣", "You're welcome.", "no problem"],
+    ["不客氣", "You're welcome.", "No problem!"],
+    ["不客氣", "You're welcome.", "no problm"],
+    ["不客氣", "You're welcome.", "don't mention it"],
+    ["不客氣", "You're welcome.", "you're welcome"],
+  ];
+  const no = [
+    ["不客氣", "You're welcome.", "problem"],
+    ["不客氣", "You're welcome.", "welcome"],
+    ["謝謝", "Thank you.", "no problem"],
+  ];
+  const got = await meaningOkH([...yes, ...no]);
+  assert.deepEqual(yes.filter((_, i) => !got[i]), [], "these should be accepted");
+  assert.deepEqual(no.filter((_, i) => got[yes.length + i]), [], "these should be refused");
+});
+
+test("B5: one close synonym in the meaning is enough; loose families still need two", async () => {
+  const yes = [
+    ["pretty", "beautiful"],
+    ["pretty", "lovely"],
+    ["beautiful", "pretty"],
+    ["fast", "quick"],
+    ["large", "big"],
+    ["to begin, to start", "commence"],
+    ["happy", "glad"],
+  ];
+  const no = [
+    ["a little", "small"],
+    ["a well", "good"],
+    ["fine (penalty)", "good"],
+    ["large", "huge"],
+    ["pretty", "ugly"],
+  ];
+  const got = await meaningOk([...yes, ...no]);
+  assert.deepEqual(yes.filter((_, i) => !got[i]), [], "these should be accepted");
+  assert.deepEqual(no.filter((_, i) => got[yes.length + i]), [], "these should be refused");
+});

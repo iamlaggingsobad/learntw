@@ -24,7 +24,9 @@ const devId = () => {
   }
   return d;
 };
-const deckKey = d => d.name; /* the deck's file name, the same on every device it was installed on */
+/* the name the deck was installed under (its file name, the same on every device). Renaming a deck only changes
+   d.name, so a renamed book keeps syncing with the same book on other devices. */
+const deckKey = d => d.src || d.name;
 
 async function api(method, path, body) {
   const r = await fetch(CL.api + path, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(clTok() ? { Authorization: "Bearer " + clTok() } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -97,7 +99,7 @@ async function clChanges() {
     }
   };
   for (const d of ds) {
-    const p = (prog && prog.id === d.id) ? prog : await dbGet("prog", d.id);
+    const p = await progNow(d.id);
     if (!p) {
       continue;
     }
@@ -135,7 +137,8 @@ async function clChanges() {
       continue;
     }
     const it = { day: l.id, n, ok };
-    if (first && l.id < td) {
+    /* past days from a first sync, or restored from a backup file (l.h), may be copies of another device's answers */
+    if ((first || l.h) && l.id < td) {
       it.history = true;
     }
     add("days", l.id, it);
@@ -149,6 +152,107 @@ async function clChanges() {
   return out;
 }
 
+/* A wrong device clock: the server moves every pushed time by the gap between its clock and this one, and never
+   stores a time in the future (server/src/sync.ts). The same rule runs here, so this device's copy matches the
+   server's and isn't pushed again. */
+const fixTime = (t, skew, now) => t <= 0 ? t : Math.max(1, Math.min(t + skew, now));
+
+/* A deck's progress to change: the open book's copy in memory (so answers being made right now are kept), or the
+   stored copy, read just before it is changed and written back straight after. Never a copy read earlier: an answer
+   saved in between would be overwritten. */
+const progNow = async id => (prog && prog.id === id) ? prog : await dbGet("prog", id);
+const cardIx = d => d._ix || (d._ix = new Map(d.cards.map((k, i) => [kk(k), i])));
+
+async function decksByKey() {
+  const byKey = {};
+  for (const d of await dbAll("decks")) {
+    byKey[deckKey(d)] = d;
+  }
+  return byKey;
+}
+
+async function clFixTimes(part, r) {
+  const fixed = new Map();
+  const skew = num(r && r.skew);
+  const now = num(r && r.now);
+  if (!now) {
+    return fixed;
+  }
+  const need = part.filter(c => (c.kind === "cards" && (skew || c.item.rec.t > now)) || (c.kind === "notes" && (skew || c.item.t > now)));
+  if (!need.length) {
+    return fixed;
+  }
+  const byKey = await decksByKey();
+  const byDeck = {};
+  for (const c of need) {
+    const d = byKey[c.item.deck];
+    if (d) {
+      (byDeck[d.id] || (byDeck[d.id] = { d, items: [] })).items.push(c);
+    }
+  }
+  for (const id in byDeck) {
+    const { d, items } = byDeck[id];
+    const p = await progNow(id);
+    if (!p) {
+      continue;
+    }
+    let ch = false;
+    for (const c of items) {
+      const i = cardIx(d).get(c.item.card);
+      if (i == null) {
+        continue;
+      }
+      if (c.kind === "cards") {
+        const box = c.item.mode === "c" ? p.c : (p.m || {})[c.item.mode];
+        const l = box && box[i];
+        /* only if the card wasn't answered again while the push was on its way */
+        if (!l || int0(l.t) !== c.item.rec.t) {
+          continue;
+        }
+        const t0 = c.item.rec.t;
+        l.t = fixTime(t0, skew, now);
+        /* FSRS's last-review time L is the same moment as t, and its memory is only used while L === t: move it too */
+        if (Number.isFinite(l.L) && l.L > 0) {
+          l.L = l.L === t0 ? l.t : fixTime(l.L, skew, now);
+        }
+        if (skew && num(l.d) > 0) {
+          l.d = num(l.d) + skew;
+        }
+        fixed.set(c.k, fp(JSON.stringify({ ...c.item, rec: cleanRec(l) })));
+      } else {
+        const u = p.u && p.u[i];
+        if (!u || (int0(u.at) || 1) !== c.item.t) {
+          continue;
+        }
+        u.at = fixTime(c.item.t, skew, now);
+        fixed.set(c.k, fp(JSON.stringify({ ...c.item, t: int0(u.at) || 1 })));
+      }
+      ch = true;
+    }
+    if (ch) {
+      await dbPut("prog", p);
+    }
+  }
+  return fixed;
+}
+
+/* the server says which copied ("history") days it turned away because another device already reported them */
+let clSkipKnown = false;
+
+async function clDropSkipped(days) {
+  for (const day of days) {
+    /* the answers here were a copy of another device's: keep only what other devices reported */
+    await logEdit(day, l => {
+      if (!l) {
+        return null;
+      }
+      Object.assign(l, { mn: 0, mok: 0, n: l.xn || 0, ok: l.xok || 0 });
+      delete l.h;
+      return l;
+    });
+  }
+}
+
 async function clPush() {
   const ch = await clChanges();
   if (!ch.length) {
@@ -157,11 +261,16 @@ async function clPush() {
   const sent = sentGet();
   for (let i = 0; i < ch.length; i += 1500) {
     const part = ch.slice(i, i + 1500);
-    const body = { device: devId(), cards: [], notes: [], days: [], stamps: [] };
+    const body = { device: devId(), clock: Date.now(), cards: [], notes: [], days: [], stamps: [] };
     part.forEach(c => body[c.kind].push(c.item));
-    await api("POST", "/sync/push", body);
+    const r = await api("POST", "/sync/push", body);
+    const fixed = await clFixTimes(part, r);
+    if (r && Array.isArray(r.skipped)) {
+      clSkipKnown = true;
+      await clDropSkipped(r.skipped);
+    }
     part.forEach(c => {
-      sent[c.k] = c.v;
+      sent[c.k] = fixed.get(c.k) || c.v;
     });
     sentSave(sent);
   }
@@ -178,52 +287,44 @@ async function clPull() {
   const since = +LS.get("clSince", "0") || 0;
   const sent = sentGet();
   const byKey = {};
-  const progs = {};
-  const changed = new Set();
+  /* what arrived, per deck; it is merged into the progress only at the end (see progNow) */
+  const got = {};
+  const into = d => got[d.id] || (got[d.id] = { cards: [], notes: [] });
   let after = null;
   let now = 0;
-  let got = 0;
   for (const d of ds) {
     byKey[deckKey(d)] = d;
   }
-  const idx = d => d._ix || (d._ix = new Map(d.cards.map((k, i) => [kk(k), i])));
-  const progOf = async (d) => progs[d.id] || (progs[d.id] = (prog && prog.id === d.id) ? prog : ((await dbGet("prog", d.id)) || { id: d.id, c: {}, m: {} }));
   do {
     const r = await api("GET", "/sync/pull?device=" + encodeURIComponent(devId()) + "&since=" + since + (after ? "&after=" + encodeURIComponent(after) : ""));
     if (!after) {
       now = r.now;
+      /* the account box warns when this device's clock is far off (the server fixes the times either way) */
+      LS.set("clSkew", Math.abs(num(now) - Date.now()) > 2 * 60000 ? "1" : "0");
       for (const n of r.notes || []) {
         const d = byKey[n.deck];
-        const i = d && idx(d).get(n.card);
-        if (i == null) {
-          continue;
-        }
-        const p = await progOf(d);
-        const u = (p.u || (p.u = {}));
-        if (!u[i] || num(n.t) > num(u[i].at)) {
-          if (n.text) {
-            u[i] = { t: n.text, at: num(n.t) };
-          } else {
-            delete u[i];
-          }
-          changed.add(d.id);
+        const i = d && cardIx(d).get(n.card);
+        if (i != null) {
+          into(d).notes.push({ i, text: n.text, at: num(n.t) });
         }
         sent[fp("notes\u0001" + n.deck + "|" + n.card)] = fp(JSON.stringify({ deck: n.deck, card: n.card, text: n.text, t: num(n.t) }));
       }
-      /* on the first sync, a past day another device already reported was a copy of its history (old GitHub sync or a
-           save file), not answers made here: the server kept the other device's count, so this one drops its copy */
-      const first = LS.get("clInit", "") !== "1";
+      /* an older server doesn't say which copied days it turned away: then, on the first sync, a past day another
+         device already reported is taken to be a copy of its history, and this device drops its count */
+      const first = LS.get("clInit", "") !== "1" && !clSkipKnown;
       const td = today();
       for (const x of r.days || []) {
-        const l = (await dbGet("log", x.day)) || { id: x.day, n: 0, ok: 0 };
-        let mn = ownN(l);
-        let mok = ownOk(l);
-        if (first && x.day < td && int0(x.n) > 0) {
-          mn = 0;
-          mok = 0;
-        }
-        Object.assign(l, { mn, mok, xn: int0(x.n), xok: int0(x.ok), n: mn + int0(x.n), ok: mok + int0(x.ok) });
-        await dbPut("log", l);
+        /* in one transaction, so an answer saved at the same moment isn't lost */
+        await logEdit(x.day, l => {
+          l = l || { id: x.day, n: 0, ok: 0 };
+          let mn = ownN(l);
+          let mok = ownOk(l);
+          if (first && x.day < td && int0(x.n) > 0) {
+            mn = 0;
+            mok = 0;
+          }
+          return Object.assign(l, { mn, mok, xn: int0(x.n), xok: int0(x.ok), n: mn + int0(x.n), ok: mok + int0(x.ok) });
+        });
       }
       if ((r.stamps || []).length) {
         const g = stampsGot();
@@ -244,30 +345,53 @@ async function clPull() {
     }
     for (const c of r.cards || []) {
       const d = byKey[c.deck];
-      const i = d && idx(d).get(c.card);
-      if (i == null) {
-        continue;
-      }
-      const p = await progOf(d);
-      const box = c.mode === "c" ? (p.c || (p.c = {})) : ((p.m || (p.m = {}))[c.mode] || (p.m[c.mode] = {}));
-      const l = box[i];
+      const i = d && cardIx(d).get(c.card);
       const v = cleanRec(c.rec);
-      if (!l || v.t > num(l.t) || (v.t === num(l.t) && v.s > num(l.s))) {
-        box[i] = v;
-        changed.add(d.id);
-        got++;
+      if (i != null) {
+        into(d).cards.push({ mode: c.mode, i, v });
       }
       sent[fp("cards\u0001" + c.deck + "|" + c.mode + "|" + c.card)] = fp(JSON.stringify({ deck: c.deck, mode: c.mode, card: c.card, rec: v }));
     }
     after = r.next;
   } while (after);
-  for (const id of changed) {
-    await dbPut("prog", progs[id]);
+  let pulled = 0;
+  for (const id in got) {
+    const p = (await progNow(id)) || { id, c: {}, m: {} };
+    let ch = false;
+    for (const n of got[id].notes) {
+      const u = (p.u || (p.u = {}));
+      if (!u[n.i] || n.at > num(u[n.i].at)) {
+        if (n.text) {
+          u[n.i] = { t: n.text, at: n.at };
+        } else {
+          delete u[n.i];
+        }
+        ch = true;
+      }
+    }
+    for (const c of got[id].cards) {
+      /* the deck was reset on this device after this answer: it stays reset */
+      if (num(p.rs) && c.v.t <= num(p.rs)) {
+        continue;
+      }
+      const box = c.mode === "c" ? (p.c || (p.c = {})) : ((p.m || (p.m = {}))[c.mode] || (p.m[c.mode] = {}));
+      const l = box[c.i];
+      if (!l || c.v.t > num(l.t) || (c.v.t === num(l.t) && c.v.s > num(l.s))) {
+        box[c.i] = c.v;
+        ch = true;
+        pulled++;
+      }
+    }
+    if (ch) {
+      await dbPut("prog", p);
+    }
   }
   sentSave(sent);
-  LS.set("clSince", String(Math.max(0, now - 10000)));
+  /* the next pull starts 5 minutes early: a push that started before this pull may still be writing rows stamped
+     with its start time. Pulling a row twice is harmless (the merge above keeps the newer record). */
+  LS.set("clSince", String(Math.max(0, now - 5 * 60000)));
   LS.set("clDecks", keys);
-  return got;
+  return pulled;
 }
 
 /* ---- running a sync ---- */
@@ -296,7 +420,7 @@ async function cloudSync(quiet) {
     if (pulled && !busy) {
       if (!$("home").classList.contains("hid")) {
         home();
-      } else if (!$("deck").classList.contains("hid") && deck) {
+      } else if (!$("dk").classList.contains("hid") && deck) {
         openDeck(deck.id);
       }
     }
@@ -314,7 +438,7 @@ async function cloudSync(quiet) {
 /* ---- signing in and out ---- */
 
 function clForget() {
-  ["clTok", "clUser", "clSince", "clSent", "clInit", "clLast", "clDecks"].forEach(k => {
+  ["clTok", "clUser", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew"].forEach(k => {
     try {
       localStorage.removeItem(k);
     }
@@ -402,7 +526,7 @@ function paintAcct(msg) {
       const m = Math.round((Date.now() - t) / 6e4);
       return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
     };
-    $("acs").textContent = msg || (!navigator.onLine ? "Offline. Changes sync when you’re back online." : last ? "Synced " + ago(last) + (clDirty() ? ". New changes waiting." : ".") : "Not synced yet.");
+    $("acs").textContent = msg || (!navigator.onLine ? "Offline. Changes sync when you’re back online." : last ? "Synced " + ago(last) + (clDirty() ? ". New changes waiting." : ".") + (LS.get("clSkew", "0") === "1" ? " Your device clock looks wrong." : "") : "Not synced yet.");
   } else {
     $("acs").textContent = msg || "";
     gButton();

@@ -138,6 +138,19 @@ test("two devices studying the same day add up; history isn't counted twice", as
   assert.equal(byDay["2026-11-30"], 12, "but a day only the tablet knew is kept");
 });
 
+test("history: the days turned away are reported; a device's own days are always kept (signing in again)", async () => {
+  const tok = await signIn("hana");
+  await call("POST", "/sync/push", { device: "phone-1234", days: [{ day: "2026-11-20", n: 10, ok: 9 }] }, tok);
+  await call("POST", "/sync/push", { device: "laptop-123", days: [{ day: "2026-11-20", n: 5, ok: 5 }] }, tok);
+  // the laptop signs out and in again: its first sync resends its own history as "history"
+  const r = await call("POST", "/sync/push", { device: "laptop-123", days: [{ day: "2026-11-20", n: 6, ok: 6, history: true }] }, tok);
+  assert.deepEqual(r.body.skipped, [], "the laptop's own day is not turned away");
+  assert.deepEqual((await pullAll(tok, "phone-1234")).days, [{ day: "2026-11-20", n: 6, ok: 6 }], "and it is updated, not lost");
+  // a new tablet's copy of that day is turned away, and the reply says so
+  const t = await call("POST", "/sync/push", { device: "tablet-12", days: [{ day: "2026-11-20", n: 15, ok: 14, history: true }, { day: "2026-11-01", n: 3, ok: 3, history: true }] }, tok);
+  assert.deepEqual(t.body.skipped, ["2026-11-20"]);
+});
+
 test("notes: latest edit wins; stamps: earliest date wins", async () => {
   const tok = await signIn("gina");
   const n = (text: string, t: number) => call("POST", "/sync/push", { device: "device-aaaa", notes: [{ deck: "B", card: "k", text, t }], stamps: [] }, tok);
@@ -150,6 +163,33 @@ test("notes: latest edit wins; stamps: earliest date wins", async () => {
   await s("2026-12-05");
   await s("2026-12-01");
   assert.deepEqual((await pullAll(tok)).stamps, [{ k: "streak7", day: "2026-12-01" }]);
+});
+
+test("a wrong device clock is corrected, and no time is stored in the future", async () => {
+  const tok = await signIn("jade");
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const push = (body: object) => call("POST", "/sync/push", { device: "device-aaaa", ...body }, tok);
+  // a phone a day ahead: its answer from 5 s ago is moved back onto the server's clock, due date too
+  const r = await push({ clock: now + DAY, cards: [card("快|kuài|fast", now + DAY - 5000, 1, { d: now + 2 * DAY })] });
+  assert.equal(r.status, 200);
+  assert.ok(Math.abs(r.body.skew + DAY) < 1000, "skew is about one day back");
+  // a clock that is only a little off is left alone
+  const r2 = await push({ clock: now + 30_000, cards: [card("好|hǎo|good", 1000, 1)], notes: [{ deck: "B", card: "k", text: "n", t: now + DAY }] });
+  assert.equal(r2.body.skew, 0);
+  const p = await pullAll(tok);
+  const fast = p.cards.find((c: any) => c.card === "快|kuài|fast").rec;
+  assert.ok(Math.abs(fast.t - (now - 5000)) < 1000, "answer time is on the server's clock");
+  assert.ok(Math.abs(fast.d - (now + DAY)) < 1000, "due date is shifted the same way");
+  assert.equal(p.cards.find((c: any) => c.card === "好|hǎo|good").rec.t, 1000, "a normal time is untouched");
+  assert.ok(p.notes[0].t <= Date.now(), "a time in the future is clamped to now");
+  // the FSRS review time L moves with the answer time, so the app keeps the card's FSRS memory
+  const r3 = await push({ clock: now + DAY, cards: [card("小|xiǎo|small", now + DAY - 7000, 1, { S: 3, D: 5, L: now + DAY - 7000 })] });
+  assert.equal(r3.status, 200);
+  const small = (await pullAll(tok)).cards.find((c: any) => c.card === "小|xiǎo|small").rec;
+  assert.equal(small.L, small.t, "L still equals t after the shift");
+  // an older app that sends no clock still works
+  assert.equal((await push({ cards: [card("大|dà|big", 5, 1)] })).status, 200);
 });
 
 test("incremental pulls and paging", async () => {

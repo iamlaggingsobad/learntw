@@ -27,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Se
 .hid{display:none!important}
 .off{opacity:.45;pointer-events:none}
 .c{text-align:center}
-.mut,small,.pv{color:var(--mut)}
+small,.pv{color:var(--mut)}
 small{font-size:13px}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 h1,h2{margin:0;font-weight:650}
