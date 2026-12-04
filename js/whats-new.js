@@ -56,16 +56,21 @@ function wnSince(seen, now) {
   return wnAll().filter(c => vCmp(c.v, seen) > 0 && vCmp(c.v, now) <= 0);
 }
 
-/* on start: the note, once per update. Saved as seen as soon as it shows, so it never comes back after a reload. */
-async function whatsNew(now) {
+/* On start: the note, once per update. Saved as seen as soon as it shows, so it never comes back after a reload.
+   ranBefore: an older version's service worker was already running this page, so this isn't a first install. */
+async function whatsNew(now, ranBefore) {
   const seen = LS.get("seenV", "");
   if (seen === now || !semv(now)) {
     return;
   }
   LS.set("seenV", now);
-  if (!seen) {
-    /* a first install has nothing new to tell: only a device that already has a book (so it ran an older version)
-       gets the note */
+  /* a browser that won't keep it would show the note on every start: better none */
+  if (LS.get("seenV", "") !== now) {
+    return;
+  }
+  if (!seen && !ranBefore) {
+    /* a first install has nothing new to tell; a device that already has a book ran an older version (the service
+       worker can be missing: a browser that blocks it, or the app opened from a file) */
     let n = 0;
     try {
       n = (await dbKeys("decks")).length;

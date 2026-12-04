@@ -20,7 +20,7 @@ const CHANGES = [
       [
         "Fixed",
         [
-          "Installed copies update to this version again: v1.4.0’s word-type data file wasn’t published to the site, so the update couldn’t install, and books already installed didn’t get their word types."
+          "The app updates itself again. v1.4.0 left out a file the update needed, so installed apps stayed on the old version, and books already installed didn’t get their word types."
         ]
       ]
     ]

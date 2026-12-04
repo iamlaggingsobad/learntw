@@ -207,3 +207,44 @@ test("the close button hides the note; All changes opens Settings at What's new,
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/* v1.5.1: a device that ran an older version but has no book yet (its service worker was already running) */
+test("a device with no books that ran an older version gets the note", async () => {
+  const { page, context, errors } = await openApp(app);
+  await until(page, () => localStorage.getItem("seenV") === APPV);
+  await page.evaluate(async () => {
+    localStorage.removeItem("seenV");
+    await whatsNew(APPV, true);
+  });
+  const f = await facts(page);
+  assert.equal(f.shown, true);
+  assert.deepEqual(f.items, lines(f.changes[0]).slice(0, 5));
+  assert.equal(f.seen, f.appv);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* v1.5.1: without a saved seenV the note would come back on every start */
+test("when the browser won't save settings, the note stays hidden", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards });
+  await until(page, () => !$("wn").classList.contains("hid"));
+  const shown = await page.evaluate(async () => {
+    hideWhatsNew();
+    localStorage.removeItem("seenV");
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      await whatsNew(APPV, true);
+    }
+    finally {
+      Storage.prototype.setItem = set;
+    }
+    return !$("wn").classList.contains("hid");
+  });
+  assert.equal(shown, false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

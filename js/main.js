@@ -53,7 +53,7 @@ $("ver").onclick = async () => {
 };
 home();
 /* the What's new note, once after an update */
-whatsNew(APPV).catch(() => {
+whatsNew(APPV, swHad).catch(() => {
 });
 /* word types and people's names for books installed before v1.4.0 */
 deckMetaAll().catch(() => {

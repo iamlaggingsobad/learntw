@@ -34,8 +34,8 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 ## v1.4.1 · 2026-12-04
 
 ### Fixed
-- Installed copies update to this version again: v1.4.0's word-type data file wasn't published to the site, so the
-  update couldn't install, and books already installed didn't get their word types.
+- The app updates itself again. v1.4.0 left out a file the update needed, so installed apps stayed on the old
+  version, and books already installed didn't get their word types.
 
 ## v1.4.0 · 2026-12-04
 
