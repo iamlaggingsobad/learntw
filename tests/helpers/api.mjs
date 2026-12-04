@@ -2,12 +2,18 @@
    sign-in tokens signed by a test key the Worker is told to trust. Needs Node 22.5+ (node:sqlite) and tsx. */
 import { createServer } from "node:http";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ROOT } from "./app.mjs";
 
+// import() needs a file:// URL: a bare Windows path like C:\... is read as a URL with scheme "c:" and fails
+function importFromRoot(...parts) {
+  return import(pathToFileURL(join(ROOT, ...parts)).href);
+}
+
 export async function startApi(allowedOrigin) {
-  const { default: worker } = await import(join(ROOT, "server", "src", "index.ts"));
-  const { b64urlEncode, setCertFetcher } = await import(join(ROOT, "server", "src", "auth.ts"));
-  const { D1Shim } = await import(join(ROOT, "server", "test", "d1-shim.ts"));
+  const { default: worker } = await importFromRoot("server", "src", "index.ts");
+  const { b64urlEncode, setCertFetcher } = await importFromRoot("server", "src", "auth.ts");
+  const { D1Shim } = await importFromRoot("server", "test", "d1-shim.ts");
 
   const CLIENT_ID = "test-client.apps.googleusercontent.com";
   const keys = await crypto.subtle.generateKey(
