@@ -216,7 +216,45 @@ test("ending a session while the pad is open closes it", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("Back shows the card before without the drawing pad (a copy of it drew blobs: its clip ids were removed)", async () => {
+/* every clip-path="url(#id)" in the pad must point at an element that exists, or strokes draw as blobs (v1.2.2) */
+const clipsOk = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel + " [clip-path]")].every((e) => {
+  const m = /url\(["']?[^#]*#([^"')]+)/.exec(e.getAttribute("clip-path"));
+  return m && document.getElementById(m[1]);
+}), sel);
+
+test("with the pad showing, stroke order is in the pad, not the note drawer; with it off the drawer keeps it", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  assert.equal(await padShown(page), true);
+  assert.equal(await page.isVisible("#drawa"), true, "Animate in the pad");
+  assert.equal(await page.isVisible("#drawq"), true, "Practise in the pad");
+  assert.equal(await page.innerText("#morel"), "Note and dictionaries");
+  assert.equal(await page.evaluate(() => $("hwbox").classList.contains("hid")), true, "no second stroke box");
+  await page.click("#drawa");
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText("#drawm"), /Stroke order/);
+  assert.ok(await clipsOk(page, "#drawb"));
+  await page.click("#drawq");
+  await page.waitForTimeout(200);
+  await drawStroke(page);
+  assert.match(await page.innerText("#drawm"), /Done, no slips/);
+  assert.deepEqual(errors, []);
+
+  const off = await openApp(app);
+  await seed(off.page, { cards, local: { si: "0", aa: "0" } });
+  await off.page.evaluate(async (data) => {
+    await dbPut("media", { id: "d1|hw|一", d: new TextEncoder().encode(JSON.stringify(data)), t: "application/json" });
+  }, STROKE);
+  await startSession(off.page, "p");
+  await answer(off.page, "yi1");
+  assert.equal(await padShown(off.page), false);
+  assert.equal(await off.page.innerText("#morel"), "Note, strokes and dictionaries", "the drawer is as before");
+  assert.equal(await off.page.evaluate(() => $("hwbox").classList.contains("hid")), false);
+  assert.deepEqual(off.errors, []);
+});
+
+test("Back keeps the note, dictionaries and stroke pad at the bottom, for that card, with clean strokes", async () => {
   const { page, errors } = await fresh();
   await startSession(page, "p");
   await answer(page, "yi1");
@@ -224,9 +262,106 @@ test("Back shows the card before without the drawing pad (a copy of it drew blob
   await page.keyboard.press("Enter");
   await page.waitForTimeout(400);
   await page.click("#bk");
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(500);
   assert.equal(await page.isVisible("#peek"), true);
-  assert.equal(await page.locator("#peek .draw").count(), 0, "no pad in the copy");
-  assert.equal(await page.locator("#peek svg [clip-path]").count(), 0, "no clipped strokes left without their clip");
+  assert.equal(await page.isVisible("#peek #more"), true, "the note drawer is there");
+  assert.equal(await page.isVisible("#peek #draw"), true, "the pad is there");
+  assert.equal(await page.isVisible("#draws"), false, "no Skip while looking back");
+  assert.match(await page.innerText("#drawm"), /Animate the stroke order, or practise/);
+  assert.ok(await page.locator("#peek #drawb svg").count() === 1);
+  assert.ok(await clipsOk(page, "#peek"), "strokes keep their clip");
+  assert.equal(await page.locator("#peek .slip #drawb, #peek .slip [clip-path]").count(), 0, "the card copy itself has no pad");
+  await page.click("#drawa");
+  await page.waitForTimeout(200);
+  assert.match(await page.innerText("#drawm"), /Stroke order/);
+
+  // the drawer is about the card shown: a note typed there goes on that card, and typing "b" doesn't go back further
+  await page.click("#peek #more summary");
+  await page.fill("#mnote", "bb one stroke");
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => prog.u && prog.u[0] && prog.u[0].t), "bb one stroke");
+  assert.equal(await page.evaluate(() => peekAt), 0);
+
+  await page.click("#pret");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#peek"), false);
+  assert.equal(await page.evaluate(() => $("more").closest(".stage").id), "", "the drawer is back on the card");
+  assert.equal(await page.evaluate(() => cur.c.h), "一丁");
+  assert.equal(await padShown(page), false, "the current card isn't answered yet: no pad");
+  assert.deepEqual(errors, []);
+});
+
+test("Back by more than one card shows Next, which steps forward one card", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  await answer(page, "yi1 ding1");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => cur.c.h), "人");
+  await page.click("#bk");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#pnx"), false, "one card back: no Next");
+  await page.click("#bk");
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText(".pk-tag"), /2 cards back/);
+  assert.equal(await page.isVisible("#pnx"), true);
+  assert.equal(await page.isVisible("#pret"), true, "Return to card is still there");
+  await page.click("#pnx");
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText(".pk-tag"), /The card before/);
+  assert.equal(await page.isVisible("#pnx"), false);
+  await page.click("#bk");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("n");
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText(".pk-tag"), /The card before/, "N steps forward too");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#peek"), false);
+  assert.equal(await page.evaluate(() => cur.c.h), "人");
+  assert.deepEqual(errors, []);
+});
+
+test("returning from Back puts the current card's pad back", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  await answer(page, "yi1 ding1");
+  assert.equal(await padShown(page), true);
+  await page.click("#bk");
+  await page.waitForTimeout(400);
+  await page.click("#pret");
+  await page.waitForTimeout(500);
+  assert.equal(await padShown(page), true);
+  assert.equal(await page.evaluate(() => drawRun && drawRun.c.h), "一丁");
+  assert.match(await page.innerText("#drawm"), /Draw character 1 of 2/);
+  assert.equal(await page.innerText("#morel"), "Note and dictionaries");
+  assert.deepEqual(errors, []);
+});
+
+test("flashcards: Skip closes the pad and stroke order goes back to the note drawer", async () => {
+  const DAY = 86400000;
+  const prog = { m: { p: { 0: { b: 3, d: 1, s: 3, r: 3, w: 0, t: Date.now() - 5 * DAY } } } };
+  const o = await openApp(app);
+  await seed(o.page, { cards, prog, local: { si: "0", aa: "0", dr: "1", "mode@d1": "p" } });
+  const { page, errors } = o;
+  await page.evaluate(async (data) => {
+    await dbPut("media", { id: "d1|hw|一", d: new TextEncoder().encode(JSON.stringify(data)), t: "application/json" });
+  }, STROKE);
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(250);
+  await page.evaluate(() => $("pfc").click());
+  await page.waitForTimeout(500);
+  await page.keyboard.press(" ");
+  await page.waitForTimeout(500);
+  assert.equal(await page.innerText("#morel"), "Note and dictionaries");
+  await page.click("#draws");
+  await page.waitForTimeout(200);
+  assert.equal(await page.innerText("#morel"), "Note, strokes and dictionaries");
   assert.deepEqual(errors, []);
 });

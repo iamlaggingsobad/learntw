@@ -42,7 +42,7 @@ js/               app code, plain scripts loaded in this order (later files use 
   quiz.js           showing cards, the help button
   grading.js        checking answers
   answer.js         recording answers, showing the result
-  draw.js           "Draw after the answer": the ungraded stroke pad under each answer
+  draw.js           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.js     Android / browser back button
   settings.js       settings toggles, deck actions
   settings-sheet.js the Settings sheet (global settings), opened from every screen

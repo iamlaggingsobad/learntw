@@ -323,6 +323,23 @@ function paintBack() {
   const peeking = peekAt >= 0;
   const H = histNow();
   $("bk").classList.toggle("hid", peeking ? peekAt <= 0 : !H.length);
+  /* Next: one card forward, while looking more than one card back */
+  $("pnx").classList.toggle("hid", !peeking || peekAt >= H.length - 1);
+}
+
+/* The note drawer and the drawing pad move into the Back view, painted for the card shown there, and come back
+   when you return. peekWas remembers what the current card had open, to put it back. */
+let peekWas = null;
+
+function infoBack() {
+  $("ov").after($("draw"), $("more"));
+}
+
+function infoTo(p, card) {
+  p.append($("draw"), $("more"));
+  drawStop();
+  paintMore(true, card);
+  drawStart(card.c, "peek");
 }
 
 function openPeek(k) {
@@ -331,9 +348,13 @@ function openPeek(k) {
     return;
   }
   clearTimeout(autoT);
+  if (peekAt < 0) {
+    peekWas = { more: !$("more").classList.contains("hid"), draw: !!drawRun && drawRun.mode === "live", writing: !!wrStep };
+  }
   peekAt = Math.max(0, Math.min(k, H.length - 1));
   const h = H[peekAt];
   const p = $("peek");
+  infoBack();
   p.textContent = "";
   const tag = document.createElement("div");
   tag.className = "pk-tag";
@@ -353,6 +374,7 @@ function openPeek(k) {
     tag.append(a);
   }
   p.append(tag, h.node);
+  infoTo(p, h.card);
   p.classList.remove("hid");
   document.querySelector("#quiz .stage:not(.peek)").classList.add("hid");
   p.classList.remove("in");
@@ -373,12 +395,25 @@ function closePeek(quiet) {
     return;
   }
   peekAt = -1;
+  infoBack();
+  drawStop();
   $("peek").classList.add("hid");
   $("peek").textContent = "";
   document.querySelector("#quiz .stage:not(.peek)").classList.remove("hid");
   ["hint", "skip", "go", "undo"].forEach(id => $(id).classList.remove("peekhid"));
   $("pret").classList.add("hid");
   paintBack();
+  /* quiet: on the way to the next card, which paints its own */
+  const W = peekWas;
+  peekWas = null;
+  if (!quiet && W) {
+    paintMore(W.more);
+    if (W.writing) {
+      startWrite();
+    } else if (W.draw && checked) {
+      drawStart(cur.c);
+    }
+  }
   if (!quiet) {
     const t = ins().find(i => !i.disabled && i.type !== "hidden");
     if (t) {
@@ -391,11 +426,21 @@ function closePeek(quiet) {
 const peeking = () => peekAt >= 0;
 $("bk").onclick = () => openPeek(peeking() ? peekAt - 1 : histNow().length - 1);
 $("pret").onclick = () => closePeek();
+$("pnx").onclick = () => {
+  if (peeking()) {
+    openPeek(peekAt + 1);
+  }
+};
 document.addEventListener("keydown", e => {
   if ($("quiz").classList.contains("hid") || e.ctrlKey || e.metaKey || e.altKey) {
     return;
   }
   if (peeking()) {
+    const a = document.activeElement;
+    /* typing a note in the drawer while looking back */
+    if (a && a.tagName === "TEXTAREA" && e.key !== "Escape") {
+      return;
+    }
     if (e.key === "Enter" || e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -405,6 +450,9 @@ document.addEventListener("keydown", e => {
       if (peekAt > 0) {
         openPeek(peekAt - 1);
       }
+    } else if ((e.key === "n" || e.key === "N" || e.key === "ArrowRight") && peekAt < histNow().length - 1) {
+      e.preventDefault();
+      openPeek(peekAt + 1);
     }
     return;
   }

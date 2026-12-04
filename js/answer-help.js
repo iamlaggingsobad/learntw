@@ -305,11 +305,14 @@ $("stt").onclick = () => {
 
 /* ================= note + stroke order drawer ================= */
 let noteT = 0;
+/* the card the drawer is about: the one on screen, or an earlier one while looking back (Back) */
+let moreCard = null;
 
-function paintMore(show) {
+function paintMore(show, card) {
   wrStep = null;
   const m = $("more");
-  const c = cur && cur.c;
+  moreCard = card || cur;
+  const c = moreCard && moreCard.c;
   if (!show || !c || sess.sent) {
     m.classList.add("hid");
     m.open = false;
@@ -319,13 +322,23 @@ function paintMore(show) {
   m.open = false;
   hwClose();
   m.classList.remove("hid");
-  const hz = CJK.test(c.h);
-  $("hwbox").classList.toggle("hid", !hz);
-  $("morel").textContent = hz ? "Note, strokes and dictionaries" : "Note";
-  const u = (prog.u || {})[cur.i];
+  moreStrokes(true);
+  const u = (prog.u || {})[moreCard.i];
   $("mnote").value = u && u.t || "";
   $("mnst").textContent = "";
   paintLookup(c);
+}
+
+/* stroke order lives in one place: in the drawer, or in the "Draw it" pad while that is showing (on = in the drawer) */
+function moreStrokes(on) {
+  const c = moreCard && moreCard.c;
+  const hz = !!c && CJK.test(c.h);
+  const here = on && hz;
+  $("hwbox").classList.toggle("hid", !here);
+  $("morel").textContent = here ? "Note, strokes and dictionaries" : hz ? "Note and dictionaries" : "Note";
+  if (!here) {
+    hwClose();
+  }
 }
 
 /* links to outside dictionaries for the word on the card */
@@ -364,6 +377,7 @@ function startWrite() {
     return false;
   }
   const m = $("more");
+  moreStrokes(true);
   wrStep = { n: [...c.h].filter(x => CJK.test(x)).length, i: 0, m: 0, L };
   m.open = true;
   $("hwm").textContent = "Write it: draw the strokes in order.";
@@ -412,8 +426,8 @@ async function regradeHint(L) {
 }
 $("more").addEventListener("toggle", () => {
   clearTimeout(autoT);
-  if ($("more").open && cur && CJK.test(cur.c.h)) {
-    openHW(cur.c, wrStep ? "q" : undefined);
+  if ($("more").open && moreCard && CJK.test(moreCard.c.h) && !$("hwbox").classList.contains("hid")) {
+    openHW(moreCard.c, wrStep ? "q" : undefined);
   } else {
     hwClose();
   }
@@ -422,7 +436,7 @@ $("more").addEventListener("pointerdown", () => clearTimeout(autoT));
 $("mnote").addEventListener("keydown", e => e.stopPropagation());
 $("mnote").addEventListener("input", () => {
   clearTimeout(noteT);
-  const i = cur.i;
+  const i = moreCard.i;
   const v = $("mnote").value;
   $("mnst").textContent = "…";
   noteT = setTimeout(async () => {
