@@ -101,6 +101,40 @@ test("Undo removes the logged answer; once synced, it is marked undone instead",
   assert.deepEqual(errors, []);
 });
 
+test("B6: Undo while a sync is sending the answer marks it undone, so the undo reaches the server too", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "wrong");
+  /* hold the push open, as on a slow connection */
+  await page.evaluate(() => {
+    LS.set("clInit", "1");
+    window.api = async (m, p, b) => {
+      window.sent = b.reviews.map((r) => r.id);
+      await new Promise((r) => (window.release = r));
+      return { reviews: b.reviews.length, skew: 0, now: Date.now() };
+    };
+    window.pushing = clPushRevs();
+  });
+  await page.waitForFunction(() => window.release);
+  await page.keyboard.press("u");
+  await page.waitForTimeout(350);
+  const out = await page.evaluate(async () => {
+    window.release();
+    await window.pushing;
+    return { sent: window.sent.length, log: await dbAll("revs"), queued: (await revsQueued()).length };
+  });
+  assert.equal(out.sent, 1, "the server got the answer");
+  assert.equal(out.log.length, 1, "kept on the device");
+  assert.deepEqual([out.log[0].x, out.log[0].v], [1, 1], "marked undone");
+  assert.equal(out.queued, 1, "the undo waits to be sent");
+  /* with no sync running, Undo of an answer that never left the device still just removes it */
+  await answer(page, "wrong");
+  await page.keyboard.press("u");
+  await page.waitForTimeout(350);
+  assert.equal((await revs(page)).length, 1);
+  assert.deepEqual(errors, []);
+});
+
 test("Mark correct changes the logged answer instead of adding one", async () => {
   const { page, errors } = await fresh();
   await startSession(page, "p");

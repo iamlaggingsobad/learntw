@@ -9,6 +9,12 @@ How it works:
 - Each release is tagged `vNN` in git. CI adds the tag after the tests pass on `main`; to tag by hand:
   `git tag -a v73 -m "v73" && git push origin v73`. Then `git diff v72 v73` shows everything a release changed.
 
+## v76 · 2026-12-04
+
+### Fixed
+- Undoing an answer while a sync was sending it now reaches your other devices too (before, they kept the answer).
+- Answers restored from a backup keep their time when synced from a device whose clock is wrong.
+
 ## v75 · 2026-12-04
 
 ### Added

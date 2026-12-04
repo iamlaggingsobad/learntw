@@ -399,7 +399,8 @@ async function clPull() {
    quietly and the answers wait on this device. */
 
 /* after a push: the answers the server now has stop waiting. The first time an answer reaches the server its time is
-   moved onto the server's clock, as the server did (fixTime); a later edit keeps the time. */
+   moved onto the server's clock, as the server did (fixTime); a later edit keeps the time, and so does an answer
+   restored from a backup (rs), which the server stores unmoved. */
 const revsDone = (sent, skew, now) => tx("revs", "readwrite", o => {
   for (const s of sent) {
     const g = o.get(s.id);
@@ -409,10 +410,11 @@ const revsDone = (sent, skew, now) => tx("revs", "readwrite", o => {
       if (!r || int0(r.v) !== s.v) {
         return;
       }
-      if (r.sy == null && now) {
+      if (r.sy == null && now && !r.rs) {
         r.t = fixTime(int0(r.t), skew, now);
       }
       delete r.q;
+      delete r.rs;
       r.sy = int0(r.v);
       o.put(r);
     };
@@ -436,16 +438,23 @@ async function clPushRevs() {
   let pushed = 0;
   for (let i = 0; i < good.length; i += 1500) {
     const part = good.slice(i, i + 1500);
-    const r = await api("POST", "/sync/push", { device: devId(), clock: Date.now(), reviews: part });
-    /* an older server ignores the log: keep the answers for when it is updated */
-    if (!r || typeof r.reviews !== "number") {
-      return pushed;
+    /* while these are on their way, Undo marks them undone instead of deleting them (revUndo in db.js) */
+    part.forEach(x => revSending.add(x.id));
+    try {
+      const r = await api("POST", "/sync/push", { device: devId(), clock: Date.now(), reviews: part });
+      /* an older server ignores the log: keep the answers for when it is updated */
+      if (!r || typeof r.reviews !== "number") {
+        return pushed;
+      }
+      if (r.reviewsFull) {
+        LS.set("clRevFull", String(Date.now()));
+        return pushed;
+      }
+      await revsDone(part.map(x => ({ id: x.id, v: x.v })), num(r.skew), num(r.now));
     }
-    if (r.reviewsFull) {
-      LS.set("clRevFull", String(Date.now()));
-      return pushed;
+    finally {
+      part.forEach(x => revSending.delete(x.id));
     }
-    await revsDone(part.map(x => ({ id: x.id, v: x.v })), num(r.skew), num(r.now));
     pushed += part.length;
   }
   return pushed;

@@ -40,11 +40,13 @@ function revFile(r) {
   const o = { ...r };
   delete o.q;
   delete o.sy;
+  delete o.rs;
   return o;
 }
 
 /* restoring the review log: answers are matched by id, so restoring twice, or a file from another device, never adds an
-   answer twice. A restored answer is synced like a new one (the server ignores answers it already has). */
+   answer twice. A restored answer is synced like a new one (the server ignores answers it already has), but its time
+   is kept as it is (rs): it may already be on the server's clock, so moving it again would put it in the wrong place. */
 
 async function revsRestore(list) {
   if (!Array.isArray(list)) {
@@ -62,6 +64,7 @@ async function revsRestore(list) {
         if (!l || revInt(x.v) > revInt(l.v)) {
           const v = revOut(x);
           v.q = 1;
+          v.rs = 1;
           o.put(v);
           n++;
         }

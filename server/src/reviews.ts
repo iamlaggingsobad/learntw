@@ -4,7 +4,8 @@
    Pushing a row again changes nothing. An answer edited on its device (Undo, "Mark correct") comes back with a higher
    edit count v and replaces the row; its answer time t never changes once stored. t gets the same clock fix as card
    times (fixTime in sync.ts), and only on the first store, so a resent row is never moved twice. The other times in a
-   row (el, ms, iv) are lengths of time, which a wrong clock doesn't change.
+   row (el, ms, iv) are lengths of time, which a wrong clock doesn't change. A review restored from a backup file comes
+   with rs: 1 and is stored at its own time (capped at now): it may already be on the server's clock.
 
    Reviews count toward the account's storage (users.used). They stop being stored a little before the limit
    (REVIEW_ROOM), so the log can never use up the room that progress needs: the push still succeeds and says
@@ -43,6 +44,8 @@ export function reviewStatements(db: D1Database, raw: unknown[], userId: string,
     if (!MODE_RE.test(mode)) throw new HttpError(400, "invalid mode");
     const ms = r.ms === undefined || r.ms === null ? null : int(r.ms, "answer time", 0, MS_MAX);
     const xv = r.x === undefined ? 0 : int(r.x, "undone", 0, 1);
+    const t = int(r.t, "review time", 1);
+    const restored = r.rs !== undefined && int(r.rs, "restored", 0, 1) === 1;
     return sql.bind(
       userId,
       id,
@@ -50,7 +53,7 @@ export function reviewStatements(db: D1Database, raw: unknown[], userId: string,
       str(r.deck, "deck", 300),
       mode,
       str(r.card, "card key", 600),
-      fix(int(r.t, "review time", 1)),
+      restored ? Math.min(t, now) : fix(t),
       int(r.g, "grade", 1, 4),
       int(r.v, "edit count", 0, 1000),
       ms,

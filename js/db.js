@@ -110,6 +110,7 @@ const putMany = (s, a) => tx(s, "readwrite", o => {
    iv    days until the card is due again (0: again today)
    x     1 when undone: kept, so the undo reaches other devices, but left out of stats and tuning
    q     1 while it still has to be synced; sy the v last synced.
+   rs    1 when restored from a backup file: its time was set on whatever device answered, so sync never moves it.
    el and iv are lengths of time, not clock times, so only t needs the sync's clock fix. */
 const REV_MS_MAX = 600000;
 const newId = () => Date.now().toString(36) + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join("");
@@ -140,21 +141,27 @@ function revOut(r) {
   if (r.x) {
     o.x = 1;
   }
+  if (r.rs) {
+    o.rs = 1;
+  }
   return o;
 }
 
 /* every answer still to sync */
 const revsQueued = () => tx("revs", "readonly", o => o.index("q").getAll());
 
-/* Undo: an answer that never left this device is simply removed; one that was synced is marked undone (x) so other
-   devices learn about it too. */
+/* the answers a sync is sending right now (cloud.js clPushRevs): the server may already have them */
+const revSending = new Set();
+
+/* Undo: an answer that never left this device is simply removed; one that was synced, or is being sent right now, is
+   marked undone (x) so the server and other devices learn about it too. */
 
 async function revUndo(id) {
   const r = id && await revGet(id);
   if (!r) {
     return;
   }
-  if (r.sy == null) {
+  if (r.sy == null && !revSending.has(id)) {
     await dbDel("revs", id);
     return;
   }

@@ -323,6 +323,25 @@ test("review log: a device whose clock is a day ahead logs its answers on the se
   assert.deepEqual(B.errors, []);
 });
 
+test("B7: answers restored from a backup keep their time on a device whose clock is wrong", async () => {
+  const DAY = 86400000;
+  const t = Date.now() - 3 * DAY;
+  const B = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
+  await B.context.addInitScript((DAY) => {
+    const real = Date.now;
+    Date.now = () => real() + DAY;
+  }, DAY);
+  await seed(B.page, { cards, prog: {}, logs: [] });
+  await B.page.evaluate((r) => revsRestore([r]), rev("rev-restore-1", t));
+  await B.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("revs-restore"));
+  const [r] = await revs(B.page);
+  assert.equal(r.t, t, "not moved on the device");
+  assert.equal(r.rs, undefined, "the restore mark is cleared once sent");
+  assert.equal(api.rows("reviews").find((x) => x.id === "rev-restore-1").t, t, "nor on the server");
+  assert.equal(await queued(B.page), 0);
+  assert.deepEqual(B.errors, []);
+});
+
 test("review log: an older server without it is skipped quietly, and the answers wait on the device", async () => {
   const A = await device("revs-old", {}, []);
   await putRevs(A.page, [rev("rev-old-0001", T0)]);

@@ -63,13 +63,13 @@ what is decided by the server, from the signed-in session.
 | `npm run typecheck` | TypeScript check |
 | `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing, and put `ALLOWED_ORIGINS="http://localhost:8000"` in `server/.dev.vars` (not committed) so the local site may call it. |
 | `npx wrangler tail` | Live logs from the deployed Worker |
-| `npm run deploy` | Publishes changes |
+| `npm run deploy` | Publishes changes. Run `npm run db:migrate` first when there is a new migration: new code against an old database fails |
 
 ### Deploying from CI
 
 Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes the tests applies new
 migrations and deploys the Worker (`.github/workflows/test.yml`, job "Deploy API"). Without the secret that job is
-skipped with a note, and `npm run deploy` by hand still works.
+skipped with a note, and `npm run deploy` by hand still works (run `npm run db:migrate` before it, as CI does).
 
 To make the token: Cloudflare dashboard › My Profile › API Tokens › Create Token › template **Edit Cloudflare
 Workers**, then add the permission **Account › D1 › Edit**. Limit it to your account. Copy it into GitHub: repo
@@ -92,7 +92,8 @@ pulling still works. The review log (about 150 characters an answer) stops being
 the limit (`REVIEW_ROOM` in `src/reviews.ts`), so it can never crowd out progress: the push still succeeds, says
 `reviewsFull`, and the app keeps those answers on the device.
 
-To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`.
+To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`, always
+before deploying the code that uses it.
 Never edit a migration that has already run.
 
 ## How it works

@@ -312,6 +312,20 @@ test("reviews: a wrong device clock is corrected once; later edits keep the time
   assert.ok((await pullReviews(tok, "device-bbbb")).find((x: any) => x.id === "rev-future").t <= Date.now());
 });
 
+test("B7: a review restored from a backup keeps its time, even from a device whose clock is wrong", async () => {
+  const tok = await signIn("rosa");
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const t = now - 3 * DAY;
+  await call("POST", "/sync/push", { device: "device-aaaa", clock: now + DAY, reviews: [review("rev-restored", t, { rs: 1 })] }, tok);
+  const got = (await pullReviews(tok, "device-bbbb")).find((x: any) => x.id === "rev-restored");
+  assert.equal(got.t, t, "not moved by the clock fix");
+  assert.equal(got.rs, undefined, "the flag isn't stored or sent back");
+  // still never in the future
+  await call("POST", "/sync/push", { device: "device-aaaa", reviews: [review("rev-restored-2", now + 10 * DAY, { rs: 1 })] }, tok);
+  assert.ok((await pullReviews(tok, "device-bbbb")).find((x: any) => x.id === "rev-restored-2").t <= Date.now());
+});
+
 test("reviews: pulled in pages", async () => {
   const tok = await signIn("ned");
   const all = Array.from({ length: 6000 }, (_, i) => review("rev-page-" + String(i).padStart(5, "0"), 100 + i));
@@ -336,6 +350,7 @@ test("reviews: bad input is refused whole, and only the known quiz modes are tak
     ["difficulty out of range", { D: 11 }],
     ["stability not a number", { S: "big" }],
     ["undone not 0/1", { x: 2 }],
+    ["restored not 0/1", { rs: "yes" }],
   ];
   for (const [what, extra] of bad) assert.equal((await p([review("rev-ok-0001", 5), review("rev-bad-0001", 5, extra)])).status, 400, what);
   assert.equal((await pullReviews(tok)).length, 0, "nothing from a refused push was stored");
