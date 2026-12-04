@@ -19,6 +19,11 @@ const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several req
 const PAGE = 2000; // cards per pull page
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK_SLACK = 2 * 60_000; // ordinary drift and network delay stay below this; only a really wrong clock is corrected
+/* The quiz modes the app keeps progress for: "c" (the old shared record), and h/p/e combinations, "s:" for sentences. */
+const MODE_RE = /^(c|(s:)?[hpe]{1,3})$/;
+/* Storage per account, in characters (users.used, kept by triggers in migrations/0002_usage.sql). All six books in every
+   mode come to about 5 million, so this leaves room to grow while one account can't fill the database. */
+export const USAGE_CAP = 25_000_000;
 
 /** How far the device clock is behind the server's (negative: ahead), or 0 when it is close enough. */
 export function clockSkew(deviceClock: number, now: number): number {
@@ -42,6 +47,9 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     days = list(b.days, "days"),
     stamps = list(b.stamps, "stamps");
   if (cards.length + notes.length + days.length + stamps.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
+
+  const used = await env.DB.prepare("SELECT used FROM users WHERE id = ?").bind(userId).first<{ used: number }>();
+  if (used && used.used >= USAGE_CAP) throw new HttpError(413, "this account's online storage is full");
 
   const now = Date.now();
   const skew = b.clock === undefined ? 0 : clockSkew(int(b.clock, "device clock"), now);
@@ -68,7 +76,9 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     if (skew && typeof rec.d === "number" && rec.d > 0) rec.d = rec.d + skew;
     const recJson = JSON.stringify(rec);
     const s = int(rec.s, "card count", 0, 1_000_000);
-    stmts.push(cardSql.bind(userId, str(c.deck, "deck", 300), str(c.mode, "mode", 8), str(c.card, "card key", 600), recJson, t, s, now));
+    const mode = str(c.mode, "mode", 8);
+    if (!MODE_RE.test(mode)) throw new HttpError(400, "invalid mode");
+    stmts.push(cardSql.bind(userId, str(c.deck, "deck", 300), mode, str(c.card, "card key", 600), recJson, t, s, now));
   }
 
   const noteSql = db.prepare(

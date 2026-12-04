@@ -282,7 +282,7 @@ async function importProgress(o) {
         skipped.push(x.name);
         continue;
       }
-      d = { id: "d" + Date.now() + created, name: x.name, src: typeof x.src === "string" && x.src ? x.src : x.name, cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: String(k.g || ""), a: "" })) };
+      d = { id: "d" + Date.now() + created, name: x.name, src: typeof x.src === "string" && x.src ? x.src : x.name, cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: lessonOf(k.g), a: "" })) };
       await dbPut("decks", d);
       ds.push(d);
       created++;

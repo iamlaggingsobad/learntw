@@ -9,6 +9,18 @@ How it works:
 - Each release is tagged `vNN` in git. CI adds the tag after the tests pass on `main`; to tag by hand:
   `git tag -a v73 -m "v73" && git push origin v73`. Then `git diff v72 v73` shows everything a release changed.
 
+## v74 · 2026-12-04
+
+### Changed
+- The app now has a Content Security Policy: it only runs its own scripts (and Google's sign-in), so injected code
+  can't run or send your data elsewhere.
+- Each account has a storage limit on the server, far above what all six books need, so no one can fill it up.
+- The server also limits requests per address before checking the sign-in.
+
+### Fixed
+- A crafted backup file could put HTML into lesson names and run code when the book opened. Lesson names are now
+  checked on import and always shown as plain text.
+
 ## v73 · unreleased
 
 ### Changed

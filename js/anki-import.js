@@ -225,10 +225,6 @@ $("save").onclick = async () => {
   const xei = +$("fxe").value;
   const xpi = +$("fxp").value;
   const gi = +$("fg").value;
-  const lessonOf = t => {
-    const m = /^B(\d+)L(\d+)/i.exec(String(t || "").trim());
-    return m ? "B" + m[1] + "L" + m[2].padStart(2, "0") : "";
-  };
   const srt = gi >= 0 ? g.rows.slice().sort((p, q) => String(p[gi] || "") < String(q[gi] || "") ? -1 : String(p[gi] || "") > String(q[gi] || "") ? 1 : 0) : g.rows;
   const cards = srt.map(r => ({ h: r[a] || "", p: r[b] || "", e: r[c] || "", x: xi >= 0 ? (r[xi] || "") : "", xe: xei >= 0 ? (r[xei] || "") : "", xp: xpi >= 0 ? (r[xpi] || "") : "", g: gi >= 0 ? lessonOf(r[gi]) : "", a: (r.audio || []).find(n => n in media) || "" })).filter(x => x.h && (x.p || x.e));
   if (!cards.length) {

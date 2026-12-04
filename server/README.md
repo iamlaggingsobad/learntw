@@ -61,7 +61,7 @@ what is decided by the server, from the signed-in session.
 |---|---|
 | `npm test` | Runs the API tests on your machine (SQLite stands in for D1, real RSA signatures stand in for Google) |
 | `npm run typecheck` | TypeScript check |
-| `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing. |
+| `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing, and put `ALLOWED_ORIGINS="http://localhost:8000"` in `server/.dev.vars` (not committed) so the local site may call it. |
 | `npx wrangler tail` | Live logs from the deployed Worker |
 | `npm run deploy` | Publishes changes |
 
@@ -78,9 +78,16 @@ see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Worker
 
 ### Rate limits
 
-`wrangler.toml` sets two Cloudflare rate limiters: sign-in, 10 a minute per IP address (`AUTH_LIMIT`), and every
-other signed-in route, 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
+`wrangler.toml` sets three Cloudflare rate limiters: sign-in, 10 a minute per IP address (`AUTH_LIMIT`); every
+other route, 300 a minute per IP address, checked before the session so made-up tokens can't hammer the database
+(`IP_LIMIT`); and 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
 and the app shows "Couldn't sync: too many requests". `/health` is never limited.
+
+### Storage limit
+
+Each account may store up to 25 million characters (`USAGE_CAP` in `src/sync.ts`; all six books in every mode take
+about 5 million). `users.used` keeps the count, updated by triggers (`migrations/0002_usage.sql`). A full account gets
+413 "this account's online storage is full" on push; pulling still works.
 
 To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`.
 Never edit a migration that has already run.

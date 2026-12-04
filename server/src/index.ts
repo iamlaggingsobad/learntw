@@ -17,8 +17,10 @@ import { pull, push } from "./sync";
 export type { Env };
 
 /* Rate limits (wrangler.toml): sign-in per IP address, everything else per user. A first sync of all six books takes
-   about 20 requests, so normal use never comes near them. */
+   about 20 requests, so normal use never comes near them. The looser per-IP limit comes first: checking a session costs
+   a database read, so requests with made-up tokens must be limited before it. */
 async function signedIn(req: Request, env: Env) {
+  await rateLimit(env.IP_LIMIT, `ip:${clientIp(req)}`);
   const s = await requireUser(req, env);
   await rateLimit(env.API_LIMIT, `user:${s.userId}`);
   return s;

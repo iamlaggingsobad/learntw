@@ -32,6 +32,20 @@ test("the service worker's VERSION matches the app-version in index.html", () =>
   assert.equal(swConst("VERSION"), `learntw-v${v}`);
 });
 
+test("the Content Security Policy allows the inline script, and nothing else is inline", async () => {
+  const { createHash } = await import("node:crypto");
+  const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
+  assert.ok(csp, "index.html has a CSP");
+  assert.ok(html.indexOf(csp[0]) < html.indexOf("<script"), "the CSP comes before every script");
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  for (const js of inline) {
+    const h = createHash("sha256").update(js).digest("base64");
+    assert.ok(csp[1].includes(`'sha256-${h}'`), `the CSP has no hash for inline script: ${js.slice(0, 60)}… (want sha256-${h})`);
+  }
+  assert.doesNotMatch(html, /<[a-z][^>]*\son[a-z]+=/i, "no inline event handlers (onclick=…): the CSP blocks them");
+  assert.doesNotMatch(csp[1], /'unsafe-eval'|script-src[^;]*'unsafe-inline'/, "scripts stay locked down");
+});
+
 test("CHANGELOG.md starts with this version", async () => {
   const top = /^## v(\d+)\b/m.exec(await read("CHANGELOG.md"));
   assert.ok(top, "CHANGELOG.md has no '## vNN' heading");

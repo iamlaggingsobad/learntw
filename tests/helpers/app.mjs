@@ -34,7 +34,10 @@ export async function serveApp() {
 
 let browser;
 export async function launch() {
-  browser ??= await chromium.launch();
+  // The test API runs on its own local port. Newer Chromium (Local Network Access) refuses a page's requests to another
+  // local port unless a person allows it, and no one is there to click Allow in a test. Only this test browser is
+  // changed; the live site and its CSP are not.
+  browser ??= await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets"] });
   return browser;
 }
 export async function closeBrowser() {
@@ -51,16 +54,26 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   const b = await launch();
   const context = await b.newContext({ viewport, colorScheme, serviceWorkers: "block", acceptDownloads: true });
   const errors = [];
-  await context.route("**/*", (route) => {
+  await context.route("**/*", async (route) => {
     const u = route.request().url();
     if (u.endsWith("/js/config.js")) {
       return route.fulfill({ contentType: "text/javascript", body: `const CLOUD=${JSON.stringify(cloud)};` });
+    }
+    // the test API runs on a random local port: let the page's CSP reach it, like the live API
+    if (cloud.api && route.request().resourceType() === "document" && u.startsWith(app.url)) {
+      const res = await route.fetch();
+      const body = (await res.text()).replace("connect-src 'self'", "connect-src 'self' " + new URL(cloud.api).origin);
+      return route.fulfill({ response: res, body });
     }
     if (u.startsWith(app.url) || (cloud.api && u.startsWith(cloud.api))) return route.continue();
     return route.abort();
   });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
+  // anything the Content Security Policy blocks shows as a console error: count it as a failure
+  page.on("console", (m) => {
+    if (/Content Security Policy/i.test(m.text())) errors.push(m.text());
+  });
   await page.goto(app.url);
   await page.waitForFunction(() => typeof home === "function");
   return { page, context, errors };

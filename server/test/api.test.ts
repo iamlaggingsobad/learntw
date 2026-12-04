@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import worker from "../src/index.ts";
 import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
+import { USAGE_CAP } from "../src/sync.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -217,6 +218,27 @@ test("bad input is refused before it reaches the database", async () => {
   assert.equal((await p({ cards: Array.from({ length: 2001 }, (_, i) => card("x" + i, 1, 1)) })).status, 413);
   assert.equal((await call("POST", "/sync/push", { device: "bad device!", cards: [] }, tok)).status, 400);
   assert.equal((await call("GET", "/nope", undefined, tok)).status, 404);
+  assert.equal((await p({ cards: [{ ...card("k", 1, 1), mode: "zz" }] })).status, 400, "unknown quiz mode");
+  for (const mode of ["c", "h", "hpe", "s:p"]) assert.equal((await p({ cards: [{ ...card("k", 1, 1), mode }] })).status, 200, mode);
+});
+
+test("each account's storage is counted, and a full account can't push more", async () => {
+  const tok = await signIn("hoarder");
+  const used = () => (env.DB.db.prepare("SELECT used FROM users WHERE google_sub = 'hoarder'").get() as { used: number }).used;
+  const push = (body: object) => call("POST", "/sync/push", { device: "device-aaaa", ...body }, tok);
+  assert.equal(used(), 0);
+  assert.equal((await push({ cards: [card("k1", 1, 1)], notes: [{ deck: "ACICC_Book1", card: "k1", text: "hello", t: 1 }] })).status, 200);
+  const one = used();
+  assert.ok(one > 30, "a card and a note are counted");
+  assert.equal((await push({ cards: [card("k1", 2, 2, { long: "x".repeat(100) })] })).status, 200);
+  assert.ok(used() >= one + 100, "a bigger record counts its growth");
+
+  env.DB.db.prepare("UPDATE users SET used = ? WHERE google_sub = 'hoarder'").run(USAGE_CAP);
+  const full = await push({ cards: [card("k2", 3, 1)] });
+  assert.equal(full.status, 413);
+  assert.match(full.body.error, /storage is full/);
+  assert.equal((await pullAll(tok)).cards.length, 1, "pulling still works");
+  assert.equal((await call("GET", "/me", undefined, await signIn("someone-else"))).status, 200);
 });
 
 test("deleting the account removes everything", async () => {
@@ -269,5 +291,27 @@ test("rate limits: sign-in per IP address, the rest per user, with Retry-After",
   } finally {
     delete env.AUTH_LIMIT;
     delete env.API_LIMIT;
+  }
+});
+
+test("made-up tokens are rate limited per IP address before the database is asked", async () => {
+  env.IP_LIMIT = fakeLimiter(3);
+  const reads: string[] = [];
+  const real = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = (sql: string) => {
+    reads.push(sql);
+    return real(sql);
+  };
+  try {
+    const fake = (ip: string) => worker.fetch(new Request("https://api.test/me", { headers: { Origin: ORIGIN, Authorization: "Bearer " + "x".repeat(40), "CF-Connecting-IP": ip } }), env);
+    for (let i = 0; i < 3; i++) assert.equal((await fake("3.3.3.3")).status, 401);
+    const n = reads.length;
+    const refused = await fake("3.3.3.3");
+    assert.equal(refused.status, 429);
+    assert.equal(reads.length, n, "no database read once the limit is hit");
+    assert.equal((await fake("4.4.4.4")).status, 401, "another address isn't affected");
+  } finally {
+    delete env.IP_LIMIT;
+    delete env.DB.prepare;
   }
 });

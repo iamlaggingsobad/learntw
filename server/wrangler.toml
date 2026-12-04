@@ -22,8 +22,16 @@ name = "API_LIMIT"
 namespace_id = "1002"
 simple = { limit = 120, period = 60 }
 
+# Per IP address, checked before the session, so made-up tokens can't hammer the database. Looser than API_LIMIT:
+# several people may share one address.
+[[ratelimits]]
+name = "IP_LIMIT"
+namespace_id = "1003"
+simple = { limit = 300, period = 60 }
+
 [vars]
 # The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.
 GOOGLE_CLIENT_ID = "925570235937-md1u2j93l7p5ce1er1dtbqlhehc8n19o.apps.googleusercontent.com"
-# Sites allowed to call this API (comma separated). Add http://localhost:8000 for local testing.
-ALLOWED_ORIGINS = "https://iamlaggingsobad.github.io,http://localhost:8000"
+# Sites allowed to call this API (comma separated). Only the live site: for local testing, `npm run dev` reads
+# server/.dev.vars, which can add http://localhost:8000 (see README.md).
+ALLOWED_ORIGINS = "https://iamlaggingsobad.github.io"

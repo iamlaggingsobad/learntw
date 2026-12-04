@@ -133,7 +133,10 @@ function setupLessons() {
     return m ? (multi ? "Book " + m[1] + " · " : "") + "Lesson " + +m[2] : g;
   };
   for (const id of ["lf", "lt"]) {
-    $(id).innerHTML = gs.map(g => `<option value="${g}">${lab(g)}</option>`).join("");
+    // built as Option objects, never as HTML: tags come from deck data
+    const s = $(id);
+    s.textContent = "";
+    gs.forEach(g => s.add(new Option(lab(g), g)));
   }
   const sv = LS.get("lr_" + deck.id, "").split("|");
   $("lf").value = gs.includes(sv[0]) ? sv[0] : gs[0];

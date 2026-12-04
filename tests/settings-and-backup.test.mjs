@@ -81,3 +81,30 @@ test("a backup file saves, and restores on another device", async () => {
   assert.match(await b.page.innerText("#bks"), /isn’t a LearnTW backup/);
   assert.deepEqual([...a.errors, ...b.errors], []);
 });
+
+test("lesson tags can't carry HTML: from a crafted backup file, or already in a saved deck", async () => {
+  const bad = '"><img src=x onerror="window.__xss=1">';
+  const tagged = cards.slice(0, 6).map((k, i) => ({ ...k, g: i < 2 ? bad : i < 4 ? "B1L01" : "B1L02" }));
+
+  // a deck saved before the fix: the tags are shown as text, never run
+  const a = await openApp(app);
+  await seed(a.page, { cards: tagged });
+  await a.page.evaluate(() => openDeck("d1"));
+  await a.page.waitForTimeout(400);
+  assert.equal(await a.page.evaluate(() => window.__xss), undefined);
+  assert.equal(await a.page.evaluate(() => document.querySelectorAll("#lf img, #lt img").length), 0);
+  assert.ok(await a.page.evaluate((b) => [...$("lf").options].some((o) => o.value === b), bad), "shown as plain text");
+
+  // restoring a crafted backup keeps only real lesson tags
+  const b = await openApp(app);
+  await seed(b.page, { cards });
+  const file = { v: 3, t: Date.now(), decks: [{ name: "Crafted", src: "Crafted", n: tagged.length, cards: tagged }], log: [] };
+  await b.page.evaluate(() => openSettings());
+  await b.page.setInputFiles("#imf", { name: "crafted.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await b.page.waitForTimeout(400);
+  await b.page.click("#dlgo");
+  await b.page.waitForTimeout(600);
+  const tags = await b.page.evaluate(() => dbAll("decks").then((ds) => ds.find((d) => d.name === "Crafted").cards.map((k) => k.g)));
+  assert.deepEqual(tags, ["", "", "B1L01", "B1L01", "B1L02", "B1L02"]);
+  assert.deepEqual([...a.errors, ...b.errors], []);
+});

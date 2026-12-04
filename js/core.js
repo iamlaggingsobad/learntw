@@ -74,6 +74,12 @@ const strip = s => {
   return (new DOMParser().parseFromString(s, "text/html").body.textContent || "").replace(/\s+/g, " ").trim();
 };
 const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+/* a lesson tag ("B1L02") from a deck field or a save file; anything else becomes "". Lesson tags end up in the page,
+   so only this exact shape is kept (a crafted save file could otherwise put HTML there). */
+const lessonOf = t => {
+  const m = /^B(\d+)L(\d+)/i.exec(String(t || "").trim());
+  return m ? "B" + m[1] + "L" + m[2].padStart(2, "0") : "";
+};
 
 /* libraries used only for importing decks and for stroke order are loaded the first time they are needed */
 const LIBS = { import: ["vendor/jszip.min.js", "vendor/fzstd.js", "vendor/sql-wasm.js", "vendor/sql-wasm-binary.js"], strokes: ["vendor/hanzi-writer.min.js"] };
