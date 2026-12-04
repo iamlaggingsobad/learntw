@@ -10,6 +10,18 @@ database_name = "learntw"
 database_id = "88d5dd59-7ad4-4605-b379-666280450fec"
 migrations_dir = "migrations"
 
+# Rate limits, counted per minute (period must be 10 or 60 seconds). namespace_id is any number unique in the account.
+# Sign-in: per IP address. Everything else: per signed-in user; a first sync of all six books takes about 20 requests.
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
 [vars]
 # The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.
 GOOGLE_CLIENT_ID = "925570235937-md1u2j93l7p5ce1er1dtbqlhehc8n19o.apps.googleusercontent.com"

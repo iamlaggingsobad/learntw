@@ -1,11 +1,23 @@
-# Runs every test on each push and pull request: the server's API tests, then the app's browser tests.
-name: Tests
+# CI: runs every test on each push and pull request (the server's API tests, then the app's tests).
+# On a push to main that passes, it then:
+#   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
+#   - tags the release vNN (from app-version in index.html) if that tag doesn't exist yet;
+#   - publishes the site, if the SITE_HOST repo variable says how (see the "site" job). Unset: GitHub Pages keeps
+#     publishing straight from the branch, as before.
+name: CI
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["decks/**", "**.md"]
   pull_request:
+
+# one run per branch at a time; a newer push to the same branch replaces a run that hasn't finished
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   server:
@@ -24,6 +36,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # checks wrangler.toml (bindings, rate limits) and bundles the Worker, without uploading anything
+      - run: npx wrangler deploy --dry-run --outdir dist
 
   app:
     name: App (browser)
@@ -40,3 +54,104 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - run: npm test
+
+  api:
+    name: Deploy API
+    needs: [server, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check for the Cloudflare token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::No CLOUDFLARE_API_TOKEN secret: the API was not deployed. Deploy by hand with: cd server && npm run deploy"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          sparse-checkout: server
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        if: steps.token.outputs.ok == 'true'
+      # new files in server/migrations/ first, so the new code never runs against an old database
+      - name: Update the database
+        if: steps.token.outputs.ok == 'true'
+        run: npx wrangler d1 migrations apply learntw --remote
+      - name: Deploy the Worker
+        if: steps.token.outputs.ok == 'true'
+        run: npx wrangler deploy
+
+  tag:
+    name: Tag the release
+    needs: [server, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+      - name: Tag vNN if it's new
+        run: |
+          v=$(grep -o '<meta name="app-version" content="v[0-9]*">' index.html | grep -o 'v[0-9]*')
+          if [ -z "$v" ]; then
+            echo "::error::No app-version in index.html"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$v" > /dev/null; then
+            echo "$v is already tagged"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$v" -m "$v"
+            git push origin "$v"
+            echo "::notice::Tagged $v"
+          fi
+
+  # Publishing the site. Today GitHub Pages publishes main straight from the branch, even when tests fail.
+  # To publish only after the tests pass: Settings > Pages > Source: "GitHub Actions", then add the repo variable
+  # SITE_HOST = github-pages (Settings > Secrets and variables > Actions > Variables).
+  # Another host goes here as one more step with its own SITE_HOST value. Note for Cloudflare (Workers static assets
+  # or Pages): files over 25 MiB are refused, and every book in decks/ is bigger, so the books would have to be
+  # served from elsewhere first (R2, or GitHub).
+  site:
+    name: Publish site
+    needs: [server, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_HOST == 'github-pages'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # only what the browser needs: no server code, tests, notes or anything else in the repo
+      - name: Collect the site's files
+        run: |
+          mkdir _site
+          cp -r index.html manifest.json sw.js css js icons vendor fonts decks LICENSE THIRD_PARTY_NOTICES.md PRIVACY.md _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

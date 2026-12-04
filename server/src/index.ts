@@ -7,13 +7,22 @@
      GET    /me              who am I
      DELETE /me              delete my account and all my data
      POST   /sync/push       send this device's changes
-     GET    /sync/pull       get changes made elsewhere                                                   */
+     GET    /sync/pull       get changes made elsewhere
+   Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
-import { Env, HttpError, corsHeaders, json, withHeaders } from "./http";
+import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pull, push } from "./sync";
 
 export type { Env };
+
+/* Rate limits (wrangler.toml): sign-in per IP address, everything else per user. A first sync of all six books takes
+   about 20 requests, so normal use never comes near them. */
+async function signedIn(req: Request, env: Env) {
+  const s = await requireUser(req, env);
+  await rateLimit(env.API_LIMIT, `user:${s.userId}`);
+  return s;
+}
 
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
@@ -22,17 +31,18 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "GET /health":
       return json({ ok: true });
     case "POST /auth/google":
+      await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
       return signInWithGoogle(req, env);
     case "POST /auth/logout":
-      return signOut(env, await requireUser(req, env));
+      return signOut(env, await signedIn(req, env));
     case "GET /me":
-      return me(env, await requireUser(req, env));
+      return me(env, await signedIn(req, env));
     case "DELETE /me":
-      return deleteAccount(env, await requireUser(req, env));
+      return deleteAccount(env, await signedIn(req, env));
     case "POST /sync/push":
-      return push(req, env, (await requireUser(req, env)).userId);
+      return push(req, env, (await signedIn(req, env)).userId);
     case "GET /sync/pull":
-      return pull(url, env, (await requireUser(req, env)).userId);
+      return pull(url, env, (await signedIn(req, env)).userId);
     default:
       throw new HttpError(404, "not found");
   }
@@ -45,7 +55,7 @@ export default {
     try {
       return withHeaders(await route(req, env), cors);
     } catch (e) {
-      if (e instanceof HttpError) return withHeaders(json({ error: e.message }, e.status), cors);
+      if (e instanceof HttpError) return withHeaders(json({ error: e.message }, e.status), { ...e.headers, ...cors });
       console.error(e); // shows in `wrangler tail` / the Cloudflare dashboard, never in the response
       return withHeaders(json({ error: "server error" }, 500), cors);
     }

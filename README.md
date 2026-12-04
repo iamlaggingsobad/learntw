@@ -21,7 +21,7 @@ css/              styles, loaded in this order
   quiz.css          question card, answers, pinyin over hanzi, tone drill
   stamps.css        stamps, stamp book, end-of-session screen
   overlays.css      stroke order, dialogs, toasts
-  type.css          fonts (Source Serif 4, Source Sans 3, Noto Serif TC)
+  type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
 js/               app code, plain scripts loaded in this order (later files use earlier ones)
   config.js         where the account server is (empty = no accounts, progress stays on the device)
@@ -54,6 +54,8 @@ vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 
+fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
+scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install from GitHub
@@ -64,7 +66,9 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
 1. Edit the file you need.
 2. If you add, rename or remove a file in `css/`, `js/`, `vendor/` or `icons/`, also update the
    `<link>` / `<script>` list in `index.html` and the `CORE` / `STATIC` lists in `sw.js`.
-3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) so installed copies update (and `LIBS` if a library or icon changed).
+3. Bump `VERSION` in `sw.js` (for example `learntw-v50` → `learntw-v51`) and `app-version` in `index.html` to the
+   same number, so installed copies update (and `LIBS` if a library or icon changed, `FONTS` if fonts/ changed).
+4. Add a section for the new version at the top of `CHANGELOG.md`. `npm test` checks steps 2–4.
 
 ## Tests
 
@@ -77,13 +81,17 @@ npm run test:server         # the account server
 
 | File | What it checks |
 |---|---|
+| `tests/release.test.mjs` | Release check, no browser: versions match, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
+| `tests/storage.test.mjs` | A future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code |
-| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation |
+| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
+When they pass on `main`, CI also deploys the server (once the `CLOUDFLARE_API_TOKEN` secret exists) and tags the
+release `vNN`. See the comments at the top of the workflow.
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
 
 ## Testing locally

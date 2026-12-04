@@ -1,11 +1,30 @@
 /* LearnTW · IndexedDB storage, and remembering renames and deletes */
 
 /* ---------- storage (IndexedDB) ---------- */
+/* Raise DB_VERSION to add a store. Upgrades only create the stores that are missing: creating one that already exists
+   throws, which would abort the upgrade and leave the app unable to open its storage at all. */
+const DB_VERSION = 1;
+const STORES = ["decks", "media", "prog", "log"];
 const dbp = new Promise((res, rej) => {
   try {
-    const r = indexedDB.open("typein-practice", 1);
-    r.onupgradeneeded = () => ["decks", "media", "prog", "log"].forEach(s => r.result.createObjectStore(s, { keyPath: "id" }));
-    r.onsuccess = () => res(r.result);
+    const r = indexedDB.open("typein-practice", DB_VERSION);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      for (const s of STORES) {
+        if (!d.objectStoreNames.contains(s)) {
+          d.createObjectStore(s, { keyPath: "id" });
+        }
+      }
+    };
+    r.onsuccess = () => {
+      const d = r.result;
+      /* a newer version opened in another tab wants to upgrade: let it, instead of blocking it until this tab closes */
+      d.onversionchange = () => {
+        d.close();
+        warn("LearnTW was updated in another tab. Reload this page to keep saving.");
+      };
+      res(d);
+    };
     r.onerror = () => rej(r.error);
   }
   catch (e) {

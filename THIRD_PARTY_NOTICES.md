@@ -13,8 +13,9 @@ LearnTW's own code is under the MIT License (see `LICENSE`). These parts come fr
 
 ## Fonts
 
-Loaded from Google Fonts at run time (not stored in this repo): Source Serif 4, Source Sans 3 and Noto Serif TC,
-all under the [SIL Open Font License 1.1](https://openfontlicense.org).
+Stored in `fonts/` (downloaded from Google Fonts by `npm run fonts`; the app never calls Google for them):
+Source Serif 4, Source Sans 3 and Noto Serif TC, all under the [SIL Open Font License 1.1](https://openfontlicense.org).
+The licence text with each font's copyright line is in `fonts/OFL.txt`.
 
 ## Decks in `decks/`
 

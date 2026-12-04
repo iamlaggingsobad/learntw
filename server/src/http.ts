@@ -4,14 +4,28 @@ export interface Env {
   DB: D1Database;
   GOOGLE_CLIENT_ID: string;
   ALLOWED_ORIGINS: string;
+  /* Cloudflare rate limiters (wrangler.toml [[ratelimits]]). Optional so tests and other setups run without them. */
+  AUTH_LIMIT?: RateLimit;
+  API_LIMIT?: RateLimit;
 }
 
 /** An error with an HTTP status. Anything else that is thrown becomes a 500 with no details leaked. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public headers: Record<string, string> = {}) {
     super(message);
   }
 }
+
+/** Refuses the request with 429 once `key` (an IP address or a user) has used up its allowance for this minute.
+    Cloudflare counts per data centre and a little loosely: enough to stop a script hammering the API, not a quota. */
+export async function rateLimit(limiter: RateLimit | undefined, key: string): Promise<void> {
+  if (!limiter) return;
+  const { success } = await limiter.limit({ key });
+  if (!success) throw new HttpError(429, "too many requests, try again in a minute", { "Retry-After": "60" });
+}
+
+/** The caller's IP address, as Cloudflare saw it. */
+export const clientIp = (req: Request): string => req.headers.get("CF-Connecting-IP") ?? "unknown";
 
 export const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {

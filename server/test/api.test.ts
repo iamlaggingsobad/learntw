@@ -228,3 +228,46 @@ test("deleting the account removes everything", async () => {
   const p = await pullAll(tok2);
   assert.equal(p.cards.length + p.days.length, 0, "a fresh account starts empty");
 });
+
+/* a stand-in for Cloudflare's rate limiter: `n` requests per key, then refused */
+const fakeLimiter = (n: number) => {
+  const used = new Map<string, number>();
+  return { limit: async ({ key }: { key: string }) => {
+    used.set(key, (used.get(key) ?? 0) + 1);
+    return { success: (used.get(key) ?? 0) <= n };
+  } };
+};
+
+test("rate limits: sign-in per IP address, the rest per user, with Retry-After", async () => {
+  const tok = await signIn("rl-user");
+  const other = await signIn("rl-other");
+  env.AUTH_LIMIT = fakeLimiter(2);
+  env.API_LIMIT = fakeLimiter(3);
+  try {
+    const signInFrom = async (ip: string) => {
+      const res = await worker.fetch(new Request("https://api.test/auth/google", {
+        method: "POST",
+        headers: { Origin: ORIGIN, "Content-Type": "application/json", "CF-Connecting-IP": ip },
+        body: JSON.stringify({ credential: await googleToken({ sub: "rl-new", email: "rl@example.com" }), device: "device-aaaa" }),
+      }), env);
+      return res;
+    };
+    assert.equal((await signInFrom("1.1.1.1")).status, 200);
+    assert.equal((await signInFrom("1.1.1.1")).status, 200);
+    const refused = await signInFrom("1.1.1.1");
+    assert.equal(refused.status, 429);
+    assert.equal(refused.headers.get("Retry-After"), "60");
+    assert.equal(refused.headers.get("Access-Control-Allow-Origin"), ORIGIN, "the app can read the error");
+    assert.equal((await signInFrom("2.2.2.2")).status, 200, "another address isn't affected");
+
+    for (let i = 0; i < 3; i++) assert.equal((await call("GET", "/me", undefined, tok)).status, 200);
+    const busy = await call("GET", "/sync/pull?device=device-aaaa&since=0", undefined, tok);
+    assert.equal(busy.status, 429);
+    assert.match(busy.body.error, /too many requests/);
+    assert.equal((await call("GET", "/me", undefined, other)).status, 200, "another user isn't affected");
+    assert.equal((await call("GET", "/health")).status, 200, "health is never limited");
+  } finally {
+    delete env.AUTH_LIMIT;
+    delete env.API_LIMIT;
+  }
+});

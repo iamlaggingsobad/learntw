@@ -1,15 +1,17 @@
 /* LearnTW service worker: keeps the app working offline.
    Bump VERSION whenever an app file changes so phones pick up the new version.
    Bump LIBS only when a library in vendor/ or an icon changes: those are kept across app updates, so a release
-   doesn't download them again. */
-const VERSION = "learntw-v72";
+   doesn't download them again. Bump FONTS only when fonts/ changes (after `npm run fonts`). */
+const VERSION = "learntw-v73";
 const LIBS = "learntw-libs-1";
-const FONTS = "learntw-fonts-1";
+const FONTS = "learntw-fonts-2";
 /* the app itself: cached on install */
 const CORE = ["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/config.js", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/navigation.js", "js/settings.js", "js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/cloud.js", "js/main.js"];
 /* icons, and the import and stroke-order libraries (so adding a deck works offline): cached on install, kept in LIBS */
 const STATIC = ["icons/apple-touch-icon.png", "icons/favicon-192.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png", "vendor/jszip.min.js", "vendor/fzstd.js", "vendor/sql-wasm.js", "vendor/sql-wasm-binary.js", "vendor/hanzi-writer.min.js"];
-const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+/* the fonts (self-hosted in fonts/): the style sheet and the Latin slices are cached on install, kept in FONTS. Hanzi
+   slices are cached as they are used: all of them would be several MB, and a phone only needs the ones its decks use. */
+const FONT_SET = ["fonts/fonts.css", "fonts/files/source-serif-4-latin.woff2", "fonts/files/source-serif-4-latin-ext.woff2", "fonts/files/source-sans-3-latin.woff2", "fonts/files/source-sans-3-latin-ext.woff2"];
 /* how long to wait for the network before using the saved copy (a weak signal shouldn't stall the start) */
 const NET_WAIT = 3000;
 
@@ -17,31 +19,37 @@ const NET_WAIT = 3000;
    version could save copies of the old files. */
 const fresh = u => new Request(u, { cache: "reload" });
 
-/* If the app's own files can't all be downloaded (a weak connection), the install fails and the working version
-   stays. A library or icon that fails to download keeps the copy an older version saved, if any. */
-async function install() {
-  const app = await caches.open(VERSION);
-  await app.addAll(CORE.map(fresh));
-  const lib = await caches.open(LIBS);
-  await Promise.all(STATIC.map(async u => {
-    if (await lib.match(u)) {
+/* fills a cache that is kept across app updates: files already in it are skipped; a file that fails to download keeps
+   the copy an older version saved, if any (offline: importing still works, the fonts still show) */
+async function fill(name, list) {
+  const c = await caches.open(name);
+  await Promise.all(list.map(async u => {
+    if (await c.match(u)) {
       return;
     }
     try {
       const x = await fetch(fresh(u));
       if (x.ok) {
-        await lib.put(u, x);
+        await c.put(u, x);
         return;
       }
     }
     catch (e) {
     }
-    /* offline: keep the copy an older version saved, so importing still works */
     const old = await caches.match(u);
     if (old) {
-      await lib.put(u, old);
+      await c.put(u, old);
     }
   }));
+}
+
+/* If the app's own files can't all be downloaded (a weak connection), the install fails and the working version
+   stays. Libraries, icons and fonts never fail the install. */
+async function install() {
+  const app = await caches.open(VERSION);
+  await app.addAll(CORE.map(fresh));
+  await fill(LIBS, STATIC);
+  await fill(FONTS, FONT_SET);
 }
 self.addEventListener("install", e => {
   e.waitUntil(install().then(() => self.skipWaiting()));
@@ -85,17 +93,17 @@ self.addEventListener("fetch", e => {
     return;
   }
   const u = new URL(r.url);
-  /* web fonts: cache first, kept across app updates */
-  if (FONT_HOSTS.includes(u.hostname)) {
+  if (u.origin !== location.origin) {
+    return;
+  }
+  /* fonts: cache first, kept across app updates; a hanzi slice is kept once it loads */
+  if (/\/fonts\//.test(u.pathname)) {
     e.respondWith(caches.open(FONTS).then(c => c.match(r).then(x => x || fetch(r).then(y => {
-      if (y.ok || y.type === "opaque") {
+      if (y.ok) {
         c.put(r, y.clone());
       }
       return y;
-    }))).catch(() => caches.match(r)));
-    return;
-  }
-  if (u.origin !== location.origin) {
+    }))));
     return;
   }
   const lib = /\/(vendor|icons)\//.test(u.pathname);

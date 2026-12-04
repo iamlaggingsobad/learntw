@@ -65,6 +65,23 @@ what is decided by the server, from the signed-in session.
 | `npx wrangler tail` | Live logs from the deployed Worker |
 | `npm run deploy` | Publishes changes |
 
+### Deploying from CI
+
+Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes the tests applies new
+migrations and deploys the Worker (`.github/workflows/test.yml`, job "Deploy API"). Without the secret that job is
+skipped with a note, and `npm run deploy` by hand still works.
+
+To make the token: Cloudflare dashboard › My Profile › API Tokens › Create Token › template **Edit Cloudflare
+Workers**, then add the permission **Account › D1 › Edit**. Limit it to your account. Copy it into GitHub: repo
+Settings › Secrets and variables › Actions › New repository secret, name `CLOUDFLARE_API_TOKEN`. If the token can
+see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Workers overview page).
+
+### Rate limits
+
+`wrangler.toml` sets two Cloudflare rate limiters: sign-in, 10 a minute per IP address (`AUTH_LIMIT`), and every
+other signed-in route, 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
+and the app shows "Couldn't sync: too many requests". `/health` is never limited.
+
 To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`.
 Never edit a migration that has already run.
 
