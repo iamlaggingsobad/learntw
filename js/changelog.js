@@ -2,6 +2,18 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.5.0",
+    "d": "2026-12-04",
+    "s": [
+      [
+        "Added",
+        [
+          "What’s new: after the app updates, a short note on the home page says what changed. Settings › What’s new lists every version."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.4.1",
     "d": "2026-12-04",
     "s": [

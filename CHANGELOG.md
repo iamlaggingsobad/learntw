@@ -25,6 +25,12 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.5.0 · 2026-12-04
+
+### Added
+- What's new: after the app updates, a short note on the home page says what changed. Settings › What's new lists
+  every version.
+
 ## v1.4.1 · 2026-12-04
 
 ### Fixed
