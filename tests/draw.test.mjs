@@ -203,3 +203,15 @@ test("a word with stroke data for only some characters gets no pad, rather than 
   assert.equal(await padShown(page), false);
   assert.deepEqual(errors, []);
 });
+
+test("ending a session while the pad is open closes it", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  assert.equal(await padShown(page), true);
+  await page.click("#quit");
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => drawRun), null, "nothing left running");
+  assert.equal(await page.evaluate(() => $("draw").classList.contains("hid") && !$("drawb").firstChild), true, "pad hidden and emptied");
+  assert.deepEqual(errors, []);
+});

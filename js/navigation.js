@@ -96,6 +96,8 @@ $("again").onclick = () => {
 $("nxt").onclick = () => runChain();
 $("quit").onclick = () => {
   aud.pause();
+  /* the drawing pad stays in the hidden quiz screen otherwise, its quiz still listening until the next card */
+  drawStop();
   chain = [];
   openDeck(deck.id);
   cloudSync(true);
