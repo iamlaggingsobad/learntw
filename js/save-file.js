@@ -2,7 +2,7 @@
 
 async function buildExport() {
   const ds = await dbAll("decks");
-  const out = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile) };
+  const out = { v: 3, t: Date.now(), stamps: stampsGot(), mode: LS.get("mode", "h"), modeT: +LS.get("modeT", "0"), ret: retPct(LS.get("ret", String(RET_DEF))), retT: +LS.get("retT", "0") || 0, decks: [], log: await dbAll("log"), names: nameMap(), revs: (await dbAll("revs")).map(revFile) };
   for (const d of ds) {
     const p = (await dbGet("prog", d.id)) || { c: {} };
     const c = {};
@@ -245,6 +245,12 @@ async function importProgress(o) {
   if (/^[hpe]{1,3}$/.test(o.mode || "") && (+o.modeT || 0) > +LS.get("modeT", "0")) {
     LS.set("mode", o.mode);
     LS.set("modeT", String(o.modeT));
+  }
+  /* the recall target, if it was chosen later than this device's (files from before v1.1.0 have none) */
+  if (Number.isInteger(o.ret) && o.ret >= RET_MIN && o.ret <= RET_MAX && (+o.retT || 0) > (+LS.get("retT", "0") || 0)) {
+    LS.set("ret", String(o.ret));
+    LS.set("retT", String(o.retT));
+    paintSched();
   }
   const ds = await dbAll("decks");
   const num = v => Number.isFinite(v) ? v : 0;

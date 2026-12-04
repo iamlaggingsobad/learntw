@@ -53,6 +53,80 @@ test("tone colours and zhuyin: pinyin gets per-tone classes; zhuyin mode spells 
   assert.deepEqual(errors, []);
 });
 
+test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; dimmed for the Simple scheduler", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(300);
+  assert.equal(await page.innerText("#rtv"), "90%");
+  assert.match(await page.innerText("#rtn"), /about 90% of words.*fewer reviews but more forgetting/);
+  assert.ok(await page.isVisible("#rtn"), "the hint is shown, not hidden like the others");
+  await page.click("#rtp");
+  assert.equal(await page.innerText("#rtv"), "91%");
+  assert.equal(await page.evaluate(() => [localStorage.getItem("ret"), fsrsRet()].join()), "91,0.91");
+  assert.ok(+(await page.evaluate(() => localStorage.getItem("retT"))) > 0, "remembers when it was set");
+  for (let i = 0; i < 10; i++) {
+    await page.click("#rtp", { force: true });
+  }
+  assert.equal(await page.innerText("#rtv"), "95%");
+  assert.equal(await page.isDisabled("#rtp"), true);
+  for (let i = 0; i < 20; i++) {
+    await page.click("#rtm", { force: true });
+  }
+  assert.equal(await page.innerText("#rtv"), "80%");
+  assert.equal(await page.isDisabled("#rtm"), true);
+  assert.match(await page.innerText("#rtn"), /about 80% of words/);
+
+  assert.equal(await page.evaluate(() => $("rtrow").classList.contains("off")), false);
+  await page.click('#scseg input[value="simple"]', { force: true });
+  assert.equal(await page.evaluate(() => $("rtrow").classList.contains("off")), true, "only FSRS uses it");
+  assert.deepEqual(errors, []);
+});
+
+test("a backup carries the recall target; restoring keeps whichever was chosen last", async () => {
+  const a = await openApp(app);
+  await seed(a.page, { cards, local: { ret: "85", retT: "2000" } });
+  await a.page.evaluate(() => openSettings());
+  const [download] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exp")]);
+  const path = await download.path();
+  const saved = JSON.parse(await readFile(path, "utf8"));
+  assert.equal(saved.ret, 85);
+  assert.equal(saved.retT, 2000);
+
+  const restore = async (local) => {
+    const b = await openApp(app);
+    await seed(b.page, { cards, local });
+    await b.page.evaluate(() => openSettings());
+    await b.page.setInputFiles("#imf", path);
+    await b.page.waitForTimeout(400);
+    await b.page.click("#dlgo");
+    await b.page.waitForTimeout(600);
+    assert.deepEqual(b.errors, []);
+    return b.page;
+  };
+  // never set on this device: the file's 85% is taken and shown
+  const b = await restore({});
+  assert.equal(await b.evaluate(() => localStorage.getItem("ret")), "85");
+  assert.equal(await b.innerText("#rtv"), "85%");
+  // chosen here after the backup was made: this device's 93% stays
+  const c = await restore({ ret: "93", retT: "3000" });
+  assert.equal(await c.evaluate(() => localStorage.getItem("ret")), "93");
+
+  // a crafted file can't set it outside 80–95%
+  const d = await openApp(app);
+  await seed(d.page, { cards });
+  await d.page.evaluate(() => openSettings());
+  const file = { v: 3, t: Date.now(), decks: [], log: [], ret: 50, retT: 9e12 };
+  await d.page.setInputFiles("#imf", { name: "crafted.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await d.page.waitForTimeout(400);
+  if (await d.page.isVisible("#dlgo")) {
+    await d.page.click("#dlgo");
+    await d.page.waitForTimeout(600);
+  }
+  assert.equal(await d.page.evaluate(() => localStorage.getItem("ret")), null);
+  assert.deepEqual([...a.errors, ...d.errors], []);
+});
+
 test("a backup file saves, and restores on another device", async () => {
   const progress = { m: { h: Object.fromEntries([...Array(12).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1_796_300_000_000 + i }])) } };
   const a = await openApp(app);

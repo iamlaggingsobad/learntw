@@ -45,6 +45,25 @@ test("a right answer is recorded and scheduled by FSRS; Simple uses the step lad
   assert.deepEqual(errors, []);
 });
 
+test("the recall target spaces FSRS reviews: lower comes back later, higher sooner", async () => {
+  // S 10 days: due in 10 days at 90%, about 2.4 times later at 80%, about half at 95%
+  const a = await fresh();
+  assert.deepEqual(await a.page.evaluate(() => [FSRS.ivl(10), FSRS.ivl(10, 0.8), FSRS.ivl(10, 0.95)]), [10, 24, 5]);
+  // a value out of range or not a number falls back inside 80–95% (or to 90%)
+  assert.deepEqual(await a.page.evaluate(() => [retPct("70"), retPct("99"), retPct("abc"), retPct(null), retPct("85")]), [80, 95, 90, 90, 85]);
+  assert.deepEqual(a.errors, []);
+
+  // first good answer: about 3 days at 90% (the test above); at 95% the next day; at 80% about 8 days (±10% jitter)
+  for (const [ret, lo, hi] of [["95", 1, 1], ["80", 7, 9]]) {
+    const { page, errors } = await fresh({ ret });
+    await startSession(page, "p");
+    await answer(page, await page.evaluate(() => cur.c.p));
+    const d = await daysUntilDue(page);
+    assert.ok(d >= lo && d <= hi, `at ${ret}%: due in ${d} days, expected ${lo}–${hi}`);
+    assert.deepEqual(errors, []);
+  }
+});
+
 test("a wrong answer comes back in the same session and can be undone", async () => {
   const { page, errors } = await fresh();
   await startSession(page, "p");

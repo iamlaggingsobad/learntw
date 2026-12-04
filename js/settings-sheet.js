@@ -159,6 +159,14 @@ function repaintCard() {
 
 function paintSched() {
   document.querySelectorAll('#scseg input').forEach(i => i.checked = i.value === LS.get("sched", "fsrs"));
+  const r = retPct(LS.get("ret", String(RET_DEF)));
+  $("rtv").textContent = r + "%";
+  $("rtn").textContent = "You’ll still know about " + r + "% of words when they come back. Lower means fewer reviews but more forgetting.";
+  $("rtm").disabled = r <= RET_MIN;
+  $("rtp").disabled = r >= RET_MAX;
+  /* only FSRS uses it: the Simple ladder has fixed steps */
+  $("rtrow").classList.toggle("off", !fsrsOn());
+  $("rtrow").title = fsrsOn() ? "" : "Used by the FSRS scheduler only.";
   const n = +LS.get("nwcap", "0") || 0;
   $("nwv").textContent = n ? String(n) : "No limit";
   $("nwrow").title = n ? newCount() + " of " + n + " started today" : "";
@@ -174,6 +182,16 @@ const capStep = d => {
   LS.set("nwcap", String(v));
   paintSched();
 };
+/* recall target (desired retention): new due dates use it from each word's next answer; words already scheduled keep theirs.
+   retT is when it was set, so restoring an older backup doesn't undo a newer choice. */
+const retStep = d => {
+  const v = retPct(retPct(LS.get("ret", String(RET_DEF))) + d);
+  LS.set("ret", String(v));
+  LS.set("retT", String(Date.now()));
+  paintSched();
+};
+$("rtm").onclick = () => retStep(-1);
+$("rtp").onclick = () => retStep(1);
 $("nwm").onclick = () => capStep(-5);
 $("nwp").onclick = () => capStep(5);
 $("ln").addEventListener("change", paintSched);

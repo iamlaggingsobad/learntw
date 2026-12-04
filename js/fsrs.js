@@ -1,11 +1,10 @@
 /* LearnTW · FSRS scheduler (Free Spaced Repetition Scheduler, version 5, default weights).
-   Each card keeps a stability S (days until recall drops to 90%), a difficulty D (1–10) and the time of its last review L.
+   Each card keeps a stability S (days until recall drops to 90%, whatever the desired retention), a difficulty D (1–10) and the time of its last review L.
    Grades: 1 wrong (Again), 2 right with a hint (Hard), 3 right (Good), 4 easy (flashcards only). The older step ladder stays available as "Simple" in Settings. */
 const FSRS = (() => {
   const w = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
   const DECAY = -0.5;
   const FACTOR = 19 / 81;
-  const RET = 0.9;
   const D_ = 86400000;
   const clampD = d => Math.min(10, Math.max(1, d));
   const clampS = s => Math.min(36500, Math.max(0.1, s));
@@ -43,8 +42,22 @@ const FSRS = (() => {
     D = clampD(w[7] * D0(4) + (1 - w[7]) * D);
     return { S: clampS(S), D, L: now };
   }
-  /* days until recall is expected to fall to 90% */
-  const ivl = S => Math.max(1, Math.round(S / FACTOR * (Math.pow(RET, 1 / DECAY) - 1)));
+  /* days until recall is expected to fall to the desired retention (90% by default, set in Settings).
+     At 90% this is S itself; a lower target spaces reviews further apart, a higher one brings them closer. */
+  const ivl = (S, ret = fsrsRet()) => Math.max(1, Math.round(S / FACTOR * (Math.pow(ret, 1 / DECAY) - 1)));
   return { next, from, ivl, recall };
 })();
 const fsrsOn = () => LS.get("sched", "fsrs") === "fsrs";
+/* Desired retention, in percent: how likely you are to still know a word when it comes back. Kept to 80–95%:
+   below that you forget too much to learn well, above it the reviews pile up for very little gain. */
+const RET_MIN = 80;
+const RET_MAX = 95;
+const RET_DEF = 90;
+const retPct = v => {
+  const n = parseInt(v, 10);
+  if (Number.isNaN(n)) {
+    return RET_DEF;
+  }
+  return Math.min(RET_MAX, Math.max(RET_MIN, n));
+};
+const fsrsRet = () => retPct(LS.get("ret", String(RET_DEF))) / 100;
