@@ -208,3 +208,15 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .fcr .g3:hover{filter:brightness(1.06)}
 .fcr .g2:hover,.fcr .g4:hover{border-color:var(--tx)}
 .fcr button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* "Draw after the answer": a small practice pad under the answer, on a 田 grid like a copybook */
+.draw{margin-top:10px;padding-top:6px;scroll-margin-bottom:96px;border-top:1px dashed var(--rule);text-align:center;animation:rise .25s var(--ease) both}
+.draw-h{display:flex;align-items:center;gap:8px;text-align:left}
+.draw-h .zi{font-size:13px}
+.draw-h b{font-size:15px}
+.draw-c{display:flex;gap:4px;font-family:var(--serif);font-size:17px;color:var(--mut)}
+.draw-c .p{color:var(--ac)}
+.draw-c .done{opacity:.45}
+.draw-h .lnk{margin-left:auto}
+.drawb{width:200px;height:200px;margin:6px auto 2px;border:1px solid var(--rule);border-radius:6px;touch-action:none;background-color:var(--page);background-image:linear-gradient(var(--rule2),var(--rule2)),linear-gradient(var(--rule2),var(--rule2));background-size:100% 1px,1px 100%;background-position:center;background-repeat:no-repeat}
+.drawb svg{display:block}
+#drawm{min-height:20px;font-size:13.5px}

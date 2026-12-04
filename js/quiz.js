@@ -23,6 +23,7 @@ function next() {
   if (checked && cur && !(lastRec && lastRec.undone && lastRec.card === cur)) {
     snapCard();
   }
+  drawStop();
   closePeek(true);
   if (!queue.length) {
     clearTimeout(autoT);
@@ -523,6 +524,9 @@ function flip() {
   paintMore(true);
   flashDock();
   $("prow").classList.toggle("hid", !c.a);
+  if (!cur.intro) {
+    drawStart(c);
+  }
   const f = cur.intro ? $("go") : $("fcr").querySelector(".g3");
   if (f) {
     f.focus({ preventScroll: true });

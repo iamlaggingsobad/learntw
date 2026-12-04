@@ -274,9 +274,11 @@ function reveal(r, skip, res) {
   paintMore(true);
   sfx(r === "ok" ? "stamp" : r === "warn" ? "warn" : "wrong", r === "ok" ? .3 : 0);
   const writing = startWrite();
+  /* "Draw after the answer": not with the new-word writing step, which already has you draw it */
+  const drawing = !writing && drawStart(c);
   if (r === "ok") {
     buzz(12);
-    if ($("aa").checked && !writing) {
+    if ($("aa").checked && !writing && !drawing) {
       const me = cur;
       clearTimeout(autoT);
       autoT = setTimeout(() => {

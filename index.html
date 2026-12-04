@@ -49,6 +49,7 @@
       <label class="sw"><span>Show the other two fields<small>For the word and its example sentence.</small></span><input type="checkbox" id="sb" checked></label>
         <label class="sw"><span>Show the example sentence<small>The word you type is blanked out.</small></span><input type="checkbox" id="sx" checked></label>
         <label class="sw"><span>Write new words by hand<small>After a new word, draw its strokes once.</small></span><input type="checkbox" id="wr"></label>
+        <label class="sw"><span>Draw after the answer<small>After each answer, draw the word from memory, stroke by stroke. Practice only: not graded.</small></span><input type="checkbox" id="dr"></label>
         <label class="sw"><span>Pick the hanzi<small>Choose from four instead of typing. No Chinese keyboard needed.</small></span><input type="checkbox" id="pk"></label></section>
     <section class="sg"><div class="sg-h"><span class="zi">同</span><b>Sync and save files</b></div>
       <div class="form">
@@ -182,6 +183,8 @@
     <div id="hb" class="pv c hid"></div>
     <div id="fb" class="fb hid" aria-live="polite" lang="zh-TW"></div>
     <button id="ov" class="hid" type="button">✓ I was right, mark it correct</button>
+    <div id="draw" class="draw hid" role="group" aria-label="Draw it: practice, not graded"><div class="draw-h"><span class="zi" aria-hidden="true">寫</span><b>Draw it</b><span id="drawc" class="draw-c" lang="zh-TW" aria-hidden="true"></span><button class="lnk" id="draws" type="button">Skip</button></div>
+      <div id="drawb" class="drawb"></div><div class="pv c" id="drawm" aria-live="polite"></div></div>
     <details id="more" class="more hid"><summary><span class="zi">筆</span><span id="morel">Note and stroke order</span></summary>
       <div class="more-b">
         <label class="lbl" for="mnote">Your note</label>
@@ -239,6 +242,7 @@
 <script src="js/quiz.js"></script>
 <script src="js/grading.js"></script>
 <script src="js/answer.js"></script>
+<script src="js/draw.js"></script>
 <script src="js/navigation.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/settings-sheet.js"></script>
