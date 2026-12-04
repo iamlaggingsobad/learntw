@@ -67,6 +67,7 @@ function paintSettings() {
   paintSched();
   paintAcct();
   paintBackup();
+  paintChanges();
   $("setv").textContent = "LearnTW · " + (document.querySelector('meta[name="app-version"]')?.content || "");
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", openSettings));

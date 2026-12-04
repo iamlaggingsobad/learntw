@@ -67,6 +67,7 @@
           <input type="file" id="imf" accept=".json" class="hid">
           <div class="dact"><button class="lnk" id="mrg" type="button">Merge duplicate decks</button></div>
         </div></section>
+    <section class="sg" id="wnset"><div class="sg-h"><span class="zi">新</span><b>What’s new</b></div><div class="wnl" id="wnl"></div></section>
     <p class="sh-v" id="setv"></p>
   </div></div></div>
 <div class="app">
@@ -76,6 +77,8 @@
   <header class="hd"><span class="seal" aria-hidden="true">學</span><div class="hd-t"><b>LearnTW<button class="ver" id="ver" type="button" title="App version. Tap to check for updates"></button></b><small>學台灣 · Chinese typing practice</small></div>
     <button class="ib" id="thm" type="button" aria-label="Switch between light and dark mode"></button><button class="ib setb" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></header>
   <div id="sync" class="pv hid"></div><div class="pv" id="bm"></div>
+  <section id="wn" class="wn hid" aria-labelledby="wnt"><div class="wn-h"><span class="zi" aria-hidden="true">新</span><b id="wnt"></b><button class="ib" id="wnx" type="button" data-i="x" aria-label="Close what’s new"></button></div>
+    <div id="wnb"></div><div class="wn-a"><button class="lnk" id="wnall" type="button">All changes</button></div></section>
   <div class="cols">
     <div class="col">
       <div class="tix hid" id="ticket">
@@ -253,5 +256,7 @@
 <script src="js/save-file.js"></script>
 <script src="js/github-sync.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/changelog.js"></script>
+<script src="js/whats-new.js"></script>
 <script src="js/main.js"></script>
 </body></html>

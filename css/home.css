@@ -149,6 +149,19 @@
 .form .dact{margin-top:4px}
 #sync.stale{color:var(--warn)}
 #bm:empty,#sync:empty{display:none}
+/* What's new after an update: a slip on the home page, once per version, until closed */
+.wn{margin:12px 0 0;padding:6px 8px 4px 14px;background:var(--page);border:1px solid var(--rule);border-top:4px solid var(--ac);border-radius:6px;box-shadow:var(--sh);animation:rise .3s var(--ease) both}
+.wn-h{display:flex;align-items:center;gap:9px}
+.wn-h .zi{font-size:12.5px}
+.wn-h b{flex:1;font-family:var(--serif);font-size-adjust:none;font-size:16px;font-weight:560}
+.wn-h .ib{width:38px;height:38px;border-color:transparent;background:none;color:var(--mut)}
+.wn-h .ib:hover{color:var(--ac)}
+#wnb{padding-right:6px}
+#wnb ul{margin:4px 0 2px}
+#wnb li{font-size:14.5px;line-height:1.45}
+.wn-v{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--mut)}
+.wn-m{margin:4px 0 0;font-size:13.5px;color:var(--mut)}
+.wn-a{display:flex;justify-content:flex-end}
 /* version stamp beside the name: tiny and printed, red when an update is waiting */
 .ver{display:inline-block;vertical-align:middle;margin:-3px 0 0 9px;padding:1px 6px 2px;border:1px solid var(--rule);border-radius:4px;background:none;color:var(--mut);font:600 11px/1.3 var(--sans);font-size-adjust:none;letter-spacing:.02em;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
 .ver:hover{color:var(--ac);border-color:var(--ac)}

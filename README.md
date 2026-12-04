@@ -50,6 +50,8 @@ js/               app code, plain scripts loaded in this order (later files use 
   save-file.js      export / import save files
   github-sync.js    installing decks from this repo's decks/ folder
   cloud.js          accounts (Sign in with Google) and syncing progress with the server
+  changelog.js      every version's changes for the app (made from CHANGELOG.md by `npm run changelog`, don't edit)
+  whats-new.js      the "Updated to …" note after an update, and Settings › What's new
   main.js           start-up
 
 vendor/           third-party libraries, loaded only when needed
@@ -61,6 +63,7 @@ data/             deck-meta.json: each book word's part of speech and the people
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
 scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
+                  changelog.mjs: makes js/changelog.js from CHANGELOG.md (lines for people using the app only)
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install from GitHub
@@ -75,7 +78,8 @@ decks/            Anki decks (.apkg) that the app can install from GitHub
    to the same version, so installed copies update. Fixes only bump the last number, new or changed things the
    middle one, breaking changes the first (the table is at the top of `CHANGELOG.md`). Also bump `LIBS` if a
    library or icon changed, and `FONTS` if fonts/ changed.
-4. Add a section for the new version at the top of `CHANGELOG.md`. `npm test` checks steps 2–4.
+4. Add a section for the new version at the top of `CHANGELOG.md`, then run `npm run changelog` so the app's
+   What's new has it too. `npm test` checks steps 2–4.
 
 ## Tests
 
@@ -89,6 +93,7 @@ npm run test:server         # the account server
 | File | What it checks |
 |---|---|
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
+| `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |

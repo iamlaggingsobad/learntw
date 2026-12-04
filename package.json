@@ -10,6 +10,7 @@
     "test:all": "npm run test:server && npm test",
     "fonts": "node scripts/fetch-fonts.mjs",
     "deck-meta": "node scripts/deck-meta.mjs",
+    "changelog": "node scripts/changelog.mjs",
     "serve": "node -e \"import('./tests/helpers/app.mjs').then(async m=>{const s=await m.serveApp();console.log('LearnTW at '+s.url)})\""
   },
   "engines": {

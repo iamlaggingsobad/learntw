@@ -16,6 +16,10 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
   **Fixed**, **Security** (in that order, skip empty ones). One short line per change, written for someone using the app.
 - `npm test` fails if the top section isn't the version in `index.html` and `sw.js`, if a section isn't one of those
   five, or if the version doesn't match the table (a patch with "Added" in it, or a skipped number).
+- The app shows these lines too: once after it updates, and all of them in Settings › What's new. After editing this
+  file, run `npm run changelog` to remake `js/changelog.js` (`npm test` fails until you do). A line for work behind
+  the scenes that nobody using the app would notice starts with `ci:`, `test:`, `chore:`, `refactor:`, `docs:`,
+  `build:` or `Internal:`, and the app leaves it out.
 - Each release is tagged `vX.Y.Z` in git. CI adds the tag after the tests pass on `main`; to tag by hand:
   `git tag -a v1.0.1 -m v1.0.1 && git push origin v1.0.1`. Then `git diff v1.0.0 v1.0.1` shows everything it changed.
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
@@ -86,7 +90,7 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 ## v1.0.0 · 2026-12-04
 
 ### Changed
-- New version numbers: `v1.0.0` instead of `v76`. From now on the number says what changed (see above).
+- New version numbers: `v1.0.0` instead of `v76`. From now on the number says what kind of change it is.
 
 ### Fixed
 - Undoing an answer while a sync was sending it now reaches your other devices too (before, they kept the answer).

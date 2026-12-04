@@ -97,6 +97,15 @@ test("CHANGELOG.md follows the version rules", async () => {
   }
 });
 
+/* the app's What's new is made from CHANGELOG.md: editing one without remaking the other would show old notes */
+test("js/changelog.js is made from this CHANGELOG.md (run npm run changelog)", async () => {
+  const { build, OUT } = await import("../scripts/changelog.mjs");
+  const now = (await read(OUT)).replace(/\r\n?/g, "\n");
+  assert.equal(now, await build(), `${OUT} is out of date: run npm run changelog`);
+  const top = /"v": "(v[^"]+)"/.exec(now)?.[1];
+  assert.equal(top, appVersion(), `${OUT} must start with this version`);
+});
+
 test("every js/ and css/ file is loaded by index.html and cached by the service worker, in the same order", async () => {
   const core = swList("CORE");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
