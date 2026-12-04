@@ -215,3 +215,18 @@ test("ending a session while the pad is open closes it", async () => {
   assert.equal(await page.evaluate(() => $("draw").classList.contains("hid") && !$("drawb").firstChild), true, "pad hidden and emptied");
   assert.deepEqual(errors, []);
 });
+
+test("Back shows the card before without the drawing pad (a copy of it drew blobs: its clip ids were removed)", async () => {
+  const { page, errors } = await fresh();
+  await startSession(page, "p");
+  await answer(page, "yi1");
+  await drawStroke(page);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  await page.click("#bk");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#peek"), true);
+  assert.equal(await page.locator("#peek .draw").count(), 0, "no pad in the copy");
+  assert.equal(await page.locator("#peek svg [clip-path]").count(), 0, "no clipped strokes left without their clip");
+  assert.deepEqual(errors, []);
+});

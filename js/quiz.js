@@ -304,7 +304,9 @@ function snapCard() {
     return;
   }
   const n = st.cloneNode(true);
-  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,.hid").forEach(e => e.remove());
+  /* the drawing pad is left out: it's practice, not part of the answer, and its strokes are SVG shapes clipped by
+     id (url(#…)). With the ids removed below, the copy would draw them as unclipped blobs. */
+  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,#draw,.hid").forEach(e => e.remove());
   n.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   n.querySelectorAll("input,button,textarea").forEach(e => {
     e.disabled = true;
