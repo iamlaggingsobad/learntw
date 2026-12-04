@@ -21,6 +21,13 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.1.1 · 2026-12-04
+
+### Fixed
+- Restoring a backup made on a device whose clock ran ahead no longer overrides a recall target you chose later.
+- Dimmed settings can't be changed by accident: Recall target with the Simple scheduler, and New words a day while
+  Learn new words is off.
+
 ## v1.1.0 · 2026-12-04
 
 ### Added
