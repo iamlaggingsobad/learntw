@@ -21,6 +21,19 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.4.0 · 2026-12-04
+
+### Added
+- Word types: the answer shows the book's part of speech before the meaning (N, Vs, V-sep…). Tap it to see what it
+  means, with examples. Books already installed get them too, without downloading again.
+- Settings › People's names: learn the book's characters and famous people like other words, after all other new
+  words, or not at all.
+- Importing a deck: a 詞 field for its part of speech.
+
+### Changed
+- A person's name is no longer asked from its English alone ("a woman from Taiwan" fits several people). Typing the
+  English for a name, the name in pinyin ("Chen Yuemei") or just "name" counts as right.
+
 ## v1.3.0 · 2026-12-04
 
 ### Added

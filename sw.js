@@ -2,11 +2,11 @@
    Bump VERSION whenever an app file changes so phones pick up the new version.
    Bump LIBS only when a library in vendor/ or an icon changes: those are kept across app updates, so a release
    doesn't download them again. Bump FONTS only when fonts/ changes (after `npm run fonts`). */
-const VERSION = "learntw-v1.3.0";
+const VERSION = "learntw-v1.4.0";
 const LIBS = "learntw-libs-1";
 const FONTS = "learntw-fonts-2";
 /* the app itself: cached on install */
-const CORE = ["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/config.js", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/draw.js", "js/navigation.js", "js/settings.js", "js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/cloud.js", "js/main.js"];
+const CORE = ["./", "index.html", "manifest.json", "css/base.css", "css/controls.css", "css/home.css", "css/forms.css", "css/deck.css", "css/quiz.css", "css/stamps.css", "css/overlays.css", "css/type.css", "js/config.js", "js/core.js", "js/tones.js", "js/fsrs.js", "js/sfx.js", "js/db.js", "js/anki-import.js", "js/stats.js", "js/word-info.js", "js/home.js", "js/dialog.js", "js/stamps.js", "js/session-end.js", "js/answer-help.js", "js/session.js", "js/tone-drill.js", "js/quiz.js", "js/grading.js", "js/answer.js", "js/draw.js", "js/navigation.js", "js/settings.js", "js/settings-sheet.js", "js/save-file.js", "js/github-sync.js", "js/cloud.js", "js/main.js", "data/deck-meta.json"];
 /* icons, and the import and stroke-order libraries (so adding a deck works offline): cached on install, kept in LIBS */
 const STATIC = ["icons/apple-touch-icon.png", "icons/favicon-192.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png", "vendor/jszip.min.js", "vendor/fzstd.js", "vendor/sql-wasm.js", "vendor/sql-wasm-binary.js", "vendor/hanzi-writer.min.js"];
 /* the fonts (self-hosted in fonts/): the style sheet and the Latin slices are cached on install, kept in FONTS. Hanzi
