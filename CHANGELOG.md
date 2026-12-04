@@ -21,6 +21,12 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.4.1 · 2026-12-04
+
+### Fixed
+- Installed copies update to this version again: v1.4.0's word-type data file wasn't published to the site, so the
+  update couldn't install, and books already installed didn't get their word types.
+
 ## v1.4.0 · 2026-12-04
 
 ### Added
