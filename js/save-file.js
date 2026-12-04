@@ -246,10 +246,15 @@ async function importProgress(o) {
     LS.set("mode", o.mode);
     LS.set("modeT", String(o.modeT));
   }
-  /* the recall target, if it was chosen later than this device's (files from before v1.1.0 have none) */
-  if (Number.isInteger(o.ret) && o.ret >= RET_MIN && o.ret <= RET_MAX && (+o.retT || 0) > (+LS.get("retT", "0") || 0)) {
+  /* the recall target, if it was chosen later than this device's (files from before v1.1.0 have none). A time in the
+     future (the saving device's clock ran ahead) can't be compared: then the file's choice is taken only if this device
+     has none, and saved as chosen now, so it never outranks a later choice made here. */
+  const fileT = Math.max(0, Math.round(+o.retT || 0));
+  const hereT = +LS.get("retT", "0") || 0;
+  const newer = fileT > Date.now() ? hereT === 0 : fileT > hereT;
+  if (Number.isInteger(o.ret) && o.ret >= RET_MIN && o.ret <= RET_MAX && newer) {
     LS.set("ret", String(o.ret));
-    LS.set("retT", String(o.retT));
+    LS.set("retT", String(Math.min(fileT, Date.now())));
     paintSched();
   }
   const ds = await dbAll("decks");

@@ -150,6 +150,45 @@ test("a backup carries the recall target; restoring keeps whichever was chosen l
   assert.deepEqual([...a.errors, ...d.errors], []);
 });
 
+test("a backup whose recall target time is in the future never outranks a choice made here", async () => {
+  const file = { v: 3, t: Date.now(), decks: [], log: [], ret: 85, retT: Date.now() + 365 * 86400000 };
+  /* this device chose its own: the file's can't be compared, so it is left alone */
+  const o = await openApp(app);
+  await seed(o.page, { cards, local: { ret: "92", retT: "1000" } });
+  await o.page.evaluate(() => openSettings());
+  await o.page.setInputFiles("#imf", { name: "ahead.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await o.page.waitForTimeout(400);
+  if (await o.page.isVisible("#dlgo")) {
+    await o.page.click("#dlgo");
+    await o.page.waitForTimeout(600);
+  }
+  assert.equal(await o.page.evaluate(() => localStorage.getItem("ret")), "92");
+
+  /* this device never chose: the file's is taken, as chosen now, and a later choice here still wins */
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => openSettings());
+  const restore = async () => {
+    await page.setInputFiles("#imf", { name: "ahead.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+    await page.waitForTimeout(400);
+    if (await page.isVisible("#dlgo")) {
+      await page.click("#dlgo");
+      await page.waitForTimeout(600);
+    }
+  };
+  await restore();
+  assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "85", "nothing chosen here: taken");
+  assert.ok(+(await page.evaluate(() => localStorage.getItem("retT"))) <= Date.now(), "its time is never in the future");
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(300);
+  await page.click("#rtp");
+  assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "86");
+  await page.waitForTimeout(20);
+  await restore();
+  assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "86", "the choice made after it stays");
+  assert.deepEqual([...o.errors, ...errors], []);
+});
+
 test("a backup file saves, and restores on another device", async () => {
   const progress = { m: { h: Object.fromEntries([...Array(12).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1_796_300_000_000 + i }])) } };
   const a = await openApp(app);
