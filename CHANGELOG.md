@@ -21,6 +21,13 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.2.1 · 2026-12-04
+
+### Fixed
+- Draw after the answer: a word is only offered for drawing when every character has stroke data, so you never
+  draw half a word.
+- Draw after the answer: ending a session while the pad is open now closes it.
+
 ## v1.2.0 · 2026-12-04
 
 ### Added
