@@ -402,11 +402,15 @@ function fillPrompt(force) {
       d.textContent = t;
     }
     q.appendChild(d);
+    return d;
   };
   if (!rb) {
     ln(c.p, "pf-p");
   }
-  ln(c.e, "pf-e");
+  const pe = ln(c.e, "pf-e");
+  if (pe) {
+    withPos(pe, c);
+  }
 }
 
 function clozeOf(it) {
@@ -544,7 +548,7 @@ function start(weak) {
   const n = Math.max(1, +$("n").value || 20);
   const nv = parseInt($("nn").value, 10);
   const nn = !$("ln").checked ? 0 : Number.isFinite(nv) ? Math.max(0, nv) : 10;
-  const all = viewOf(deck, sent).map((c, i) => ({ i, c })).filter(x => usable(x.c, a, ao) && inL(x.c, deck));
+  const all = viewOf(deck, sent).map((c, i) => ({ i, c })).filter(x => usable(x.c, a, ao) && inL(x.c, deck) && wordOn(x.c, a, ao, sent));
   if (!all.length) {
     uiAlert("No cards for this mode", sent ? "No sentences have all the fields this mode needs. Re-import the deck (same name keeps your progress) so its sentences, translations and pinyin are loaded. Listening mode doesn’t work for sentences, since the audio is for the words." : promptOf(a, ao) === "a" ? "No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked." : "No cards have all the fields this mode needs.");
     return;
@@ -574,7 +578,7 @@ function start(weak) {
   const left = cap ? Math.max(0, cap - newCount()) : 1e9;
   const want = Math.min(nn, n - due.length);
   const capped = !backlog && want > left && all.some(x => !rec(x));
-  const fresh = backlog ? [] : all.filter(x => !rec(x)).slice(0, Math.min(want, left)).map(x => $("si").checked && !sent && !fc ? { ...x, intro: true } : x);
+  const fresh = backlog ? [] : namesLast(all.filter(x => !rec(x))).slice(0, Math.min(want, left)).map(x => $("si").checked && !sent && !fc ? { ...x, intro: true } : x);
   queue = [...due, ...fresh];
   reviewAhead = false;
   const pool = $("ln").checked && left > 0 ? all : all.filter(x => rec(x));
@@ -589,7 +593,7 @@ function start(weak) {
   if (!queue.length) {
     reviewAhead = true;
     let nl = left;
-    queue = pool.slice().sort((x, y) => (rec(x) ? rec(x).d : 1e18) - (rec(y) ? rec(y).d : 1e18)).filter(x => rec(x) || nl-- > 0).slice(0, n).map(x => rec(x) || !$("si").checked || sent || fc ? x : { ...x, intro: true });
+    queue = namesLast(pool.slice()).sort((x, y) => (rec(x) ? rec(x).d : 1e18) - (rec(y) ? rec(y).d : 1e18)).filter(x => rec(x) || nl-- > 0).slice(0, n).map(x => rec(x) || !$("si").checked || sent || fc ? x : { ...x, intro: true });
   }
   sess = { a, ao, sb: $("sb").checked, sx: $("sx").checked, sent, mk, fc };
   total0 = queue.length;

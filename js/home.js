@@ -368,6 +368,15 @@ async function home() {
 
 async function openDeck(id) {
   deck = await dbGet("decks", id);
+  /* a book installed before v1.4.0 gets its word types and names (once; in the background) */
+  if (!(deck.mv >= META_V)) {
+    deckMetaAll().then(() => {
+      if (deck && deck.id === id && !$("dk").classList.contains("hid")) {
+        renderDeck();
+      }
+    }).catch(() => {
+    });
+  }
   prog = (await dbGet("prog", id)) || { id, c: {} };
   logM = await logs();
   show_("dk");
@@ -554,7 +563,7 @@ function nextNew(d, p, mk) {
     const a = r[0] || "";
     const b = r[1] || a;
     const inR = g => !a || !g || (g >= a && g <= b);
-    const fresh = d.cards.map((c, i) => ({ c, i })).filter(x => usable(x.c, m, false) && !getRec(p, m, x.i));
+    const fresh = d.cards.map((c, i) => ({ c, i })).filter(x => usable(x.c, m, false) && wordOn(x.c, m, false, false) && !getRec(p, m, x.i));
     if (!fresh.length) {
       return null;
     }

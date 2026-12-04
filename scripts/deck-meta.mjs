@@ -1,0 +1,115 @@
+/* Builds data/deck-meta.json from the books in decks/: each word's part of speech (the deck's POS field, or "Name"
+   for names that have none) and which words are people's names. The app adds these to books installed before
+   v1.4.0, so nobody has to download a book again. Run with `npm run deck-meta` after a deck in decks/ changes.
+   Needs Node 22.13+ (node:sqlite). */
+import { readFile, readdir, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+/* the app's own copies of the libraries; package.json makes .js files ES modules, so they are loaded by hand */
+async function lib(file) {
+  const module = { exports: {} };
+  new Function("module", "exports", await readFile(join(ROOT, "vendor", file), "utf8"))(module, module.exports);
+  return module.exports;
+}
+const JSZip = await lib("jszip.min.js");
+const { decompress } = await lib("fzstd.js");
+
+/* Raise when the output changes in a way installed books should pick up (the app re-applies a newer version). */
+const VERSION = 1;
+
+/* People's names, checked by hand: the book's characters and real or famous people (and the pandas). Places,
+   countries, languages, brands, festivals and surnames (林, 黃) are everyday words, so they are left out. */
+const PEOPLE = `
+  陳月美 李明華 王開文 張怡君 馬安同 田中誠一 白如玉
+  美美 高美玲 李東健 馬丁 林愛麗
+  安德思 羅珊蒂 何雅婷 陳敏萱 高橋健太 李文彥 美真 家華 吳寶春 愛林 鄭成功 蔣介石
+  小玲 阿建 李雲真 李文麗 郭璞 邱吉爾 高來恩 博文 玉珍 何清源 林榮華 王麗華 魯亞 老張 何建明 小明 王安康 張定能
+  海明威 歐巴馬 梅克爾
+  葛瑞里 曾信哲 喬許．席爾佛 爾文．哈樂戴 許芳宜 勞勃．阿特曼 瑪莎．葛蘭姆 阿喀郎．汗 克理斯多福．惠爾敦 溫蒂．威倫
+  羅斯．帕克斯 黑幼龍 卡內基 威廉．詹姆士 艾森豪 甜甜 美香 圓仔 武則天 天武天皇 宋美齡 尼克森 周恩來 玲玲 興興
+  永永 迎新 亞力山大 盧希鵬 朱永光 李光耀
+`.trim().split(/\s+/);
+
+/* the same cleaning as strip() in js/core.js (these decks hold no HTML entities apart from a bare "&") */
+const ENT = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
+const strip = s => String(s ?? "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " ").replace(/<[^>]*>/g, "")
+  .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m)
+  .replace(/\s+/g, " ").trim();
+
+async function notes(file) {
+  const zip = await JSZip.loadAsync(await readFile(file));
+  const name = ["collection.anki21b", "collection.anki21", "collection.anki2"].find(n => zip.file(n));
+  let data = await zip.file(name).async("uint8array");
+  if (name.endsWith("21b")) {
+    data = decompress(data);
+  }
+  const dir = await mkdtemp(join(tmpdir(), "deck-meta-"));
+  try {
+    const path = join(dir, "c.db");
+    await writeFile(path, data);
+    const db = new DatabaseSync(path, { readOnly: true });
+    const models = JSON.parse(db.prepare("select models from col").get().models);
+    const out = [];
+    for (const n of db.prepare("select mid, flds, tags from notes").all()) {
+      const fields = (models[n.mid]?.flds || []).map(f => f.name);
+      const at = k => fields.indexOf(k);
+      const parts = String(n.flds).split("\x1f");
+      if (at("POS") < 0 || parts.length !== fields.length) {
+        continue;
+      }
+      out.push({ h: strip(parts[at("Chinese")]), p: strip(parts[at("Pinyin")]), e: strip(parts[at("Meaning")]), pos: strip(parts[at("POS")]), tags: String(n.tags).trim().split(/\s+/) });
+    }
+    db.close();
+    return out;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const books = (await readdir(join(ROOT, "decks"))).filter(f => /\.apkg$/i.test(f)).sort();
+const byHP = new Map();
+const people = new Set();
+const seenPeople = new Set();
+for (const b of books) {
+  for (const n of await notes(join(ROOT, "decks", b))) {
+    if (!n.h) {
+      continue;
+    }
+    const ps = n.pos || (n.tags.includes("Name") ? "Name" : "");
+    const hp = n.h + "|" + n.p;
+    (byHP.get(hp) || byHP.set(hp, []).get(hp)).push({ e: n.e, ps });
+    if (n.tags.includes("Character") || (n.tags.includes("Name") && PEOPLE.includes(n.h))) {
+      people.add(hp + "|" + n.e);
+      seenPeople.add(n.h);
+    }
+  }
+}
+/* keyed by hanzi|pinyin; when one hanzi and pinyin has different parts of speech, by hanzi|pinyin|meaning instead */
+const ps = {};
+let split = 0;
+for (const [hp, list] of byHP) {
+  const kinds = new Set(list.map(x => x.ps));
+  if (kinds.size === 1) {
+    if (list[0].ps) {
+      ps[hp] = list[0].ps;
+    }
+  } else {
+    split++;
+    for (const x of list) {
+      if (x.ps) {
+        ps[hp + "|" + x.e] = x.ps;
+      }
+    }
+  }
+}
+const missing = PEOPLE.filter(h => !seenPeople.has(h));
+if (missing.length) {
+  throw new Error("Not found among the Name-tagged words: " + missing.join(" "));
+}
+const out = { v: VERSION, ps, nm: [...people].sort() };
+await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
+console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, from ${books.length} books`);

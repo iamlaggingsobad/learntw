@@ -90,7 +90,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sg :is(.sw,.sg-r,.tkey)+:is(.sw,.sg-r){border-top:1px solid var(--rule2)}
 #nwrow.off{opacity:.45}
 /* recall target: the one setting whose hint stays visible, because the trade-off isn't obvious to a beginner */
-#rtrow>span small{display:block;margin-top:3px;font-size:12.5px;line-height:1.4}
+#rtrow>span small,#nmrow>span small{display:block;margin-top:3px;font-size:12.5px;line-height:1.4}
 #rtrow.off{opacity:.45}
 #rtv{font-variant-numeric:tabular-nums}
 #nwv{font-size:14px;white-space:nowrap}

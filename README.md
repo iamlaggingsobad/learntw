@@ -32,6 +32,7 @@ js/               app code, plain scripts loaded in this order (later files use 
   db.js             IndexedDB storage (decks, audio, progress, daily log, review log)
   anki-import.js    reading .apkg / .txt / .csv / .tsv decks
   stats.js          audio playback, quiz modes, per-deck statistics
+  word-info.js      word types (part of speech) and their legend, the People's names setting
   home.js           home screen, calendar, deck screen
   dialog.js         in-app dialogs (instead of alert / confirm / prompt)
   stamps.js         stamps and the stamp book
@@ -55,8 +56,11 @@ vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 
+data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
+                  v1.4.0 (made by `npm run deck-meta` from decks/; run it again when a deck there changes)
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
 scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
+                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install from GitHub

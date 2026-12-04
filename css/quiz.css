@@ -223,3 +223,6 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .drawb{width:200px;height:200px;margin:6px auto 2px;border:1px solid var(--rule);border-radius:6px;touch-action:none;background-color:var(--page);background-image:linear-gradient(var(--rule2),var(--rule2)),linear-gradient(var(--rule2),var(--rule2));background-size:100% 1px,1px 100%;background-position:center;background-repeat:no-repeat}
 .drawb svg{display:block}
 #drawm{min-height:20px;font-size:13.5px}
+/* word type label (part of speech) before the meaning: a small hollow stamp; tap it for the legend */
+.pos{display:inline-block;font-family:var(--sans);font-size:12px;font-weight:600;font-style:normal;letter-spacing:.02em;line-height:1;padding:3px 5px 2px;margin-right:8px;border:1.5px solid currentColor;border-radius:3px;color:var(--ac);vertical-align:3px;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.pos:focus-visible{outline:2px solid var(--ac);outline-offset:2px}

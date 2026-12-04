@@ -176,7 +176,15 @@ function paintSched() {
   $("nwm").disabled = !ln;
   $("nwp").disabled = !ln;
   $("wr").checked = LS.get("wr", "0") === "1";
+  document.querySelectorAll('#nmseg input').forEach(i => i.checked = i.value === namesMode());
 }
+document.querySelectorAll('#nmseg input').forEach(i => i.onchange = () => {
+  LS.set("names", i.value);
+  /* the book page's counts of new and due words leave skipped names out */
+  if (deck && !$("dk").classList.contains("hid")) {
+    renderDeck();
+  }
+});
 document.querySelectorAll('#scseg input').forEach(i => i.onchange = () => {
   LS.set("sched", i.value);
   paintSched();

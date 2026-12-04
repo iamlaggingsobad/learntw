@@ -123,12 +123,14 @@ async function loadApkg(buf) {
   }
   catch (e) {
   }
-  const res = db.exec("select mid,flds from notes");
+  const res = db.exec("select mid,flds,tags from notes");
   const g = {};
   if (res[0]) {
-    for (const [mid, flds] of res[0].values) {
+    for (const [mid, flds, tags] of res[0].values) {
       const parts = String(flds).split("\x1f").map(strip);
       parts.audio = soundsOf(flds);
+      /* Anki tags: the ACICC books mark names with "Name" and the book's characters with "Character" */
+      parts.tags = String(tags || "").trim().split(/\s+/).filter(Boolean);
       const key = mid + "_" + parts.length;
       (g[key] = g[key] || { name: (names[mid] || "Note type " + mid), fields: (fnames[mid] && fnames[mid].length === parts.length ? fnames[mid] : parts.map((_, i) => "Field " + (i + 1))), rows: [] }).rows.push(parts);
     }
@@ -145,6 +147,7 @@ function loadText(t) {
   const rows = lines.map(l => {
     const r = (tab ? l.split("\t") : l.split(",")).map(strip);
     r.audio = soundsOf(l);
+    r.tags = [];
     return r;
   });
   const n = Math.max(...rows.map(r => r.length));
@@ -206,6 +209,12 @@ function fillFields() {
   g.fields.forEach((n, i) => sg.add(new Option(n, String(i))));
   const hg = g.fields.findIndex((n, i) => /^id$/i.test(n) || g.rows.slice(0, 5).every(r => /^B\d+L\d+/i.test(r[i] || "")));
   sg.value = hg >= 0 ? String(hg) : "-1";
+  const sp = $("fps");
+  sp.innerHTML = "";
+  sp.add(new Option("(none)", "-1"));
+  g.fields.forEach((n, i) => sp.add(new Option(n, String(i))));
+  const hp = g.fields.findIndex(n => /^pos$|part.?of.?speech|word.?(class|type)/i.test(n));
+  sp.value = hp >= 0 ? String(hp) : "-1";
   preview();
 }
 
@@ -225,8 +234,21 @@ $("save").onclick = async () => {
   const xei = +$("fxe").value;
   const xpi = +$("fxp").value;
   const gi = +$("fg").value;
+  const psi = +$("fps").value;
   const srt = gi >= 0 ? g.rows.slice().sort((p, q) => String(p[gi] || "") < String(q[gi] || "") ? -1 : String(p[gi] || "") > String(q[gi] || "") ? 1 : 0) : g.rows;
-  const cards = srt.map(r => ({ h: r[a] || "", p: r[b] || "", e: r[c] || "", x: xi >= 0 ? (r[xi] || "") : "", xe: xei >= 0 ? (r[xei] || "") : "", xp: xpi >= 0 ? (r[xpi] || "") : "", g: gi >= 0 ? lessonOf(r[gi]) : "", a: (r.audio || []).find(n => n in media) || "" })).filter(x => x.h && (x.p || x.e));
+  const cards = srt.map(r => {
+    const k = { h: r[a] || "", p: r[b] || "", e: r[c] || "", x: xi >= 0 ? (r[xi] || "") : "", xe: xei >= 0 ? (r[xei] || "") : "", xp: xpi >= 0 ? (r[xpi] || "") : "", g: gi >= 0 ? lessonOf(r[gi]) : "", a: (r.audio || []).find(n => n in media) || "" };
+    /* word type (part of speech): the deck's field, or "Name" for a word tagged Name that has none */
+    const tg = r.tags || [];
+    const ps = (psi >= 0 ? posClean(r[psi]) : "") || (tg.includes("Name") ? "Name" : "");
+    if (ps) {
+      k.ps = ps;
+    }
+    if (tg.includes("Character")) {
+      k.nm = 1;
+    }
+    return k;
+  }).filter(x => x.h && (x.p || x.e));
   if (!cards.length) {
     uiAlert("No usable cards", "None of the notes have both a hanzi field and a pinyin or English field. Check the field choices above.");
     return;
@@ -302,6 +324,11 @@ $("save").onclick = async () => {
     }
     /* src: the name sync knows this deck by; it stays the same when the deck is renamed or updated */
     const nd = { id, name: upd ? old.name : nm, src: (upd && (old.src || old.name)) || nm, cards };
+    /* the people's names and any labels the file didn't have (offline: added later, when the app starts) */
+    const meta = await deckMetaGet();
+    if (meta) {
+      deckMetaApply(nd, meta);
+    }
     await dbPut("decks", nd);
     await dbPut("prog", np);
     /* the open book's copies in memory are from before the update (old card order): replace them, or the next save

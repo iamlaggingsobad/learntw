@@ -338,7 +338,7 @@ function gradeField(f, v, c) {
     }
     return best;
   }
-  return (sess.sent ? sentOk(v, c.e) : meaningOk(v, c.e, c.h)) ? "ok" : "bad";
+  return (sess.sent ? sentOk(v, c.e) : meaningOk(v, c.e, c.h) || nameAnswerOk(v, c)) ? "ok" : "bad";
 }
 
 /* hanzi: variant forms Taiwanese keyboards and textbooks both use count as the same character */

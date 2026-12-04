@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kOvXf7aYEQH/3w2tc26DUjP/3v2PFVc3r79/Mm95MQo=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://learntw-api.iamlaggingsobad.workers.dev http://localhost:8787 https://accounts.google.com/gsi/ https://api.github.com https://raw.githubusercontent.com https://objects.githubusercontent.com; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>LearnTW</title>
-<link rel="preload" as="font" type="font/woff2" href="fonts/files/source-serif-4-latin.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="fonts/files/source-sans-3-latin.woff2" crossorigin><link rel="preload" as="style" href="fonts/fonts.css" id="fcss"><noscript><link rel="stylesheet" href="fonts/fonts.css"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v1.3.0"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}var f=document.getElementById("fcss");if(f){f.onload=function(){f.onload=null;f.rel="stylesheet"}}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preload" as="font" type="font/woff2" href="fonts/files/source-serif-4-latin.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="fonts/files/source-sans-3-latin.woff2" crossorigin><link rel="preload" as="style" href="fonts/fonts.css" id="fcss"><noscript><link rel="stylesheet" href="fonts/fonts.css"></noscript><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#ede5d5"><meta name="color-scheme" content="light dark"><meta name="app-version" content="v1.4.0"><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}var f=document.getElementById("fcss");if(f){f.onload=function(){f.onload=null;f.rel="stylesheet"}}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/home.css">
@@ -37,6 +37,7 @@
       <label class="sw"><span>Finish reviews first<small>Hold back new words while reviews are due.</small></span><input type="checkbox" id="rf" checked></label>
         <label class="sw"><span>Learn new words<small>Off: reviews only.</small></span><input type="checkbox" id="ln" checked></label>
         <div class="sg-r" id="nwrow"><span>New words a day</span><div class="step sm"><button class="ib" id="nwm" type="button" data-i="minus" aria-label="Fewer new words a day"></button><b id="nwv"></b><button class="ib" id="nwp" type="button" data-i="plus" aria-label="More new words a day"></button></div></div>
+        <div class="sg-r" id="nmrow" title="A name is never asked from its English alone: “a woman from Taiwan” fits several people."><span>People’s names<small>Book characters and famous people.</small></span><div class="seg seg-s" id="nmseg"><label><input type="radio" name="names" value="n"><small>Learn</small></label><label><input type="radio" name="names" value="l"><small>Last</small></label><label><input type="radio" name="names" value="s"><small>Skip</small></label></div></div>
         <label class="sw"><span>Introduce each new word<small>Off: skip the intro card.</small></span><input type="checkbox" id="si" checked></label>
         <label class="sw" id="fcirow"><span>Introduce as a flashcard<small>See the word, flip it, then type it later in the session.</small></span><input type="checkbox" id="fci"></label>
         <label class="sw"><span>Auto-advance when right<small>Moves on after a second. Tap the answer box to stay.</small></span><input type="checkbox" id="aa" checked></label></section>
@@ -110,6 +111,7 @@
     <label class="fl"><span title="Sentence translation (optional, used by sentence mode)">譯</span><select id="fxe"></select></label>
     <label class="fl"><span title="Sentence pinyin (optional, used by sentence mode)">音</span><select id="fxp"></select></label>
     <label class="fl"><span title="ID field with book and lesson, e.g. B1L03-I-05 (optional)">課</span><select id="fg"></select></label>
+    <label class="fl"><span title="Part of speech, e.g. N or Vs (optional)">詞</span><select id="fps"></select></label>
     <div class="pv" id="pv"></div>
     <label class="fl"><span><svg class="i"><use href="#i-pen"/></svg></span><input type="text" id="dn" placeholder="Deck name"></label>
     <button class="btn" id="save" type="button" style="width:100%;margin-top:16px">Save deck</button>
@@ -233,6 +235,7 @@
 <script src="js/db.js"></script>
 <script src="js/anki-import.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/word-info.js"></script>
 <script src="js/home.js"></script>
 <script src="js/dialog.js"></script>
 <script src="js/stamps.js"></script>

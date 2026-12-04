@@ -52,6 +52,9 @@ $("ver").onclick = async () => {
   }, 700);
 };
 home();
+/* word types and people's names for books installed before v1.4.0 */
+deckMetaAll().catch(() => {
+});
 (async () => {
   try {
     await dbPut("prog", { id: "_selftest", c: {}, m: {} });

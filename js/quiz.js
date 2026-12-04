@@ -71,11 +71,15 @@ function next() {
         d.textContent = t;
       }
       x.appendChild(d);
+      return d;
     };
     if (!rb) {
       add("py", c.p);
     }
-    add("en", c.e);
+    const en = add("en", c.e);
+    if (en) {
+      withPos(en, c);
+    }
     /* the example sentence in full, as on the answer card: pinyin over the hanzi, English under it */
     if (c.x && !sess.sent) {
       const ex = document.createElement("div");

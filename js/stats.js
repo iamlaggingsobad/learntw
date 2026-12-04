@@ -92,7 +92,7 @@ function stats(d, p, m, key, sent) {
   const now = Date.now();
   const s = { n: 0, l: 0, r: 0, m: 0, due: 0, s: 0, ok: 0, tot: 0 };
   viewOf(d, sent).forEach((k, i) => {
-    if (!usable(k, m, false) || !inL(k, d)) {
+    if (!usable(k, m, false) || !inL(k, d) || !wordOn(k, m, false, sent)) {
       return;
     }
     s.tot++;
