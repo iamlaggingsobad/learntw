@@ -2,6 +2,18 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.6.1",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "Measure word drill: a noun shows its own meaning. 一＿工作 said \"to work\" instead of \"job\"."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.6.0",
     "d": "2026-12-05",
     "s": [

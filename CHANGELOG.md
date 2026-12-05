@@ -25,6 +25,11 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.6.1 · 2026-12-05
+
+### Fixed
+- Measure word drill: a noun shows its own meaning. 一＿工作 said "to work" instead of "job".
+
 ## v1.6.0 · 2026-12-05
 
 ### Added
