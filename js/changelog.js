@@ -2,6 +2,18 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.3",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "Hint no longer gives away a one-character word such as 個: it shows the start of the pinyin instead."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.7.2",
     "d": "2026-12-05",
     "s": [

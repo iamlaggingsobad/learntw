@@ -25,6 +25,11 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.7.3 · 2026-12-05
+
+### Fixed
+- Hint no longer gives away a one-character word such as 個: it shows the start of the pinyin instead.
+
 ## v1.7.2 · 2026-12-05
 
 ### Fixed
