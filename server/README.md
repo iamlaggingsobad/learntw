@@ -45,7 +45,7 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    It prints the API's address, e.g. `https://learntw-api.yourname.workers.dev`.
    Open `https://…workers.dev/health` in a browser: it should say `{"ok":true}`.
 
-5. **Point the app at it**: in `js/config.js` at the top of the repo, fill in `api` (the address from step 4) and
+5. **Point the app at it**: in `src/config.ts` at the top of the repo, fill in `api` (the address from step 4) and
    `googleClientId` (from step 3). Push the site. Settings › Sync and save files now shows **Sign in with Google**.
 
 6. **Move your progress over**: sign in on the device with your progress first, then on your other devices.
@@ -61,7 +61,7 @@ what is decided by the server, from the signed-in session.
 |---|---|
 | `npm test` | Runs the API tests on your machine (SQLite stands in for D1, real RSA signatures stand in for Google) |
 | `npm run typecheck` | TypeScript check |
-| `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing, and put `ALLOWED_ORIGINS="http://localhost:8000"` in `server/.dev.vars` (not committed) so the local site may call it. |
+| `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `src/config.ts` to that address while testing, and put `ALLOWED_ORIGINS="http://localhost:8000"` in `server/.dev.vars` (not committed) so the local site may call it. |
 | `npx wrangler tail` | Live logs from the deployed Worker |
 | `npm run errors` | The 30 newest error reports from the app (when, how often, version, message, file and line, browser) |
 | `npm run errors:stacks` | The 5 newest with their stack traces |
@@ -89,7 +89,7 @@ no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`).
 
 ### Error reports
 
-When the app hits an error nothing caught, `js/errors.js` sends a short report to `POST /errors`
+When the app hits an error nothing caught, `src/errors.ts` sends a short report to `POST /errors`
 (`src/errors.ts`): the message, file and line, stack, app version and browser name. Emails, tokens, long numbers and
 URL queries are removed on the device and again on the server. The same error adds to one row's count; only the
 newest 500 rows are kept, none older than 90 days, and at most 100 new ones a day (so junk can't push real errors

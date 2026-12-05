@@ -9,7 +9,6 @@ Live at **https://iamlaggingsobad.github.io/learntw/**
 
 ```
 index.html        the page: markup only, loads the styles and scripts below
-sw.js             service worker (offline cache). Bump VERSION when anything changes.
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
 
 css/              styles, loaded in this order
@@ -23,38 +22,46 @@ css/              styles, loaded in this order
   overlays.css      stroke order, dialogs, toasts
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
-js/               app code, plain scripts loaded in this order (later files use earlier ones)
-  config.js         where the account server is (empty = no accounts, progress stays on the device)
-  errors.js         error reports: sends uncaught errors (scrubbed, counted, capped) to the server's /errors
-  core.js           shared helpers, app state, settings storage, on-demand library loader
-  tones.js          pinyin syllables and tones, pinyin → zhuyin, tone colours
-  fsrs.js           FSRS scheduler (the "Simple" step ladder lives in answer.js)
-  sfx.js            sound effects, synthesised in the browser (no audio files)
-  db.js             IndexedDB storage (decks, audio, progress, daily log, review log)
-  anki-import.js    reading .apkg / .txt / .csv / .tsv decks
-  stats.js          audio playback, quiz modes, per-deck statistics
-  word-info.js      word types (part of speech) and their legend, the People's names setting
-  home.js           home screen, calendar, deck screen
-  dialog.js         in-app dialogs (instead of alert / confirm / prompt)
-  stamps.js         stamps and the stamp book
-  session-end.js    end-of-session screen
-  answer-help.js    answer breakdown, pick-the-hanzi, practice modes, note drawer
-  session.js        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
-  tone-drill.js     tone ear drill
-  measure-words.js  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
-  quiz.js           showing cards, the help button
-  grading.js        checking answers
-  answer.js         recording answers, showing the result
-  draw.js           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
-  navigation.js     Android / browser back button
-  settings.js       settings toggles, deck actions
-  settings-sheet.js the Settings sheet (global settings), opened from every screen
-  save-file.js      export / import save files
-  github-sync.js    installing decks from this repo's decks/ folder
-  cloud.js          accounts (Sign in with Google) and syncing progress with the server
-  changelog.js      every version's changes for the app (made from CHANGELOG.md by `npm run changelog`, don't edit)
-  whats-new.js      the "Updated to …" note after an update, and Settings › What's new
-  main.js           start-up
+src/              app code in TypeScript; the build makes js/<name>.js of each, loaded in this order (later files
+                  use earlier ones; they share one global scope, so they are plain scripts, not modules)
+  config.ts         where the account server is (empty = no accounts, progress stays on the device)
+  errors.ts         error reports: sends uncaught errors (scrubbed, counted, capped) to the server's /errors
+  core.ts           shared helpers, app state, settings storage, on-demand library loader
+  tones.ts          pinyin syllables and tones, pinyin → zhuyin, tone colours
+  fsrs.ts           FSRS scheduler (the "Simple" step ladder lives in answer.ts)
+  sfx.ts            sound effects, synthesised in the browser (no audio files)
+  db.ts             IndexedDB storage (decks, audio, progress, daily log, review log)
+  anki-import.ts    reading .apkg / .txt / .csv / .tsv decks
+  stats.ts          audio playback, quiz modes, per-deck statistics
+  word-info.ts      word types (part of speech) and their legend, the People's names setting
+  home.ts           home screen, calendar, deck screen
+  dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
+  stamps.ts         stamps and the stamp book
+  session-end.ts    end-of-session screen
+  answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
+  session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
+  tone-drill.ts     tone ear drill
+  measure-words.ts  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
+  quiz.ts           showing cards, the help button
+  grading.ts        checking answers
+  answer.ts         recording answers, showing the result
+  draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
+  navigation.ts     Android / browser back button
+  settings.ts       settings toggles, deck actions
+  settings-sheet.ts the Settings sheet (global settings), opened from every screen
+  save-file.ts      export / import save files
+  github-sync.ts    installing decks from this repo's decks/ folder
+  cloud.ts          accounts (Sign in with Google) and syncing progress with the server
+  whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
+  main.ts           start-up
+  (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md, loaded before
+                    whats-new.js)
+  types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
+                    shared/api.ts
+  dom-ids.d.ts      every element id in index.html with its type (made by `npm run typecheck`, don't edit)
+  sw.ts             the service worker (offline cache); the build fills in its VERSION and file lists
+shared/           api.ts: the account API's requests and answers, for both the app and server/
+dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 
 vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
@@ -66,7 +73,9 @@ fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edi
 scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
                   deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
-                  changelog.mjs: makes js/changelog.js from CHANGELOG.md (lines for people using the app only)
+                  build.mjs: builds the site into dist/ (`npm run build`)
+                  dom-ids.mjs: makes src/dom-ids.d.ts from index.html
+                  changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only)
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
@@ -75,22 +84,24 @@ decks/            Anki decks (.apkg) that the app can install, and index.json li
 
 ## Making changes
 
-1. Edit the file you need.
-2. If you add, rename or remove a file in `css/`, `js/`, `vendor/` or `icons/`, also update the
-   `<link>` / `<script>` list in `index.html` and the `CORE` / `STATIC` lists in `sw.js`.
-3. Bump `VERSION` in `sw.js` (for example `learntw-v1.0.0` → `learntw-v1.0.1`) and `app-version` in `index.html`
-   to the same version, so installed copies update. Fixes only bump the last number, new or changed things the
-   middle one, breaking changes the first (the table is at the top of `CHANGELOG.md`). Also bump `LIBS` if a
+1. Edit the file you need, then `npm run typecheck` (the app, its service worker, and the API types it shares with
+   the server). `npm run build` makes the site in `dist/`; `npm run serve` builds and serves it.
+2. If you add, rename or remove a file in `src/` or `css/`, also update the `<script>` / `<link>` list in
+   `index.html` (a new `src/x.ts` is loaded as `js/x.js`). The service worker's lists are made by the build.
+3. Bump `app-version` in `index.html` (for example `v1.0.0` → `v1.0.1`) so installed copies update; the build gives
+   the service worker the same version. Fixes only bump the last number, new or changed things the middle one,
+   breaking changes the first (the table is at the top of `CHANGELOG.md`). Also bump `LIBS` in `src/sw.ts` if a
    library or icon changed, and `FONTS` if fonts/ changed.
-4. Add a section for the new version at the top of `CHANGELOG.md`, then run `npm run changelog` so the app's
-   What's new has it too. `npm test` checks steps 2–4.
+4. Add a section for the new version at the top of `CHANGELOG.md`; the build makes the app's What's new from it
+   (`npm run changelog` shows what it will list). `npm test` checks steps 2–4.
 
 ## Tests
 
 ```
-npm install                 # once: Playwright and tsx
+npm install                 # once: TypeScript, Playwright and tsx
 npx playwright install chromium webkit
-npm test                    # the app, in Chromium (Chrome on Android, Edge and Chrome on Windows)
+npm run typecheck           # the types, without running anything
+npm test                    # builds dist/, then tests the app in Chromium (Chrome on Android, Edge and Chrome on Windows)
 npm run test:webkit         # the app, in WebKit (Safari's engine: every browser on an iPhone)
 npm run test:screens        # only the screenshots of the key screens
 npm run test:server         # the account server
@@ -104,7 +115,7 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 
 | File | What it checks |
 |---|---|
-| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every js/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there |
+| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, and refuses what it can't blank out |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
