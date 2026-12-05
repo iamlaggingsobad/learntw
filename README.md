@@ -113,6 +113,8 @@ dist/             the built site (`npm run build`, not in git): what CI publishe
 
 ## Tests
 
+You need Node.js 22.5 or newer and git. The commands are the same on Windows (PowerShell), macOS and Linux.
+
 ```
 npm install                 # once: TypeScript, Playwright and tsx
 npx playwright install chromium webkit
