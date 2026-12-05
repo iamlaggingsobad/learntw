@@ -150,8 +150,10 @@ export async function openSite(site, { device = null, onlyFrom = null } = {}) {
   const errors = [];
   /* WebKit also reports, as page errors, a font the service worker couldn't fetch offline (only the common hanzi
      subsets are cached; the rest fall back to a system font, as in Chromium, which doesn't report it) */
+  /* It also reports a download that a reload cut short (the list of books, while an update reloads the page) as
+     "cannot load … due to access control checks": the app catches it, nothing is wrong */
   page.on("pageerror", (e) => {
-    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*\.woff2/.test(String(e))) {
+    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*\.woff2|Response served by service worker is an error|cannot load .* due to access control checks/.test(String(e))) {
       errors.push(String(e));
     }
   });
@@ -159,7 +161,7 @@ export async function openSite(site, { device = null, onlyFrom = null } = {}) {
     /* a file that can't be fetched while offline is expected; WebKit words it "Load failed" / "Cannot load" /
        "Response served by service worker is an error", and it
        warns about a viewport setting it doesn't know (interactive-widget, for Android's keyboard) */
-    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE|Load failed|Cannot load |Response served by service worker is an error|interactive-widget/.test(m.text())) {
+    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE|Load failed|Cannot load |Response served by service worker is an error|due to access control checks|interactive-widget/.test(m.text())) {
       errors.push(m.text());
     }
   });
