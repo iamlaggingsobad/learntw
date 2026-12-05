@@ -25,6 +25,16 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.9.0 · 2026-12-06
+
+### Added
+- On an iPhone, a one-time tip to add LearnTW to your Home Screen (and sign in), because Safari can delete a site's
+  books and progress after about a week without a visit.
+
+### Changed
+- refactor: `src/github-sync.ts` is now `src/deck-install.ts`, since the books no longer come from GitHub's API.
+- docs: the README's folder map is grouped (the site, the server, build and tests) and lists every test file.
+
 ## v1.8.0 · 2026-12-05
 
 ### Changed
