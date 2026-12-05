@@ -146,8 +146,8 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
-.github/          CI: typecheck, tests, then deploy the server, tag the release, preview dist/ on Cloudflare and make it
-                  live
+.github/          CI: typecheck, tests, then deploy the server, tag the release, preview dist/ on Cloudflare, smoke-test
+                  the preview on phones, and make it live
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
@@ -206,11 +206,13 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
+| `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
-preview (https://next-learntw.iamlaggingsobad.workers.dev), then makes that same version live. See the comments at
+preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
+then makes that same version live. See the comments at
 the top of the workflow.
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
 

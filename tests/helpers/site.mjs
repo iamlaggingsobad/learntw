@@ -126,10 +126,14 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
 
 /** Opens the site in a new browser context with the service worker on, and waits until it controls the page.
     onlyFrom: other addresses the page may reach (the test API); with it, everything else (Google's sign-in script) is
-    cut off, so no test depends on the internet. That needs routing, which turns off the browser's cache. */
-export async function openSite(site, { device = null, onlyFrom = null } = {}) {
+    cut off, so no test depends on the internet. That needs routing, which turns off the browser's cache.
+    init: a script that runs before the app's own (the preview smoke test uses it to skip first-run notes). */
+export async function openSite(site, { device = null, onlyFrom = null, init = null } = {}) {
   const b = await launch();
   const context = await b.newContext({ ...contextOptions(device), serviceWorkers: "allow" });
+  if (init) {
+    await context.addInitScript(init);
+  }
   if (onlyFrom) {
     await context.route("**/*", (route) => {
       const u = route.request().url();

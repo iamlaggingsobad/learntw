@@ -4,8 +4,9 @@
 #   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - uploads the built site (dist/) to Cloudflare as a preview (https://next-learntw.iamlaggingsobad.workers.dev),
-#     then makes that same version live (https://learntw.iamlaggingsobad.workers.dev). The "live" job waits for the
-#     owner's OK when the "cloudflare" environment has a required reviewer (Settings > Environments);
+#     smoke-tests that link on an iPhone and an Android phone (tests/preview.smoke.mjs), then makes that same
+#     version live (https://learntw.iamlaggingsobad.workers.dev). The "live" job waits for the owner's OK
+#     when the "cloudflare" environment has a required reviewer (Settings > Environments);
 # A pull request from this repo gets its own preview link too (pr-N-learntw...), and never goes live.
 # The app is TypeScript (src/): `npm run build` makes the site in dist/, and every job that runs the app builds it
 # first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
@@ -188,6 +189,7 @@ jobs:
     outputs:
       version: ${{ steps.upload.outputs.version }}
       first: ${{ steps.upload.outputs.first }}
+      url: ${{ steps.upload.outputs.url }}
     environment:
       name: preview
       url: ${{ steps.upload.outputs.url }}
@@ -245,12 +247,44 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url (version $v)" >> "$GITHUB_STEP_SUMMARY"
 
-  # Step 2: make the previewed version live (only from main). The "cloudflare" environment can require the owner's OK
+  # Step 2: test the preview link like a person on a phone, before anyone is asked to approve it: the version just
+  # pushed shows, Book 1 installs from the site, three cards are answered, it opens offline, no errors
+  # (tests/preview.smoke.mjs). On an iPhone (WebKit) and an Android phone (Chromium). If it fails, nothing goes live.
+  smoke:
+    name: Smoke test the preview (${{ matrix.browser }})
+    needs: [preview]
+    if: needs.preview.outputs.version != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test the preview link
+        env:
+          BROWSER: ${{ matrix.browser }}
+          SITE_URL: ${{ needs.preview.outputs.url }}/
+        run: |
+          export EXPECT_VERSION=$(grep -oE '<meta name="app-version" content="v[^"]+"' index.html | grep -oE 'v[0-9.]+')
+          npm run test:preview
+
+  # Step 3: make the previewed version live (only from main). The "cloudflare" environment can require the owner's OK
   # (Settings > Environments > cloudflare > Required reviewers): then this waits until the preview was checked on a
-  # phone and Approve was pressed. Without a reviewer it goes live straight after the preview.
+  # phone and Approve was pressed (and only after the smoke test passed). Without a reviewer it goes live straight
+  # after the smoke test.
   live:
     name: Make site live (Cloudflare)
-    needs: [preview]
+    needs: [preview, smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.preview.outputs.version != ''
     runs-on: ubuntu-latest
     environment:
