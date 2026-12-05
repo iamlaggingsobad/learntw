@@ -2,6 +2,18 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.6.0",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Added",
+        [
+          "Measure word drill (Practice modes): pick the measure word that fits, like 本 in 一＿書. It uses the measure words from your lessons so far, and the answer says what each one is for and which others fit too."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.5.1",
     "d": "2026-12-04",
     "s": [
