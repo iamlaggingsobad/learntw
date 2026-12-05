@@ -4,7 +4,9 @@
    when you come back to it, when a session ends, and from Settings. It pushes only what changed since the last sync,
    then pulls what changed elsewhere. Every merge rule (newest answer wins, devices' daily counts add up, earliest
    stamp wins) is the same here and on the server, so syncing twice, or in any order, gives the same result. */
-const CL = { api: String(CLOUD.api || "").replace(/\/+$/, ""), gid: String(CLOUD.googleClientId || "") };
+/* ms: how long a request may take. A server that never answers would otherwise keep sync busy (clBusy) until the
+   browser gives up, minutes later, and every sync in between would be skipped. */
+const CL = { api: String(CLOUD.api || "").replace(/\/+$/, ""), gid: String(CLOUD.googleClientId || ""), ms: 30000 };
 const clOn = () => !!(CL.api && CL.gid);
 const clTok = () => LS.get("clTok", "");
 const clSignedIn = () => clOn() && !!clTok();
@@ -29,12 +31,24 @@ const devId = () => {
 const deckKey = d => d.src || d.name;
 
 async function api(method, path, body) {
-  const r = await fetch(CL.api + path, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(clTok() ? { Authorization: "Bearer " + clTok() } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), CL.ms);
+  let r;
   let j = null;
   try {
-    j = await r.json();
+    r = await fetch(CL.api + path, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(clTok() ? { Authorization: "Bearer " + clTok() } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: stop.signal });
+    try {
+      j = await r.json();
+    }
+    catch (e) {
+    }
   }
   catch (e) {
+    /* the browser's own words differ ("Failed to fetch" in Chrome, "Load failed" on an iPhone): say it plainly */
+    throw new Error(stop.signal.aborted ? "the server didn’t answer" : "can’t reach the server");
+  }
+  finally {
+    clearTimeout(timer);
   }
   if (r.status === 401 && clTok() && path !== "/auth/google") {
     clForget();
