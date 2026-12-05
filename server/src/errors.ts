@@ -1,4 +1,4 @@
-/* Error reports from the app (js/errors.js), stored in the `errors` table (migrations/0004_errors.sql).
+/* Error reports from the app (src/errors.ts), stored in the `errors` table (migrations/0004_errors.sql).
 
    Anyone can send one (errors happen signed out too), so the route is careful:
    - only from the app's own site (Origin in ALLOWED_ORIGINS), and ERROR_LIMIT reports a minute per IP address;
@@ -11,6 +11,7 @@
 
    To read them: `npm run errors` in server/ (see README.md). */
 
+import type { ErrorItem, ErrorReport, OkResult } from "../../shared/api";
 import { Env, HttpError, int, json, list, obj, readJson, str } from "./http";
 
 export const ERROR_BATCH = 5;
@@ -21,7 +22,7 @@ const MAX_BYTES = 40_000;
 const KEEP_MS = 90 * 86_400_000;
 const MAX_COUNT = 1000; // one report can't claim an error happened a million times
 
-/** Removes personal data a message or stack could carry. The app does the same before sending (js/errors.js). */
+/** Removes personal data a message or stack could carry. The app does the same before sending (src/errors.ts). */
 export function scrub(s: string): string {
   return s
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<email>")
@@ -46,7 +47,7 @@ async function sha256(s: string): Promise<string> {
 export async function reportErrors(req: Request, env: Env): Promise<Response> {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
   if (!allowed.includes(req.headers.get("Origin") ?? "")) throw new HttpError(403, "not from the app");
-  const body = await readJson(req, MAX_BYTES);
+  const body = await readJson<ErrorReport>(req, MAX_BYTES);
   const version = str(body.v, "version", 20);
   if (!/^v\d+\.\d+\.\d+$/.test(version)) throw new HttpError(400, "invalid version");
   const browser = text(body.b, "browser", 40);
@@ -55,7 +56,7 @@ export async function reportErrors(req: Request, env: Env): Promise<Response> {
 
   const now = Date.now();
   const rows = await Promise.all(raw.map(async (x) => {
-    const e = obj(x, "error");
+    const e = obj<ErrorItem>(x, "error");
     const kind = e.k === "rejection" ? "rejection" : "error";
     const message = text(e.m, "message", 300) || "(no message)";
     const source = text(e.s, "source", 120);
@@ -80,5 +81,5 @@ export async function reportErrors(req: Request, env: Env): Promise<Response> {
           OR sig NOT IN (SELECT sig FROM errors ORDER BY last_seen DESC LIMIT ?2)`,
     ).bind(now - KEEP_MS, ERROR_ROWS),
   ]);
-  return json({ ok: true });
+  return json({ ok: true } satisfies OkResult);
 }

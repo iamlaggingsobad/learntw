@@ -6,6 +6,7 @@
    3. We create or find the user, then hand back our own random session token (valid 90 days, renewed on use).
       Only its SHA-256 hash is stored, so the database alone can't be used to sign in. */
 
+import type { MeResult, OkResult, SignInBody, SignInResult } from "../../shared/api";
 import { DAY_MS, Env, HttpError, device, json, readJson, str } from "./http";
 
 const GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs";
@@ -118,7 +119,7 @@ interface UserRow {
 
 /** POST /auth/google  { credential, device }  →  { token, user } */
 export async function signInWithGoogle(req: Request, env: Env): Promise<Response> {
-  const body = await readJson(req, 10_000);
+  const body = await readJson<SignInBody>(req, 10_000);
   const credential = str(body.credential, "credential", 4096, 20);
   const dev = device(body.device);
   const c = await verifyGoogleToken(credential, env.GOOGLE_CLIENT_ID);
@@ -140,7 +141,7 @@ export async function signInWithGoogle(req: Request, env: Env): Promise<Response
       "INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at, last_used) VALUES (?, ?, ?, ?, ?, ?)",
     ).bind(await sha256hex(token), user.id, dev, now, now + SESSION_DAYS * DAY_MS, now),
   ]);
-  return json({ token, user: { email: user.email, name: user.name } });
+  return json({ token, user: { email: user.email, name: user.name } } satisfies SignInResult);
 }
 
 export interface Session {
@@ -171,13 +172,13 @@ export async function requireUser(req: Request, env: Env): Promise<Session> {
 export async function me(env: Env, s: Session): Promise<Response> {
   const u = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(s.userId).first<UserRow>();
   if (!u) throw new HttpError(401, "account not found");
-  return json({ user: u });
+  return json({ user: u } satisfies MeResult);
 }
 
 /** POST /auth/logout: ends this session only (other devices stay signed in). */
 export async function signOut(env: Env, s: Session): Promise<Response> {
   await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(s.tokenHash).run();
-  return json({ ok: true });
+  return json({ ok: true } satisfies OkResult);
 }
 
 /** DELETE /me: removes the account and everything stored for it. */
@@ -188,5 +189,5 @@ export async function deleteAccount(env: Env, s: Session): Promise<Response> {
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(u),
     ),
   );
-  return json({ ok: true });
+  return json({ ok: true } satisfies OkResult);
 }

@@ -12,8 +12,9 @@
    one), so each push also sends the device's clock: when it is more than CLOCK_SLACK off the server's, every time in
    the push is moved by that gap. That keeps the real order of answers made offline, as long as the clock was just as
    wrong when they were made. As a last guard, no time is ever stored in the future. The app applies the same fix to
-   its own copy (fixTime in js/cloud.js), so device and server agree. */
+   its own copy (fixTime in src/cloud.ts), so device and server agree. */
 
+import type { CardRec, PulledDay, PullResult, PushBody, PushResult, SyncCard, SyncDay, SyncNote, SyncStamp } from "../../shared/api";
 import { Env, HttpError, device, int, json, list, obj, readJson, str } from "./http";
 import { MODE_RE, REVIEW_ROOM, reviewStatements } from "./reviews";
 
@@ -44,7 +45,7 @@ export function fixTime(t: number, skew: number, now: number): number {
     clock is the device's Date.now() when it sent the push; older apps leave it out. `reviews` in the answer is how
     many reviews were stored (an app that sees no number knows the server doesn't keep the review log yet). */
 export async function push(req: Request, env: Env, userId: string): Promise<Response> {
-  const b = await readJson(req, 2_000_000);
+  const b = await readJson<PushBody>(req, 2_000_000);
   const dev = device(b.device);
   const cards = list(b.cards, "cards"),
     notes = list(b.notes, "notes"),
@@ -68,8 +69,8 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
        WHERE excluded.t > cards.t OR (excluded.t = cards.t AND excluded.s > cards.s)`,
   );
   for (const raw of cards) {
-    const c = obj(raw, "card");
-    const rec = obj(c.rec, "card record");
+    const c = obj<SyncCard>(raw, "card");
+    const rec = obj<CardRec>(c.rec, "card record");
     if (JSON.stringify(rec).length > 2000) throw new HttpError(400, "card record too large");
     const t0 = int(rec.t, "card time");
     const t = fixTime(t0, skew, now);
@@ -92,7 +93,7 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
        WHERE excluded.t > notes.t`,
   );
   for (const raw of notes) {
-    const n = obj(raw, "note");
+    const n = obj<SyncNote>(raw, "note");
     stmts.push(noteSql.bind(userId, str(n.deck, "deck", 300), str(n.card, "card key", 600), str(n.text, "note", 4000, 0), fixTime(int(n.t, "note time"), skew, now), now));
   }
 
@@ -113,7 +114,7 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
   );
   const historyAt = new Map<number, string>(); // statement index → history day it writes
   for (const raw of days) {
-    const d = obj(raw, "day");
+    const d = obj<SyncDay>(raw, "day");
     const day = str(d.day, "day", 10, 10);
     if (!DAY_RE.test(day)) throw new HttpError(400, "invalid day");
     const n = int(d.n, "answer count", 0, 100_000);
@@ -131,7 +132,7 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
      ON CONFLICT (user_id, k) DO UPDATE SET day = excluded.day, updated_at = excluded.updated_at WHERE excluded.day < stamps.day`,
   );
   for (const raw of stamps) {
-    const s = obj(raw, "stamp");
+    const s = obj<SyncStamp>(raw, "stamp");
     const day = str(s.day, "stamp day", 10, 10);
     if (!DAY_RE.test(day)) throw new HttpError(400, "invalid stamp day");
     stmts.push(stampSql.bind(userId, str(s.k, "stamp", 100), day, now));
@@ -156,7 +157,7 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
       if (day && !changes) skipped.push(day);
     });
   }
-  return json({ stored, skew, now, skipped, reviews: storedReviews, reviewsFull });
+  return json({ stored, skew, now, skipped, reviews: storedReviews, reviewsFull } satisfies PushResult);
 }
 
 interface CardRow {
@@ -209,7 +210,7 @@ export async function pull(url: URL, env: Env, userId: string): Promise<Response
   const more = rows.length > PAGE;
   if (more) rows = rows.slice(0, PAGE);
   const last = rows[rows.length - 1];
-  const out: Record<string, unknown> = {
+  const out: PullResult = {
     now,
     cards: rows.map((r) => ({ deck: r.deck, mode: r.mode, card: r.card, rec: JSON.parse(r.rec) })),
     next: more && last ? JSON.stringify([last.updated_at, last.deck, last.mode, last.card]) : null,
@@ -229,9 +230,9 @@ export async function pull(url: URL, env: Env, userId: string): Promise<Response
         .bind(userId, dev, since),
       db.prepare("SELECT k, day FROM stamps WHERE user_id = ?1 AND updated_at > ?2").bind(userId, since),
     ]);
-    out.notes = notes.results;
-    out.days = days.results;
-    out.stamps = stamps.results;
+    out.notes = notes.results as SyncNote[];
+    out.days = days.results as PulledDay[];
+    out.stamps = stamps.results as SyncStamp[];
   }
   return json(out);
 }

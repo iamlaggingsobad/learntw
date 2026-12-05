@@ -54,8 +54,12 @@ export function withHeaders(res: Response, extra: Record<string, string>): Respo
   return r;
 }
 
-/** Reads a JSON object body, refusing anything larger than maxBytes. */
-export async function readJson(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+/** A request body (or one item in it) as it arrived: the field names of T, one of the request types in shared/api.ts,
+    so a misspelled or renamed field fails the typecheck; the values are still unknown until checked below. */
+export type Unchecked<T> = { [K in keyof T]?: unknown };
+
+/** Reads a JSON object body, refusing anything larger than maxBytes. T: the request type (shared/api.ts). */
+export async function readJson<T>(req: Request, maxBytes: number): Promise<Unchecked<T>> {
   const len = Number(req.headers.get("Content-Length") ?? "0");
   if (len > maxBytes) throw new HttpError(413, "request too large");
   const text = await req.text();
@@ -67,7 +71,7 @@ export async function readJson(req: Request, maxBytes: number): Promise<Record<s
     throw new HttpError(400, "body is not valid JSON");
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "body must be a JSON object");
-  return body as Record<string, unknown>;
+  return body as Unchecked<T>;
 }
 
 /* ---- validation helpers: every value from the client is checked before it reaches SQL ---- */
@@ -88,9 +92,10 @@ export function list(v: unknown, what: string): unknown[] {
   return v;
 }
 
-export function obj(v: unknown, what: string): Record<string, unknown> {
+/** An object inside a request; T: its type in shared/api.ts. */
+export function obj<T>(v: unknown, what: string): Unchecked<T> {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new HttpError(400, `invalid ${what}`);
-  return v as Record<string, unknown>;
+  return v as Unchecked<T>;
 }
 
 /** A device id: the app makes a random one per browser. */

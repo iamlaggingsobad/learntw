@@ -12,6 +12,7 @@
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
+import type { ErrorResult, OkResult } from "../../shared/api";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
 import { reportErrors } from "./errors";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
@@ -35,7 +36,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const key = `${req.method} ${url.pathname.replace(/\/+$/, "") || "/"}`;
   switch (key) {
     case "GET /health":
-      return json({ ok: true });
+      return json({ ok: true } satisfies OkResult);
     case "POST /auth/google":
       await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
       return signInWithGoogle(req, env);
@@ -66,9 +67,9 @@ export default {
     try {
       return withHeaders(await route(req, env), cors);
     } catch (e) {
-      if (e instanceof HttpError) return withHeaders(json({ error: e.message }, e.status), { ...e.headers, ...cors });
+      if (e instanceof HttpError) return withHeaders(json({ error: e.message } satisfies ErrorResult, e.status), { ...e.headers, ...cors });
       console.error(e); // shows in `wrangler tail` / the Cloudflare dashboard, never in the response
-      return withHeaders(json({ error: "server error" }, 500), cors);
+      return withHeaders(json({ error: "server error" } satisfies ErrorResult, 500), cors);
     }
   },
 };

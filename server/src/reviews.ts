@@ -11,6 +11,7 @@
    (REVIEW_ROOM), so the log can never use up the room that progress needs: the push still succeeds and says
    reviewsFull, and the app keeps its answers until there is room. */
 
+import type { ReviewsResult, SyncReview } from "../../shared/api";
 import { Env, HttpError, device, int, json, obj, str } from "./http";
 
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
@@ -37,7 +38,7 @@ export function reviewStatements(db: D1Database, raw: unknown[], userId: string,
        WHERE excluded.v > reviews.v`,
   );
   return raw.map((x) => {
-    const r = obj(x, "review");
+    const r = obj<SyncReview>(x, "review");
     const id = str(r.id, "review id", 40, 8);
     if (!ID_RE.test(id)) throw new HttpError(400, "invalid review id");
     const mode = str(r.mode, "mode", 8);
@@ -119,7 +120,7 @@ export async function pullReviews(url: URL, env: Env, userId: string): Promise<R
   if (more) rows = rows.slice(0, PAGE);
   const last = rows[rows.length - 1];
   const reviews = rows.map((r) => {
-    const o: Record<string, unknown> = { id: r.id, deck: r.deck, mode: r.mode, card: r.card, t: r.t, g: r.g, v: r.v, el: r.el, iv: r.iv };
+    const o: SyncReview = { id: r.id, deck: r.deck, mode: r.mode, card: r.card, t: r.t, g: r.g, v: r.v, el: r.el, iv: r.iv };
     if (r.ms !== null) o.ms = r.ms;
     if (r.s0 !== null) o.S0 = r.s0;
     if (r.d0 !== null) o.D0 = r.d0;
@@ -128,5 +129,5 @@ export async function pullReviews(url: URL, env: Env, userId: string): Promise<R
     if (r.x) o.x = 1;
     return o;
   });
-  return json({ now, reviews, next: more && last ? JSON.stringify([last.updated_at, last.id]) : null });
+  return json({ now, reviews, next: more && last ? JSON.stringify([last.updated_at, last.id]) : null } satisfies ReviewsResult);
 }
