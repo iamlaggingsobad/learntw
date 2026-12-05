@@ -3,12 +3,13 @@
 Typing practice for Traditional Chinese (hanzi, pinyin, English) built on Anki decks.
 A static web app: no server, works offline, installable as an app on Android, iPhone and PC.
 
-Live at **https://iamlaggingsobad.github.io/learntw/**
+Live at **https://learntw.iamlaggingsobad.workers.dev/** (it moved from https://iamlaggingsobad.github.io/learntw/,
+which now shows how to take your progress along until it closes).
 
 ## Folders
 
-The top level is what the site serves (GitHub Pages publishes the built copy in `dist/`, with the same paths), plus
-the account server, the build and the tests. Unfinished work lives on local `wip/<topic>` branches, not in folders.
+The top level is what the site serves (CI publishes the built copy in `dist/` to Cloudflare, with the same paths),
+plus the account server, the build and the tests. Unfinished work lives on local `wip/<topic>` branches, not in folders.
 
 ```
 README.md, CHANGELOG.md   this file; every version's changes (the app's What's new is made from it)
@@ -18,6 +19,8 @@ LICENSE, THIRD_PARTY_NOTICES.md, PRIVACY.md
 ── the site ──
 index.html        the page: markup only, loads the styles and scripts below
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
+_headers          response headers Cloudflare adds to every file (no framing by other sites)
+wrangler.toml     the site on Cloudflare: a Worker with only static assets, serving dist/ (CI publishes it)
 
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
@@ -64,6 +67,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
+  moved.ts          at the old GitHub Pages address: "LearnTW has moved", with the new address and a backup button
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -77,7 +81,7 @@ icons/            app and browser icons
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
                   v1.4.0 (made by `npm run deck-meta` from decks/; run it again when a deck there changes)
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
-                  after changing a book)
+                  after changing a book). The build cuts each into parts under Cloudflare's 25 MiB file limit
 
 ── shared, server ──
 shared/           api.ts: the account API's requests and answers, for both the app and server/
@@ -94,7 +98,8 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
-.github/          CI: typecheck, tests, then deploy the server, tag the release and publish dist/
+.github/          CI: typecheck, tests, then deploy the server, tag the release, preview dist/ on Cloudflare and make it
+                  live (and publish it to the old GitHub Pages address until that closes)
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
@@ -133,7 +138,7 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 
 | File | What it checks |
 |---|---|
-| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, and refuses what it can't blank out |
+| `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
@@ -153,6 +158,7 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
+| `tests/moved.test.mjs` | The move to Cloudflare: the old address says where LearnTW is now, saves a backup or says to sign in there; no note at the new address; a book kept in parts downloads as one file |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.

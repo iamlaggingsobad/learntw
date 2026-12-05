@@ -22,8 +22,8 @@ const FONT_SET = ["fonts/fonts.css", "fonts/files/source-serif-4-latin.woff2", "
 /* how long to wait for the network before using the saved copy (a weak signal shouldn't stall the start) */
 const NET_WAIT = 3000;
 
-/* "reload" skips the browser's HTTP cache, which GitHub Pages lets keep a file for 10 minutes: without it a new
-   version could save copies of the old files. */
+/* "reload" skips the browser's HTTP cache, which may keep a file for a while (GitHub Pages, the old address, says 10
+   minutes): without it a new version could save copies of the old files. */
 const fresh = (u: string) => new Request(u, { cache: "reload" });
 
 /* fills a cache that is kept across app updates: files already in it are skipped; a file that fails to download keeps
@@ -78,7 +78,7 @@ self.addEventListener("activate", (e: ExtendableEvent) => {
 });
 
 /* The page's own memory cache keeps scripts and styles it has loaded, and uses them again without asking the service
-   worker while they are fresh (GitHub Pages says 10 minutes). After an update, a reload could then pair the new page
+   worker while they are fresh (GitHub Pages said 10 minutes). After an update, a reload could then pair the new page
    with old scripts (v1.6.1: no What's new note). Marked no-cache, they always come back through the service worker. */
 function noCache(x: Response): Response {
   if (x.type === "error") {

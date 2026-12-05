@@ -16,7 +16,7 @@ const ERR_WAIT = 4000;
 /* the same error is sent again from this device at most once a day */
 const ERR_AGAIN = 864e5;
 const ERR_V = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
-/* "https://iamlaggingsobad.github.io/learntw/": cut from file names, so they read js/answer.js */
+/* "https://learntw.iamlaggingsobad.workers.dev/": cut from file names, so they read js/answer.js */
 const ERR_BASE = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 /* errors waiting to be sent, by hash (h); n: how many times it happened */
 const errQ = new Map<string, ErrorItem & { h: string }>();

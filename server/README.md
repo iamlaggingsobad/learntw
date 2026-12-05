@@ -1,7 +1,7 @@
 # LearnTW API
 
 Accounts and synced progress for LearnTW: a Cloudflare Worker (TypeScript) with a D1 database (SQLite).
-The app stays a static site on GitHub Pages; this is the only server.
+The app is a static site (Cloudflare static assets, `wrangler.toml` at the top of the repo); this is the only server.
 
 ## Setting it up (once, about 20 minutes)
 
@@ -33,7 +33,9 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
    - Under **Audience**, add your own Google account and your friends' as **test users**.
      Alternatively, press **Publish app**: sign-in only asks for name and email, which needs no review from Google.
    - Under **Clients**, create a client of type **Web application**. Under **Authorized JavaScript origins**, add
-     `https://iamlaggingsobad.github.io` and `http://localhost:8000`. No redirect URIs are needed.
+     the site `https://learntw.iamlaggingsobad.workers.dev`, its preview link
+     `https://next-learntw.iamlaggingsobad.workers.dev`, the old `https://iamlaggingsobad.github.io` (until it closes)
+     and `http://localhost:8000`. No redirect URIs are needed.
    - Copy the **Client ID** (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `wrangler.toml`.
 
 4. **Deploy**
@@ -78,6 +80,9 @@ To make the token: Cloudflare dashboard › My Profile › API Tokens › Create
 Workers**, then add the permission **Account › D1 › Edit**. Limit it to your account. Copy it into GitHub: repo
 Settings › Secrets and variables › Actions › New repository secret, name `CLOUDFLARE_API_TOKEN`. If the token can
 see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Workers overview page).
+
+The same token publishes the site (jobs "Preview site" and "Make site live"): the site is a Worker with only
+static assets, which **Edit Cloudflare Workers** covers.
 
 ### Rate limits
 
