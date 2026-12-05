@@ -55,6 +55,7 @@ test("old address, not signed in: the note gives the new address and saves a bac
 
   await page.click("#mvx");
   assert.equal(await shown(page, "mv"), false, "closed for now");
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await settle(page);
@@ -82,6 +83,8 @@ test("old address, nothing on the device yet: only the new address", async () =>
       localStorage.setItem(k, local[k]);
     }
   }, LOCAL);
+  /* WebKit reports a download cut short by the reload (the list of books) as an error: let it finish first */
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await settle(page);
@@ -97,6 +100,7 @@ test("iPhone at the old address: no Home Screen tip for it; the note says to add
   const { page, context, errors } = await openApp(app, { at: OLD, device: "iphone" });
   await seed(page, { cards, local: LOCAL });
   await page.evaluate(() => localStorage.removeItem("iosTip"));
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await settle(page);
