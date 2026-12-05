@@ -25,6 +25,17 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.10.0 · 2026-12-06
+
+### Added
+- LearnTW has a new address: learntw.iamlaggingsobad.workers.dev. The old address shows how to take your progress along (sign in there, or save a backup and restore it).
+
+### Changed
+- ci: the site is published on Cloudflare, with a preview link for each change before it goes live; the books are cut into parts under Cloudflare's file size limit.
+
+### Security
+- The site can no longer be shown inside another site's frame (on the new address).
+
 ## v1.9.1 · 2026-12-06
 
 ### Fixed
