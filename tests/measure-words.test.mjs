@@ -179,7 +179,9 @@ test("only the lessons picked and those before them; a later book's words aren't
   const q = await shown(page);
   assert.equal(q.noun, "書");
   assert.equal(q.left, 1);
-  assert.equal(q.opts.includes("件"), false, "Book 2 is later: its measure words aren't used");
+  /* Book 2 is later: its measure words aren't asked (they can still be a wrong choice, like the rest of Book 1) */
+  assert.deepEqual(await page.evaluate(() => mw.pool.ms.map((m) => m.h)), ["本"]);
+  assert.deepEqual(await page.evaluate(() => mw.pool.other.map((m) => m.h).sort()), ["件", "位", "個", "張", "杯"].sort());
   await page.click("#mwq");
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => cur_()), "dk", "the X goes back to the book");
