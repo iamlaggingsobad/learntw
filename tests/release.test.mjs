@@ -149,6 +149,60 @@ test("CI publishes the built site, books included", async () => {
   assert.match(ci, /upload-pages-artifact@[^\n]+\n\s+with:\n\s+path: dist\n/, "the site job uploads dist/");
 });
 
+/* the move to Cloudflare (v1.10.0): the site is a Worker with only static assets, previewed before it goes live */
+test("CI uploads dist/ to Cloudflare as a preview, then makes that same version live", async () => {
+  const ci = await read(".github/workflows/test.yml");
+  const site = await read("wrangler.toml");
+  assert.match(site, /^name = "learntw"$/m);
+  assert.match(site, /^\[assets\]\ndirectory = "\.\/dist"$/m, "the site Worker serves dist/");
+  assert.doesNotMatch(site, /^main = /m, "no Worker code: static asset requests stay free and unlimited");
+  assert.match(ci, /wrangler versions upload --config \.\.\/wrangler\.toml --preview-alias/, "a preview link before live");
+  assert.match(ci, /versions deploy "\$VERSION@100%" --name learntw/, "live gets the version that was previewed");
+  assert.match(ci, /live:[\s\S]*?environment:\n\s+name: cloudflare\n/, "going live can wait for the owner's OK");
+});
+
+test("the account API accepts the new address, its preview link and the old address", async () => {
+  const toml = await read("server/wrangler.toml");
+  const origins = /^ALLOWED_ORIGINS = "([^"]+)"/m.exec(toml)[1].split(",");
+  const moved = await read("src/moved.ts");
+  const to = new URL(/const MOVED_TO = "([^"]+)"/.exec(moved)[1]);
+  assert.ok(origins.includes(to.origin), "the new address");
+  assert.ok(origins.includes(to.origin.replace("//", "//next-")), "its preview link");
+  for (const h of JSON.parse(/const MOVED_FROM = (\[[^\]]+\])/.exec(moved)[1])) {
+    assert.ok(origins.includes("https://" + h), "the old address " + h + ", until it is retired");
+  }
+  assert.ok(html.includes('href="' + to.href + '"'), "the moved note links to MOVED_TO");
+});
+
+/* Cloudflare refuses files over 25 MiB; every book is bigger */
+test("the build cuts a book over the part size into parts that join back to the same bytes", async () => {
+  const { copyDecks, DECK_PART } = await import("../scripts/build.mjs");
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  assert.ok(DECK_PART < 25 * 1024 * 1024, "parts stay under Cloudflare's 25 MiB");
+  const from = await mkdtemp(join(tmpdir(), "decks-"));
+  const to = join(from, "out");
+  try {
+    const big = Buffer.from(Array.from({ length: 25 }, (_, i) => i));
+    await writeFile(join(from, "Big.apkg"), big);
+    await writeFile(join(from, "Small.apkg"), Buffer.from([1, 2, 3]));
+    await writeFile(join(from, "index.json"), JSON.stringify([{ name: "Big.apkg", size: 25 }, { name: "Small.apkg", size: 3 }]));
+    const index = await copyDecks(from, to, 10);
+    assert.deepEqual(index, [{ name: "Big.apkg", size: 25, parts: 3 }, { name: "Small.apkg", size: 3 }]);
+    assert.deepEqual(JSON.parse(await readFile(join(to, "index.json"), "utf8")), index);
+    const parts = await Promise.all([1, 2, 3].map((i) => readFile(join(to, "Big.apkg." + i))));
+    assert.deepEqual(parts.map((p) => p.length), [10, 10, 5]);
+    assert.deepEqual(Buffer.concat(parts), big);
+    assert.equal(await exists("Big.apkg", to), false, "the whole file isn't published");
+    assert.deepEqual(await readFile(join(to, "Small.apkg")), Buffer.from([1, 2, 3]));
+    await writeFile(join(from, "index.json"), JSON.stringify([{ name: "Big.apkg", size: 24 }]));
+    await assert.rejects(copyDecks(from, to, 10), /npm run deck-index/, "a stale index stops the build");
+  }
+  finally {
+    await rm(from, { recursive: true, force: true });
+  }
+});
+
 test("fonts are self-hosted: every font file named in fonts.css exists, and nothing loads from Google Fonts", async () => {
   const css = await read("fonts/fonts.css");
   const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);

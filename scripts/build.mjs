@@ -1,4 +1,4 @@
-/* Builds the site into dist/: what GitHub Pages publishes, and what the tests serve.
+/* Builds the site into dist/: what CI publishes (Cloudflare, and the old GitHub Pages address), and what the tests serve.
 
    - src/*.ts → dist/js/*.js: the TypeScript's types are blanked out with spaces (ts-blank-space), nothing else
      changes. Every line and column stays where it was, so an error report's "js/answer.js:120:9" is line 120,
@@ -8,7 +8,10 @@
      published (v1.4.0) and never misses one: VERSION from app-version in index.html, CORE from the styles and
      scripts index.html loads (and data/), STATIC from icons/ and vendor/.
    - Everything else the page needs is copied as it is. decks/ (200 MB) only with --decks: CI's publish step uses it;
-     the tests serve decks/ straight from the repo.
+     the tests serve decks/ straight from the repo. Cloudflare refuses files over 25 MiB and every book is bigger, so
+     each book is cut into parts of DECK_PART bytes (Book1.apkg.1, .2, …), and decks/index.json says how many
+     (deck-install.ts joins them again).
+   - _headers: response headers Cloudflare adds to every file (GitHub Pages ignores it).
 
    npm run build             builds dist/
    npm run build -- --decks  the same, with decks/ (what CI publishes) */
@@ -21,11 +24,36 @@ import { build as changelog } from "./changelog.mjs";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(ROOT, "dist");
 /* copied as they are */
-const STATIC_FILES = ["index.html", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md"];
+const STATIC_FILES = ["index.html", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers"];
+/* the largest part of a book: under Cloudflare's 25 MiB limit for one file, with room to spare */
+export const DECK_PART = 20 * 1024 * 1024;
 const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data"];
 
 const files = async (dir) => (await readdir(join(ROOT, dir), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
 const exists = (p) => stat(p).then((s) => s.isFile(), () => false);
+
+/* the books into out/decks: a book over `part` bytes is cut into numbered parts (name.1, name.2, …), and index.json
+   gets "parts" for it. A book that fits stays one file with no "parts", as before. */
+export async function copyDecks(from, to, part = DECK_PART) {
+  await mkdir(to, { recursive: true });
+  const index = JSON.parse(await readFile(join(from, "index.json"), "utf8"));
+  for (const b of index) {
+    const buf = await readFile(join(from, b.name));
+    if (buf.length !== b.size) {
+      throw new Error(`decks/${b.name} is ${buf.length} bytes, decks/index.json says ${b.size}: run npm run deck-index`);
+    }
+    if (buf.length <= part) {
+      await writeFile(join(to, b.name), buf);
+      continue;
+    }
+    b.parts = Math.ceil(buf.length / part);
+    for (let i = 0; i < b.parts; i++) {
+      await writeFile(join(to, b.name + "." + (i + 1)), buf.subarray(i * part, (i + 1) * part));
+    }
+  }
+  await writeFile(join(to, "index.json"), JSON.stringify(index, null, 1) + "\n");
+  return index;
+}
 
 /* TypeScript → JavaScript, keeping every position. Syntax that can't simply be blanked out (enum, namespace,
    constructor parameter properties) is refused; tsconfig's erasableSyntaxOnly says the same while you type. */
@@ -99,7 +127,7 @@ export async function build({ decks = false, out = DIST } = {}) {
     await cp(join(ROOT, d), join(out, d), { recursive: true });
   }
   if (decks) {
-    await cp(join(ROOT, "decks"), join(out, "decks"), { recursive: true });
+    await copyDecks(join(ROOT, "decks"), join(out, "decks"));
   }
 
   for (const s of scripts) {

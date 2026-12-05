@@ -4,10 +4,11 @@
 const GH = { owner: "iamlaggingsobad", repo: "learntw", branch: "main", decks: "decks" };
 let lastFile: File | null = null;
 
-/** a book in decks/index.json: its file name and size in bytes */
+/** a book in decks/index.json: its file name, size in bytes, and how many parts the site has it in (none: one file) */
 interface GhFile {
   name: string;
   size: number;
+  parts?: number;
 }
 const ghUrl = (p: string) => "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + p.split("/").map(encodeURIComponent).join("/");
 const ghHdr = (raw: boolean) => ({ Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json" });
@@ -24,7 +25,7 @@ const ghErr = (r: Response, what: string) => {
    address among many people, so it often answered 403 and the books vanished from the app (v1.7.1). The last list
    that loaded is kept for when the site can't be reached. */
 const DECK_FILE = /\.(apkg|colpkg|txt|csv|tsv)$/i;
-const deckFiles = (l: unknown): GhFile[] => (Array.isArray(l) ? l : []).filter((x: any) => x && typeof x.name === "string" && DECK_FILE.test(x.name)).map(x => ({ name: x.name, size: +x.size || 0 }));
+const deckFiles = (l: unknown): GhFile[] => (Array.isArray(l) ? l : []).filter((x: any) => x && typeof x.name === "string" && DECK_FILE.test(x.name)).map(x => ({ name: x.name, size: +x.size || 0, parts: Math.min(99, Math.floor(+x.parts || 0)) || undefined }));
 
 async function ghDeckFiles() {
   try {
@@ -101,9 +102,39 @@ async function readStream(r: Response, on?: (n: number, tot: number) => void): P
   return out.buffer as ArrayBuffer;
 }
 
+/* A book the site has in parts (Cloudflare refuses files over 25 MiB; scripts/build.mjs cuts them): the parts one
+   after another, joined. on() counts bytes across all of them. */
+async function fetchParts(n: string, parts: number, tot: number, on?: (n: number, tot: number) => void): Promise<ArrayBuffer> {
+  const bufs: ArrayBuffer[] = [];
+  let done = 0;
+  for (let i = 1; i <= parts; i++) {
+    const r = await fetch("decks/" + encodeURIComponent(n) + "." + i, { cache: "no-store" });
+    if (!r.ok) {
+      throw new Error("part " + i + " of " + n + " couldn’t be downloaded (" + r.status + ")");
+    }
+    const b = await readStream(r, on && ((a: number) => on(done + a, tot)));
+    done += b.byteLength;
+    bufs.push(b);
+  }
+  if (tot && done !== tot) {
+    throw new Error(n + " came to " + done + " bytes instead of " + tot);
+  }
+  const out = new Uint8Array(done);
+  let o = 0;
+  for (const b of bufs) {
+    out.set(new Uint8Array(b), o);
+    o += b.byteLength;
+  }
+  return out.buffer as ArrayBuffer;
+}
+
 async function fetchDeck(n: string, on?: (n: number, tot: number) => void) {
   if (/^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) {
     try {
+      const f = (await ghMissing().catch(() => [] as GhFile[])).find(x => x.name === n);
+      if (f && f.parts) {
+        return await fetchParts(n, f.parts, f.size, on);
+      }
       const r = await fetch("decks/" + encodeURIComponent(n), { cache: "no-store" });
       if (r.ok) {
         return await readStream(r, on);
