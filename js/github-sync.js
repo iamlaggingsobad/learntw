@@ -11,33 +11,39 @@ const ghErr = (r, what) => {
   return e;
 };
 
-async function ghInfo(p) {
-  const r = await fetch(ghUrl(p) + "?ref=" + GH.branch + "&_=" + Date.now(), { headers: ghHdr(false), cache: "no-store" });
-  if (r.status === 404) {
-    return null;
-  }
-  if (!r.ok) {
-    throw ghErr(r, "read");
-  }
-  return r.json();
-}
-
-async function ghBytes(p) {
-  const r = await fetch(ghUrl(p) + "?ref=" + GH.branch + "&_=" + Date.now(), { headers: ghHdr(true), cache: "no-store" });
-  if (!r.ok) {
-    throw ghErr(r, "download");
-  }
-  return r.arrayBuffer();
-}
-
 /* decks: list the decks/ folder, load one into the normal import screen, or upload the file you just chose */
+
+/* The list of books comes from decks/index.json on the site (made by `npm run deck-index`), never from GitHub's
+   API: that allows only 60 requests an hour for each network address, and a phone network or a campus shares one
+   address among many people, so it often answered 403 and the books vanished from the app (v1.7.1). The last list
+   that loaded is kept for when the site can't be reached. */
+const DECK_FILE = /\.(apkg|colpkg|txt|csv|tsv)$/i;
+const deckFiles = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x.name === "string" && DECK_FILE.test(x.name)).map(x => ({ name: x.name, size: +x.size || 0 }));
+
+async function ghDeckFiles() {
+  try {
+    const r = await fetch("decks/index.json", { cache: "no-store" });
+    if (!r.ok) {
+      throw new Error("The list of books couldn’t be loaded (" + r.status + ")");
+    }
+    const fs = deckFiles(await r.json());
+    LS.set("ghDecks", JSON.stringify(fs));
+    return fs;
+  }
+  catch (e) {
+    const saved = LS.get("ghDecks", "");
+    if (!saved) {
+      throw e;
+    }
+    return deckFiles(JSON.parse(saved));
+  }
+}
 
 async function ghListDecks() {
   const sel = $("ghd");
   sel.innerHTML = "";
   try {
-    const l = await ghInfo(GH.decks);
-    const fs = (Array.isArray(l) ? l : []).filter(x => x.type === "file" && /\.(apkg|colpkg|txt|csv|tsv)$/i.test(x.name));
+    const fs = await ghDeckFiles();
     fs.forEach(x => sel.add(new Option(x.name + " (" + Math.max(1, Math.round(x.size / 1024)) + " KB)", x.name)));
     $("ghbox").classList.toggle("hid", !fs.length);
   }
@@ -53,7 +59,8 @@ $("ghl").onclick = async () => {
   $("msg").textContent = "Downloading from GitHub…";
   $("map").classList.add("hid");
   try {
-    const buf = await ghBytes(GH.decks + "/" + n);
+    /* from the site first, like Install: GitHub's API downloads count against the same 60 an hour */
+    const buf = await fetchDeck(n);
     await $("file").onchange({ target: { files: [new File([buf], n)] } });
   }
   catch (e) {
@@ -112,8 +119,7 @@ async function ghMissing(force) {
   if (!force && ghList && Date.now() - ghListT < 3e5) {
     return ghList;
   }
-  const l = await ghInfo(GH.decks);
-  const fs = (Array.isArray(l) ? l : []).filter(x => x.type === "file" && /\.(apkg|colpkg|txt|csv|tsv)$/i.test(x.name));
+  const fs = await ghDeckFiles();
   ghList = fs;
   ghListT = Date.now();
   return fs;
@@ -140,6 +146,9 @@ async function ghNewDecks() {
         need.push({ f, why: "new" });
       } else if (pk && !d.cards.some(c => c.a)) {
         need.push({ f, why: "audio" });
+      } else if (pk && d.cards.some(c => c.x) && !d.cards.some(c => c.xp || c.xe)) {
+        /* installed before the app kept the example's pinyin and English: updating the book adds them */
+        need.push({ f, why: "ex" });
       }
     }
     box.classList.toggle("hid", !need.length);
@@ -154,9 +163,9 @@ async function ghNewDecks() {
       r.className = "gh-row stg";
       r.style.setProperty("--i", i);
       r.dataset.n = x.f.name;
-      r.innerHTML = `<span class="dk-st"><span class="lslot gh-sl">冊</span></span><div class="nm"><b></b><span class="due"></span><div class="gh-bar"><i></i></div></div><button class="ob" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${x.why === "audio" ? "Add audio" : "Install"}</span></button>`;
+      r.innerHTML = `<span class="dk-st"><span class="lslot gh-sl">冊</span></span><div class="nm"><b></b><span class="due"></span><div class="gh-bar"><i></i></div></div><button class="ob" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${x.why === "audio" ? "Add audio" : x.why === "ex" ? "Update" : "Install"}</span></button>`;
       r.querySelector("b").textContent = prettyDeck(x.f.name);
-      r.querySelector(".due").textContent = mb(x.f) + (x.why === "audio" ? " · progress here, audio and strokes missing" : " · not on this device yet");
+      r.querySelector(".due").textContent = mb(x.f) + (x.why === "audio" ? " · progress here, audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : " · not on this device yet");
       r.querySelector("button").onclick = () => ghInstall([x.f.name]);
       box.appendChild(r);
     });

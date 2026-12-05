@@ -65,10 +65,12 @@ data/             deck-meta.json: each book word's part of speech and the people
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
 scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
+                  deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
                   changelog.mjs: makes js/changelog.js from CHANGELOG.md (lines for people using the app only)
 server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
 icons/            app and browser icons
-decks/            Anki decks (.apkg) that the app can install from GitHub
+decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
+                  after changing a book)
 ```
 
 ## Making changes
