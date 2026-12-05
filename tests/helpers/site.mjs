@@ -156,9 +156,10 @@ export async function openSite(site, { device = null, onlyFrom = null } = {}) {
     }
   });
   page.on("console", (m) => {
-    /* a file that can't be fetched while offline is expected; WebKit words it "Load failed" / "Cannot load", and it
+    /* a file that can't be fetched while offline is expected; WebKit words it "Load failed" / "Cannot load" /
+       "Response served by service worker is an error", and it
        warns about a viewport setting it doesn't know (interactive-widget, for Android's keyboard) */
-    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE|Load failed|Cannot load |interactive-widget/.test(m.text())) {
+    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE|Load failed|Cannot load |Response served by service worker is an error|interactive-widget/.test(m.text())) {
       errors.push(m.text());
     }
   });

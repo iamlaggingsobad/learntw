@@ -195,7 +195,8 @@ test("a backup file saves, and restores on another device", async () => {
   await seed(a.page, { cards, prog: progress });
   await a.page.evaluate(() => openSettings());
   const [download] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exp")]);
-  assert.match(download.suggestedFilename(), /^LearnTW backup \d{4}-\d{2}-\d{2}\.json$/);
+  /* WebKit on Linux turns the spaces of a download's name into underscores */
+  assert.match(download.suggestedFilename(), /^LearnTW[ _]backup[ _]\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const saved = JSON.parse(await readFile(path, "utf8"));
   assert.equal(saved.decks.length, 1);
