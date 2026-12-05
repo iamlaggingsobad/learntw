@@ -2,6 +2,20 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.5",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "On a small phone, More help no longer pushes the answer box off the screen: it only adds what the question doesn’t already show.",
+          "The hint line now sits right under the answer box, where you can see it on a small phone.",
+          "The list of books to install is called \"More books\" (they come from the site, not GitHub)."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.7.4",
     "d": "2026-12-05",
     "s": [

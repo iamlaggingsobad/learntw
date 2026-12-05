@@ -25,6 +25,14 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.7.5 · 2026-12-05
+
+### Fixed
+- On a small phone, More help no longer pushes the answer box off the screen: it only adds what the question
+  doesn't already show.
+- The hint line now sits right under the answer box, where you can see it on a small phone.
+- The list of books to install is called "More books" (they come from the site, not GitHub).
+
 ## v1.7.4 · 2026-12-05
 
 ### Fixed
