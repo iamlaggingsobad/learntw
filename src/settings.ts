@@ -1,0 +1,138 @@
+/* LearnTW · Settings toggles and deck actions */
+const syncLn = () => {
+  $("nn").disabled = !$("ln").checked;
+  $("si").disabled = !$("ln").checked;
+  $("nrow").classList.toggle("off", !$("ln").checked);
+};
+$("ln").onchange = () => {
+  LS.set("ln", $("ln").checked ? "1" : "0");
+  syncLn();
+};
+$("si").onchange = () => LS.set("si", $("si").checked ? "1" : "0");
+$("sm").onchange = () => {
+  LS.set("sm", $("sm").checked ? "1" : "0");
+  if (deck) {
+    renderDeck();
+  }
+};
+document.querySelectorAll<HTMLElement>(".sw").forEach(l => {
+  const t = l.querySelector("small");
+  if (t) {
+    l.title = t.textContent;
+  }
+});
+$("sfx").checked = LS.get("sfx", "1") === "1";
+$("sfxv").value = String(Math.round(+LS.get("sfxv", ".7") * 100));
+const paintVol = () => {
+  $("volrow").classList.toggle("off", !$("sfx").checked);
+  $("sfxv").style.setProperty("--p", $("sfxv").value + "%");
+};
+paintVol();
+$("sfx").onchange = () => {
+  LS.set("sfx", $("sfx").checked ? "1" : "0");
+  paintVol();
+  if ($("sfx").checked) {
+    SFX.preview();
+  }
+};
+let volT = 0;
+$("sfxv").oninput = () => {
+  LS.set("sfxv", String(+$("sfxv").value / 100));
+  paintVol();
+  clearTimeout(volT);
+  volT = setTimeout(() => sfx("stamp"), 120);
+};
+
+/* a small tick for switches, chips and the mode buttons */
+document.addEventListener("change", e => {
+  const t = e.target as HTMLElement;
+  if (t.matches && t.matches(".sw input,.chp input,.seg input") && t.id !== "sfx") {
+    sfx("tick");
+  }
+});
+$("pk").onchange = () => LS.set("pk", $("pk").checked ? "1" : "0");
+$("aa").onchange = () => LS.set("aa", $("aa").checked ? "1" : "0");
+$("rb").onchange = () => LS.set("rb", $("rb").checked ? "1" : "0");
+$("sb").onchange = () => {
+  LS.set("sb", $("sb").checked ? "1" : "0");
+  if (deck) {
+    renderDeck();
+  }
+};
+$("start").onclick = () => start();
+$("play").onclick = () => {
+  play();
+  const t = ins().find(i => !i.disabled);
+  if (t) {
+    t.focus();
+  }
+};
+$("slow").onclick = () => {
+  play(SLOW);
+  const t = ins().find(i => !i.disabled);
+  if (t) {
+    t.focus();
+  }
+};
+$("go").onclick = act;
+$("skip").onclick = () => {
+  if (checked) {
+    return;
+  }
+  if (cur!.intro) {
+    finishIntro();
+    return;
+  }
+  reveal("bad", true, {});
+};
+$("hint").onclick = helpTap;
+$("reset").onclick = async () => {
+  if (await uiConfirm("Reset this deck?", "All progress for “" + deck!.name + "” goes back to new. Your stamps and notes stay.", { ok: "Reset", danger: true })) {
+    /* rs: when it was reset. Sync then ignores answers from before it, so older progress kept in your account (or
+       pulled again later) can't bring the deck back. Notes are not progress: they stay. */
+    const old = ((prog && prog.id === deck!.id) ? prog : await dbGet("prog", deck!.id)) || {} as Partial<Prog>;
+    await dbPut("prog", { id: deck!.id, c: {}, m: {}, u: old.u || {}, rs: Date.now() });
+    LS.set("lastEdit", String(Date.now()));
+    openDeck(deck!.id);
+  }
+};
+$("ren").onclick = async () => {
+  const n = ((await uiPrompt("Rename deck", "", deck!.name, { zi: "名" })) || "").trim();
+  if (!n || n === deck!.name) {
+    return;
+  }
+  const dup = (await dbAll("decks")).find(d => d.id !== deck!.id && d.name.toLowerCase() === n.toLowerCase());
+  if (dup) {
+    uiAlert("Name taken", "Another deck is already named “" + dup.name + "”.");
+    return;
+  }
+  const was = deck!.name;
+  /* sync knows the deck by the name it was installed under, so it keeps syncing after a rename */
+  deck!.src = deck!.src || was;
+  deck!.name = n;
+  await dbPut("decks", deck!);
+  markRen(was, n);
+  $("dt").textContent = n;
+};
+$("del").onclick = async () => {
+  if (await uiConfirm("Delete “" + deck!.name + "”?", "The deck, its audio and its progress are removed from this device.", { ok: "Delete", danger: true })) {
+    markDel(deck!.name);
+    await removeDeck(deck!);
+    home();
+  }
+};
+["m_h", "m_p", "m_e", "ao"].forEach(id => $(id)!.addEventListener("change", e => {
+  if (id[0] === "m" && !anyMode()) {
+    (e.target as HTMLInputElement).checked = true;
+  }
+  bookSet("mode", modeKey());
+  LS.set("ao", $("ao").checked ? "1" : "0");
+  if (deck) {
+    renderDeck();
+  }
+}));
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.defaultPrevented && !e.ctrlKey && checked && !$("quiz").classList.contains("hid") && document.activeElement !== $("go") && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#more"))) {
+    next();
+  }
+});

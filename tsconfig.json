@@ -1,0 +1,17 @@
+{
+  /* The app (src/, loaded as plain scripts that share one global scope). The service worker is checked on its own
+     (tsconfig.sw.json): it runs in a worker, not a page. npm run typecheck checks both. */
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noEmit": true,
+    /* the build only blanks types out (scripts/build.mjs): no enum, namespace or parameter properties */
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["src/**/*.ts", "shared/**/*.ts"],
+  "exclude": ["src/sw.ts"]
+}

@@ -1,0 +1,174 @@
+/* The account API's requests and answers, written once for both sides: the app (src/cloud.ts, src/errors.ts, through
+   src/types.d.ts) and the server (server/src). Both are typechecked against these, so a field renamed or retyped on
+   one side fails `npm run typecheck` instead of failing a sync on someone's phone.
+
+   Types only: nothing here runs. The server still checks every value it is sent (server/src/http.ts), because a
+   request can come from anything, including an older copy of the app. */
+
+/* ---- sync: POST /sync/push, GET /sync/pull, GET /sync/reviews ---- */
+
+/** A card's progress in one quiz mode, as it is synced and stored: plain numbers only (cleanRec in src/cloud.ts).
+    b step on the Simple ladder, d due time, s times seen, r right in a row, w times wrong, t last answer time,
+    tw times wrong in the tone drill; S D L the FSRS memory (stability, difficulty, last review time). */
+export interface CardRec {
+  b: number;
+  d: number;
+  s: number;
+  r: number;
+  w: number;
+  t: number;
+  tw?: number;
+  S?: number;
+  D?: number;
+  L?: number;
+}
+
+/** A deck is known by its sync key (the name it was installed under), a card by "hanzi|pinyin|english". */
+export interface SyncCard {
+  deck: string;
+  /** "c" (the old shared record), or the quiz mode: h/p/e combinations, "s:" for sentences */
+  mode: string;
+  card: string;
+  rec: CardRec;
+}
+
+export interface SyncNote {
+  deck: string;
+  card: string;
+  text: string;
+  t: number;
+}
+
+/** One device's answers on one day. history: a day copied from another device (a first sync, a restored backup). */
+export interface SyncDay {
+  day: string;
+  n: number;
+  ok: number;
+  history?: boolean;
+}
+
+/** A stamp in the stamp book and the day it was earned. */
+export interface SyncStamp {
+  k: string;
+  day: string;
+}
+
+/** One answer in the review log (src/db.ts revOut, server/src/reviews.ts). */
+export interface SyncReview {
+  id: string;
+  deck: string;
+  mode: string;
+  card: string;
+  t: number;
+  g: number;
+  v: number;
+  el: number;
+  iv: number;
+  ms?: number;
+  S0?: number;
+  D0?: number;
+  S?: number;
+  D?: number;
+  x?: 1;
+  /** restored from a backup file: stored at its own time */
+  rs?: 1;
+}
+
+export interface PushBody {
+  device: string;
+  /** the device's Date.now() when it sent the push (older apps leave it out) */
+  clock?: number;
+  cards?: SyncCard[];
+  notes?: SyncNote[];
+  days?: SyncDay[];
+  stamps?: SyncStamp[];
+  reviews?: SyncReview[];
+}
+
+export interface PushResult {
+  stored: number;
+  /** how far the device clock was behind the server's (negative: ahead), 0 when close enough */
+  skew: number;
+  now: number;
+  /** history days turned away: another device already reported them */
+  skipped: string[];
+  /** reviews stored (an app that sees no number knows the server doesn't keep the review log) */
+  reviews: number;
+  reviewsFull: boolean;
+}
+
+/** Other devices' answers for a day, added up. */
+export interface PulledDay {
+  day: string;
+  n: number;
+  ok: number;
+}
+
+export interface PullResult {
+  now: number;
+  cards: SyncCard[];
+  /** set when there are more cards: call again with after=next */
+  next: string | null;
+  /* the small tables come with the first page only */
+  notes?: SyncNote[];
+  days?: PulledDay[];
+  stamps?: SyncStamp[];
+}
+
+export interface ReviewsResult {
+  now: number;
+  reviews: SyncReview[];
+  next: string | null;
+}
+
+/* ---- accounts: POST /auth/google, GET /me, POST /auth/logout, DELETE /me ---- */
+
+export interface SignInBody {
+  credential: string;
+  device: string;
+}
+
+export interface AccountUser {
+  email: string | null;
+  name: string | null;
+}
+
+export interface SignInResult {
+  token: string;
+  user: AccountUser;
+}
+
+export interface MeResult {
+  user: AccountUser;
+}
+
+export interface OkResult {
+  ok: true;
+}
+
+/** What every route answers when it refuses a request. */
+export interface ErrorResult {
+  error: string;
+}
+
+/* ---- error reports: POST /errors (src/errors.ts, server/src/errors.ts) ---- */
+
+export interface ErrorItem {
+  k: "error" | "rejection";
+  /** message */
+  m: string;
+  /** "js/answer.js:120:9" */
+  s: string;
+  /** stack */
+  st: string;
+  /** how many times it happened */
+  n: number;
+}
+
+export interface ErrorReport {
+  /** app version, "v1.2.3" */
+  v: string;
+  /** browser, "Chrome 131 Android" */
+  b: string;
+  e: ErrorItem[];
+}

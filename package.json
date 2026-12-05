@@ -4,23 +4,27 @@
   "type": "module",
   "description": "Typing practice for Traditional Chinese, built on Anki decks. Static PWA + Cloudflare Worker.",
   "scripts": {
-    "test": "node --import tsx --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "build": "node scripts/build.mjs",
+    "typecheck": "node scripts/dom-ids.mjs && tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
+    "test": "node scripts/build.mjs && node --import tsx --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "test:webkit": "node -e \"process.env.BROWSER='webkit';require('child_process').execSync('npm test',{stdio:'inherit'})\"",
-    "test:screens": "node --import tsx --test tests/screens.test.mjs",
-    "test:grading": "node --import tsx --test tests/grading.test.mjs",
+    "test:screens": "node scripts/build.mjs && node --import tsx --test tests/screens.test.mjs",
+    "test:grading": "node scripts/build.mjs && node --import tsx --test tests/grading.test.mjs",
     "test:server": "npm --prefix server test",
-    "test:all": "npm run test:server && npm test",
+    "test:all": "npm run typecheck && npm run test:server && npm test",
     "fonts": "node scripts/fetch-fonts.mjs",
     "deck-meta": "node scripts/deck-meta.mjs",
     "deck-index": "node scripts/deck-index.mjs",
     "changelog": "node scripts/changelog.mjs",
-    "serve": "node -e \"import('./tests/helpers/app.mjs').then(async m=>{const s=await m.serveApp();console.log('LearnTW at '+s.url)})\""
+    "serve": "node scripts/build.mjs && node -e \"import('./tests/helpers/app.mjs').then(async m=>{const s=await m.serveApp();console.log('LearnTW at '+s.url)})\""
   },
   "engines": {
     "node": ">=22.5"
   },
   "devDependencies": {
     "playwright": "^1.50.0",
-    "tsx": "^4.19.0"
+    "ts-blank-space": "^0.10.1",
+    "tsx": "^4.19.0",
+    "typescript": "~5.9.3"
   }
 }

@@ -1,0 +1,214 @@
+/* LearnTW · The Settings sheet: settings for every book, reachable from every screen */
+
+/* what the settings looked like when the sheet opened, to tell on close whether anything changed */
+const setSnap = () => {
+  const o: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)!;
+      if (!/^(cl|gh|lastEdit|nwd|devId|stamps)/.test(k)) {
+        o.push(k + "=" + localStorage.getItem(k));
+      }
+    }
+  }
+  catch (e) {
+  }
+  return o.sort().join("\n");
+};
+let setBefore = "";
+
+function openSettings() {
+  const s = $("set");
+  if (!s.classList.contains("hid")) {
+    return;
+  }
+  clearTimeout(autoT);
+  setBefore = setSnap();
+  paintSettings();
+  s.className = "sheet";
+  document.documentElement.classList.add("noscroll");
+  setTimeout(() => $("setx").focus(), 60);
+}
+
+function closeSettings() {
+  const s = $("set");
+  if (s.classList.contains("hid")) {
+    return;
+  }
+  s.classList.add("out");
+  document.documentElement.classList.remove("noscroll");
+  setTimeout(async () => {
+    s.className = "sheet hid";
+    if (setSnap() === setBefore) {
+      return;
+    }
+    /* something changed: redraw the screen underneath in place, without its entrance animations */
+    const r = document.documentElement;
+    r.classList.add("calm");
+    try {
+      if (!$("dk").classList.contains("hid") && deck) {
+        await renderDeck();
+      }
+      if (!$("home").classList.contains("hid")) {
+        await home();
+      }
+    }
+    finally {
+      requestAnimationFrame(() => requestAnimationFrame(() => r.classList.remove("calm")));
+    }
+  }, 230);
+}
+
+function paintSettings() {
+  const t = LS.get("theme", "") || "system";
+  document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.checked = i.value === t);
+  $("sgv").textContent = LS.get("goal", "20");
+  paintReading();
+  paintSched();
+  paintAcct();
+  paintBackup();
+  paintChanges();
+  $("setv").textContent = "LearnTW · " + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "");
+}
+document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", openSettings));
+$("setx").onclick = closeSettings;
+$("set").addEventListener("click", e => {
+  if ((e.target as Element).id === "set") {
+    closeSettings();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("set").classList.contains("hid") && $("dlg").classList.contains("hid")) {
+    e.preventDefault();
+    closeSettings();
+  }
+}, true);
+$("set").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.stopPropagation();
+  }
+});
+document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.onchange = () => {
+  const v = i.value;
+  const r = document.documentElement;
+  if (v === "system") {
+    delete r.dataset.theme;
+    try {
+      localStorage.removeItem("theme");
+    }
+    catch (e) {
+    }
+  } else {
+    r.dataset.theme = v;
+    LS.set("theme", v);
+  }
+  paintTheme();
+  if (typeof paintAcct === "function") {
+    paintAcct();
+  }
+});
+const goalStep = (d: number) => {
+  const v = Math.max(5, Math.min(500, (+LS.get("goal", "20") || 20) + d));
+  LS.set("goal", String(v));
+  $("sgv").textContent = String(v);
+};
+$("sgm").onclick = () => goalStep(-5);
+$("sgp").onclick = () => goalStep(5);
+
+/* Pinyin and tones: spelling (pinyin / zhuyin / both) and tone colours, with a live sample */
+
+function paintReading() {
+  document.querySelectorAll<HTMLInputElement>('#pyseg input').forEach(i => i.checked = i.value === pyMode());
+  document.querySelectorAll<HTMLInputElement>('#tcseg input').forEach(i => i.checked = i.value === tcMode());
+  const k = $("tkey");
+  k.textContent = "";
+  const r = rubyNode("媽麻馬罵嗎", "mā má mǎ mà ma");
+  k.lang = "zh-TW";
+  k.append(r || pyNode("mā má mǎ mà ma"));
+}
+document.querySelectorAll<HTMLInputElement>('#pyseg input,#tcseg input').forEach(i => i.onchange = () => {
+  LS.set(i.name, i.value);
+  applyReading();
+  paintReading();
+  if (!$("quiz").classList.contains("hid") && cur) {
+    repaintCard();
+  }
+});
+$("rb").addEventListener("change", () => {
+  if (!$("set").classList.contains("hid")) {
+    paintReading();
+  }
+});
+
+/* the open card picks up a new spelling straight away once it's answered (tone colours are pure CSS and switch on their own) */
+
+function repaintCard() {
+  if (!checked || sess.sent || sess.cl) {
+    return;
+  }
+  const q = $("qp");
+  const keep = [...q.classList];
+  fillPrompt();
+  q.className = keep.join(" ");
+  const qx = $("qx");
+  if (qx.classList.contains("qex") && cur!.c.x) {
+    renderEx(qx, cur!.c, sess.a, false, true);
+  }
+}
+
+/* Schedule: FSRS or the simple step ladder, and a daily limit on new words across all books (0 = no limit) */
+
+function paintSched() {
+  document.querySelectorAll<HTMLInputElement>('#scseg input').forEach(i => i.checked = i.value === LS.get("sched", "fsrs"));
+  const r = retPct(LS.get("ret", String(RET_DEF)));
+  $("rtv").textContent = r + "%";
+  $("rtn").textContent = "You’ll still know about " + r + "% of words when they come back. Lower means fewer reviews but more forgetting.";
+  /* only FSRS uses it: the Simple ladder has fixed steps. Dimmed rows can't be changed, so nothing changes unseen. */
+  const fs = fsrsOn();
+  $("rtm").disabled = !fs || r <= RET_MIN;
+  $("rtp").disabled = !fs || r >= RET_MAX;
+  $("rtrow").classList.toggle("off", !fs);
+  $("rtrow").title = fs ? "" : "Used by the FSRS scheduler only.";
+  const n = +LS.get("nwcap", "0") || 0;
+  $("nwv").textContent = n ? String(n) : "No limit";
+  $("nwrow").title = n ? newCount() + " of " + n + " started today" : "";
+  const ln = $("ln").checked;
+  $("nwrow").classList.toggle("off", !ln);
+  $("nwm").disabled = !ln;
+  $("nwp").disabled = !ln;
+  $("wr").checked = LS.get("wr", "0") === "1";
+  document.querySelectorAll<HTMLInputElement>('#nmseg input').forEach(i => i.checked = i.value === namesMode());
+}
+document.querySelectorAll<HTMLInputElement>('#nmseg input').forEach(i => i.onchange = () => {
+  LS.set("names", i.value);
+  /* the book page's counts of new and due words leave skipped names out */
+  if (deck && !$("dk").classList.contains("hid")) {
+    renderDeck();
+  }
+});
+document.querySelectorAll<HTMLInputElement>('#scseg input').forEach(i => i.onchange = () => {
+  LS.set("sched", i.value);
+  paintSched();
+});
+const capStep = (d: number) => {
+  const v = Math.max(0, Math.min(200, (+LS.get("nwcap", "0") || 0) + d));
+  LS.set("nwcap", String(v));
+  paintSched();
+};
+/* recall target (desired retention): new due dates use it from each word's next answer; words already scheduled keep theirs.
+   retT is when it was set, so restoring an older backup doesn't undo a newer choice. */
+const retStep = (d: number) => {
+  const v = retPct(retPct(LS.get("ret", String(RET_DEF))) + d);
+  LS.set("ret", String(v));
+  LS.set("retT", String(Date.now()));
+  paintSched();
+};
+$("rtm").onclick = () => retStep(-1);
+$("rtp").onclick = () => retStep(1);
+$("nwm").onclick = () => capStep(-5);
+$("nwp").onclick = () => capStep(5);
+$("ln").addEventListener("change", paintSched);
+$("fci").checked = LS.get("fci", "0") === "1";
+$("fci").onchange = () => LS.set("fci", $("fci").checked ? "1" : "0");
+$("wr").checked = LS.get("wr", "0") === "1";
+$("wr").onchange = () => LS.set("wr", $("wr").checked ? "1" : "0");

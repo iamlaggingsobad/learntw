@@ -1,12 +1,12 @@
-/* Makes js/changelog.js, the app's "What's new", from CHANGELOG.md.
+/* Makes js/changelog.js, the app's "What's new", from CHANGELOG.md. The build writes it into dist/
+   (scripts/build.mjs); it isn't kept in the repo.
    CHANGELOG.md stays the one place to write release notes; the app gets a plain script (no fetch, so it works
    offline like every other file). Only lines meant for people using the app are kept: a line that starts with a
    commit type for work behind the scenes (`ci:`, `test:`, `chore:`, `refactor:`, `docs:`, `build:`) or with
    `Internal:` is left out, and so is the summary of the versions before 1.0.0.
 
-   npm run changelog            writes js/changelog.js
-   npm run changelog -- --check fails if js/changelog.js is out of date (npm test checks this too) */
-import { readFile, writeFile } from "node:fs/promises";
+   npm run changelog   shows what What's new will list for the newest version (the lines people will see) */
+import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -93,7 +93,7 @@ export function parseChangelog(md) {
 
 export function renderChangelog(list) {
   return "/* LearnTW · What's new: every version's changes, newest first, for the note after an update and Settings.\n"
-    + "   Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */\n"
+    + "   Made from CHANGELOG.md by the build (scripts/changelog.mjs). */\n"
     + "const CHANGES = " + JSON.stringify(list, null, 2) + ";\n";
 }
 
@@ -102,16 +102,19 @@ export async function build() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const js = await build();
-  if (process.argv.includes("--check")) {
-    const now = await readFile(join(ROOT, OUT), "utf8").catch(() => "");
-    if (now.replace(/\r\n?/g, "\n") !== js) {
-      console.error(`${OUT} is out of date: run npm run changelog`);
-      process.exit(1);
-    }
-    console.log(`${OUT} is up to date`);
+  const [top] = parseChangelog(await readFile(join(ROOT, "CHANGELOG.md"), "utf8"));
+  if (!top) {
+    console.log("CHANGELOG.md has no '## v1.2.3 · YYYY-MM-DD' section");
   } else {
-    await writeFile(join(ROOT, OUT), js);
-    console.log(`wrote ${OUT}`);
+    console.log(`What's new for ${top.v} (${top.d || "no date"}):`);
+    for (const [cat, lines] of top.s) {
+      console.log(`  ${cat}`);
+      for (const l of lines) {
+        console.log(`    - ${l}`);
+      }
+    }
+    if (!top.s.length) {
+      console.log("  nothing: every line is behind the scenes, so the app shows no note for this version");
+    }
   }
 }
