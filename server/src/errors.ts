@@ -6,6 +6,8 @@
      numbers, URL queries) in case a copy of the app with older rules sends something it shouldn't;
    - the same error (version, kind, message, source) adds to one row's count, and only the newest ERROR_ROWS rows
      are kept, so the table can't grow without end. No user, device or IP address is stored.
+   - at most ERROR_NEW_PER_DAY new rows a day (errors already seen still count up), so a script sending junk from many
+     addresses can't push the real errors out: with 500 rows, a flood leaves at least four days of them.
 
    To read them: `npm run errors` in server/ (see README.md). */
 
@@ -13,6 +15,9 @@ import { Env, HttpError, int, json, list, obj, readJson, str } from "./http";
 
 export const ERROR_BATCH = 5;
 export const ERROR_ROWS = 500;
+export const ERROR_NEW_PER_DAY = 100;
+/* a full report is about 10,000 characters; hanzi take 3 bytes each, and the limit counts bytes */
+const MAX_BYTES = 40_000;
 const KEEP_MS = 90 * 86_400_000;
 const MAX_COUNT = 1000; // one report can't claim an error happened a million times
 
@@ -41,7 +46,7 @@ async function sha256(s: string): Promise<string> {
 export async function reportErrors(req: Request, env: Env): Promise<Response> {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
   if (!allowed.includes(req.headers.get("Origin") ?? "")) throw new HttpError(403, "not from the app");
-  const body = await readJson(req, 16_000);
+  const body = await readJson(req, MAX_BYTES);
   const version = str(body.v, "version", 20);
   if (!/^v\d+\.\d+\.\d+$/.test(version)) throw new HttpError(400, "invalid version");
   const browser = text(body.b, "browser", 40);
@@ -59,14 +64,17 @@ export async function reportErrors(req: Request, env: Env): Promise<Response> {
     return { sig: await sha256([version, kind, message, source].join("\n")), kind, message, source, stack, count };
   }));
 
+  /* a new row only while today's quota of new rows lasts; a known error is always counted */
   const insert = env.DB.prepare(
     `INSERT INTO errors (sig, version, kind, message, source, stack, browser, count, first_seen, last_seen)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9
+        WHERE EXISTS (SELECT 1 FROM errors WHERE sig = ?1)
+           OR (SELECT count(*) FROM errors WHERE first_seen > ?9 - 86400000) < ?10
      ON CONFLICT (sig) DO UPDATE
        SET count = min(errors.count + excluded.count, 1000000000), last_seen = excluded.last_seen, browser = excluded.browser`,
   );
   await env.DB.batch([
-    ...rows.map((r) => insert.bind(r.sig, version, r.kind, r.message, r.source, r.stack, browser, r.count, now)),
+    ...rows.map((r) => insert.bind(r.sig, version, r.kind, r.message, r.source, r.stack, browser, r.count, now, ERROR_NEW_PER_DAY)),
     env.DB.prepare(
       `DELETE FROM errors WHERE last_seen < ?1
           OR sig NOT IN (SELECT sig FROM errors ORDER BY last_seen DESC LIMIT ?2)`,

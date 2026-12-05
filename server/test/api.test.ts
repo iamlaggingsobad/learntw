@@ -8,7 +8,7 @@ import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
 import { USAGE_CAP } from "../src/sync.ts";
 import { REVIEW_ROOM } from "../src/reviews.ts";
-import { ERROR_BATCH, ERROR_ROWS, scrub } from "../src/errors.ts";
+import { ERROR_BATCH, ERROR_NEW_PER_DAY, ERROR_ROWS, scrub } from "../src/errors.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -500,12 +500,35 @@ test("error reports: refused from other sites, when malformed or too many, and r
   }
 });
 
+test("error reports: a full report of hanzi fits under the size limit", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  const big = Array.from({ length: ERROR_BATCH }, (_, i) => oops("讀".repeat(299) + i, { s: "js/" + "字".repeat(100) + ".js:1:1", st: "書".repeat(1500) }));
+  assert.equal((await report({ v: "v1.7.0", b: "瀏".repeat(40), e: big })).status, 200);
+  assert.equal(errRows().length, ERROR_BATCH);
+});
+
+test("error reports: at most ERROR_NEW_PER_DAY new errors a day; known ones still count up", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  await report({ v: "v1.7.0", e: [oops("real bug")] });
+  for (let i = 0; i < ERROR_NEW_PER_DAY; i += ERROR_BATCH) {
+    await report({ v: "v1.7.0", e: Array.from({ length: ERROR_BATCH }, (_, j) => oops("junk " + (i + j))) });
+  }
+  assert.equal(errRows().length, ERROR_NEW_PER_DAY, "the junk stops at the day's quota");
+  await report({ v: "v1.7.0", e: [oops("real bug")] });
+  assert.equal(errRows().find((r) => r.message === "real bug").count, 2, "a known error still counts");
+  // tomorrow there is room again
+  env.DB.db.exec(`UPDATE errors SET first_seen = first_seen - ${2 * 86_400_000}`);
+  await report({ v: "v1.7.0", e: [oops("new tomorrow")] });
+  assert.ok(errRows().some((r) => r.message === "new tomorrow"));
+});
+
 test("error reports: only the newest rows are kept, and none older than 90 days", async () => {
   env.DB.db.exec("DELETE FROM errors");
   const old = Date.now() - 91 * 86_400_000;
   const ins = env.DB.db.prepare("INSERT INTO errors VALUES (?, 'v1.0.0', 'error', 'm', '', '', '', 1, ?, ?)");
   ins.run("old", old, old);
-  for (let i = 0; i < ERROR_ROWS; i++) ins.run("s" + i, Date.now() - 1000 - i, Date.now() - 1000 - i);
+  // first seen days ago (so today's quota of new rows is free), last seen just now
+  for (let i = 0; i < ERROR_ROWS; i++) ins.run("s" + i, old, Date.now() - 1000 - i);
   await report({ v: "v1.7.0", e: [oops("newest")] });
   const rows = errRows();
   assert.equal(rows.length, ERROR_ROWS);

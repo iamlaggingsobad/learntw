@@ -92,7 +92,8 @@ no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`).
 When the app hits an error nothing caught, `js/errors.js` sends a short report to `POST /errors`
 (`src/errors.ts`): the message, file and line, stack, app version and browser name. Emails, tokens, long numbers and
 URL queries are removed on the device and again on the server. The same error adds to one row's count; only the
-newest 500 rows are kept, none older than 90 days; no user, device or IP address is stored. Only the app's own site
+newest 500 rows are kept, none older than 90 days, and at most 100 new ones a day (so junk can't push real errors
+out); no user, device or IP address is stored. Only the app's own site
 may send them (`ALLOWED_ORIGINS`). Read them with `npm run errors` (needs `npx wrangler login`).
 
 ### Storage limit
