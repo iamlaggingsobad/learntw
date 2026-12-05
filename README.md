@@ -7,14 +7,22 @@ Live at **https://iamlaggingsobad.github.io/learntw/**
 
 ## Folders
 
+The top level is what the site serves (GitHub Pages publishes the built copy in `dist/`, with the same paths), plus
+the account server, the build and the tests. Unfinished work lives on local `wip/<topic>` branches, not in folders.
+
 ```
+README.md, CHANGELOG.md   this file; every version's changes (the app's What's new is made from it)
+LICENSE, THIRD_PARTY_NOTICES.md, PRIVACY.md
+                          licences, and what the account feature stores (published with the site)
+
+── the site ──
 index.html        the page: markup only, loads the styles and scripts below
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
 
 css/              styles, loaded in this order
   base.css          colour tokens (light/dark), base elements, animations
   controls.css      buttons, inputs, collapsible sections
-  home.css          header, Today ticket, book list, calendar, stamp-book row
+  home.css          header, Today ticket, book list, calendar, stamp-book row, What's new and the iPhone tip
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
@@ -50,36 +58,44 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   settings.ts       settings toggles, deck actions
   settings-sheet.ts the Settings sheet (global settings), opened from every screen
   save-file.ts      export / import save files
-  github-sync.ts    installing decks from this repo's decks/ folder
+  deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google) and syncing progress with the server
+  (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
+  ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
+                    a site's data after about a week without a visit)
   main.ts           start-up
-  (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md, loaded before
-                    whats-new.js)
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
   dom-ids.d.ts      every element id in index.html with its type (made by `npm run typecheck`, don't edit)
   sw.ts             the service worker (offline cache); the build fills in its VERSION and file lists
-shared/           api.ts: the account API's requests and answers, for both the app and server/
-dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
-
 vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
-
+fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
+icons/            app and browser icons
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
                   v1.4.0 (made by `npm run deck-meta` from decks/; run it again when a deck there changes)
-fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
-scripts/          fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
-                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/
-                  deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
-                  build.mjs: builds the site into dist/ (`npm run build`)
-                  dom-ids.mjs: makes src/dom-ids.d.ts from index.html
-                  changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only)
-server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
-icons/            app and browser icons
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`
                   after changing a book)
+
+── shared, server ──
+shared/           api.ts: the account API's requests and answers, for both the app and server/
+server/           the account server: a Cloudflare Worker + D1 database. Setup guide in server/README.md
+  src/              the Worker (index.ts routes; auth, sync, reviews, errors)
+  migrations/       the database schema, one numbered file per change (CI applies them before deploying)
+  test/             the server's tests
+
+── build, tests ──
+scripts/          build.mjs: builds the site into dist/ (`npm run build`)
+                  changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only)
+                  dom-ids.mjs: makes src/dom-ids.d.ts from index.html
+                  deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
+                  deck-meta.mjs: makes data/deck-meta.json from the books in decks/
+                  fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
+tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
+.github/          CI: typecheck, tests, then deploy the server, tag the release and publish dist/
+dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
 ## Making changes
@@ -129,6 +145,12 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/screens.test.mjs` | The key screens on a phone (home, answer card with the example's pinyin and meaning, Hint and More help, measure word drill, Settings): what must be on screen, then a screenshot compared with the last good one |
 | `tests/devices.test.mjs` | Start a book and answer a card by tapping on an iPhone, an Android phone and a computer, with nothing wider than the screen |
 | `tests/failures.test.mjs` | The account server down, slow, never answering, rate-limiting or answering garbage; GitHub refusing a download; a slow list of books; offline: studying keeps working, the message is plain, and sync catches up |
+| `tests/data-safety.test.mjs` | Updating a book, saving answers quickly, and imported copies: progress and notes are never lost or mixed up |
+| `tests/deck-list.test.mjs` | The list of books to install comes from the site, not GitHub's API, and the last list that worked is kept |
+| `tests/help.test.mjs` | Hint, More help, Show answer: More help never gives the answer away, and stays on an iPhone-sized screen |
+| `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
+| `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
+| `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
@@ -138,9 +160,8 @@ Tests never touch the internet: GitHub, Google and fonts are blocked, and the se
 
 ## Testing locally
 
-Run `npm run serve` (or `python -m http.server 8000`) in this folder and open the address it prints.
-
-then visit http://localhost:8000. Local copies keep their own progress, separate from the live site.
+Run `npm run serve` in this folder and open the address it prints. Local copies keep their own progress, separate
+from the live site.
 
 ## License
 
