@@ -2,6 +2,18 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.1",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "What’s new is no longer used up when a reload during an update loads an old list of changes: it shows on the next start instead."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.7.0",
     "d": "2026-12-05",
     "s": [

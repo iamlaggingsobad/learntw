@@ -25,6 +25,14 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.7.1 · 2026-12-05
+
+### Fixed
+- What's new is no longer used up when a reload during an update loads an old list of changes: it shows on the next
+  start instead.
+- Internal: error reports full of Chinese text are no longer refused for size.
+- Internal: the server takes at most 100 new kinds of error a day, so junk reports can't push real ones out.
+
 ## v1.7.0 · 2026-12-05
 
 ### Added

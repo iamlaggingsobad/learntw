@@ -2,7 +2,7 @@
    Bump VERSION whenever an app file changes so phones pick up the new version.
    Bump LIBS only when a library in vendor/ or an icon changes: those are kept across app updates, so a release
    doesn't download them again. Bump FONTS only when fonts/ changes (after `npm run fonts`). */
-const VERSION = "learntw-v1.7.0";
+const VERSION = "learntw-v1.7.1";
 const LIBS = "learntw-libs-1";
 const FONTS = "learntw-fonts-2";
 /* the app itself: cached on install */
