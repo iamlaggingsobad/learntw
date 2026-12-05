@@ -32,6 +32,7 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
   doesn't already show.
 - The hint line now sits right under the answer box, where you can see it on a small phone.
 - The list of books to install is called "More books" (they come from the site, not GitHub).
+- Sync waits up to a minute for the server instead of 30 seconds, so a big first sync on a weak signal can finish.
 
 ## v1.7.4 · 2026-12-05
 

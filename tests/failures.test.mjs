@@ -88,6 +88,7 @@ for (const [mode, says] of [
 test("account server that never answers: sync gives up after a while instead of staying busy for good", async () => {
   const net = serverSwitch();
   const { page, context, errors } = await signedIn("fail-hang", net);
+  assert.equal(await page.evaluate(() => CL.ms), 60000, "a minute: long enough for a big first sync on a weak signal");
   await page.evaluate(() => {
     CL.ms = 1500;
   });

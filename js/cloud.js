@@ -5,8 +5,9 @@
    then pulls what changed elsewhere. Every merge rule (newest answer wins, devices' daily counts add up, earliest
    stamp wins) is the same here and on the server, so syncing twice, or in any order, gives the same result. */
 /* ms: how long a request may take. A server that never answers would otherwise keep sync busy (clBusy) until the
-   browser gives up, minutes later, and every sync in between would be skipped. */
-const CL = { api: String(CLOUD.api || "").replace(/\/+$/, ""), gid: String(CLOUD.googleClientId || ""), ms: 30000 };
+   browser gives up, minutes later, and every sync in between would be skipped. A minute, not less: a first sync
+   sends up to 1500 review log rows in one request, which takes a while from a phone with a weak signal. */
+const CL = { api: String(CLOUD.api || "").replace(/\/+$/, ""), gid: String(CLOUD.googleClientId || ""), ms: 60000 };
 const clOn = () => !!(CL.api && CL.gid);
 const clTok = () => LS.get("clTok", "");
 const clSignedIn = () => clOn() && !!clTok();
