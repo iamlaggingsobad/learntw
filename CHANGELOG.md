@@ -25,6 +25,12 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.9.1 · 2026-12-06
+
+### Fixed
+- The iPhone tip no longer says "Safari" to people using Chrome or Firefox on an iPhone.
+- ci: publishing the site tries the deploy once more when GitHub briefly can't find what was just uploaded.
+
 ## v1.9.0 · 2026-12-06
 
 ### Added
