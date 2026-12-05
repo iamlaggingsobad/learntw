@@ -2,6 +2,21 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.2",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "The books to install no longer disappear when GitHub is busy: the app reads the list from the site itself, and keeps the last list it saw.",
+          "Loading a book from the deck screen downloads it from the site too, so GitHub’s hourly limit doesn’t stop it.",
+          "A book installed before example sentences had pinyin and English is offered as an update, which adds them and keeps your progress.",
+          "More help no longer gives the answer away: it shows the rest of the card with half of the answer, and Show answer is the only step that shows all of it."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.7.1",
     "d": "2026-12-05",
     "s": [
