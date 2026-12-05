@@ -3,8 +3,9 @@
 # On a push to main that passes, it then:
 #   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
-#   - publishes the site, if the SITE_HOST repo variable says how (see the "site" job). Unset: GitHub Pages keeps
-#     publishing straight from the branch, as before.
+#   - publishes the built site (dist/), if the SITE_HOST repo variable says how (see the "site" job).
+# The app is TypeScript (src/): `npm run build` makes the site in dist/, and every job that runs the app builds it
+# first (npm test does). The branch itself has no js/ folder, so GitHub Pages must publish from this workflow.
 name: CI
 
 on:
@@ -52,6 +53,8 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
+      # the app's types, and the account API's types it shares with the server (shared/api.ts)
+      - run: npm run typecheck
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - run: npm test
@@ -106,7 +109,10 @@ jobs:
       # check out first: the job runs in server/, which only exists after checkout
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: server
+          # shared/: the API types server/src imports (types only, but wrangler's bundler resolves the path)
+          sparse-checkout: |
+            server
+            shared
       - name: Check for the Cloudflare token
         id: token
         run: |
@@ -162,9 +168,9 @@ jobs:
             echo "::notice::Tagged $v"
           fi
 
-  # Publishing the site. Today GitHub Pages publishes main straight from the branch, even when tests fail.
-  # To publish only after the tests pass: Settings > Pages > Source: "GitHub Actions", then add the repo variable
-  # SITE_HOST = github-pages (Settings > Secrets and variables > Actions > Variables).
+  # Publishing the site, only after the tests pass: Settings > Pages > Source is "GitHub Actions", and the repo variable
+  # SITE_HOST = github-pages (Settings > Secrets and variables > Actions > Variables). Publishing straight from the
+  # branch no longer works: the branch has src/*.ts, and the site needs the built js/.
   # Another host goes here as one more step with its own SITE_HOST value. Note for Cloudflare (Workers static assets
   # or Pages): files over 25 MiB are refused, and every book in decks/ is bigger, so the books would have to be
   # served from elsewhere first (R2, or GitHub).
@@ -182,15 +188,19 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      # only what the browser needs: no server code, tests, notes or anything else in the repo
-      - name: Collect the site's files
-        run: |
-          mkdir _site
-          cp -r index.html manifest.json sw.js css js icons vendor fonts decks data LICENSE THIRD_PARTY_NOTICES.md PRIVACY.md _site/
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the build tools
+        run: npm install --no-audit --no-fund
+      # only what the browser needs (no server code, tests or notes): the build's list in scripts/build.mjs, and the
+      # books. It fails if the service worker would cache a file the site doesn't have.
+      - name: Build the site
+        run: npm run build -- --decks
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: dist
           # one name per attempt: a re-run uploads again, and two uploads with one name stop deploy-pages
           name: github-pages-${{ github.run_attempt }}
       # the upload and deploy actions are a matched pair (same major version): mixing majors can make deploy-pages
