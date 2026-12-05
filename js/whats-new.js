@@ -63,6 +63,12 @@ async function whatsNew(now, ranBefore) {
   if (seen === now || !semv(now)) {
     return;
   }
+  /* the page is newer than the list of changes it loaded (a reload during an update can pair the new page with an
+     old js/changelog.js): don't mark this version seen without its note; the next start has the right list */
+  const top = wnAll()[0];
+  if (top && vCmp(top.v, now) < 0) {
+    return;
+  }
   LS.set("seenV", now);
   /* a browser that won't keep it would show the note on every start: better none */
   if (LS.get("seenV", "") !== now) {

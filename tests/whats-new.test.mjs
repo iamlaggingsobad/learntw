@@ -128,6 +128,25 @@ test("after an update the note shows that version's lines once", async () => {
   await context.close();
 });
 
+test("a page newer than its list of changes doesn't use up the note: it shows on the next start", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards, local: { seenV: await page.evaluate(() => APPV) } });
+  // v99's page with this version's js/changelog.js, as a reload during an update could load them
+  await page.evaluate(() => whatsNew("v99.0.0", true));
+  let f = await facts(page);
+  assert.equal(f.shown, false);
+  assert.equal(f.seen, f.appv, "v99 isn't marked seen");
+  await page.evaluate(() => {
+    CHANGES.unshift({ v: "v99.0.0", d: "2099-01-01", s: [["Added", ["A pretend change."]]] });
+    return whatsNew("v99.0.0", true);
+  });
+  f = await facts(page);
+  assert.equal(f.title, "Updated to v99.0.0");
+  assert.deepEqual(f.items, ["A pretend change."]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a device that skipped versions hears about each of them, five lines at most", async () => {
   const { page, context, errors } = await openApp(app);
   const old = await page.evaluate(() => CHANGES[4].v);
