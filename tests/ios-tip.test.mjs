@@ -50,6 +50,8 @@ test("iPhone in the browser: the tip says to add LearnTW to the Home Screen, and
   const text = await page.innerText("#iot");
   assert.match(text, /Add to Home Screen/);
   assert.match(text, /Share/);
+  /* Chrome and Firefox on an iPhone add to the Home Screen the same way: the tip names no one browser (v1.9.0 said Safari) */
+  assert.doesNotMatch(text, /Safari/);
   assert.equal(await page.isVisible("#iotin"), false, "accounts are off: no Sign in");
   await page.click("#iotx");
   assert.equal(await shown(page), false, "closed");
