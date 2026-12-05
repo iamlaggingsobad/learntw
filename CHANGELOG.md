@@ -25,6 +25,19 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.7.0 · 2026-12-05
+
+### Added
+- When something goes wrong, the app sends a short error report (the error and the browser's name, nothing about
+  you or your progress), so bugs on your phone get fixed. See PRIVACY.md.
+- Internal: error reports are stored on the account server; `npm run errors` in server/ lists the newest.
+- test: end-to-end tests on the site as it is published, with the service worker on: installing, working offline,
+  updating to a new version, a deploy with a missing file, and sign-in and sync.
+
+### Fixed
+- After an update, reloading could load the new page with the old scripts, so the What's new note was skipped.
+- Internal: an update that failed to download no longer leaves its half-saved files in storage.
+
 ## v1.6.1 · 2026-12-05
 
 ### Fixed

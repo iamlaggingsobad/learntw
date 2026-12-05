@@ -2,6 +2,24 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.0",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Added",
+        [
+          "When something goes wrong, the app sends a short error report (the error and the browser’s name, nothing about you or your progress), so bugs on your phone get fixed. See PRIVACY.md."
+        ]
+      ],
+      [
+        "Fixed",
+        [
+          "After an update, reloading could load the new page with the old scripts, so the What’s new note was skipped."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.6.1",
     "d": "2026-12-05",
     "s": [
