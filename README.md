@@ -116,7 +116,6 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
-  moved.ts          at the old GitHub Pages address: "LearnTW has moved", with the new address and a backup button
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -148,7 +147,7 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
 .github/          CI: typecheck, tests, then deploy the server, tag the release, preview dist/ on Cloudflare and make it
-                  live (and publish it to the old GitHub Pages address until that closes)
+                  live
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
@@ -202,12 +201,11 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/devices.test.mjs` | Start a book and answer a card by tapping on an iPhone, an Android phone and a computer, with nothing wider than the screen |
 | `tests/failures.test.mjs` | The account server down, slow, never answering, rate-limiting or answering garbage; GitHub refusing a download; a slow list of books; offline: studying keeps working, the message is plain, and sync catches up |
 | `tests/data-safety.test.mjs` | Updating a book, saving answers quickly, and imported copies: progress and notes are never lost or mixed up |
-| `tests/deck-list.test.mjs` | The list of books to install comes from the site, not GitHub's API, and the last list that worked is kept |
+| `tests/deck-list.test.mjs` | The list of books to install comes from the site, not GitHub's API, and the last list that worked is kept; a book kept in parts downloads as one file |
 | `tests/help.test.mjs` | Hint, More help, Show answer: More help never gives the answer away, and stays on an iPhone-sized screen |
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
-| `tests/moved.test.mjs` | The move to Cloudflare: the old address says where LearnTW is now, saves a backup or says to sign in there; no note at the new address; a book kept in parts downloads as one file |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.

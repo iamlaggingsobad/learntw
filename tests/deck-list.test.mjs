@@ -90,3 +90,41 @@ test("a book installed without the example's pinyin and English is offered as an
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/* Cloudflare refuses files over 25 MiB, so the site keeps each book in parts (v1.10.0): the app joins them, with
+   progress counted across the parts, at the live address */
+const SITE = "https://learntw.iamlaggingsobad.workers.dev/";
+
+test("a book the site keeps in parts downloads as one file, without GitHub", async () => {
+  const name = "ACICC_Book9.apkg";
+  const part = (i) => Buffer.from(Array.from({ length: i === 3 ? 4 : 10 }, (_, j) => i * 10 + j));
+  let github = 0;
+  const fake = (route, u) => {
+    if (u.startsWith("https://api.github.com/")) {
+      github++;
+      route.abort();
+      return true;
+    }
+    if (u.startsWith(SITE + "decks/index.json")) {
+      route.fulfill({ contentType: "application/json", body: JSON.stringify([{ name, size: 24, parts: 3 }]) });
+      return true;
+    }
+    const m = /decks\/ACICC_Book9\.apkg\.(\d)$/.exec(u);
+    if (m) {
+      route.fulfill({ contentType: "application/octet-stream", body: part(+m[1]) });
+      return true;
+    }
+    return false;
+  };
+  const { page, context, errors } = await openApp(app, { at: SITE, fake });
+  const got = await page.evaluate(async (n) => {
+    const seen = [];
+    const buf = await fetchDeck(n, (a, t) => seen.push([a, t]));
+    return { bytes: [...new Uint8Array(buf)], last: seen[seen.length - 1] };
+  }, name);
+  assert.deepEqual(got.bytes, [...Buffer.concat([part(1), part(2), part(3)])]);
+  assert.deepEqual(got.last, [24, 24], "progress counts across the parts, up to the whole size");
+  assert.equal(github, 0, "GitHub isn't needed");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

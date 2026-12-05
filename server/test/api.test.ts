@@ -12,7 +12,7 @@ import { ERROR_BATCH, ERROR_NEW_PER_DAY, ERROR_ROWS, scrub } from "../src/errors
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
-const ORIGIN = "https://iamlaggingsobad.github.io";
+const ORIGIN = "https://learntw.iamlaggingsobad.workers.dev";
 let env: any;
 let keys: CryptoKeyPair;
 

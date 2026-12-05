@@ -1,4 +1,4 @@
-/* Builds the site into dist/: what CI publishes (Cloudflare, and the old GitHub Pages address), and what the tests serve.
+/* Builds the site into dist/: what CI publishes to Cloudflare, and what the tests serve.
 
    - src/*.ts → dist/js/*.js: the TypeScript's types are blanked out with spaces (ts-blank-space), nothing else
      changes. Every line and column stays where it was, so an error report's "js/answer.js:120:9" is line 120,
@@ -11,7 +11,7 @@
      the tests serve decks/ straight from the repo. Cloudflare refuses files over 25 MiB and every book is bigger, so
      each book is cut into parts of DECK_PART bytes (Book1.apkg.1, .2, …), and decks/index.json says how many
      (deck-install.ts joins them again).
-   - _headers: response headers Cloudflare adds to every file (GitHub Pages ignores it).
+   - _headers: response headers Cloudflare adds to every file.
 
    npm run build             builds dist/
    npm run build -- --decks  the same, with decks/ (what CI publishes) */

@@ -146,7 +146,7 @@ test("every file the service worker caches on install is in the built site", asy
 test("CI publishes the built site, books included", async () => {
   const ci = await read(".github/workflows/test.yml");
   assert.match(ci, /npm run build -- --decks/, "the site job builds with the books");
-  assert.match(ci, /upload-pages-artifact@[^\n]+\n\s+with:\n\s+path: dist\n/, "the site job uploads dist/");
+  assert.doesNotMatch(ci, /deploy-pages|upload-pages-artifact/, "the old GitHub Pages address is closed");
 });
 
 /* the move to Cloudflare (v1.10.0): the site is a Worker with only static assets, previewed before it goes live */
@@ -161,17 +161,12 @@ test("CI uploads dist/ to Cloudflare as a preview, then makes that same version 
   assert.match(ci, /live:[\s\S]*?environment:\n\s+name: cloudflare\n/, "going live can wait for the owner's OK");
 });
 
-test("the account API accepts the new address, its preview link and the old address", async () => {
+test("the account API accepts the site and its preview link, and not the closed GitHub Pages address", async () => {
   const toml = await read("server/wrangler.toml");
   const origins = /^ALLOWED_ORIGINS = "([^"]+)"/m.exec(toml)[1].split(",");
-  const moved = await read("src/moved.ts");
-  const to = new URL(/const MOVED_TO = "([^"]+)"/.exec(moved)[1]);
-  assert.ok(origins.includes(to.origin), "the new address");
-  assert.ok(origins.includes(to.origin.replace("//", "//next-")), "its preview link");
-  for (const h of JSON.parse(/const MOVED_FROM = (\[[^\]]+\])/.exec(moved)[1])) {
-    assert.ok(origins.includes("https://" + h), "the old address " + h + ", until it is retired");
-  }
-  assert.ok(html.includes('href="' + to.href + '"'), "the moved note links to MOVED_TO");
+  assert.ok(origins.includes("https://learntw.iamlaggingsobad.workers.dev"), "the site");
+  assert.ok(origins.includes("https://next-learntw.iamlaggingsobad.workers.dev"), "its preview link");
+  assert.ok(!origins.some((o) => o.includes("github.io")), "not the old address");
 });
 
 /* Cloudflare refuses files over 25 MiB; every book is bigger */
@@ -257,6 +252,6 @@ test("the build tools are pinned to exact versions, and the site job installs th
     assert.match(v, /^\d+\.\d+\.\d+$/, `${name} is "${v}" in package.json: give an exact version`);
   }
   const ci = await read(".github/workflows/test.yml");
-  const site = ci.slice(ci.indexOf("\n  site:"));
-  assert.match(site, /npm install [^\n]*--ignore-scripts/, "the site job installs with --ignore-scripts");
+  const site = ci.slice(ci.indexOf("\n  preview:"), ci.indexOf("\n  live:"));
+  assert.match(site, /npm install [^\n]*--ignore-scripts/, "the preview job installs with --ignore-scripts");
 });

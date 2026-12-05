@@ -91,7 +91,7 @@ export function contextOptions(device) {
  * - fake(route, url): answers a request the test wants to fake (GitHub, a broken server); returns true if it did
  * - init: a script that runs before the app's own (to fix Math.random)
  * - clock: a Date the page's clock stands still at (timers still run; Taipei time), for screens that show dates
- * - at: an address to open the app at instead of the test server's, such as the old https://iamlaggingsobad.github.io/learntw/
+ * - at: an address to open the app at instead of the test server's, such as the live https://learntw.iamlaggingsobad.workers.dev/
  *   (its files still come from the test server)
  */
 export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference", at = null } = {}) {

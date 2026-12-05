@@ -39,6 +39,6 @@ simple = { limit = 10, period = 60 }
 # The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.
 GOOGLE_CLIENT_ID = "925570235937-md1u2j93l7p5ce1er1dtbqlhehc8n19o.apps.googleusercontent.com"
 # Sites allowed to call this API (comma separated): the site on Cloudflare, its preview link (each push to main shows
-# there before going live), and the old GitHub Pages address until it is retired. For local testing, `npm run dev`
+# there before going live). (The old GitHub Pages address closed in 2026-12.) For local testing, `npm run dev`
 # reads server/.dev.vars, which can add http://localhost:8000 (see README.md).
-ALLOWED_ORIGINS = "https://learntw.iamlaggingsobad.workers.dev,https://next-learntw.iamlaggingsobad.workers.dev,https://iamlaggingsobad.github.io"
+ALLOWED_ORIGINS = "https://learntw.iamlaggingsobad.workers.dev,https://next-learntw.iamlaggingsobad.workers.dev"
