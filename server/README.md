@@ -115,7 +115,7 @@ Never edit a migration that has already run.
  Phone / laptop (static site + IndexedDB)               Cloudflare
  ┌──────────────────────────────┐   HTTPS + Bearer token   ┌───────────────┐     ┌──────────┐
  │ study offline, saves locally │ ───── POST /sync/push ──▶ │    Worker     │ ──▶ │ D1 (SQL) │
- │ cloud.js: what changed?      │ ◀──── GET  /sync/pull ─── │ src/index.ts  │ ◀── │          │
+ │ cloud.ts: what changed?      │ ◀──── GET  /sync/pull ─── │ src/index.ts  │ ◀── │          │
  └──────────────────────────────┘                           └───────────────┘     └──────────┘
           │  Google sign-in button gives an ID token (JWT)          ▲
           └──────────────── POST /auth/google ──────────────────────┘ checks Google's signature → session
@@ -151,5 +151,4 @@ since every merge is idempotent, re-reading a row is harmless.
 SQL, and all SQL uses bound parameters. The free plans (Workers: 100,000 requests/day; D1: 100,000 rows
 written/day, 5 GB) cover far more than a study group needs.
 
-**Ideas for later:** per-IP rate limiting with Cloudflare's rate-limit binding, syncing settings and deck renames,
-storing imported decks in R2, a GitHub Action that runs `npm test` on every push.
+**Ideas for later:** syncing settings, storing imported decks in R2, and a sync code for people who don't use Google.
