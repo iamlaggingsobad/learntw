@@ -14,16 +14,28 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 
 - Each release adds a `## vX.Y.Z · YYYY-MM-DD` section at the top, under **Added**, **Changed**, **Removed**,
   **Fixed**, **Security** (in that order, skip empty ones). One short line per change, written for someone using the app.
-- `npm test` fails if the top section isn't the version in `index.html` and `sw.js`, if a section isn't one of those
+- `npm test` fails if the top section isn't the version in `index.html`, if a section isn't one of those
   five, or if the version doesn't match the table (a patch with "Added" in it, or a skipped number).
-- The app shows these lines too: once after it updates, and all of them in Settings › What's new. After editing this
-  file, run `npm run changelog` to remake `js/changelog.js` (`npm test` fails until you do). A line for work behind
+- The app shows these lines too: once after it updates, and all of them in Settings › What's new. The build
+  (`npm run build`) makes them into `js/changelog.js`; `npm run changelog` shows what will be listed. A line for work behind
   the scenes that nobody using the app would notice starts with `ci:`, `test:`, `chore:`, `refactor:`, `docs:`,
   `build:` or `Internal:`, and the app leaves it out.
 - Each release is tagged `vX.Y.Z` in git. CI adds the tag after the tests pass on `main`; to tag by hand:
   `git tag -a v1.0.1 -m v1.0.1 && git push origin v1.0.1`. Then `git diff v1.0.0 v1.0.1` shows everything it changed.
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
+
+## v1.8.0 · 2026-12-05
+
+### Changed
+- refactor: the app is written in strict TypeScript (`src/*.ts`). `npm run build` blanks out the types into the same
+  `js/*.js` files as before, keeping every line and column, so the app runs the same code and error reports still
+  point at the right line.
+- refactor: the account API's requests and answers are typed once (`shared/api.ts`) for both the app and the server,
+  so a field renamed on one side fails `npm run typecheck` instead of a sync.
+- build: the service worker's version and file lists are made by the build from what it built, and the build fails
+  if the service worker would cache a file the site doesn't have.
+- ci: CI typechecks, then publishes the built site (`dist/`) instead of copying files from the branch.
 
 ## v1.7.5 · 2026-12-05
 
