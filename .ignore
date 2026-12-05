@@ -1,0 +1,9 @@
+# Search tools (ripgrep and editors that read .ignore) skip these by default: big, generated or binary files that a
+# search rarely needs. Not a block: name the file to search or read it. git ignores this file's rules.
+decks/*.apkg
+data/deck-meta.json
+server/package-lock.json
+tests/screenshots/
+tests/fixtures/
+fonts/files/
+vendor/
