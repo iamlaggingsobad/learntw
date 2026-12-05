@@ -527,8 +527,10 @@ test("error reports: only the newest rows are kept, and none older than 90 days"
   const old = Date.now() - 91 * 86_400_000;
   const ins = env.DB.db.prepare("INSERT INTO errors VALUES (?, 'v1.0.0', 'error', 'm', '', '', '', 1, ?, ?)");
   ins.run("old", old, old);
-  // first seen days ago (so today's quota of new rows is free), last seen just now
-  for (let i = 0; i < ERROR_ROWS; i++) ins.run("s" + i, old, Date.now() - 1000 - i);
+  // first seen days ago (so today's quota of new rows is free), last seen just now; one clock reading, so every row
+  // has its own time (a millisecond passing during the loop gave two rows the same one, and either could be dropped)
+  const now = Date.now();
+  for (let i = 0; i < ERROR_ROWS; i++) ins.run("s" + i, old, now - 1000 - i);
   await report({ v: "v1.7.0", e: [oops("newest")] });
   const rows = errRows();
   assert.equal(rows.length, ERROR_ROWS);
