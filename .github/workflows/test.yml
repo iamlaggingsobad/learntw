@@ -3,9 +3,14 @@
 # On a push to main that passes, it then:
 #   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
-#   - publishes the built site (dist/), if the SITE_HOST repo variable says how (see the "site" job).
+#   - uploads the built site (dist/) to Cloudflare as a preview (https://next-learntw.iamlaggingsobad.workers.dev),
+#     then makes that same version live (https://learntw.iamlaggingsobad.workers.dev). The "live" job waits for the
+#     owner's OK when the "cloudflare" environment has a required reviewer (Settings > Environments);
+#   - publishes the same site to the old GitHub Pages address while the SITE_HOST repo variable is github-pages
+#     (it shows a "LearnTW has moved" note there; see src/moved.ts).
+# A pull request from this repo gets its own preview link too (pr-N-learntw...), and never goes live.
 # The app is TypeScript (src/): `npm run build` makes the site in dist/, and every job that runs the app builds it
-# first (npm test does). The branch itself has no js/ folder, so GitHub Pages must publish from this workflow.
+# first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
 name: CI
 
 on:
@@ -168,14 +173,120 @@ jobs:
             echo "::notice::Tagged $v"
           fi
 
-  # Publishing the site, only after the tests pass: Settings > Pages > Source is "GitHub Actions", and the repo variable
-  # SITE_HOST = github-pages (Settings > Secrets and variables > Actions > Variables). Publishing straight from the
-  # branch no longer works: the branch has src/*.ts, and the site needs the built js/.
-  # Another host goes here as one more step with its own SITE_HOST value. Note for Cloudflare (Workers static assets
-  # or Pages): files over 25 MiB are refused, and every book in decks/ is bigger, so the books would have to be
-  # served from elsewhere first (R2, or GitHub).
+  # The site on Cloudflare (wrangler.toml at the top: a Worker with only static assets). Step 1: upload the built site
+  # as a new version that isn't live yet, with a preview link. On main the link is always
+  # https://next-learntw.iamlaggingsobad.workers.dev (Google sign-in and the API accept it); a pull request gets
+  # pr-N-learntw.... The books are cut into parts under Cloudflare's 25 MiB limit by the build (scripts/build.mjs).
+  # Skipped with a note without the token (and on pull requests from forks, which get no secrets).
+  preview:
+    name: Preview site (Cloudflare)
+    needs: [server, app, webkit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ALIAS: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'next' }}
+    outputs:
+      version: ${{ steps.upload.outputs.version }}
+      first: ${{ steps.upload.outputs.first }}
+    environment:
+      name: preview
+      url: ${{ steps.upload.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check for the Cloudflare token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::No CLOUDFLARE_API_TOKEN secret: the site was not uploaded to Cloudflare."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # the same pinned build as the GitHub Pages job below (no install scripts, exact versions)
+      - name: Install the build tools
+        if: steps.token.outputs.ok == 'true'
+        run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Build the site
+        if: steps.token.outputs.ok == 'true'
+        run: npm run build -- --decks
+      # wrangler comes from server/'s lockfile, the same one that deploys the API
+      - name: Install wrangler
+        if: steps.token.outputs.ok == 'true'
+        working-directory: server
+        run: npm ci
+      # A version that isn't live yet, with a preview link. The very first time (no site Worker yet) there is nothing
+      # to preview against, so it is deployed straight away: nobody uses the new address yet.
+      - name: Upload the site
+        id: upload
+        if: steps.token.outputs.ok == 'true'
+        working-directory: server
+        run: |
+          if ! npx wrangler deployments list --config ../wrangler.toml > /dev/null 2>&1; then
+            npx wrangler deploy --config ../wrangler.toml --message "first deploy, $GITHUB_SHA"
+            echo "first=true" >> "$GITHUB_OUTPUT"
+            echo "url=https://learntw.iamlaggingsobad.workers.dev" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npx wrangler versions upload --config ../wrangler.toml --preview-alias "$ALIAS" --tag "${GITHUB_SHA::12}" --message "${GITHUB_REF_NAME}" | tee upload.txt
+          v=$(grep -oE 'Worker Version ID: [0-9a-f-]+' upload.txt | awk '{print $4}')
+          if [ -z "$v" ]; then
+            echo "::error::Couldn't read the Worker Version ID from wrangler's output"
+            exit 1
+          fi
+          url="https://$ALIAS-learntw.iamlaggingsobad.workers.dev"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url (version $v)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Step 2: make the previewed version live (only from main). The "cloudflare" environment can require the owner's OK
+  # (Settings > Environments > cloudflare > Required reviewers): then this waits until the preview was checked on a
+  # phone and Approve was pressed. Without a reviewer it goes live straight after the preview.
+  live:
+    name: Make site live (Cloudflare)
+    needs: [preview]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.preview.outputs.version != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: cloudflare
+      url: https://learntw.iamlaggingsobad.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VERSION: ${{ needs.preview.outputs.version }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: server
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      # exactly the version the preview showed, not a new build. Run outside the repo with --name: this job has no
+      # dist/, and wrangler.toml's [assets] directory must exist wherever that file is read.
+      - name: Deploy the previewed version
+        run: |
+          wr="$PWD/node_modules/.bin/wrangler"
+          cd "$RUNNER_TEMP"
+          "$wr" versions deploy "$VERSION@100%" --name learntw --message "$GITHUB_SHA" -y
+
+  # The old address (GitHub Pages), while SITE_HOST = github-pages (Settings > Secrets and variables > Actions >
+  # Variables) and Settings > Pages > Source is "GitHub Actions". It gets the same build, which shows a "LearnTW has
+  # moved" note there. To retire it, once the owner agrees: delete SITE_HOST, then unpublish in Settings > Pages.
   site:
-    name: Publish site
+    name: Publish site (old address, GitHub Pages)
     needs: [server, app, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_HOST == 'github-pages'
     runs-on: ubuntu-latest

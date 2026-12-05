@@ -1,0 +1,13 @@
+# The site on Cloudflare: a Worker with only static assets (no code), serving what `npm run build -- --decks` puts
+# in dist/. Address: https://learntw.iamlaggingsobad.workers.dev (free workers.dev subdomain, no domain to pay for).
+# CI publishes it (.github/workflows/test.yml): each push to main uploads a new version with a preview link
+# (https://next-learntw.iamlaggingsobad.workers.dev), then makes that same version live.
+# The account API is a separate Worker, server/wrangler.toml. Static asset requests are free and unlimited.
+name = "learntw"
+compatibility_date = "2025-06-01"
+workers_dev = true
+# a link for each uploaded version, and for its alias, before it goes live
+preview_urls = true
+
+[assets]
+directory = "./dist"
