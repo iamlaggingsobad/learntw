@@ -3,7 +3,7 @@
 /* ================= system back button (Android, browser back) ================= */
 
 /* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
-const cur_ = () => ["quiz", "tn", "done", "book", "dk", "imp", "home"].find(x => !$(x).classList.contains("hid"));
+const cur_ = () => ["quiz", "tn", "mw", "done", "book", "dk", "imp", "home"].find(x => !$(x).classList.contains("hid"));
 let exitArm = 0;
 
 function toast(t, ms) {
@@ -51,6 +51,9 @@ async function appBack() {
       return true;
     case "tn":
       $("tq").click();
+      return true;
+    case "mw":
+      $("mwq").click();
       return true;
     case "done":
       $("again").click();

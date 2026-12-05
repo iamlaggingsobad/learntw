@@ -137,6 +137,11 @@ rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-s
 .topt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--page))}
 .topt small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
 #tn .slip-h{justify-content:space-between}
+
+/* measure word drill: the noun's pinyin and meaning under the prompt, the choices two by two */
+.mwn{margin:2px 0 14px;font-size:16px;text-align:center;color:var(--mut)}
+.mwo{grid-template-columns:1fr 1fr}
+.mwo .topt{font-size:30px}
 /* ---- tone colours: four muted pigments (cinnabar, ochre, pine, indigo ink) and pencil grey for the neutral tone.
    Only on when Settings › Tone colours is on; they replace the red the pinyin is otherwise printed in. ---- */
 html:is([data-tc=p],[data-tc=h]) :is(rt,.pyx span).tn1,html[data-tc=h] .hz.tn1{color:var(--t1)}

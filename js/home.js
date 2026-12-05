@@ -447,6 +447,7 @@ function renderDeck() {
   $("mcap").classList.toggle("hid", m.length === 1 && !$("ao").checked && !sent);
   $("mcap").textContent = modeLabel(m, $("ao").checked) + (sent ? (s.tot ? "  ·  sentences" : "  ·  no sentences found: re-import this deck so its sentences, translations and pinyin load (your progress is kept)") : "");
   paintWeak(sent, m, key);
+  mwPaint();
   paintLessonStrip();
   paintStatsOpen(false);
   requestAnimationFrame(() => paintPanels(false));

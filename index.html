@@ -157,6 +157,7 @@
         <button class="pr" id="weak" type="button"></button>
         <button class="pr" id="pfc" type="button"><span class="zi">卡</span><span><b>Flashcards</b><small>Flip each card and rate yourself, like Anki</small></span></button>
         <button class="pr" id="tone" type="button"><span class="zi">調</span><span><b>Tone ear drill</b><small>Hear a word, pick its tones</small></span></button>
+        <button class="pr" id="pmw" type="button"><span class="zi">量</span><span><b>Measure words</b><small>Pick the one that fits: 一＿書</small></span></button>
         <button class="pr" id="plis" type="button"><span class="zi">耳</span><span><b>Listening</b><small>Audio only: type what you hear</small></span></button>
         <button class="pr" id="psen" type="button"><span class="zi">句</span><span><b>Sentences</b><small>Quiz the example sentences</small></span></button>
         <button class="pr" id="pclz" type="button"><span class="zi">空</span><span><b>Fill the blank</b><small>Type the word missing from a sentence</small></span></button>
@@ -218,6 +219,18 @@
   <div class="dock"><button class="btn" id="tnext" type="button">Next</button></div>
 </section>
 
+<section id="mw" class="scr hid">
+  <div class="top q"><button class="ib" id="mwq" type="button" data-i="x" aria-label="End drill" title="End drill"></button><div class="bar"><i id="mwpb"></i></div><b id="mwleft"></b><button class="ib setb q" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></div>
+  <small id="mwscore"></small>
+  <div class="stage">
+    <div class="slip"><div class="slip-h"><div class="lbl">Which measure word fits?</div></div>
+      <div class="prompt" id="mwp" lang="zh-TW"></div><div class="mwn" id="mwn"></div>
+      <div class="topts mwo" id="mwo"></div></div>
+    <div id="mwfb" class="fb hid" aria-live="polite" lang="zh-TW"></div>
+  </div>
+  <div class="dock"><button class="btn hid" id="mwnext" type="button">Next</button></div>
+</section>
+
 <section id="book" class="scr hid">
   <header class="hd"><button class="ib" id="bb" type="button" data-i="back" aria-label="Back"></button><h1>Stamp book<small>集章冊</small></h1><button class="ib setb" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></header>
   <p class="bkintro" id="bkn"></p>
@@ -246,6 +259,7 @@
 <script src="js/answer-help.js"></script>
 <script src="js/session.js"></script>
 <script src="js/tone-drill.js"></script>
+<script src="js/measure-words.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/grading.js"></script>
 <script src="js/answer.js"></script>

@@ -3,7 +3,7 @@
 /* (sql.js binary now lives in vendor/sql-wasm-binary.js and loads on demand) */
 const $ = id => document.getElementById(id);
 const show_ = id => {
-  ["home", "imp", "dk", "quiz", "done", "tn", "book"].forEach(x => $(x).classList.toggle("hid", x !== id));
+  ["home", "imp", "dk", "quiz", "done", "tn", "mw", "book"].forEach(x => $(x).classList.toggle("hid", x !== id));
   scrollTo(0, 0);
 };
 const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;

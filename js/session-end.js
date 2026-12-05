@@ -6,6 +6,8 @@ let missed = [];
 async function finishSession(o) {
   show_("done");
   const tot = o.total || 0;
+  /* the tone and measure word drills pick from choices: no "Practise again" (that types the words), no Perfect stamp */
+  const drill = o.kind === "tone" || o.kind === "mw";
   const r = tot ? o.right / tot : 1;
   const big = r >= .9 ? "優" : r >= .7 ? "好" : "加油";
   const word = r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going";
@@ -26,7 +28,7 @@ async function finishSession(o) {
   if (mm.length) {
     const h = document.createElement("div");
     h.className = "lbl";
-    h.textContent = (o.kind === "tone" ? "Listen to these again" : "Words to look at again") + " (" + mm.length + ")";
+    h.textContent = (o.kind === "tone" ? "Listen to these again" : o.kind === "mw" ? "Look at these again" : "Words to look at again") + " (" + mm.length + ")";
     ms.appendChild(h);
     mm.forEach((x, mi) => {
       const c = x.c;
@@ -64,7 +66,7 @@ async function finishSession(o) {
     });
   }
   const rd = $("redo");
-  rd.classList.toggle("hid", !mm.length || o.kind === "tone");
+  rd.classList.toggle("hid", !mm.length || drill);
   rd.innerHTML = '<span class="zi">再</span>' + (mm.length === 1 ? "Practise this word again" : "Practise these " + mm.length + " again");
   rd.onclick = () => {
     queue = mm.map(x => ({ i: x.i, c: x.c }));
@@ -83,7 +85,7 @@ async function finishSession(o) {
     nb.classList.toggle("hid", !chain.length);
     nb.innerHTML = ic("arrow") + "<span>Next deck (" + chain.length + " left)</span>";
   }
-  if (tot >= 10 && o.right === tot && o.kind !== "tone") {
+  if (tot >= 10 && o.right === tot && !drill) {
     award("perfect");
   }
   if (o.kind === "tone" && tot && o.right === tot) {

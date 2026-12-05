@@ -40,6 +40,7 @@ js/               app code, plain scripts loaded in this order (later files use 
   answer-help.js    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.js        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
   tone-drill.js     tone ear drill
+  measure-words.js  measure word drill (一＿書 → 本), and which measure words go with which of the books' nouns
   quiz.js           showing cards, the help button
   grading.js        checking answers
   answer.js         recording answers, showing the result
@@ -98,6 +99,7 @@ npm run test:server         # the account server
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
+| `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits |
