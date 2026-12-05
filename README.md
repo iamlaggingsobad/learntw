@@ -1,12 +1,61 @@
 # LearnTW · 學台灣
 
-Typing practice for Traditional Chinese (hanzi, pinyin, English) built on Anki decks.
-A static web app: no server, works offline, installable as an app on Android, iPhone and PC.
+[![Tests](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml)
+[![Version](https://img.shields.io/github/v/tag/iamlaggingsobad/learntw?label=version&sort=semver)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Open the app](https://img.shields.io/badge/open-the%20app-b22222)](https://learntw.iamlaggingsobad.workers.dev/)
 
-Live at **https://learntw.iamlaggingsobad.workers.dev/** (it moved from https://iamlaggingsobad.github.io/learntw/,
-which now shows how to take your progress along until it closes).
+Typing practice for Traditional Chinese. See a word, type its hanzi, pinyin or English, and let spaced repetition
+bring it back at the right time. Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6).
 
-## Folders
+**Try it: https://learntw.iamlaggingsobad.workers.dev/** (free, no account needed, works offline once loaded;
+installs as an app on iPhone, Android and PC)
+
+<p>
+  <img src="tests/screenshots/linux-chromium/answer-card.png" alt="Answer card: 李明華 with tone-coloured pinyin, an example sentence and the typed answer graded" width="260">
+  <img src="tests/screenshots/linux-chromium/measure-word-drill.png" alt="Measure word drill: which measure word fits 一＿書" width="260">
+</p>
+
+## Features
+
+- **Three directions:** type the hanzi, the pinyin or the English, with progress kept for each; a sentence mode too.
+- **Forgiving grading:** synonyms, small typos, pinyin syllable by syllable, zhuyin.
+- **Spaced repetition:** FSRS-5 or a simple step ladder, a daily limit, undo, lessons by tag, leech handling.
+- **Help when stuck:** hints, tone colours, pinyin over hanzi, stroke order, example sentences with pinyin and meaning.
+- **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
+- **Offline first:** everything runs and saves on the device; the six books install from the site.
+- **Optional sync:** sign in with Google to keep progress on all your devices, or move it with a backup file.
+- **Stamp book:** a stamp for each finished lesson, a streak, a calendar, light and dark themes.
+- **Private:** no ads, no tracking; see [PRIVACY.md](PRIVACY.md).
+
+## Tech stack
+
+- **App:** strict TypeScript, no framework, plain scripts built into `dist/`; IndexedDB storage; a service worker
+  for offline use; Anki `.apkg` files read in the browser (sql.js, JSZip, fzstd); stroke order by hanzi-writer.
+- **Hosting:** Cloudflare Workers static assets (each push gets a preview link before it goes live).
+- **Accounts (optional):** a Cloudflare Worker with a D1 (SQLite) database, Google sign-in ([server/README.md](server/README.md)).
+- **Tests:** node:test and Playwright in Chromium and WebKit (iPhone), run by GitHub Actions on every push.
+
+## Run it locally
+
+You need Node.js 22.5 or newer and git.
+
+```
+git clone https://github.com/iamlaggingsobad/learntw.git
+cd learntw
+npm install
+npm run serve      # builds the site into dist/ and serves it; open the address it prints
+```
+
+Local copies keep their own progress, separate from the live site. With `src/config.ts` left empty there are no
+accounts: everything stays on the device. To run the account server too, see [server/README.md](server/README.md).
+Tests are under [Tests](#tests) below.
+
+## For contributors
+
+The rest of this file is the map of the code, how to make a change, and the test list.
+
+### Folders
 
 The top level is what the site serves (CI publishes the built copy in `dist/` to Cloudflare, with the same paths),
 plus the account server, the build and the tests. Unfinished work lives on local `wip/<topic>` branches, not in folders.
@@ -103,7 +152,7 @@ tests/            the app's tests (see the table below); helpers/, fixtures/ (a 
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
-## Making changes
+### Making changes
 
 1. Edit the file you need, then `npm run typecheck` (the app, its service worker, and the API types it shares with
    the server). `npm run build` makes the site in `dist/`; `npm run serve` builds and serves it.
@@ -116,7 +165,7 @@ dist/             the built site (`npm run build`, not in git): what CI publishe
 4. Add a section for the new version at the top of `CHANGELOG.md`; the build makes the app's What's new from it
    (`npm run changelog` shows what it will list). `npm test` checks steps 2–4.
 
-## Tests
+### Tests
 
 You need Node.js 22.5 or newer and git. The commands are the same on Windows (PowerShell), macOS and Linux.
 
@@ -162,14 +211,10 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
-When they pass on `main`, CI also deploys the server (once the `CLOUDFLARE_API_TOKEN` secret exists) and tags the
-release `vX.Y.Z`. See the comments at the top of the workflow.
+When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
+preview (https://next-learntw.iamlaggingsobad.workers.dev), then makes that same version live. See the comments at
+the top of the workflow.
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
-
-## Testing locally
-
-Run `npm run serve` in this folder and open the address it prints. Local copies keep their own progress, separate
-from the live site.
 
 ## License
 
