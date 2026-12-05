@@ -221,7 +221,7 @@ function introCheck() {
 }
 
 /* the asked field with most of it blanked out: level 1 keeps the first letter of each word (the first character of
-   the hanzi), level 2 ("More help") keeps the first half */
+   the hanzi), level 2 ("More help") keeps the first half; a one-character hanzi answer is never shown */
 function hintStr(f, c, lvl = 1) {
   const keep = n => lvl > 1 ? Math.max(1, Math.ceil(n / 2)) : 1;
   const shape = t => t.split(/\s+/).filter(Boolean).map(w => {
@@ -230,6 +230,10 @@ function hintStr(f, c, lvl = 1) {
   }).join(" ");
   if (f === "h") {
     const g = [...c.h];
+    /* a one-character word: its first character is the answer, so the clue is the start of its pinyin instead */
+    if (g.length === 1) {
+      return lvl > 1 || !c.p ? "＿" : "＿ (" + shape(c.p) + ")";
+    }
     return g.slice(0, keep(g.length)).join("") + "＿".repeat(Math.max(0, g.length - keep(g.length)));
   }
   if (f === "p") {

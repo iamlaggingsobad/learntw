@@ -37,3 +37,19 @@ for (const [mode, answer, partial] of [["h", "蘋果", "蘋＿"], ["p", "píng g
     await context.close();
   });
 }
+
+test("a one-character word isn't given away by Hint or More help", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards: [{ h: "個", p: "ge", e: "general measure word", x: "我買了一個蘋果。", g: "B1L02" }], local: { si: "0", aa: "0", rb: "0" } });
+  await startSession(page, "h");
+  await page.click("#hint");
+  const hint = await page.textContent("#hb");
+  assert.ok(hint.includes("＿ (g_)"), "the start of the pinyin: " + hint);
+  assert.ok(!hint.includes("個"), hint);
+  await page.click("#hint");
+  const ip = await page.innerText("#ip");
+  assert.ok(!ip.includes("個"), "More help hides it too: " + ip);
+  assert.ok(ip.includes("ge"), "and shows the pinyin");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
