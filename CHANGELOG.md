@@ -25,6 +25,16 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.7.4 · 2026-12-05
+
+### Fixed
+- Sync no longer gets stuck when the account server doesn't answer: it gives up after 30 seconds and tries again
+  later.
+- When sync can't reach the server, it says so in plain words instead of the browser's own message.
+- test: the app's tests also run in WebKit (iPhone) beside Chromium, on phone and computer screen sizes.
+- test: failure tests: account server down, slow, silent, rate-limited or broken; GitHub refusing; offline.
+- test: screenshot tests of the key screens, with pictures kept from every CI run.
+
 ## v1.7.3 · 2026-12-05
 
 ### Fixed

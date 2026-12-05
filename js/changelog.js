@@ -2,6 +2,19 @@
    Made from CHANGELOG.md by `npm run changelog`: don't edit it by hand. */
 const CHANGES = [
   {
+    "v": "v1.7.4",
+    "d": "2026-12-05",
+    "s": [
+      [
+        "Fixed",
+        [
+          "Sync no longer gets stuck when the account server doesn’t answer: it gives up after 30 seconds and tries again later.",
+          "When sync can’t reach the server, it says so in plain words instead of the browser’s own message."
+        ]
+      ]
+    ]
+  },
+  {
     "v": "v1.7.3",
     "d": "2026-12-05",
     "s": [
