@@ -25,16 +25,28 @@ export const DEVICES = {
 export const PHONE = BROWSER === "webkit" ? "iphone" : "android";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+/* the built site (npm run build; npm test builds first): what CI publishes. decks/ isn't copied into it for tests
+   (200 MB), so the books are served from the repo, as the site serves them. */
+export const DIST = join(ROOT, "dist");
+/** fails early, and says why, when the site hasn't been built */
+export async function builtSite() {
+  const ok = await stat(join(DIST, "sw.js")).then((s) => s.isFile(), () => false);
+  if (!ok) {
+    throw new Error("dist/ has no built site: run npm run build (npm test does it first)");
+  }
+}
+export const siteFile = (path) => join(/^\/?decks\//.test(path) ? ROOT : DIST, path);
 export const fixture = async (name) => JSON.parse(await readFile(join(ROOT, "tests", "fixtures", name), "utf8"));
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
-/** A tiny static file server for the repo, on a random free port. */
+/** A tiny static file server for the built site, on a random free port. */
 export async function serveApp() {
+  await builtSite();
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const file = join(ROOT, path.endsWith("/") ? path + "index.html" : path);
-    if (!file.startsWith(ROOT)) return res.writeHead(403).end();
+    const file = siteFile(path.endsWith("/") ? path + "index.html" : path);
+    if (path.includes("..")) return res.writeHead(403).end();
     try {
       if (!(await stat(file)).isFile()) throw new Error();
       res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });

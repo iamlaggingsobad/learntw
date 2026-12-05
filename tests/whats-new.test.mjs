@@ -87,6 +87,26 @@ const facts = (page) => page.evaluate(() => ({
 }));
 const lines = (c) => c.s.flatMap((x) => x[1]);
 
+/* The note's tests need lines for this version. A release with only behind-the-scenes lines has none, so it shows no
+   note (as it should): those tests then get pretend lines for it. The real list is checked in the first test. */
+const PRETEND = ["A pretend change in this version.", "Another pretend change."];
+async function withLines(route, u) {
+  if (!u.endsWith("/js/changelog.js")) {
+    return false;
+  }
+  const res = await route.fetch();
+  const body = (await res.text()).replace(/const CHANGES = (\[[\s\S]*\]);\s*$/, (m, list) => {
+    const all = JSON.parse(list);
+    if (!all[0].s.length) {
+      all[0].s = [["Changed", PRETEND]];
+    }
+    return "const CHANGES = " + JSON.stringify(all) + ";\n";
+  });
+  await route.fulfill({ response: res, body });
+  return true;
+}
+const openNote = () => openApp(app, { fake: withLines });
+
 test("js/changelog.js loads, starts with this version and holds no behind-the-scenes lines", async () => {
   const { page, context, errors } = await openApp(app);
   const f = await facts(page);
@@ -102,7 +122,7 @@ test("js/changelog.js loads, starts with this version and holds no behind-the-sc
 });
 
 test("a first install shows no note, and remembers the version", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await until(page, () => localStorage.getItem("seenV") === APPV);
   const f = await facts(page);
   assert.equal(f.shown, false);
@@ -111,7 +131,7 @@ test("a first install shows no note, and remembers the version", async () => {
 });
 
 test("after an update the note shows that version's lines once", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   const prev = await page.evaluate(() => CHANGES[1].v);
   await seed(page, { cards, local: { seenV: prev } });
   await until(page, () => !$("wn").classList.contains("hid"));
@@ -129,7 +149,7 @@ test("after an update the note shows that version's lines once", async () => {
 });
 
 test("a page newer than its list of changes doesn't use up the note: it shows on the next start", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await seed(page, { cards, local: { seenV: await page.evaluate(() => APPV) } });
   // v99's page with this version's js/changelog.js, as a reload during an update could load them
   await page.evaluate(() => whatsNew("v99.0.0", true));
@@ -148,7 +168,7 @@ test("a page newer than its list of changes doesn't use up the note: it shows on
 });
 
 test("a device that skipped versions hears about each of them, five lines at most", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   const old = await page.evaluate(() => CHANGES[4].v);
   await seed(page, { cards, local: { seenV: old } });
   await until(page, () => !$("wn").classList.contains("hid"));
@@ -165,7 +185,7 @@ test("a device that skipped versions hears about each of them, five lines at mos
 });
 
 test("a device updating from before the note existed (a book, no seen version) hears about this version only", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await seed(page, { cards });
   await until(page, () => !$("wn").classList.contains("hid"));
   const f = await facts(page);
@@ -176,7 +196,7 @@ test("a device updating from before the note existed (a book, no seen version) h
 });
 
 test("going back to an older version shows nothing", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await seed(page, { cards, local: { seenV: "v99.0.0" } });
   await until(page, () => localStorage.getItem("seenV") === APPV);
   assert.equal((await facts(page)).shown, false);
@@ -185,7 +205,7 @@ test("going back to an older version shows nothing", async () => {
 });
 
 test("the close button hides the note; All changes opens Settings at What's new, newest first", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   const prev = await page.evaluate(() => CHANGES[1].v);
   await seed(page, { cards, local: { seenV: prev } });
   await until(page, () => !$("wn").classList.contains("hid"));
@@ -229,7 +249,7 @@ test("the close button hides the note; All changes opens Settings at What's new,
 
 /* v1.5.1: a device that ran an older version but has no book yet (its service worker was already running) */
 test("a device with no books that ran an older version gets the note", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await until(page, () => localStorage.getItem("seenV") === APPV);
   await page.evaluate(async () => {
     localStorage.removeItem("seenV");
@@ -245,7 +265,7 @@ test("a device with no books that ran an older version gets the note", async () 
 
 /* v1.5.1: without a saved seenV the note would come back on every start */
 test("when the browser won't save settings, the note stays hidden", async () => {
-  const { page, context, errors } = await openApp(app);
+  const { page, context, errors } = await openNote();
   await seed(page, { cards });
   await until(page, () => !$("wn").classList.contains("hid"));
   const shown = await page.evaluate(async () => {
@@ -264,6 +284,24 @@ test("when the browser won't save settings, the note stays hidden", async () => 
     return !$("wn").classList.contains("hid");
   });
   assert.equal(shown, false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* v1.8.0 changed only how the app is built: an update like that has nothing to tell */
+test("an update with only behind-the-scenes changes shows no note, and remembers the version", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards });
+  await until(page, () => localStorage.getItem("seenV") !== null);
+  const f = await page.evaluate(async () => {
+    hideWhatsNew();
+    CHANGES[0].s = [];
+    localStorage.setItem("seenV", CHANGES[1].v);
+    await whatsNew(APPV, true);
+    return { shown: !$("wn").classList.contains("hid"), seen: localStorage.getItem("seenV") };
+  });
+  assert.equal(f.shown, false);
+  assert.equal(f.seen, await page.evaluate(() => APPV));
   assert.deepEqual(errors, []);
   await context.close();
 });

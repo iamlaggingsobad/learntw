@@ -1,4 +1,5 @@
-/* Release check: the things that are easy to forget when making a version. Runs without a browser. */
+/* Release check: the things that are easy to forget when making a version. Runs without a browser, on the built site
+   (dist/, npm run build: npm test builds first). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
@@ -6,11 +7,14 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = join(ROOT, "dist");
 
 const read = (p) => readFile(join(ROOT, p), "utf8");
-const exists = (p) => stat(join(ROOT, p)).then((s) => s.isFile(), () => false);
+const exists = (p, root = ROOT) => stat(join(root, p)).then((s) => s.isFile(), () => false);
 const html = await read("index.html");
-const sw = await read("sw.js");
+const sw = await readFile(join(DIST, "sw.js"), "utf8").catch(() => {
+  throw new Error("dist/ has no built site: run npm run build (npm test does it first)");
+});
 
 /* a list such as `const CORE = ["a", "b"];` from sw.js */
 function swList(name) {
@@ -29,7 +33,7 @@ const appVersion = () => /<meta name="app-version" content="(v[^"]+)">/.exec(htm
 const CATEGORIES = ["Added", "Changed", "Removed", "Fixed", "Security"];
 const onDisk = async (dir, ext) => (await readdir(join(ROOT, dir))).filter((f) => f.endsWith(ext)).map((f) => `${dir}/${f}`);
 
-test("the service worker's VERSION matches the app-version in index.html", () => {
+test("the built service worker's VERSION matches the app-version in index.html (a stale dist/ fails here)", () => {
   const v = appVersion();
   assert.ok(v, "index.html has no <meta name=\"app-version\" content=\"v1.2.3\">");
   assert.match(v, SEMVER, `app-version must look like v1.2.3 (got ${v})`);
@@ -97,23 +101,28 @@ test("CHANGELOG.md follows the version rules", async () => {
   }
 });
 
-/* the app's What's new is made from CHANGELOG.md: editing one without remaking the other would show old notes */
-test("js/changelog.js is made from this CHANGELOG.md (run npm run changelog)", async () => {
+/* the app's What's new is made from CHANGELOG.md by the build */
+test("the built js/changelog.js is made from this CHANGELOG.md", async () => {
   const { build, OUT } = await import("../scripts/changelog.mjs");
-  const now = (await read(OUT)).replace(/\r\n?/g, "\n");
-  assert.equal(now, await build(), `${OUT} is out of date: run npm run changelog`);
+  const now = (await readFile(join(DIST, OUT), "utf8")).replace(/\r\n?/g, "\n");
+  assert.equal(now, await build(), `dist/${OUT} is out of date: run npm run build`);
   const top = /"v": "(v[^"]+)"/.exec(now)?.[1];
   assert.equal(top, appVersion(), `${OUT} must start with this version`);
 });
 
-test("every js/ and css/ file is loaded by index.html and cached by the service worker, in the same order", async () => {
+test("every src/ script and css/ file is loaded by index.html and cached by the service worker, in the same order", async () => {
   const core = swList("CORE");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
-  for (const f of await onDisk("js", ".js")) {
-    assert.ok(scripts.includes(f), `${f} is missing from index.html`);
+  const sources = (await onDisk("src", ".ts")).filter((f) => !f.endsWith(".d.ts") && f !== "src/sw.ts");
+  assert.ok(sources.length > 20, "the app's scripts are in src/");
+  for (const s of sources) {
+    const f = s.replace(/^src\/(.*)\.ts$/, "js/$1.js");
+    assert.ok(scripts.includes(f), `${f} (from ${s}) is missing from index.html`);
     assert.ok(core.includes(f), `${f} is missing from CORE in sw.js`);
+    assert.ok(await exists(f, DIST), `${f} wasn't built`);
   }
+  assert.deepEqual(await onDisk("js", ".js").catch(() => []), [], "the scripts live in src/ now: js/ is made by the build");
   for (const f of await onDisk("css", ".css")) {
     assert.ok(styles.includes(f), `${f} is missing from index.html`);
     assert.ok(core.includes(f), `${f} is missing from CORE in sw.js`);
@@ -123,29 +132,21 @@ test("every js/ and css/ file is loaded by index.html and cached by the service 
   assert.deepEqual(core.filter((f) => f.startsWith("css/")), styles.filter((f) => f.startsWith("css/")));
 });
 
-test("every file the service worker caches on install exists", async () => {
+/* A cached file the site doesn't have is a 404 there, which fails the service worker's install, so installed copies
+   quietly stay on the old version (v1.4.0 missed data/). CI publishes dist/ as built, so a file in dist/ is published. */
+test("every file the service worker caches on install is in the built site", async () => {
   for (const f of [...swList("CORE"), ...swList("STATIC"), ...swList("FONT_SET")]) {
     if (f === "./") {
       continue;
     }
-    assert.ok(await exists(f), `${f} is listed in sw.js but doesn't exist`);
+    assert.ok(await exists(f, DIST), `${f} is listed in sw.js but the build has no such file`);
   }
 });
 
-/* CI copies only a list of files and folders to GitHub Pages. A cached file left off it is a 404 there, which fails
-   the service worker's install, so installed copies quietly stay on the old version (v1.4.0 missed data/). */
-test("every file the service worker caches is published to the site", async () => {
+test("CI publishes the built site, books included", async () => {
   const ci = await read(".github/workflows/test.yml");
-  const m = /cp -r (.+) _site\//.exec(ci);
-  assert.ok(m, "test.yml has no `cp -r … _site/` line");
-  const published = m[1].trim().split(/\s+/);
-  for (const f of [...swList("CORE"), ...swList("STATIC"), ...swList("FONT_SET")]) {
-    if (f === "./") {
-      continue;
-    }
-    const ok = published.some((p) => f === p || f.startsWith(p + "/"));
-    assert.ok(ok, `${f} is cached by sw.js but test.yml doesn't publish it`);
-  }
+  assert.match(ci, /npm run build -- --decks/, "the site job builds with the books");
+  assert.match(ci, /upload-pages-artifact@[^\n]+\n\s+with:\n\s+path: dist\n/, "the site job uploads dist/");
 });
 
 test("fonts are self-hosted: every font file named in fonts.css exists, and nothing loads from Google Fonts", async () => {
@@ -155,7 +156,41 @@ test("fonts are self-hosted: every font file named in fonts.css exists, and noth
   for (const u of urls) {
     assert.ok(await exists(`fonts/${u}`), `fonts/${u} is missing (run npm run fonts)`);
   }
-  for (const f of ["index.html", "sw.js", ...(await onDisk("css", ".css"))]) {
+  for (const f of ["index.html", "src/sw.ts", ...(await onDisk("css", ".css"))]) {
     assert.doesNotMatch(await read(f), /fonts\.(googleapis|gstatic)\.com/, `${f} still loads Google Fonts`);
   }
+});
+
+/* ---------- the TypeScript build (scripts/build.mjs) ---------- */
+
+test("src/dom-ids.d.ts lists the ids index.html has now (npm run typecheck remakes it)", async () => {
+  const { build, OUT } = await import("../scripts/dom-ids.mjs");
+  assert.equal((await read(OUT)).replace(/\r\n?/g, "\n"), await build(), `${OUT} is out of date: run npm run typecheck`);
+});
+
+/* an error report says "js/answer.js:120:9": that must be line 120, column 9 of src/answer.ts */
+test("the built scripts keep every line and column of src/, and are plain JavaScript", async () => {
+  const vm = await import("node:vm");
+  for (const s of await onDisk("src", ".ts")) {
+    if (s.endsWith(".d.ts")) {
+      continue;
+    }
+    const out = s === "src/sw.ts" ? "sw.js" : s.replace(/^src\/(.*)\.ts$/, "js/$1.js");
+    const ts = (await read(s)).split(/\r?\n/);
+    const js = (await readFile(join(DIST, out), "utf8")).split(/\r?\n/);
+    assert.equal(js.length, ts.length, `${out} has as many lines as ${s}`);
+    if (out !== "sw.js") {
+      /* sw.js only differs on its filled-in lists (VERSION, CORE, STATIC) */
+      ts.forEach((line, i) => assert.equal(js[i].length, line.length, `${out}:${i + 1} is as long as in ${s}`));
+    }
+    assert.doesNotThrow(() => new vm.Script(js.join("\n"), { filename: out }), `${out} is valid JavaScript`);
+  }
+});
+
+test("the build refuses TypeScript it can't just blank out, and a service worker list it can't fill in", async () => {
+  const { strip, fillSw } = await import("../scripts/build.mjs");
+  assert.equal(strip("const a: number = 1;\n", "x.ts"), "const a         = 1;\n");
+  assert.throws(() => strip("enum Mode { A, B }\n", "x.ts"), /can't be blanked out/);
+  assert.throws(() => fillSw("const CORE = [];\n", { CORE: ["a"] }), /declare const CORE/);
+  assert.equal(fillSw("declare const CORE: string[];\n", { CORE: ["a", "b"] }), 'const CORE = ["a", "b"];\n');
 });

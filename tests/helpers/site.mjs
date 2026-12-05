@@ -1,6 +1,6 @@
 /* The site as GitHub Pages publishes it, for end-to-end tests of installing, updating and working offline.
-   - Only the files CI publishes are served (the `cp -r … _site/` line in .github/workflows/test.yml): a file the
-     app needs but CI leaves out is a 404 here too, as it was live in v1.4.0.
+   - Only the built site is served (dist/, what CI publishes, plus decks/ that CI adds with --decks): a file the app
+     needs but the build leaves out is a 404 here too, as it was live in v1.4.0.
    - Files carry `Cache-Control: max-age=600`, like GitHub Pages, so an update has to get past the browser's cache.
    - release() serves a new version (sw.js, index.html and the What's new list changed), like a push to main.
    - down = true refuses every connection, like a phone with no signal (more certain than the browser's offline
@@ -9,27 +9,17 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname } from "node:path";
-import { ROOT, launch, contextOptions } from "./app.mjs";
+import { DIST, launch, contextOptions, siteFile, builtSite } from "./app.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown" };
 
-/** the files and folders CI copies to the site */
-export async function publishedList() {
-  const ci = await readFile(join(ROOT, ".github", "workflows", "test.yml"), "utf8");
-  const m = /cp -r (.+) _site\//.exec(ci);
-  if (!m) {
-    throw new Error("test.yml has no `cp -r … _site/` line");
-  }
-  return m[1].trim().split(/\s+/);
-}
-
-/** a list such as CORE from sw.js */
+/** a list such as CORE from the built sw.js */
 export async function swList(name) {
-  const sw = await readFile(join(ROOT, "sw.js"), "utf8");
+  const sw = await readFile(join(DIST, "sw.js"), "utf8");
   return JSON.parse(new RegExp(`const ${name} = (\\[[^\\]]*\\]);`).exec(sw)[1]);
 }
 export async function swConst(name) {
-  const sw = await readFile(join(ROOT, "sw.js"), "utf8");
+  const sw = await readFile(join(DIST, "sw.js"), "utf8");
   return new RegExp(`const ${name} = "([^"]+)";`).exec(sw)[1];
 }
 
@@ -38,7 +28,7 @@ export async function swConst(name) {
  * cloud: { api, googleClientId } for js/config.js; omitted = accounts off (nothing leaves the machine)
  */
 export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}) {
-  const published = await publishedList();
+  await builtSite();
   const over = new Map();
   const log = [];
   const sockets = new Set();
@@ -52,14 +42,14 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
       over.delete("index.html");
       if (c.api) {
         // the test API runs on a random local port: let the page's CSP reach it, as it reaches the live API
-        const html = await readFile(join(ROOT, "index.html"), "utf8");
+        const html = await readFile(join(DIST, "index.html"), "utf8");
         over.set("index.html", html.replace("connect-src 'self'", "connect-src 'self' " + new URL(c.api).origin));
       }
     },
-    /** serves `text` at `path` instead of the repo's file */
+    /** serves `text` at `path` instead of the built file */
     set: (path, text) => over.set(path, text),
     /** the current text of a file, as served */
-    get: async (path) => over.get(path) ?? (await readFile(join(ROOT, path), "utf8")),
+    get: async (path) => over.get(path) ?? (await readFile(siteFile(path), "utf8")),
     close: () => new Promise((ok) => {
       for (const s of sockets) {
         s.destroy();
@@ -87,13 +77,13 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
     if (path === "" || path.endsWith("/")) {
       path += "index.html";
     }
-    const ok = !path.includes("..") && published.some((p) => path === p || path.startsWith(p + "/"));
+    const ok = !path.includes("..");
     let body = null;
     if (ok && over.has(path)) {
       body = over.get(path);
     } else if (ok) {
       try {
-        const file = join(ROOT, path);
+        const file = siteFile(path);
         if ((await stat(file)).isFile()) {
           body = await readFile(file);
         }

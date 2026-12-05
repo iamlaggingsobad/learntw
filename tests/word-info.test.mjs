@@ -57,8 +57,8 @@ const sessionWords = (page) => page.evaluate(() => [cur, ...queue].map((x) => x.
 
 test("the data file is well formed: its version matches the app, and every label is in the legend", async () => {
   const meta = JSON.parse(await readFile(join(ROOT, "data", "deck-meta.json"), "utf8"));
-  const js = await readFile(join(ROOT, "js", "word-info.js"), "utf8");
-  assert.equal(+/const META_V = (\d+);/.exec(js)[1], meta.v, "META_V in js/word-info.js matches data/deck-meta.json");
+  const js = await readFile(join(ROOT, "src", "word-info.ts"), "utf8");
+  assert.equal(+/const META_V = (\d+);/.exec(js)[1], meta.v, "META_V in src/word-info.ts matches data/deck-meta.json");
   assert.ok(Object.keys(meta.ps).length > 4000, "the six books' words");
   assert.ok(meta.nm.length > 50 && meta.nm.length < 120, "people's names only, not every proper noun");
   const { page, errors } = await openApp(app);
