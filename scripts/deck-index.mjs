@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, "decks");
-/* the same kinds of file the app can import (DECK_FILE in js/github-sync.js) */
+/* the same kinds of file the app can import (DECK_FILE in js/deck-install.js) */
 const DECK_FILE = /\.(apkg|colpkg|txt|csv|tsv)$/i;
 
 export async function deckIndex() {

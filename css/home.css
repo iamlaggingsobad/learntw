@@ -159,6 +159,9 @@
 #wnb{padding-right:6px}
 #wnb ul{margin:4px 0 2px}
 #wnb li{font-size:14.5px;line-height:1.45}
+/* the iPhone tip (ios-tip.ts): the same slip, a short paragraph or two */
+#iotb{padding-right:6px}
+#iotb p{margin:4px 0 2px;font-size:14.5px;line-height:1.45}
 .wn-v{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--mut)}
 .wn-m{margin:4px 0 0;font-size:13.5px;color:var(--mut)}
 .wn-a{display:flex;justify-content:flex-end}

@@ -18,7 +18,7 @@ after(async () => {
   await app.close();
 });
 
-/* seenV: no "Updated to …" note, which would change with every release */
+/* seenV: no "Updated to …" note, which would change with every release; iosTip: the iPhone tip already seen */
 /* the same "random" numbers every run (mulberry32) */
 const SEEDED = `(() => {
   let a = 12345;
@@ -33,7 +33,7 @@ const NOW = new Date("2026-12-01T09:00:00+08:00");
 
 async function phone(deck = cards) {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
-  await seed(o.page, { cards: deck, local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0" } });
+  await seed(o.page, { cards: deck, local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
   return o;
 }
 /* waits for fonts and for anything that fades in */

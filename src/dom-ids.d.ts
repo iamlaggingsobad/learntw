@@ -113,6 +113,13 @@ interface DomIds {
   "wnx": HTMLElementTagNameMap["button"];
   "wnb": HTMLElementTagNameMap["div"];
   "wnall": HTMLElementTagNameMap["button"];
+  "iot": HTMLElementTagNameMap["section"];
+  "iott": HTMLElementTagNameMap["b"];
+  "iotx": HTMLElementTagNameMap["button"];
+  "iotb": HTMLElementTagNameMap["div"];
+  "iots": HTMLElementTagNameMap["p"];
+  "iota": HTMLElementTagNameMap["div"];
+  "iotin": HTMLElementTagNameMap["button"];
   "ticket": HTMLElementTagNameMap["div"];
   "tkt": HTMLElementTagNameMap["b"];
   "tks": HTMLElementTagNameMap["span"];

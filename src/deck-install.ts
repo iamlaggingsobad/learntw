@@ -1,4 +1,4 @@
-/* LearnTW · Installing decks from the repo's decks/ folder */
+/* LearnTW · Installing the books: the list from decks/index.json on the site, the files from the site (GitHub as a fallback) */
 
 /* ---------- reading decks from the repo (public, no token needed). Progress syncs through your account (cloud.js). ---------- */
 const GH = { owner: "iamlaggingsobad", repo: "learntw", branch: "main", decks: "decks" };

@@ -156,7 +156,7 @@ function loadText(t: string): NoteGroup[] {
   const n = Math.max(...rows.map(r => r.length));
   return [{ name: "Text file", fields: Array.from({ length: n }, (_, i) => "Column " + (i + 1)), rows: rows.filter(r => r.length === n || tab) }];
 }
-/* also called with a made-up event when installing from GitHub (github-sync.ts): only target.files is read */
+/* also called with a made-up event when installing from GitHub (deck-install.ts): only target.files is read */
 type FilePick = (e: Event | { target: { files: File[] } }) => Promise<void>;
 $("file").onchange = async (e: Event | { target: { files: File[] } }) => {
   const f = (e.target as HTMLInputElement).files![0];

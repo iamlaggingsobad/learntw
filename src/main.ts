@@ -52,8 +52,9 @@ $("ver").onclick = async () => {
   }, 700);
 };
 home();
-/* the What's new note, once after an update */
+/* the What's new note, once after an update; then, on an iPhone's browser, the Home Screen tip (once) */
 whatsNew(APPV, swHad).catch(() => {
+}).then(() => iosTip()).catch(() => {
 });
 /* word types and people's names for books installed before v1.4.0 */
 deckMetaAll().catch(() => {
