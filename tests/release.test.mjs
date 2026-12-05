@@ -159,7 +159,7 @@ test("CI uploads dist/ to Cloudflare as a preview, then makes that same version 
   assert.match(ci, /wrangler versions upload --config \.\.\/wrangler\.toml --preview-alias/, "a preview link before live");
   assert.match(ci, /versions deploy "\$VERSION@100%" --name learntw/, "live gets the version that was previewed");
   assert.match(ci, /live:[\s\S]*?environment:\n\s+name: cloudflare\n/, "going live can wait for the owner's OK");
-  assert.match(ci, /\n  live:\n[^\n]*\n\s+needs: \[preview, smoke\]/, "and only after the preview passed its smoke test");
+  assert.match(ci, /\n  live:\n[^\n]*\n\s+needs: \[preview, smoke, tag\]/, "and only after the preview passed its smoke test");
   assert.match(ci, /npm run test:preview/, "the smoke test runs on the preview link");
 });
 

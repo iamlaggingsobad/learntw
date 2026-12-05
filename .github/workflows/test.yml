@@ -1,8 +1,9 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
 # by side: in Chromium (Android, Windows) and in WebKit (iPhone).
 # On a push to main that passes, it then:
-#   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
+#   - on a release (that new tag) only: deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret
+#     exists, and makes the site live after the steps below; a push without a new version stops at the preview;
 #   - uploads the built site (dist/) to Cloudflare as a preview (https://next-learntw.iamlaggingsobad.workers.dev),
 #     smoke-tests that link on an iPhone and an Android phone (tests/preview.smoke.mjs), then makes that same
 #     version live (https://learntw.iamlaggingsobad.workers.dev). The "live" job waits for the owner's OK
@@ -98,10 +99,11 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
+  # Only on a release (a new app-version): pushes in between update the preview only, and the API moves with the site.
   api:
     name: Deploy API
-    needs: [server, app, webkit]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [server, app, webkit, tag]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tag.outputs.new == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -149,12 +151,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # new=true when this push carries a new app-version: a release. Only then do the API and the site go live.
+    outputs:
+      new: ${{ steps.tag.outputs.new }}
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: index.html
           sparse-checkout-cone-mode: false
       - name: Tag the version if it's new
+        id: tag
         run: |
           # "v1.2.3" from <meta name="app-version" content="v1.2.3">
           v=$(sed -n 's/.*<meta name="app-version" content="\(v[0-9][0-9.]*\)">.*/\1/p' index.html | head -n 1)
@@ -170,6 +176,7 @@ jobs:
             git tag -a "$v" -m "$v"
             git push origin "$v"
             echo "::notice::Tagged $v"
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
   # The site on Cloudflare (wrangler.toml at the top: a Worker with only static assets). Step 1: upload the built site
@@ -281,11 +288,11 @@ jobs:
   # Step 3: make the previewed version live (only from main). The "cloudflare" environment can require the owner's OK
   # (Settings > Environments > cloudflare > Required reviewers): then this waits until the preview was checked on a
   # phone and Approve was pressed (and only after the smoke test passed). Without a reviewer it goes live straight
-  # after the smoke test.
+  # after the smoke test. Only on a release (a new app-version); other pushes stop at the preview.
   live:
     name: Make site live (Cloudflare)
-    needs: [preview, smoke]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.preview.outputs.version != ''
+    needs: [preview, smoke, tag]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.preview.outputs.version != '' && needs.tag.outputs.new == 'true'
     runs-on: ubuntu-latest
     environment:
       name: cloudflare
