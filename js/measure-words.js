@@ -173,8 +173,12 @@ async function mwPool() {
         }
         m.hot = m.hot || (!!lr && d === deck && inL(c, d));
         to.set(h, m);
-      } else if (MW_FOR.has(h) && upTo(c, d) && !nouns.has(h) && mwPy(c.p)) {
-        nouns.set(h, { h, p: mwPy(c.p), e: c.e });
+      } else if (MW_FOR.has(h) && upTo(c, d) && mwPy(c.p)) {
+        /* the noun card, not a verb card with the same hanzi before it (工作 "to work" comes before 工作 "job") */
+        const isN = posParts(c.ps).includes("N");
+        if (!nouns.has(h) || (isN && !nouns.get(h).n)) {
+          nouns.set(h, { h, p: mwPy(c.p), e: c.e, n: isN });
+        }
       }
     }
   }

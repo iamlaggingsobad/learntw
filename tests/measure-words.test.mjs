@@ -217,3 +217,13 @@ test("Back on Android ends the drill and returns to the book", async () => {
   assert.equal(await page.evaluate(() => cur_()), "dk");
   assert.deepEqual(errors, []);
 });
+
+test("a noun's meaning comes from its noun card, not a verb card with the same hanzi (工作 is a job here)", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards: [card("份", "fèn", "measure word for job", "M", "B1L12"), card("本", "běn", "measure word for books", "M", "B1L12"), card("工作", "gōng zuò", "to work", "Vi", "B1L12"), card("工作", "gōng zuò", "job, work", "N", "B1L12")], local: { si: "0" } });
+  await openD(page);
+  await drill(page);
+  assert.equal(await page.innerText("#mwp"), "一＿工作");
+  assert.match(await page.innerText("#mwn"), /job, work/);
+  assert.deepEqual(errors, []);
+});
