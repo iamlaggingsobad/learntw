@@ -44,7 +44,7 @@ test("an error in the app is reported once, counted, with its file and line and 
   assert.match(bug.source, /^js\/whats-new\.js:\d+:\d+$/, "the file is named without the site's address");
   assert.match(bug.stack, /js\/whats-new\.js/);
   assert.equal(bug.version, await page.evaluate(() => APPV));
-  assert.match(bug.browser, /^Chrome \d+ \w+/);
+  assert.match(bug.browser, /^(Chrome|Safari) \d+ \w+/);
   const rej = r.find((x) => x.kind === "rejection");
   assert.equal(rej.message, "sync failed for <email> with token <token>");
   assert.doesNotMatch(JSON.stringify(r), /example\.com|127\.0\.0\.1/);
@@ -62,13 +62,13 @@ test("the same error isn't sent again from this device for a day; at most five e
   await appBug(page);
   await flush(page);
   assert.equal(rows()[0].count, 1, "sent yesterday's way: not again today");
-  await page.evaluate(() => {
-    for (let i = 0; i < 8; i++) {
-      setTimeout(() => {
-        throw new Error("error number " + i);
-      });
-    }
-  });
+  /* eight different errors from a file on the site (code run by the test itself has no file in WebKit, so the app
+     would rightly take it for someone else's) */
+  await context.route("**/js/test-errors.js", (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: 'for (let i = 0; i < 8; i++) { setTimeout(() => { throw new Error("error number " + "abcdefgh"[i]); }); }',
+  }));
+  await page.addScriptTag({ url: "js/test-errors.js" });
   await flush(page);
   assert.equal(rows().length, 1 + 5);
   await context.close();

@@ -5,6 +5,8 @@
   "description": "Typing practice for Traditional Chinese, built on Anki decks. Static PWA + Cloudflare Worker.",
   "scripts": {
     "test": "node --import tsx --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "test:webkit": "node -e \"process.env.BROWSER='webkit';require('child_process').execSync('npm test',{stdio:'inherit'})\"",
+    "test:screens": "node --import tsx --test tests/screens.test.mjs",
     "test:grading": "node --import tsx --test tests/grading.test.mjs",
     "test:server": "npm --prefix server test",
     "test:all": "npm run test:server && npm test",

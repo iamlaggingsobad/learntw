@@ -40,6 +40,8 @@ test("a v1 database (before the review log) upgrades: the review log store is ad
   });
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
+  /* closing the database under the running page can fail its last writes (WebKit says so): not part of the test */
+  errors.length = 0;
   await seed(page, { cards, logs: [{ id: "2026-12-01", n: 5, ok: 4 }] });
   assert.equal((await stores(page)).version, 1);
   await context.unroute("**/js/db.js");

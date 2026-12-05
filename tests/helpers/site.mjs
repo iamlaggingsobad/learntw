@@ -9,7 +9,7 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname } from "node:path";
-import { ROOT, launch } from "./app.mjs";
+import { ROOT, launch, contextOptions } from "./app.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown" };
 
@@ -137,9 +137,9 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
 /** Opens the site in a new browser context with the service worker on, and waits until it controls the page.
     onlyFrom: other addresses the page may reach (the test API); with it, everything else (Google's sign-in script) is
     cut off, so no test depends on the internet. That needs routing, which turns off the browser's cache. */
-export async function openSite(site, { viewport = { width: 400, height: 860 }, onlyFrom = null } = {}) {
+export async function openSite(site, { device = null, onlyFrom = null } = {}) {
   const b = await launch();
-  const context = await b.newContext({ viewport, serviceWorkers: "allow" });
+  const context = await b.newContext({ ...contextOptions(device), serviceWorkers: "allow" });
   if (onlyFrom) {
     await context.route("**/*", (route) => {
       const u = route.request().url();
@@ -148,9 +148,17 @@ export async function openSite(site, { viewport = { width: 400, height: 860 }, o
   }
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
+  /* WebKit also reports, as page errors, a font the service worker couldn't fetch offline (only the common hanzi
+     subsets are cached; the rest fall back to a system font, as in Chromium, which doesn't report it) */
+  page.on("pageerror", (e) => {
+    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*\.woff2/.test(String(e))) {
+      errors.push(String(e));
+    }
+  });
   page.on("console", (m) => {
-    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE/.test(m.text())) {
+    /* a file that can't be fetched while offline is expected; WebKit words it "Load failed" / "Cannot load", and it
+       warns about a viewport setting it doesn't know (interactive-widget, for Android's keyboard) */
+    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE|Load failed|Cannot load |interactive-widget/.test(m.text())) {
       errors.push(m.text());
     }
   });

@@ -27,6 +27,11 @@ service-account*.json
 *.crdownload
 *.tmp
 
+# Test output; screenshot baselines are kept only for CI's system (tests/screenshots/linux-*)
+test-results/
+tests/screenshots/win32-*/
+tests/screenshots/darwin-*/
+
 # Logs
 *.log
 npm-debug.log*

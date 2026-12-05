@@ -1,5 +1,7 @@
-/* Test helpers: serve the app over http, open it in Chromium, and seed a deck.
-   Every test gets its own browser context, so storage (IndexedDB, localStorage) never leaks between tests. */
+/* Test helpers: serve the app over http, open it in a browser, and seed a deck.
+   Every test gets its own browser context, so storage (IndexedDB, localStorage) never leaks between tests.
+   BROWSER=webkit runs the tests in WebKit (Safari's engine: every browser on an iPhone uses it); the default is
+   Chromium (Chrome on Android, Edge and Chrome on Windows). */
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -7,7 +9,20 @@ import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const playwright = require("playwright");
+
+export const BROWSER = process.env.BROWSER || "chromium";
+if (!["chromium", "webkit"].includes(BROWSER)) {
+  throw new Error("BROWSER must be chromium or webkit, not " + BROWSER);
+}
+/* phone and computer screens the tests use: the owner studies on a phone; iPhone users come first */
+export const DEVICES = {
+  iphone: { ...playwright.devices["iPhone 13"] },
+  android: { ...playwright.devices["Pixel 7"] },
+  desktop: { viewport: { width: 1280, height: 800 } },
+};
+/* the phone of each engine: an iPhone runs WebKit, an Android phone runs Chromium */
+export const PHONE = BROWSER === "webkit" ? "iphone" : "android";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const fixture = async (name) => JSON.parse(await readFile(join(ROOT, "tests", "fixtures", name), "utf8"));
@@ -37,7 +52,8 @@ export async function launch() {
   // The test API runs on its own local port. Newer Chromium (Local Network Access) refuses a page's requests to another
   // local port unless a person allows it, and no one is there to click Allow in a test. Only this test browser is
   // changed; the live site and its CSP are not.
-  browser ??= await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets"] });
+  const args = BROWSER === "chromium" ? ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets"] : [];
+  browser ??= await playwright[BROWSER].launch({ args });
   return browser;
 }
 export async function closeBrowser() {
@@ -45,17 +61,44 @@ export async function closeBrowser() {
   browser = undefined;
 }
 
+/** the options for a new browser context on `device` (a DEVICES key), or a plain 400×860 window */
+export function contextOptions(device) {
+  if (!device) {
+    return { viewport: { width: 400, height: 860 } };
+  }
+  const d = { ...DEVICES[device] };
+  delete d.defaultBrowserType;
+  return d;
+}
+
 /**
  * Opens the app in a fresh context.
  * - cloud: { api, googleClientId } to point the app at a test server; omitted = accounts switched off
  * - the network is cut off except the app itself and the test API, so no test depends on GitHub, Google or fonts
+ * - device: a DEVICES key ("iphone", "android", "desktop") for that screen size, touch and user agent
+ * - fake(route, url): answers a request the test wants to fake (GitHub, a broken server); returns true if it did
+ * - init: a script that runs before the app's own (to fix Math.random)
+ * - clock: a Date the page's clock stands still at (timers still run; Taipei time), for screens that show dates
  */
-export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = { width: 400, height: 860 } } = {}) {
+export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference" } = {}) {
   const b = await launch();
-  const context = await b.newContext({ viewport, colorScheme, serviceWorkers: "block", acceptDownloads: true });
+  const opts = contextOptions(device);
+  if (viewport) {
+    opts.viewport = viewport;
+  }
+  const context = await b.newContext({ ...opts, colorScheme, reducedMotion, serviceWorkers: "block", acceptDownloads: true, ...(clock ? { timezoneId: "Asia/Taipei", locale: "en-US" } : {}) });
+  if (clock) {
+    await context.clock.setFixedTime(clock);
+  }
+  if (init) {
+    await context.addInitScript(init);
+  }
   const errors = [];
   await context.route("**/*", async (route) => {
     const u = route.request().url();
+    if (fake && (await fake(route, u))) {
+      return;
+    }
     if (u.endsWith("/js/config.js")) {
       return route.fulfill({ contentType: "text/javascript", body: `const CLOUD=${JSON.stringify(cloud)};` });
     }
@@ -91,6 +134,8 @@ export async function seed(page, { cards, name = "ACICC_Book1", prog = null, log
     },
     [cards, name, prog, logs, local],
   );
+  /* WebKit reports a download cut short by the reload (the list of books) as an error: let it finish first */
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await page.waitForTimeout(300);

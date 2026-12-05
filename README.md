@@ -89,10 +89,18 @@ decks/            Anki decks (.apkg) that the app can install, and index.json li
 
 ```
 npm install                 # once: Playwright and tsx
-npx playwright install chromium
-npm test                    # the app, in a real browser (under a minute)
+npx playwright install chromium webkit
+npm test                    # the app, in Chromium (Chrome on Android, Edge and Chrome on Windows)
+npm run test:webkit         # the app, in WebKit (Safari's engine: every browser on an iPhone)
+npm run test:screens        # only the screenshots of the key screens
 npm run test:server         # the account server
 ```
+
+Screenshot tests compare each key screen with the last good picture in `tests/screenshots/<system>-<browser>/`. Fonts
+draw a little differently on each system, so only CI's (`linux-*`) are kept in git; a missing one is saved on the
+first run. After a change to a screen on purpose, run with `UPDATE_SCREENSHOTS=1`, or take CI's new pictures from the
+run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and any difference image also land in
+`test-results/screenshots/`.
 
 | File | What it checks |
 |---|---|
@@ -107,6 +115,9 @@ npm run test:server         # the account server
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
 | `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |
+| `tests/screens.test.mjs` | The key screens on a phone (home, answer card with the example's pinyin and meaning, Hint and More help, measure word drill, Settings): what must be on screen, then a screenshot compared with the last good one |
+| `tests/devices.test.mjs` | Start a book and answer a card by tapping on an iPhone, an Android phone and a computer, with nothing wider than the screen |
+| `tests/failures.test.mjs` | The account server down, slow, never answering, rate-limiting or answering garbage; GitHub refusing a download; a slow list of books; offline: studying keeps working, the message is plain, and sync catches up |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
