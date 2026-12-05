@@ -191,8 +191,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # The build's code ends up on the site, so what it runs is pinned: exact versions in package.json (there is no
+      # lockfile), and no install scripts. The build itself only runs typescript and ts-blank-space, which have no
+      # other dependencies; the test tools are installed but never run here.
       - name: Install the build tools
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --ignore-scripts
       # only what the browser needs (no server code, tests or notes): the build's list in scripts/build.mjs, and the
       # books. It fails if the service worker would cache a file the site doesn't have.
       - name: Build the site

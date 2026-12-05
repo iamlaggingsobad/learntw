@@ -194,3 +194,15 @@ test("the build refuses TypeScript it can't just blank out, and a service worker
   assert.throws(() => fillSw("const CORE = [];\n", { CORE: ["a"] }), /declare const CORE/);
   assert.equal(fillSw("declare const CORE: string[];\n", { CORE: ["a", "b"] }), 'const CORE = ["a", "b"];\n');
 });
+
+/* v1.8.0 post-release check: the site job runs the build tools and publishes what they make, so a new release of one
+   of them must never slip in on its own (there is no lockfile: exact versions instead), and nothing runs on install */
+test("the build tools are pinned to exact versions, and the site job installs them without running scripts", async () => {
+  const pkg = JSON.parse(await read("package.json"));
+  for (const [name, v] of Object.entries(pkg.devDependencies)) {
+    assert.match(v, /^\d+\.\d+\.\d+$/, `${name} is "${v}" in package.json: give an exact version`);
+  }
+  const ci = await read(".github/workflows/test.yml");
+  const site = ci.slice(ci.indexOf("\n  site:"));
+  assert.match(site, /npm install [^\n]*--ignore-scripts/, "the site job installs with --ignore-scripts");
+});
