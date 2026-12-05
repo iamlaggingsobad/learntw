@@ -9,9 +9,11 @@
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
+     POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
+import { reportErrors } from "./errors";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
@@ -49,6 +51,9 @@ async function route(req: Request, env: Env): Promise<Response> {
       return pull(url, env, (await signedIn(req, env)).userId);
     case "GET /sync/reviews":
       return pullReviews(url, env, (await signedIn(req, env)).userId);
+    case "POST /errors":
+      await rateLimit(env.ERROR_LIMIT, `ip:${clientIp(req)}`);
+      return reportErrors(req, env);
     default:
       throw new HttpError(404, "not found");
   }

@@ -7,6 +7,9 @@
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply learntw --local",
     "db:migrate": "wrangler d1 migrations apply learntw --remote",
+    "errors": "wrangler d1 execute learntw --remote --command \"SELECT datetime(last_seen / 1000, 'unixepoch') AS last_seen_utc, count, version, kind, message, source, browser FROM errors ORDER BY last_seen DESC LIMIT 30\"",
+    "errors:stacks": "wrangler d1 execute learntw --remote --json --command \"SELECT datetime(last_seen / 1000, 'unixepoch') AS last_seen_utc, count, version, message, source, stack FROM errors ORDER BY last_seen DESC LIMIT 5\"",
+    "errors:clear": "wrangler d1 execute learntw --remote --command \"DELETE FROM errors\"",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
   },

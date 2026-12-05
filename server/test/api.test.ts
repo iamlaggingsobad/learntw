@@ -8,6 +8,7 @@ import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
 import { USAGE_CAP } from "../src/sync.ts";
 import { REVIEW_ROOM } from "../src/reviews.ts";
+import { ERROR_BATCH, ERROR_ROWS, scrub } from "../src/errors.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -437,4 +438,77 @@ test("made-up tokens are rate limited per IP address before the database is aske
     delete env.IP_LIMIT;
     delete env.DB.prepare;
   }
+});
+
+/* ---- error reports (POST /errors) ---- */
+
+const report = (body: unknown, origin = ORIGIN, ip = "5.5.5.5") =>
+  worker.fetch(new Request("https://api.test/errors", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify(body) }), env);
+const errRows = () => env.DB.db.prepare("SELECT * FROM errors ORDER BY last_seen DESC").all() as any[];
+const oops = (m: string, extra: object = {}) => ({ k: "error", m, s: "js/answer.js:10:5", st: "at record (js/answer.js:10:5)", ...extra });
+
+test("error reports: the same error adds to one row; nothing about the user is stored", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  const r = await report({ v: "v1.7.0", b: "Chrome 131 Android", e: [oops("x is undefined", { n: 3 }), { k: "rejection", m: "fetch failed" }] });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGIN);
+  assert.equal((await report({ v: "v1.7.0", b: "Firefox 133 Windows", e: [oops("x is undefined")] })).status, 200);
+  const rows = errRows();
+  assert.equal(rows.length, 2);
+  const x = rows.find((r) => r.message === "x is undefined");
+  assert.equal(x.count, 4);
+  assert.equal(x.browser, "Firefox 133 Windows", "keeps the last browser seen");
+  assert.equal(x.source, "js/answer.js:10:5");
+  assert.equal(rows.find((r) => r.kind === "rejection").message, "fetch failed");
+  assert.deepEqual(Object.keys(x).sort(), ["browser", "count", "first_seen", "kind", "last_seen", "message", "sig", "source", "stack", "version"], "no user, device or IP column");
+  assert.ok(!JSON.stringify(rows).includes("5.5.5.5"));
+  // a new version is a new row: a fixed error that comes back shows up again
+  await report({ v: "v1.7.1", e: [oops("x is undefined")] });
+  assert.equal(errRows().length, 3);
+});
+
+test("error reports: emails, tokens, long numbers and URL queries are removed, and fields are capped", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  const jwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlMTIzNDU2Nzg5MA";
+  await report({ v: "v1.7.0", e: [oops(`bad token ${jwt} for kleo.test+1@gmail.com id 123456789012345 at https://x.test/a.js?key=secret#frag`, { st: "Bearer abc.def ".repeat(400) })] });
+  const [row] = errRows();
+  assert.equal(row.message, "bad token <token> for <email> id <n> at https://x.test/a.js");
+  assert.ok(row.stack.length <= 1500);
+  assert.doesNotMatch(row.stack, /abc\.def/);
+  assert.equal(scrub("js/measure-words.js:120:7 renderMeasureWordDrillAnswer"), "js/measure-words.js:120:7 renderMeasureWordDrillAnswer", "file names and function names stay");
+  assert.equal((await report({ v: "v1.7.0", e: [oops("m".repeat(5000))] })).status, 200);
+  assert.equal(errRows().find((r) => r.message.startsWith("mmm")).message.length, 300);
+});
+
+test("error reports: refused from other sites, when malformed or too many, and rate limited per IP", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  assert.equal((await report({ v: "v1.7.0", e: [oops("a")] }, "https://evil.example")).status, 403);
+  assert.equal((await report({ v: "nope", e: [oops("a")] })).status, 400);
+  assert.equal((await report({ v: "v1.7.0", e: [] })).status, 400);
+  assert.equal((await report({ v: "v1.7.0", e: Array.from({ length: ERROR_BATCH + 1 }, (_, i) => oops("e" + i)) })).status, 400);
+  assert.equal((await report({ v: "v1.7.0", e: [oops("a", { n: 1e9 })] })).status, 400);
+  assert.equal((await report({ v: "v1.7.0", e: [oops("a", { m: 42 })] })).status, 400);
+  assert.equal(errRows().length, 0);
+  env.ERROR_LIMIT = fakeLimiter(2);
+  try {
+    assert.equal((await report({ v: "v1.7.0", e: [oops("a")] }, ORIGIN, "6.6.6.6")).status, 200);
+    assert.equal((await report({ v: "v1.7.0", e: [oops("a")] }, ORIGIN, "6.6.6.6")).status, 200);
+    assert.equal((await report({ v: "v1.7.0", e: [oops("a")] }, ORIGIN, "6.6.6.6")).status, 429);
+    assert.equal((await report({ v: "v1.7.0", e: [oops("a")] }, ORIGIN, "7.7.7.7")).status, 200);
+  } finally {
+    delete env.ERROR_LIMIT;
+  }
+});
+
+test("error reports: only the newest rows are kept, and none older than 90 days", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  const old = Date.now() - 91 * 86_400_000;
+  const ins = env.DB.db.prepare("INSERT INTO errors VALUES (?, 'v1.0.0', 'error', 'm', '', '', '', 1, ?, ?)");
+  ins.run("old", old, old);
+  for (let i = 0; i < ERROR_ROWS; i++) ins.run("s" + i, Date.now() - 1000 - i, Date.now() - 1000 - i);
+  await report({ v: "v1.7.0", e: [oops("newest")] });
+  const rows = errRows();
+  assert.equal(rows.length, ERROR_ROWS);
+  assert.equal(rows[0].message, "newest");
+  assert.ok(!rows.some((r) => r.sig === "old" || r.sig === "s" + (ERROR_ROWS - 1)), "the oldest go");
 });

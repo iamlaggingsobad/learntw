@@ -8,6 +8,7 @@ export interface Env {
   AUTH_LIMIT?: RateLimit;
   API_LIMIT?: RateLimit;
   IP_LIMIT?: RateLimit;
+  ERROR_LIMIT?: RateLimit;
 }
 
 /** An error with an HTTP status. Anything else that is thrown becomes a 500 with no details leaked. */

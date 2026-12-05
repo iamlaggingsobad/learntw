@@ -3,7 +3,11 @@
 LearnTW is a personal study app. This is what it stores and where.
 
 **Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
-Nothing is sent anywhere.
+
+**Error reports**: if the app hits a bug, it sends a short report to the app's own server so the bug can be fixed:
+the error message, the file and line, the app version and the browser's name (like "Chrome 131 Android"). It never
+includes your progress, decks, answers, account or anything that identifies you or your device, and email addresses
+or codes in the message are removed first. Reports are kept for at most 90 days.
 
 **With an account** (Sign in with Google):
 

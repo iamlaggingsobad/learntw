@@ -29,6 +29,12 @@ name = "IP_LIMIT"
 namespace_id = "1003"
 simple = { limit = 300, period = 60 }
 
+# Error reports from the app (POST /errors, no sign-in), per IP address. The app sends at most a few a minute.
+[[ratelimits]]
+name = "ERROR_LIMIT"
+namespace_id = "1004"
+simple = { limit = 10, period = 60 }
+
 [vars]
 # The OAuth client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, not a secret.
 GOOGLE_CLIENT_ID = "925570235937-md1u2j93l7p5ce1er1dtbqlhehc8n19o.apps.googleusercontent.com"

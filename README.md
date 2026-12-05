@@ -25,6 +25,7 @@ css/              styles, loaded in this order
 
 js/               app code, plain scripts loaded in this order (later files use earlier ones)
   config.js         where the account server is (empty = no accounts, progress stays on the device)
+  errors.js         error reports: sends uncaught errors (scrubbed, counted, capped) to the server's /errors
   core.js           shared helpers, app state, settings storage, on-demand library loader
   tones.js          pinyin syllables and tones, pinyin → zhuyin, tone colours
   fsrs.js           FSRS scheduler (the "Simple" step ladder lives in answer.js)
@@ -103,7 +104,8 @@ npm run test:server         # the account server
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
-| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits |
+| `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |
+| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 When they pass on `main`, CI also deploys the server (once the `CLOUDFLARE_API_TOKEN` secret exists) and tags the

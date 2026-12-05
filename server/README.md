@@ -63,6 +63,9 @@ what is decided by the server, from the signed-in session.
 | `npm run typecheck` | TypeScript check |
 | `npm run db:migrate:local` then `npm run dev` | Runs the Worker locally on http://localhost:8787 with a local database. Set `api` in `js/config.js` to that address while testing, and put `ALLOWED_ORIGINS="http://localhost:8000"` in `server/.dev.vars` (not committed) so the local site may call it. |
 | `npx wrangler tail` | Live logs from the deployed Worker |
+| `npm run errors` | The 30 newest error reports from the app (when, how often, version, message, file and line, browser) |
+| `npm run errors:stacks` | The 5 newest with their stack traces |
+| `npm run errors:clear` | Deletes every error report (after fixing them) |
 | `npm run deploy` | Publishes changes. Run `npm run db:migrate` first when there is a new migration: new code against an old database fails |
 
 ### Deploying from CI
@@ -81,7 +84,16 @@ see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Worker
 `wrangler.toml` sets three Cloudflare rate limiters: sign-in, 10 a minute per IP address (`AUTH_LIMIT`); every
 other route, 300 a minute per IP address, checked before the session so made-up tokens can't hammer the database
 (`IP_LIMIT`); and 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
-and the app shows "Couldn't sync: too many requests". `/health` is never limited.
+and the app shows "Couldn't sync: too many requests". `/health` is never limited. Error reports (`POST /errors`,
+no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`).
+
+### Error reports
+
+When the app hits an error nothing caught, `js/errors.js` sends a short report to `POST /errors`
+(`src/errors.ts`): the message, file and line, stack, app version and browser name. Emails, tokens, long numbers and
+URL queries are removed on the device and again on the server. The same error adds to one row's count; only the
+newest 500 rows are kept, none older than 90 days; no user, device or IP address is stored. Only the app's own site
+may send them (`ALLOWED_ORIGINS`). Read them with `npm run errors` (needs `npx wrangler login`).
 
 ### Storage limit
 
