@@ -1,4 +1,5 @@
-# CI: runs every test on each push and pull request (the server's API tests, then the app's tests).
+# CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
+# by side: in Chromium (Android, Windows) and in WebKit (iPhone).
 # On a push to main that passes, it then:
 #   - deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret exists; skipped without it;
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
@@ -54,10 +55,45 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - run: npm test
+      # the key screens as pictures (and any differences), for the post-release check
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-chromium
+          path: test-results/screenshots/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # the same tests in WebKit, Safari's engine: every browser on an iPhone uses it, and most users are on iPhones.
+  # Runs beside the Chromium job, so CI takes no longer.
+  webkit:
+    name: App (WebKit, iPhone)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - run: npm test
+        env:
+          BROWSER: webkit
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-webkit
+          path: test-results/screenshots/
+          retention-days: 30
+          if-no-files-found: ignore
 
   api:
     name: Deploy API
-    needs: [server, app]
+    needs: [server, app, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
@@ -98,7 +134,7 @@ jobs:
 
   tag:
     name: Tag the release
-    needs: [server, app]
+    needs: [server, app, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -134,7 +170,7 @@ jobs:
   # served from elsewhere first (R2, or GitHub).
   site:
     name: Publish site
-    needs: [server, app]
+    needs: [server, app, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_HOST == 'github-pages'
     runs-on: ubuntu-latest
     permissions:
