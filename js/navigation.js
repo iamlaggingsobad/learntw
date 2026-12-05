@@ -106,7 +106,9 @@ $("quit").onclick = () => {
   cloudSync(true);
 };
 
-/* "i" button: full hanzi, pinyin and meaning on demand. Before you answer it counts as a hint; after you answer it is free. */
+/* "More help" before you answer: the rest of the card, with what you are asked for still half blanked out
+   (hintStr level 2), and the example with the word hidden. It used to show the whole card, which gave the answer
+   away just like "Show answer" did. Counts as a hint. */
 
 function showInfo() {
   if (!cur) {
@@ -124,20 +126,22 @@ function showInfo() {
     d.textContent = t;
     p.appendChild(d);
   };
+  const asked = cur.intro ? "" : sess.a;
+  const val = f => asked.includes(f) ? hintStr(f, c, 2) : c[f];
   {
-    const rb = rubyNode(c.h, c.p);
+    const rb = asked.includes("h") || asked.includes("p") ? null : rubyNode(c.h, c.p);
     if (rb) {
       const d = document.createElement("div");
       d.className = "prompt";
       d.appendChild(rb);
       p.appendChild(d);
     } else {
-      add("prompt", c.h);
-      add("py", c.p);
+      add("prompt", val("h"));
+      add("py", val("p"));
     }
   }
-  add("en", c.e);
-  add("ex", c.x);
+  add("en", val("e"));
+  add("ex", exampleFor(c, asked));
   if (!checked && !cur.intro) {
     hinted = true;
   }

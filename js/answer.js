@@ -114,6 +114,8 @@ function reveal(r, skip, res) {
     qx.classList.add("fillin");
   }
   fillPrompt();
+  /* "More help" showed the card half blanked out; the filled prompt now shows all of it */
+  $("ip").classList.add("hid");
   ins().forEach(i => {
     i.disabled = true;
     if (res[i.dataset.f]) {

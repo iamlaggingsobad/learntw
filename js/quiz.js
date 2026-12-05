@@ -220,14 +220,17 @@ function introCheck() {
   }
 }
 
-function hintStr(f, c) {
+/* the asked field with most of it blanked out: level 1 keeps the first letter of each word (the first character of
+   the hanzi), level 2 ("More help") keeps the first half */
+function hintStr(f, c, lvl = 1) {
+  const keep = n => lvl > 1 ? Math.max(1, Math.ceil(n / 2)) : 1;
   const shape = t => t.split(/\s+/).filter(Boolean).map(w => {
     const g = [...w];
-    return g[0] + "_".repeat(g.length - 1);
+    return g.slice(0, keep(g.length)).join("") + "_".repeat(Math.max(0, g.length - keep(g.length)));
   }).join(" ");
   if (f === "h") {
     const g = [...c.h];
-    return g[0] + "＿".repeat(g.length - 1);
+    return g.slice(0, keep(g.length)).join("") + "＿".repeat(Math.max(0, g.length - keep(g.length)));
   }
   if (f === "p") {
     return shape(c.p);
