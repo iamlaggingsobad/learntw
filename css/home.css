@@ -162,6 +162,12 @@
 /* the iPhone tip (ios-tip.ts): the same slip, a short paragraph or two */
 #iotb{padding-right:6px}
 #iotb p{margin:4px 0 2px;font-size:14.5px;line-height:1.45}
+/* the moved note (moved.ts): the same slip, with a backup button and the new address */
+#mvb{padding-right:6px}
+#mvb p{margin:4px 0 2px;font-size:14.5px;line-height:1.45}
+.mv-a{flex-wrap:wrap;gap:8px;margin:6px 0 6px}
+#mvb a{color:var(--ac)}
+#mvgo{text-decoration:none;color:var(--ac)}
 .wn-v{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--mut)}
 .wn-m{margin:4px 0 0;font-size:13.5px;color:var(--mut)}
 .wn-a{display:flex;justify-content:flex-end}

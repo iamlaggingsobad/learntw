@@ -91,8 +91,10 @@ export function contextOptions(device) {
  * - fake(route, url): answers a request the test wants to fake (GitHub, a broken server); returns true if it did
  * - init: a script that runs before the app's own (to fix Math.random)
  * - clock: a Date the page's clock stands still at (timers still run; Taipei time), for screens that show dates
+ * - at: an address to open the app at instead of the test server's, such as the old https://iamlaggingsobad.github.io/learntw/
+ *   (its files still come from the test server)
  */
-export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference" } = {}) {
+export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference", at = null } = {}) {
   const b = await launch();
   const opts = contextOptions(device);
   if (viewport) {
@@ -120,6 +122,10 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
       const body = (await res.text()).replace("connect-src 'self'", "connect-src 'self' " + new URL(cloud.api).origin);
       return route.fulfill({ response: res, body });
     }
+    if (at && u.startsWith(at)) {
+      const res = await route.fetch({ url: app.url + u.slice(at.length) });
+      return route.fulfill({ response: res });
+    }
     if (u.startsWith(app.url) || (cloud.api && u.startsWith(cloud.api))) return route.continue();
     return route.abort();
   });
@@ -129,7 +135,7 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   page.on("console", (m) => {
     if (/Content Security Policy/i.test(m.text())) errors.push(m.text());
   });
-  await page.goto(app.url);
+  await page.goto(at || app.url);
   await page.waitForFunction(() => typeof home === "function");
   return { page, context, errors };
 }

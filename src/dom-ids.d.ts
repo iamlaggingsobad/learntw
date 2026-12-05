@@ -120,6 +120,15 @@ interface DomIds {
   "iots": HTMLElementTagNameMap["p"];
   "iota": HTMLElementTagNameMap["div"];
   "iotin": HTMLElementTagNameMap["button"];
+  "mv": HTMLElementTagNameMap["section"];
+  "mvt": HTMLElementTagNameMap["b"];
+  "mvx": HTMLElementTagNameMap["button"];
+  "mvb": HTMLElementTagNameMap["div"];
+  "mvin": HTMLElementTagNameMap["p"];
+  "mvout": HTMLElementTagNameMap["p"];
+  "mvios": HTMLElementTagNameMap["p"];
+  "mvsave": HTMLElementTagNameMap["button"];
+  "mvgo": HTMLElementTagNameMap["a"];
   "ticket": HTMLElementTagNameMap["div"];
   "tkt": HTMLElementTagNameMap["b"];
   "tks": HTMLElementTagNameMap["span"];

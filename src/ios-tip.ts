@@ -9,7 +9,8 @@ const iosInstalled = () => (navigator as Navigator & { standalone?: boolean }).s
 
 /* On start, after What's new has had its turn */
 async function iosTip() {
-  if (!iosDevice() || iosInstalled() || LS.get("iosTip", "")) {
+  /* not at the old address (moved.ts): the moved note says to add the new one instead */
+  if (!iosDevice() || iosInstalled() || LS.get("iosTip", "") || MOVED_FROM.includes(location.hostname)) {
     return;
   }
   /* one note at a time: the tip waits for the next start */

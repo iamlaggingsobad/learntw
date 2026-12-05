@@ -56,6 +56,9 @@ home();
 whatsNew(APPV, swHad).catch(() => {
 }).then(() => iosTip()).catch(() => {
 });
+/* on the old address: where LearnTW is now, and how to take progress along */
+movedNote().catch(() => {
+});
 /* word types and people's names for books installed before v1.4.0 */
 deckMetaAll().catch(() => {
 });
