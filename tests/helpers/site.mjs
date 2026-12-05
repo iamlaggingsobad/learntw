@@ -1,0 +1,179 @@
+/* The site as GitHub Pages publishes it, for end-to-end tests of installing, updating and working offline.
+   - Only the files CI publishes are served (the `cp -r … _site/` line in .github/workflows/test.yml): a file the
+     app needs but CI leaves out is a 404 here too, as it was live in v1.4.0.
+   - Files carry `Cache-Control: max-age=600`, like GitHub Pages, so an update has to get past the browser's cache.
+   - release() serves a new version (sw.js, index.html and the What's new list changed), like a push to main.
+   - down = true refuses every connection, like a phone with no signal (more certain than the browser's offline
+     switch, which a service worker's own downloads don't always respect).
+   Unlike openApp() in app.mjs, the service worker runs and nothing is routed: routing would turn off the cache. */
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { join, extname } from "node:path";
+import { ROOT, launch } from "./app.mjs";
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown" };
+
+/** the files and folders CI copies to the site */
+export async function publishedList() {
+  const ci = await readFile(join(ROOT, ".github", "workflows", "test.yml"), "utf8");
+  const m = /cp -r (.+) _site\//.exec(ci);
+  if (!m) {
+    throw new Error("test.yml has no `cp -r … _site/` line");
+  }
+  return m[1].trim().split(/\s+/);
+}
+
+/** a list such as CORE from sw.js */
+export async function swList(name) {
+  const sw = await readFile(join(ROOT, "sw.js"), "utf8");
+  return JSON.parse(new RegExp(`const ${name} = (\\[[^\\]]*\\]);`).exec(sw)[1]);
+}
+export async function swConst(name) {
+  const sw = await readFile(join(ROOT, "sw.js"), "utf8");
+  return new RegExp(`const ${name} = "([^"]+)";`).exec(sw)[1];
+}
+
+/**
+ * Serves the published site on a random port.
+ * cloud: { api, googleClientId } for js/config.js; omitted = accounts off (nothing leaves the machine)
+ */
+export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}) {
+  const published = await publishedList();
+  const over = new Map();
+  const log = [];
+  const sockets = new Set();
+  const site = {
+    url: "",
+    /** every request: { path, status } */
+    log,
+    /** points js/config.js (and the page's CSP) at an account server */
+    setCloud: async (c) => {
+      over.set("js/config.js", `const CLOUD=${JSON.stringify(c)};`);
+      over.delete("index.html");
+      if (c.api) {
+        // the test API runs on a random local port: let the page's CSP reach it, as it reaches the live API
+        const html = await readFile(join(ROOT, "index.html"), "utf8");
+        over.set("index.html", html.replace("connect-src 'self'", "connect-src 'self' " + new URL(c.api).origin));
+      }
+    },
+    /** serves `text` at `path` instead of the repo's file */
+    set: (path, text) => over.set(path, text),
+    /** the current text of a file, as served */
+    get: async (path) => over.get(path) ?? (await readFile(join(ROOT, path), "utf8")),
+    close: () => new Promise((ok) => {
+      for (const s of sockets) {
+        s.destroy();
+      }
+      server.close(ok);
+    }),
+  };
+
+  /** publishes version `v` ("v99.0.0"): new VERSION in sw.js, app-version in index.html, and a What's new entry */
+  site.release = async (v, line = "A change in " + v + ".") => {
+    site.set("sw.js", (await site.get("sw.js")).replace(/const VERSION = "[^"]+";/, `const VERSION = "learntw-${v}";`));
+    site.set("index.html", (await site.get("index.html")).replace(/<meta name="app-version" content="[^"]+">/, `<meta name="app-version" content="${v}">`));
+    const entry = { v, d: "2099-01-01", s: [["Added", [line]]] };
+    site.set("js/changelog.js", (await site.get("js/changelog.js")).replace("const CHANGES = [", "const CHANGES = [" + JSON.stringify(entry) + ","));
+  };
+
+  await site.setCloud(cloud);
+
+  const server = createServer(async (req, res) => {
+    if (site.down) {
+      req.socket.destroy();
+      return;
+    }
+    let path = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
+    if (path === "" || path.endsWith("/")) {
+      path += "index.html";
+    }
+    const ok = !path.includes("..") && published.some((p) => path === p || path.startsWith(p + "/"));
+    let body = null;
+    if (ok && over.has(path)) {
+      body = over.get(path);
+    } else if (ok) {
+      try {
+        const file = join(ROOT, path);
+        if ((await stat(file)).isFile()) {
+          body = await readFile(file);
+        }
+      } catch {
+        body = null;
+      }
+    }
+    log.push({ path, status: body === null ? 404 : 200 });
+    if (body === null) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream", "Cache-Control": "max-age=600" });
+    res.end(body);
+  });
+  server.on("connection", (s) => {
+    sockets.add(s);
+    s.on("close", () => sockets.delete(s));
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  site.url = `http://127.0.0.1:${server.address().port}/`;
+  // like a phone losing its signal: open connections drop too
+  const goDown = () => {
+    for (const s of sockets) {
+      s.destroy();
+    }
+  };
+  let down = false;
+  Object.defineProperty(site, "down", {
+    get: () => down,
+    set: (v) => {
+      down = v;
+      if (v) {
+        goDown();
+      }
+    },
+  });
+  return site;
+}
+
+/** Opens the site in a new browser context with the service worker on, and waits until it controls the page.
+    onlyFrom: other addresses the page may reach (the test API); with it, everything else (Google's sign-in script) is
+    cut off, so no test depends on the internet. That needs routing, which turns off the browser's cache. */
+export async function openSite(site, { viewport = { width: 400, height: 860 }, onlyFrom = null } = {}) {
+  const b = await launch();
+  const context = await b.newContext({ viewport, serviceWorkers: "allow" });
+  if (onlyFrom) {
+    await context.route("**/*", (route) => {
+      const u = route.request().url();
+      return [site.url, ...onlyFrom].some((x) => u.startsWith(x)) ? route.continue() : route.abort();
+    });
+  }
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Failed to load resource|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_EMPTY_RESPONSE/.test(m.text())) {
+      errors.push(m.text());
+    }
+  });
+  await page.goto(site.url);
+  await page.waitForFunction(() => typeof home === "function");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  return { page, context, errors };
+}
+
+/** the names of the page's caches, sorted */
+export const cacheNames = (page) => page.evaluate(async () => (await caches.keys()).sort());
+
+/** waits until `names` are exactly the page's caches (removing old ones finishes a little after the new version takes over) */
+export async function waitForCaches(page, names, ms = 10000) {
+  const want = JSON.stringify([...names].sort());
+  const end = Date.now() + ms;
+  let got = "";
+  while (Date.now() < end) {
+    got = JSON.stringify(await cacheNames(page));
+    if (got === want) {
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`caches are ${got}, expected ${want}`);
+}

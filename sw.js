@@ -46,8 +46,18 @@ async function fill(name, list) {
 /* If the app's own files can't all be downloaded (a weak connection), the install fails and the working version
    stays. Libraries, icons and fonts never fail the install. */
 async function install() {
+  const had = await caches.has(VERSION);
   const app = await caches.open(VERSION);
-  await app.addAll(CORE.map(fresh));
+  try {
+    await app.addAll(CORE.map(fresh));
+  }
+  catch (e) {
+    /* a half-saved new version would sit in storage until the next update */
+    if (!had) {
+      await caches.delete(VERSION);
+    }
+    throw e;
+  }
   await fill(LIBS, STATIC);
   await fill(FONTS, FONT_SET);
 }
@@ -59,6 +69,18 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => !keep.includes(x)).map(x => caches.delete(x)))));
   self.clients.claim();
 });
+
+/* The page's own memory cache keeps scripts and styles it has loaded, and uses them again without asking the service
+   worker while they are fresh (GitHub Pages says 10 minutes). After an update, a reload could then pair the new page
+   with old scripts (v1.6.1: no What's new note). Marked no-cache, they always come back through the service worker. */
+function noCache(x) {
+  if (x.type === "error") {
+    return x;
+  }
+  const h = new Headers(x.headers);
+  h.set("Cache-Control", "no-cache");
+  return new Response(x.body, { status: x.status, statusText: x.statusText, headers: h });
+}
 
 /* the page, scripts and styles: from the network so updates show up, saved for offline use. If the network
    hasn't answered within NET_WAIT, the saved copy is used and the download still finishes in the background. */
@@ -79,7 +101,7 @@ function networkFirst(e, r) {
       if (!done && x) {
         done = true;
         clearTimeout(t);
-        ok(x);
+        ok(noCache(x));
       }
     };
     const t = setTimeout(() => caches.match(key).then(finish), NET_WAIT);
