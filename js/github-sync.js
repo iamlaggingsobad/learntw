@@ -157,7 +157,7 @@ async function ghNewDecks() {
       return;
     }
     const mb = f => Math.max(1, Math.round(f.size / 1048576)) + " MB";
-    box.innerHTML = `<div class="gh-h"><span>Also in your GitHub repo</span>${need.length > 1 ? `<button class="lnk" id="ghall" type="button">Install all (${need.length})</button>` : ""}</div>`;
+    box.innerHTML = `<div class="gh-h"><span>More books</span>${need.length > 1 ? `<button class="lnk" id="ghall" type="button">Install all (${need.length})</button>` : ""}</div>`;
     need.forEach((x, i) => {
       const r = document.createElement("div");
       r.className = "gh-row stg";

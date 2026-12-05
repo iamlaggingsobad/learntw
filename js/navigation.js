@@ -108,7 +108,8 @@ $("quit").onclick = () => {
 
 /* "More help" before you answer: the rest of the card, with what you are asked for still half blanked out
    (hintStr level 2), and the example with the word hidden. It used to show the whole card, which gave the answer
-   away just like "Show answer" did. Counts as a hint. */
+   away just like "Show answer" did. Counts as a hint. Only what the question doesn't already show is added: repeating
+   it pushed the answer box below the screen on an iPhone (B12). */
 
 function showInfo() {
   if (!cur) {
@@ -117,8 +118,9 @@ function showInfo() {
   const p = $("ip");
   const c = cur.c;
   p.textContent = "";
+  const onCard = $("qp").textContent + " " + ($("qx").classList.contains("hid") ? "" : $("qx").textContent);
   const add = (cls, t) => {
-    if (!t) {
+    if (!t || onCard.includes(t)) {
       return;
     }
     const d = document.createElement("div");
@@ -128,7 +130,8 @@ function showInfo() {
   };
   const asked = cur.intro ? "" : sess.a;
   const val = f => asked.includes(f) ? hintStr(f, c, 2) : c[f];
-  {
+  /* skipped when the question already shows the hanzi with pinyin over it */
+  if (!$("qp").querySelector("ruby")) {
     const rb = asked.includes("h") || asked.includes("p") ? null : rubyNode(c.h, c.p);
     if (rb) {
       const d = document.createElement("div");

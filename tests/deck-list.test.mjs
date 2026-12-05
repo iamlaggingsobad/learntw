@@ -21,7 +21,7 @@ after(async () => {
 const BOOKS = ["ACICC Book 2", "ACICC Book 3", "ACICC Book 4", "ACICC Book 5", "ACICC Book 6"];
 const RATE_LIMIT = { status: 403, contentType: "application/json", body: '{"message":"API rate limit exceeded"}', headers: { "Access-Control-Allow-Origin": "*" } };
 
-/** the names in the "Also in your GitHub repo" list on the home screen, or null while it is hidden */
+/** the names in the "More books" list on the home screen, or null while it is hidden */
 async function listed(page) {
   await page.evaluate(async () => {
     ghList = null;

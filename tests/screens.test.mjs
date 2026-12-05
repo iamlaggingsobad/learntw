@@ -84,7 +84,7 @@ test("Hint, then More help: part of the answer, never all of it", async () => {
   /* acceptance: More help shows the rest of the card with the answer half blanked out */
   const ip = await page.innerText("#ip");
   assert.ok(!ip.includes("李明華"), "More help gives the answer away: " + ip);
-  assert.ok(ip.includes("lǐ míng huá"), "More help shows the pinyin: " + ip);
+  assert.ok(ip.includes("李明"), "More help shows the start of the hanzi: " + ip);
   await matchScreen(page, "more-help");
   assert.deepEqual(errors, []);
   await context.close();
