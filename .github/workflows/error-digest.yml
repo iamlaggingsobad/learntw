@@ -1,0 +1,56 @@
+# Daily error digest, free and without a mail service: once a day this counts new app error reports and failed syncs
+# from the last 24 hours in the sync database. If there are any, the run fails on purpose, and GitHub emails the owner
+# (its default for failed scheduled runs). Details live in the admin panel (Health); this repo is public, so the log
+# shows counts only, never an error message.
+# Needs: secret CLOUDFLARE_API_TOKEN (already used by CI). Without it the job skips with a note.
+name: Error digest
+
+on:
+  schedule:
+    # daily 01:23 UTC (08:23 in Jakarta)
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    name: New errors in the last day
+    runs-on: ubuntu-latest
+    if: github.repository == 'iamlaggingsobad/learntw'
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: server
+      - name: Check for the Cloudflare token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::No CLOUDFLARE_API_TOKEN secret: skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        if: steps.token.outputs.ok == 'true'
+      - name: Count
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          since=$(( ($(date +%s) - 86400) * 1000 ))
+          day=$(date -u -d yesterday +%F)
+          out=$(npx wrangler d1 execute learntw --remote --json --command \
+            "SELECT (SELECT COUNT(*) FROM errors WHERE first_seen >= $since) AS new_errors,
+                    (SELECT COALESCE(SUM(count), 0) FROM errors WHERE last_seen >= $since) AS error_times,
+                    (SELECT COALESCE(SUM(n), 0) FROM api_fails WHERE day >= '$day') AS failed_syncs")
+          read -r e t f < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0];console.log(r.new_errors,r.error_times,r.failed_syncs)' <<< "$out")
+          echo "New error kinds: $e, error reports: $t, failed syncs: $f (last 24 h)"
+          echo "### Last 24 h: $e new error kinds, $t error reports, $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$e" -gt 0 ] || [ "$f" -gt 0 ]; then echo "::error::New errors or failed syncs: see the admin panel (Health)"; exit 1; fi

@@ -1,0 +1,272 @@
+/* The admin panel Worker (src/admin/) and what it changes in the API: Access checks, views, actions, audit log, cron. */
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import api from "../src/index.ts";
+import admin from "../src/admin/index.ts";
+import { setAccessCertFetcher } from "../src/admin/access.ts";
+import { DELETE_GRACE_DAYS, daily, maskEmail } from "../src/admin/api.ts";
+import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
+import { D1Shim } from "./d1-shim.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const CLIENT_ID = "test-client.apps.googleusercontent.com";
+const ORIGIN = "https://learntw.iamlaggingsobad.workers.dev";
+const ADMIN = "https://learntw-admin.test";
+const TEAM = "kleoteam";
+const AUD = "aud-tag-123";
+let env: any;
+let keys: CryptoKeyPair;
+let other: CryptoKeyPair;
+
+const gen = async () =>
+  (await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+
+before(async () => {
+  keys = await gen();
+  other = await gen();
+  const pub = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  setCertFetcher(async () => ({ keys: [{ ...pub, kid: "g1" }], maxAge: 3600 }));
+  setAccessCertFetcher(async (team) => (team === TEAM ? [{ ...pub, kid: "a1" }] : []));
+  env = {
+    DB: new D1Shim(join(here, "..", "migrations")),
+    GOOGLE_CLIENT_ID: CLIENT_ID,
+    ALLOWED_ORIGINS: ORIGIN,
+    ACCESS_TEAM: TEAM,
+    ACCESS_AUD: AUD,
+    ADMIN_EMAILS: "Kleo@example.com",
+    ADMIN_ACTIONS: "on",
+  };
+});
+
+const enc = (o: unknown) => b64urlEncode(new TextEncoder().encode(JSON.stringify(o)));
+async function jwt(claims: Record<string, unknown>, kid: string, key = keys.privateKey) {
+  const head = enc({ alg: "RS256", kid, typ: "JWT" });
+  const body = enc(claims);
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64urlEncode(sig)}`;
+}
+const now = () => Math.floor(Date.now() / 1000);
+const accessJwt = (over: Record<string, unknown> = {}, key?: CryptoKey) =>
+  jwt({ iss: `https://${TEAM}.cloudflareaccess.com`, aud: [AUD], email: "kleo@example.com", exp: now() + 600, iat: now(), ...over }, "a1", key);
+
+async function adm(method: string, path: string, body?: unknown, opts: { token?: string | null; origin?: string; header?: boolean } = {}) {
+  const headers: Record<string, string> = {};
+  const token = opts.token === undefined ? await accessJwt() : opts.token;
+  if (token) headers["Cf-Access-Jwt-Assertion"] = token;
+  if (method === "POST") {
+    headers["Content-Type"] = "application/json";
+    headers.Origin = opts.origin ?? ADMIN;
+    if (opts.header !== false) headers["X-LearnTW-Admin"] = "1";
+  }
+  const res = await admin.fetch(new Request(ADMIN + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  const text = await res.text();
+  let json: any = null;
+  try {
+    json = JSON.parse(text);
+  } catch {}
+  return { status: res.status, body: json, text, headers: res.headers };
+}
+
+let ipN = 0;
+async function call(method: string, path: string, body?: unknown, token?: string) {
+  const headers: Record<string, string> = { Origin: ORIGIN, "CF-Connecting-IP": `10.9.0.${++ipN}` };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await api.fetch(new Request("https://api.test" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, body: (await res.json().catch(() => null)) as any };
+}
+async function google(sub: string) {
+  const t = now();
+  const credential = await jwt({ iss: "https://accounts.google.com", aud: CLIENT_ID, iat: t, exp: t + 3600, sub, email: sub + "@example.com", name: sub }, "g1");
+  const r = await call("POST", "/auth/google", { credential, device: "device-aaaa" });
+  return r;
+}
+async function codeAccount(nickname: string) {
+  const r = await call("POST", "/auth/code/new", { device: "device-bbbb", nickname });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body as { token: string; code: string };
+}
+const idOf = async (nickOrEmailPart: string) => (await adm("GET", "/api/users?q=" + encodeURIComponent(nickOrEmailPart))).body.users[0].id as string;
+const push = (tok: string, extra: object = {}) =>
+  call("POST", "/sync/push", { device: "device-aaaa", clock: Date.now(), app: "v1.11.0", cards: [{ deck: "ACICC_Book1", mode: "h", card: "你|nǐ|you", rec: { b: 1, d: 0, s: 1, r: 1, w: 0, t: Date.now() - 1000 } }], ...extra }, tok);
+
+test("Access: no token, wrong key, team, audience, expiry or email are refused; setup missing fails closed", async () => {
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: null })).status, 401);
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: await accessJwt({}, other.privateKey) })).status, 401);
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: await accessJwt({ iss: "https://evil.cloudflareaccess.com" }) })).status, 401);
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: await accessJwt({ aud: ["other"] }) })).status, 401);
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: await accessJwt({ exp: now() - 10 }) })).status, 401);
+  assert.equal((await adm("GET", "/api/overview", undefined, { token: await accessJwt({ email: "friend@example.com" }) })).status, 403);
+  const ok = await adm("GET", "/api/me");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.admin, "kleo@example.com");
+  for (const k of ["ACCESS_TEAM", "ACCESS_AUD", "ADMIN_EMAILS"]) {
+    const saved = env[k];
+    env[k] = "";
+    assert.equal((await adm("GET", "/api/me")).status, 403, k);
+    env[k] = saved;
+  }
+});
+
+test("page is served with a strict CSP; the page itself needs Access too", async () => {
+  const r = await adm("GET", "/");
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<script src="\/admin.js">/);
+  assert.match(r.headers.get("Content-Security-Policy") ?? "", /script-src 'self'/);
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  assert.equal((await adm("GET", "/admin.js")).status, 200);
+  assert.equal((await adm("GET", "/", undefined, { token: null })).status, 401);
+});
+
+test("users list masks emails; showing one is logged", async () => {
+  await google("alice");
+  const r = await adm("GET", "/api/users?q=alice");
+  assert.equal(r.body.users.length, 1);
+  const u = r.body.users[0];
+  assert.equal(u.email, "a***@example.com");
+  assert.equal(u.google, true);
+  assert.ok(!("code_hash" in u));
+  assert.equal(maskEmail("x@y.z"), "x***@y.z");
+  const e = await adm("GET", `/api/users/${u.id}/email`);
+  assert.equal(e.body.email, "alice@example.com");
+  const log = (await adm("GET", "/api/log")).body.log;
+  assert.equal(log[0].action, "show-email");
+  assert.equal(log[0].admin, "kleo@example.com");
+  // search can't be used to inject LIKE wildcards
+  assert.equal((await adm("GET", "/api/users?q=%25")).body.users.length, 0);
+});
+
+test("push records last sync and app version", async () => {
+  const s = await google("bob");
+  assert.equal((await push(s.body.token)).status, 200);
+  const u = (await adm("GET", "/api/users?q=bob")).body.users[0];
+  assert.equal(u.app, "v1.11.0");
+  assert.ok(u.synced > 0);
+  assert.equal(u.cards, 1);
+  const usage = (await adm("GET", "/api/usage")).body;
+  assert.ok(usage.books.some((b: any) => b.deck === "ACICC_Book1"));
+  assert.ok(usage.versions.some((v: any) => v.app === "v1.11.0"));
+});
+
+test("POST needs the header and same Origin, and ADMIN_ACTIONS on", async () => {
+  const id = await idOf("alice");
+  assert.equal((await adm("POST", `/api/users/${id}/signout`, {}, { header: false })).status, 403);
+  assert.equal((await adm("POST", `/api/users/${id}/signout`, {}, { origin: "https://evil.example" })).status, 403);
+  env.ADMIN_ACTIONS = "off";
+  assert.equal((await adm("POST", `/api/users/${id}/signout`, {})).status, 403);
+  env.ADMIN_ACTIONS = "on";
+  assert.equal((await adm("POST", `/api/users/not-an-id/signout`, {})).status, 400);
+  assert.equal((await adm("POST", `/api/users/${id}/nonsense`, {})).status, 404);
+});
+
+test("reset code: new code signs in, old one doesn't, code devices signed out", async () => {
+  const c = await codeAccount("Mei");
+  const id = await idOf("Mei");
+  const r = await adm("POST", `/api/users/${id}/reset-code`, {});
+  assert.equal(r.status, 200);
+  assert.match(r.body.code, /^[0-9A-Z]{4}(-[0-9A-Z]{4}){4}$/);
+  assert.equal((await call("GET", "/me", undefined, c.token)).status, 401);
+  assert.equal((await call("POST", "/auth/code", { code: c.code, device: "device-cccc" })).status, 401);
+  assert.equal((await call("POST", "/auth/code", { code: r.body.code, device: "device-cccc" })).status, 200);
+  const log = (await adm("GET", "/api/log")).body.log[0];
+  assert.equal(log.action, "reset-code");
+  assert.ok(!JSON.stringify(log).includes(r.body.code.replace(/-/g, "")), "the code is never logged");
+});
+
+test("unlink Google needs a code; afterwards Google signs into a new empty account", async () => {
+  const id = await idOf("alice");
+  assert.equal((await adm("POST", `/api/users/${id}/unlink-google`, {})).status, 409);
+  const code = (await adm("POST", `/api/users/${id}/reset-code`, {})).body.code;
+  assert.equal((await adm("POST", `/api/users/${id}/unlink-google`, {})).status, 200);
+  const u = (await adm("GET", "/api/users?q=" + id)).body.users[0];
+  assert.equal(u.google, false);
+  assert.equal(u.email, null);
+  assert.equal((await call("POST", "/auth/code", { code, device: "device-dddd" })).status, 200);
+});
+
+test("block: signed out, can't sign in or sync; unblock restores", async () => {
+  const s = await google("carol");
+  const id = await idOf("carol");
+  assert.equal((await adm("POST", `/api/users/${id}/block`, { reason: "spam" })).status, 200);
+  assert.equal((await call("GET", "/me", undefined, s.body.token)).status, 401);
+  assert.equal((await google("carol")).status, 403);
+  assert.equal((await adm("GET", "/api/log")).body.log[0].detail, "spam");
+  assert.equal((await adm("POST", `/api/users/${id}/unblock`, {})).status, 200);
+  assert.equal((await google("carol")).status, 200);
+});
+
+test("sign out everywhere ends every session", async () => {
+  const s = await google("dave");
+  const id = await idOf("dave");
+  assert.equal((await adm("POST", `/api/users/${id}/signout`, {})).status, 200);
+  assert.equal((await call("GET", "/me", undefined, s.body.token)).status, 401);
+  assert.equal((await google("dave")).status, 200);
+});
+
+test("delete is undoable until the cron wipes it", async () => {
+  const s = await google("erin");
+  await push(s.body.token);
+  const id = await idOf("erin");
+  assert.equal((await adm("POST", `/api/users/${id}/delete`, {})).status, 200);
+  assert.equal((await google("erin")).status, 401);
+  assert.equal((await adm("POST", `/api/users/${id}/undelete`, {})).status, 200);
+  assert.equal((await google("erin")).status, 200);
+  await adm("POST", `/api/users/${id}/delete`, {});
+  assert.equal(await daily(env), 0, "not yet");
+  const later = Date.now() + (DELETE_GRACE_DAYS + 1) * 86_400_000;
+  assert.equal(await daily(env, later), 1);
+  assert.equal((await adm("GET", "/api/users?q=" + id)).body.users.length, 0);
+  const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE user_id = ?").bind(id).first();
+  assert.equal(left.n, 0);
+  const log = (await adm("GET", "/api/log")).body.log;
+  assert.ok(log.some((x: any) => x.action === "wipe" && x.user_id === id), "audit log outlives the account");
+});
+
+test("export holds the account's data and is logged", async () => {
+  const id = await idOf("bob");
+  const r = await adm("GET", `/api/users/${id}/export`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("Content-Disposition") ?? "", /attachment/);
+  assert.equal(r.body.cards.length, 1);
+  assert.equal(r.body.account.email, "bob@example.com");
+  assert.equal((await adm("GET", "/api/log")).body.log[0].action, "export");
+});
+
+test("pause sync: pushes get 503, pulls still work; failures are counted", async () => {
+  const s = await google("bob");
+  assert.equal((await adm("POST", "/api/flags", { syncPaused: true })).status, 200);
+  assert.equal((await adm("GET", "/api/overview")).body.syncPaused, true);
+  assert.equal((await push(s.body.token)).status, 503);
+  assert.equal((await call("GET", "/sync/pull?device=device-aaaa&since=0", undefined, s.body.token)).status, 200);
+  assert.equal((await adm("POST", "/api/flags", { syncPaused: false })).status, 200);
+  assert.equal((await push(s.body.token)).status, 200);
+  const f = (await adm("GET", "/api/fails")).body.fails;
+  assert.ok(f.some((x: any) => x.route === "POST /sync/push" && x.status === 503 && x.n >= 1));
+  // a made-up token is not counted (strangers could fill the table)
+  await call("POST", "/sync/push", {}, "x".repeat(40));
+  assert.ok(!(await adm("GET", "/api/fails")).body.fails.some((x: any) => x.status === 401));
+});
+
+test("junk: old empty code accounts listed and removed; Google accounts never", async () => {
+  await codeAccount("junky");
+  const id = await idOf("junky");
+  await env.DB.prepare("UPDATE users SET created_at = ? WHERE id = ?").bind(Date.now() - 40 * 86_400_000, id).run();
+  const j = (await adm("GET", "/api/junk")).body.users;
+  assert.ok(j.some((u: any) => u.id === id));
+  assert.ok(j.every((u: any) => !u.google));
+  const bob = await idOf("bob");
+  const r = await adm("POST", "/api/junk/remove", { ids: [id, bob] });
+  assert.equal(r.status, 200);
+  assert.ok((await adm("GET", "/api/users?q=" + id)).body.users[0].deleted);
+  assert.ok(!(await adm("GET", "/api/users?q=" + bob)).body.users[0].deleted, "a Google account is never junk");
+});
+
+test("overview counts", async () => {
+  const o = (await adm("GET", "/api/overview")).body;
+  assert.ok(o.users >= 5);
+  assert.ok(o.google >= 3);
+  assert.equal(o.dbFreeBytes, 5_000_000_000);
+  assert.equal((await adm("GET", "/api/errors")).status, 200);
+});

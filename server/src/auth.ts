@@ -118,8 +118,16 @@ export interface UserRow {
   name: string | null;
   nickname: string | null;
   code_hash: string | null;
+  blocked_at: number | null;
+  deleted_at: number | null;
 }
-export const USER_COLS = "id, google_sub, email, name, nickname, code_hash";
+export const USER_COLS = "id, google_sub, email, name, nickname, code_hash, blocked_at, deleted_at";
+
+/** Refuses an account the admin blocked or deleted (src/admin/). */
+export function allowed(u: Pick<UserRow, "blocked_at" | "deleted_at">): void {
+  if (u.deleted_at) throw new HttpError(401, "account not found");
+  if (u.blocked_at) throw new HttpError(403, "this account is blocked");
+}
 
 /** An account made with a sync code has the placeholder google_sub "code:<id>" until Google is linked (0005_sync_codes.sql). */
 export const hasGoogle = (u: Pick<UserRow, "google_sub">): boolean => !u.google_sub.startsWith("code:");
@@ -156,6 +164,7 @@ export async function signInWithGoogle(req: Request, env: Env): Promise<Response
     .run();
   const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE google_sub = ?`).bind(c.sub).first<UserRow>();
   if (!user) throw new Error("user row missing after insert");
+  allowed(user);
 
   const token = await newSession(env, user.id, dev, "google");
   return json({ token, user: userOut(user) } satisfies SignInResult);
@@ -172,10 +181,13 @@ export async function requireUser(req: Request, env: Env): Promise<Session> {
   if (!m) throw new HttpError(401, "sign in first");
   const tokenHash = await sha256hex(m[1]);
   const now = Date.now();
-  const s = await env.DB.prepare("SELECT user_id, expires_at, last_used FROM sessions WHERE token_hash = ?")
+  const s = await env.DB.prepare(
+    "SELECT s.user_id, s.expires_at, s.last_used, u.blocked_at, u.deleted_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?",
+  )
     .bind(tokenHash)
-    .first<{ user_id: string; expires_at: number; last_used: number }>();
+    .first<{ user_id: string; expires_at: number; last_used: number; blocked_at: number | null; deleted_at: number | null }>();
   if (!s || s.expires_at < now) throw new HttpError(401, "session expired, sign in again");
+  allowed(s); // blocking signs out every device too; this is the second lock
   // Sliding expiry, written at most once a day so normal use doesn't cost a write per request.
   if (now - s.last_used > DAY_MS) {
     await env.DB.prepare("UPDATE sessions SET last_used = ?, expires_at = ? WHERE token_hash = ?")

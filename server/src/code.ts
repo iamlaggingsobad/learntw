@@ -12,7 +12,7 @@
    (CODE_NEW_PER_DAY), and code accounts that never stored anything are deleted after EMPTY_DAYS. */
 
 import type { CodeBody, CodeResult, LinkGoogleBody, MeResult, NewCodeBody, NewCodeResult, OkResult, SignInResult } from "../../shared/api";
-import { Session, USER_COLS, UserRow, hasGoogle, newSession, sha256hex, userOut, verifyGoogleToken } from "./auth";
+import { Session, USER_COLS, UserRow, allowed, hasGoogle, newSession, sha256hex, userOut, verifyGoogleToken } from "./auth";
 import { DAY_MS, Env, HttpError, clientIp, device, json, readJson, str } from "./http";
 
 /* Crockford's base 32: no I, L, O or U, so nothing looks like something else */
@@ -57,7 +57,7 @@ export function newCode(): string {
   return body + checkChar(body);
 }
 
-const codeHash = (c: string) => sha256hex("learntw-code:" + normCode(c));
+export const codeHash = (c: string) => sha256hex("learntw-code:" + normCode(c));
 
 const nick = (v: unknown): string | null => {
   if (v == null || v === "") return null;
@@ -99,7 +99,7 @@ export async function newCodeAccount(req: Request, env: Env): Promise<Response> 
     ).bind(id, "code:" + id, now, await codeHash(code), now, nickname),
   ]);
   const token = await newSession(env, id, dev, "code");
-  const user = userOut({ id, google_sub: "code:" + id, email: null, name: null, nickname, code_hash: "x" });
+  const user = userOut({ id, google_sub: "code:" + id, email: null, name: null, nickname, code_hash: "x", blocked_at: null, deleted_at: null });
   return json({ token, code: fmtCode(code), user } satisfies NewCodeResult);
 }
 
@@ -111,6 +111,7 @@ export async function signInWithCode(req: Request, env: Env): Promise<Response> 
   if (codeState(raw) !== "ok") throw new HttpError(400, "that code has a typo, check it again");
   const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE code_hash = ?`).bind(await codeHash(raw)).first<UserRow>();
   if (!user) throw new HttpError(401, "no account has this code, check it again");
+  allowed(user);
   const token = await newSession(env, user.id, dev, "code");
   return json({ token, user: userOut(user) } satisfies SignInResult);
 }
@@ -151,7 +152,10 @@ export async function linkGoogle(req: Request, env: Env, s: Session): Promise<Re
   if (me.google_sub === c.sub) return json({ user: userOut(me) } satisfies MeResult);
   if (hasGoogle(me)) throw new HttpError(409, "this account is already linked to a Google account");
 
-  const other = await env.DB.prepare("SELECT id, used FROM users WHERE google_sub = ?").bind(c.sub).first<{ id: string; used: number }>();
+  const other = await env.DB.prepare("SELECT id, used, blocked_at, deleted_at FROM users WHERE google_sub = ?")
+    .bind(c.sub)
+    .first<{ id: string; used: number; blocked_at: number | null; deleted_at: number | null }>();
+  if (other && (other.blocked_at || other.deleted_at)) throw new HttpError(403, "that Google account can't be linked");
   if (other && other.used > 0) {
     throw new HttpError(409, "that Google account already has its own progress. Sign in with Google on this device instead, or use another Google account");
   }

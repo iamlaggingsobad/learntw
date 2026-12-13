@@ -52,3 +52,4 @@ plan/
 # Old GitHub-file progress sync (removed in favour of account sync); never commit progress exports
 progress/
 typein-progress*.json
+dist-admin/

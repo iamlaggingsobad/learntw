@@ -139,6 +139,14 @@ session token, valid 90 days and renewed on use. Only a SHA-256 hash of the toke
 `POST /me/google` links Google to it. New code accounts are limited per IP address and per day, and empty ones are
 deleted after 30 days. Details in `plan/ARCHITECTURE.md` (Accounts and sync).
 
+**Admin panel** (`src/admin/`, `wrangler.admin.toml`). A second Worker, `learntw-admin`, on the same database and its
+own workers.dev address, behind Cloudflare Access (only the owner's email, one-time PIN). The Worker checks Access's
+signed JWT again itself (`src/admin/access.ts`), and refuses everything until its secrets are set. It shows accounts
+(emails masked, click to show; logged), usage, app errors and failed syncs, and can make a new sync code, unlink
+Google, sign out everywhere, block, delete (undoable for 7 days; a daily cron wipes it), clean up junk code accounts,
+export an account's data, and pause sync. Every action goes to `admin_log`. `ADMIN_ACTIONS = "off"` makes it
+read-only. Setup: `plan/OPERATIONS.md` › Admin panel.
+
 **Isolation.** Every table's primary key starts with `user_id`, and every query takes the user id from the
 session, never from the request. Tested: a user id sent in a request body is ignored.
 

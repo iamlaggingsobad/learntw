@@ -78,6 +78,8 @@ export interface PushBody {
   device: string;
   /** the device's Date.now() when it sent the push (older apps leave it out) */
   clock?: number;
+  /** the app's version, e.g. v1.11.0 (shown in the admin panel; older apps leave it out) */
+  app?: string;
   cards?: SyncCard[];
   notes?: SyncNote[];
   days?: SyncDay[];

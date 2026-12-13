@@ -45,6 +45,8 @@ jobs:
       - run: npm test
       # checks wrangler.toml (bindings, rate limits) and bundles the Worker, without uploading anything
       - run: npx wrangler deploy --dry-run --outdir dist
+      # the admin panel Worker (wrangler.admin.toml), checked the same way
+      - run: npx wrangler deploy --dry-run --config wrangler.admin.toml --outdir dist-admin
 
   app:
     name: App (browser)
@@ -143,6 +145,10 @@ jobs:
       - name: Deploy the Worker
         if: steps.token.outputs.ok == 'true'
         run: npx wrangler deploy
+      # the admin panel: same database, own address, behind Cloudflare Access (plan/OPERATIONS.md › Admin panel)
+      - name: Deploy the admin panel
+        if: steps.token.outputs.ok == 'true'
+        run: npx wrangler deploy --config wrangler.admin.toml
 
   tag:
     name: Tag the release

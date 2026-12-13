@@ -1,0 +1,292 @@
+/* The admin panel's JSON API: what it shows, and what it can do. Every action writes a row to admin_log first, in the
+   same batch as the change, so nothing happens without a record. Card contents and notes are never shown, only counts;
+   sync codes can't be shown (only their hash is stored), only replaced. */
+
+import { hasGoogle } from "../auth";
+import { codeHash, fmtCode, newCode } from "../code";
+import { DAY_MS, Env, HttpError, json, readJson } from "../http";
+
+/** Accounts the admin deleted are wiped for good this many days later (the daily cron); until then it can be undone. */
+export const DELETE_GRACE_DAYS = 7;
+/** Junk: sync code accounts with no Google, made over JUNK_DAYS ago, that stored nothing or haven't synced in JUNK_IDLE_DAYS. */
+export const JUNK_DAYS = 30;
+export const JUNK_IDLE_DAYS = 180;
+/** D1 free plan, for the usage bar */
+export const D1_FREE_BYTES = 5_000_000_000;
+
+const TABLES = ["cards", "notes", "days", "stamps", "reviews", "sessions"];
+const dayStr = (t: number) => new Date(t).toISOString().slice(0, 10);
+const ID_RE = /^[0-9a-f-]{36}$/;
+
+/** "f***@gmail.com": enough to tell accounts apart without showing the address. */
+export const maskEmail = (e: string | null): string | null => {
+  if (!e) return null;
+  const at = e.indexOf("@");
+  return at < 1 ? "***" : e[0] + "***" + e.slice(at);
+};
+
+const log = (env: Env, admin: string, action: string, userId: string | null, detail: string | null = null) =>
+  env.DB.prepare("INSERT INTO admin_log (at, admin, action, user_id, detail) VALUES (?, ?, ?, ?, ?)").bind(Date.now(), admin, action, userId, detail);
+
+interface Row {
+  id: string;
+  google_sub: string;
+  email: string | null;
+  name: string | null;
+  nickname: string | null;
+  code_hash: string | null;
+  code_at: number | null;
+  created_at: number;
+  used: number;
+  seen_at: number | null;
+  app_version: string | null;
+  blocked_at: number | null;
+  deleted_at: number | null;
+  last_used: number | null;
+  sessions: number;
+  cards: number;
+}
+
+const USER_SQL = `SELECT u.id, u.google_sub, u.email, u.name, u.nickname, u.code_hash, u.code_at, u.created_at, u.used, u.seen_at,
+    u.app_version, u.blocked_at, u.deleted_at,
+    (SELECT MAX(last_used) FROM sessions WHERE user_id = u.id) AS last_used,
+    (SELECT COUNT(*) FROM sessions WHERE user_id = u.id) AS sessions,
+    (SELECT COUNT(*) FROM cards WHERE user_id = u.id) AS cards
+  FROM users u`;
+
+const userOut = (r: Row) => ({
+  id: r.id,
+  nickname: r.nickname,
+  name: r.name,
+  email: maskEmail(r.email),
+  google: hasGoogle(r),
+  code: !!r.code_hash,
+  codeAt: r.code_at,
+  created: r.created_at,
+  seen: Math.max(r.seen_at ?? 0, r.last_used ?? 0) || null,
+  synced: r.seen_at,
+  app: r.app_version,
+  used: r.used,
+  cards: r.cards,
+  sessions: r.sessions,
+  blocked: r.blocked_at,
+  deleted: r.deleted_at,
+});
+
+async function getUser(env: Env, id: string): Promise<Row> {
+  if (!ID_RE.test(id)) throw new HttpError(400, "invalid account id");
+  const r = await env.DB.prepare(`${USER_SQL} WHERE u.id = ?`).bind(id).first<Row>();
+  if (!r) throw new HttpError(404, "no such account");
+  return r;
+}
+
+/* ---------------- views (read only) ---------------- */
+
+export async function overview(env: Env): Promise<Response> {
+  const now = Date.now();
+  const week = dayStr(now - 6 * DAY_MS);
+  const counts = await env.DB.prepare(
+    `SELECT COUNT(*) AS users,
+       SUM(google_sub NOT LIKE 'code:%') AS google,
+       SUM(code_hash IS NOT NULL) AS code,
+       SUM(blocked_at IS NOT NULL) AS blocked,
+       SUM(deleted_at IS NOT NULL) AS deleted,
+       SUM(used) AS used
+     FROM users`,
+  ).first<Record<string, number | null>>();
+  const active = await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM days WHERE day >= ?").bind(week).first<{ n: number }>();
+  const errors = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(count), 0) AS times FROM errors WHERE last_seen >= ?").bind(now - 7 * DAY_MS).first<{ n: number; times: number }>();
+  const fails = await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM api_fails WHERE day >= ?").bind(week).first<{ n: number }>();
+  const paused = await env.DB.prepare("SELECT v FROM flags WHERE k = 'sync_paused'").all<{ v: string }>();
+  const size = (paused.meta as { size_after?: number } | undefined)?.size_after ?? null;
+  return json({
+    users: counts?.users ?? 0,
+    google: counts?.google ?? 0,
+    code: counts?.code ?? 0,
+    blocked: counts?.blocked ?? 0,
+    deleted: counts?.deleted ?? 0,
+    activeWeek: active?.n ?? 0,
+    errorsWeek: errors?.n ?? 0,
+    errorTimesWeek: errors?.times ?? 0,
+    failsWeek: fails?.n ?? 0,
+    syncPaused: paused.results?.[0]?.v === "1",
+    dbBytes: size,
+    dbFreeBytes: D1_FREE_BYTES,
+    storedChars: counts?.used ?? 0,
+  });
+}
+
+export async function users(url: URL, env: Env): Promise<Response> {
+  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 60);
+  const like = `%${q.replace(/[%_\\]/g, (c) => "\\" + c)}%`;
+  const rows = q
+    ? await env.DB.prepare(`${USER_SQL} WHERE u.nickname LIKE ?1 ESCAPE '\\' OR u.name LIKE ?1 ESCAPE '\\' OR u.email LIKE ?1 ESCAPE '\\' OR u.id = ?2 ORDER BY u.created_at DESC LIMIT 200`).bind(like, q).all<Row>()
+    : await env.DB.prepare(`${USER_SQL} ORDER BY u.created_at DESC LIMIT 200`).all<Row>();
+  return json({ users: (rows.results ?? []).map(userOut) });
+}
+
+export async function errors(env: Env): Promise<Response> {
+  const r = await env.DB.prepare("SELECT version, kind, message, source, stack, browser, count, first_seen, last_seen FROM errors ORDER BY last_seen DESC LIMIT 50").all();
+  return json({ errors: r.results ?? [] });
+}
+
+export async function fails(env: Env): Promise<Response> {
+  const r = await env.DB.prepare("SELECT day, route, status, n FROM api_fails WHERE day >= ? ORDER BY day DESC, n DESC").bind(dayStr(Date.now() - 13 * DAY_MS)).all();
+  return json({ fails: r.results ?? [] });
+}
+
+export async function usage(env: Env): Promise<Response> {
+  const now = Date.now();
+  const since = dayStr(now - 29 * DAY_MS);
+  const perDay = await env.DB.prepare("SELECT day, SUM(n) AS answers, COUNT(DISTINCT user_id) AS users FROM days WHERE day >= ? GROUP BY day ORDER BY day").bind(since).all();
+  const books = await env.DB.prepare("SELECT deck, COUNT(DISTINCT user_id) AS users, COUNT(*) AS cards FROM cards GROUP BY deck ORDER BY users DESC, cards DESC LIMIT 20").all();
+  const signups = await env.DB.prepare(
+    `SELECT date(created_at / 1000, 'unixepoch') AS day, SUM(google_sub LIKE 'code:%') AS code, SUM(google_sub NOT LIKE 'code:%') AS google
+     FROM users WHERE created_at >= ? GROUP BY day ORDER BY day`,
+  ).bind(now - 29 * DAY_MS).all();
+  const versions = await env.DB.prepare("SELECT COALESCE(app_version, '?') AS app, COUNT(*) AS users FROM users WHERE deleted_at IS NULL GROUP BY app ORDER BY users DESC").all();
+  return json({ perDay: perDay.results ?? [], books: books.results ?? [], signups: signups.results ?? [], versions: versions.results ?? [] });
+}
+
+export async function junk(env: Env): Promise<Response> {
+  const now = Date.now();
+  const r = await env.DB.prepare(
+    `${USER_SQL} WHERE u.google_sub LIKE 'code:%' AND u.deleted_at IS NULL AND u.created_at < ?
+       AND (u.used = 0 OR MAX(COALESCE(u.seen_at, 0), COALESCE((SELECT MAX(last_used) FROM sessions WHERE user_id = u.id), 0), u.created_at) < ?) ORDER BY u.created_at LIMIT 200`,
+  ).bind(now - JUNK_DAYS * DAY_MS, now - JUNK_IDLE_DAYS * DAY_MS).all<Row>();
+  return json({ users: (r.results ?? []).map(userOut) });
+}
+
+export async function auditLog(env: Env): Promise<Response> {
+  const r = await env.DB.prepare("SELECT at, admin, action, user_id, detail FROM admin_log ORDER BY at DESC LIMIT 200").all();
+  return json({ log: r.results ?? [] });
+}
+
+/* ---------------- looking closer (logged) ---------------- */
+
+export async function showEmail(env: Env, admin: string, id: string): Promise<Response> {
+  const u = await getUser(env, id);
+  await log(env, admin, "show-email", id).run();
+  return json({ email: u.email });
+}
+
+/** Everything stored for one account, as JSON (for a "send me my data" request). Not a backup file the app can open:
+    the app's backups hold the books' cards too, which the server never has. */
+export async function exportUser(env: Env, admin: string, id: string): Promise<Response> {
+  const u = await getUser(env, id);
+  const [cards, notes, days, stamps, reviews] = await Promise.all(
+    ["SELECT deck, mode, card, rec, updated_at FROM cards", "SELECT deck, card, text, t, updated_at FROM notes", "SELECT device, day, n, ok FROM days", "SELECT k, day FROM stamps",
+      "SELECT id, device, deck, mode, card, t, g, ms, el, iv, x FROM reviews"].map((sql) => env.DB.prepare(`${sql} WHERE user_id = ?`).bind(id).all()),
+  );
+  await log(env, admin, "export", id).run();
+  const body = {
+    exported: new Date().toISOString(),
+    account: { id: u.id, nickname: u.nickname, name: u.name, email: u.email, created: new Date(u.created_at).toISOString(), google: hasGoogle(u), code: !!u.code_hash },
+    cards: (cards.results as { rec: string }[]).map((c) => ({ ...c, rec: JSON.parse(c.rec) })),
+    notes: notes.results,
+    days: days.results,
+    stamps: stamps.results,
+    reviews: reviews.results,
+  };
+  return new Response(JSON.stringify(body, null, 1), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="learntw-account-${id.slice(0, 8)}.json"`, "Cache-Control": "no-store" },
+  });
+}
+
+/* ---------------- actions ---------------- */
+
+export async function action(req: Request, env: Env, admin: string, id: string, what: string): Promise<Response> {
+  const u = await getUser(env, id);
+  const db = env.DB;
+  const now = Date.now();
+  const killAll = db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id);
+  switch (what) {
+    case "reset-code": {
+      if (u.deleted_at) throw new HttpError(409, "account is deleted, undo that first");
+      const code = newCode();
+      await db.batch([
+        log(env, admin, "reset-code", id, u.code_hash ? "replaced" : "added"),
+        db.prepare("UPDATE users SET code_hash = ?, code_at = ? WHERE id = ?").bind(await codeHash(code), now, id),
+        db.prepare("DELETE FROM sessions WHERE user_id = ? AND via = 'code'").bind(id),
+      ]);
+      return json({ code: fmtCode(code) });
+    }
+    case "unlink-google": {
+      if (!hasGoogle(u)) throw new HttpError(409, "no Google account linked");
+      if (!u.code_hash) throw new HttpError(409, "make a sync code first, or the account can't be reached any more");
+      await db.batch([
+        log(env, admin, "unlink-google", id, u.email),
+        db.prepare("UPDATE users SET google_sub = 'code:' || id, email = NULL, name = NULL WHERE id = ?").bind(id),
+        db.prepare("DELETE FROM sessions WHERE user_id = ? AND (via IS NULL OR via = 'google')").bind(id),
+      ]);
+      return json({ ok: true });
+    }
+    case "delete":
+      if (u.deleted_at) return json({ ok: true });
+      await db.batch([log(env, admin, "delete", id, u.nickname ?? u.email), db.prepare("UPDATE users SET deleted_at = ? WHERE id = ?").bind(now, id), killAll]);
+      return json({ ok: true, wipeAt: now + DELETE_GRACE_DAYS * DAY_MS });
+    case "undelete":
+      await db.batch([log(env, admin, "undelete", id), db.prepare("UPDATE users SET deleted_at = NULL WHERE id = ?").bind(id)]);
+      return json({ ok: true });
+    case "block": {
+      const body = await readJson<{ reason: string }>(req, 2_000);
+      const reason = typeof body.reason === "string" ? body.reason.slice(0, 200) : null;
+      await db.batch([log(env, admin, "block", id, reason), db.prepare("UPDATE users SET blocked_at = ? WHERE id = ?").bind(now, id), killAll]);
+      return json({ ok: true });
+    }
+    case "unblock":
+      await db.batch([log(env, admin, "unblock", id), db.prepare("UPDATE users SET blocked_at = NULL WHERE id = ?").bind(id)]);
+      return json({ ok: true });
+    case "signout":
+      await db.batch([log(env, admin, "signout", id, `${u.sessions} sessions`), killAll]);
+      return json({ ok: true });
+    default:
+      throw new HttpError(404, "no such action");
+  }
+}
+
+/** POST /api/junk/remove { ids }: deletes (undoably, like "delete") the junk accounts picked in the panel. */
+export async function removeJunk(req: Request, env: Env, admin: string): Promise<Response> {
+  const body = await readJson<{ ids: string[] }>(req, 20_000);
+  const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ID_RE.test(x)).slice(0, 200) : [];
+  if (!ids.length) throw new HttpError(400, "no accounts picked");
+  const now = Date.now();
+  const stmts = ids.flatMap((id) => [
+    log(env, admin, "delete", id, "junk cleanup"),
+    // only accounts that still are junk: no Google, not deleted already
+    env.DB.prepare("UPDATE users SET deleted_at = ? WHERE id = ? AND google_sub LIKE 'code:%' AND deleted_at IS NULL").bind(now, id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+  ]);
+  await env.DB.batch(stmts);
+  return json({ ok: true, n: ids.length });
+}
+
+/** POST /api/flags { syncPaused } */
+export async function setFlags(req: Request, env: Env, admin: string): Promise<Response> {
+  const body = await readJson<{ syncPaused: boolean }>(req, 1_000);
+  if (typeof body.syncPaused !== "boolean") throw new HttpError(400, "invalid syncPaused");
+  await env.DB.batch([
+    log(env, admin, body.syncPaused ? "pause-sync" : "resume-sync", null),
+    body.syncPaused
+      ? env.DB.prepare("INSERT INTO flags (k, v) VALUES ('sync_paused', '1') ON CONFLICT (k) DO UPDATE SET v = '1'")
+      : env.DB.prepare("DELETE FROM flags WHERE k = 'sync_paused'"),
+  ]);
+  return json({ ok: true });
+}
+
+/* ---------------- daily cron ---------------- */
+
+/** Wipes accounts deleted over DELETE_GRACE_DAYS ago, and drops old failure counts. */
+export async function daily(env: Env, now = Date.now()): Promise<number> {
+  const due = await env.DB.prepare("SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT 50").bind(now - DELETE_GRACE_DAYS * DAY_MS).all<{ id: string }>();
+  const ids = (due.results ?? []).map((r) => r.id);
+  for (const id of ids) {
+    await env.DB.batch([
+      ...TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
+      env.DB.prepare("DELETE FROM users WHERE id = ? AND deleted_at IS NOT NULL").bind(id),
+      log(env, "cron", "wipe", id),
+    ]);
+  }
+  await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
+  return ids.length;
+}

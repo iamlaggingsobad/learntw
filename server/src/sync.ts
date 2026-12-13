@@ -21,6 +21,7 @@ import { MODE_RE, REVIEW_ROOM, reviewStatements } from "./reviews";
 const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several requests
 const PAGE = 2000; // cards per pull page
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SEEN_EVERY = 3_600_000; // users.seen_at is written at most once an hour
 const CLOCK_SLACK = 2 * 60_000; // ordinary drift and network delay stay below this; only a really wrong clock is corrected
 /* The quiz modes the app keeps progress for (MODE_RE, in reviews.ts): "c" (the old shared record), and h/p/e
    combinations, "s:" for sentences. */
@@ -54,7 +55,11 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     reviews = list(b.reviews, "reviews");
   if (cards.length + notes.length + days.length + stamps.length + reviews.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
 
-  const used = await env.DB.prepare("SELECT used FROM users WHERE id = ?").bind(userId).first<{ used: number }>();
+  const used = await env.DB.prepare("SELECT used, seen_at, app_version, (SELECT v FROM flags WHERE k = 'sync_paused') AS paused FROM users WHERE id = ?")
+    .bind(userId)
+    .first<{ used: number; seen_at: number | null; app_version: string | null; paused: string | null }>();
+  // the admin's switch for risky database work: pulls still work, nothing is written
+  if (used?.paused === "1") throw new HttpError(503, "sync is paused for maintenance, try again later", { "Retry-After": "600" });
   if (used && used.used >= USAGE_CAP) throw new HttpError(413, "this account's online storage is full");
 
   const now = Date.now();
@@ -156,6 +161,11 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
       const day = historyAt.get(i + j);
       if (day && !changes) skipped.push(day);
     });
+  }
+  // for the admin panel: when the account last synced, and from which app version (at most one write an hour)
+  const app = typeof b.app === "string" && /^v\d+\.\d+\.\d+$/.test(b.app) ? b.app : null;
+  if (stored && used && (!used.seen_at || now - used.seen_at > SEEN_EVERY || (app && app !== used.app_version))) {
+    await db.prepare("UPDATE users SET seen_at = ?, app_version = COALESCE(?, app_version) WHERE id = ?").bind(now, app, userId).run();
   }
   return json({ stored, skew, now, skipped, reviews: storedReviews, reviewsFull } satisfies PushResult);
 }

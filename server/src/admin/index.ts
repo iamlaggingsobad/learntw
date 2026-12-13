@@ -1,0 +1,83 @@
+/* LearnTW admin panel: a second Worker on the same D1 database as the API, on its own workers.dev address, behind
+   Cloudflare Access (see access.ts and plan/OPERATIONS.md). Not linked from the app.
+
+   Pages:  GET /  (the panel), /admin.js, /admin.css
+   API:    GET  /api/overview | /api/users?q= | /api/errors | /api/fails | /api/usage | /api/junk | /api/log
+           GET  /api/users/:id/email      the full email (logged)
+           GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
+           POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, signout
+           POST /api/junk/remove          { ids }
+           POST /api/flags                { syncPaused }
+   Actions (POST) only work when ADMIN_ACTIONS = "on" (wrangler.admin.toml), so the panel can go live read-only first.
+   Cron (daily): wipes accounts deleted DELETE_GRACE_DAYS ago (api.ts). */
+
+import { Env, HttpError, json, rateLimit, withHeaders } from "../http";
+import { AccessEnv, requireAdmin } from "./access";
+import * as api from "./api";
+import { CSS, HTML, JS } from "./page";
+
+export interface AdminEnv extends Env, AccessEnv {
+  ADMIN_LIMIT?: RateLimit;
+  ADMIN_ACTIONS?: string;
+}
+
+const SECURITY = {
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "no-store",
+  "X-Robots-Tag": "noindex",
+};
+
+const page = (body: string, type: string) => new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8` } });
+
+async function route(req: Request, env: AdminEnv): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const admin = await requireAdmin(req, env);
+  await rateLimit(env.ADMIN_LIMIT, `admin:${admin}`);
+
+  if (req.method === "GET") {
+    if (path === "/") return page(HTML, "text/html");
+    if (path === "/admin.js") return page(JS, "text/javascript");
+    if (path === "/admin.css") return page(CSS, "text/css");
+    if (path === "/api/me") return json({ admin, actions: env.ADMIN_ACTIONS === "on", graceDays: api.DELETE_GRACE_DAYS });
+    if (path === "/api/overview") return api.overview(env);
+    if (path === "/api/users") return api.users(url, env);
+    if (path === "/api/errors") return api.errors(env);
+    if (path === "/api/fails") return api.fails(env);
+    if (path === "/api/usage") return api.usage(env);
+    if (path === "/api/junk") return api.junk(env);
+    if (path === "/api/log") return api.auditLog(env);
+    const m = /^\/api\/users\/([^/]+)\/(email|export)$/.exec(path);
+    if (m) return m[2] === "email" ? api.showEmail(env, admin, m[1]) : api.exportUser(env, admin, m[1]);
+    throw new HttpError(404, "not found");
+  }
+
+  if (req.method === "POST") {
+    /* A page on another site could post here with the admin's Access cookie. It can't send this header without a
+       CORS preflight, which this Worker never answers, and the Origin must be this site. */
+    if (req.headers.get("X-LearnTW-Admin") !== "1" || req.headers.get("Origin") !== url.origin) throw new HttpError(403, "cross-site request refused");
+    if (env.ADMIN_ACTIONS !== "on") throw new HttpError(403, "actions are switched off (ADMIN_ACTIONS)");
+    if (path === "/api/junk/remove") return api.removeJunk(req, env, admin);
+    if (path === "/api/flags") return api.setFlags(req, env, admin);
+    const m = /^\/api\/users\/([^/]+)\/([a-z-]+)$/.exec(path);
+    if (m) return api.action(req, env, admin, m[1], m[2]);
+  }
+  throw new HttpError(404, "not found");
+}
+
+export default {
+  async fetch(req: Request, env: AdminEnv): Promise<Response> {
+    try {
+      return withHeaders(await route(req, env), SECURITY);
+    } catch (e) {
+      if (e instanceof HttpError) return withHeaders(json({ error: e.message }, e.status), { ...e.headers, ...SECURITY });
+      console.error(e);
+      return withHeaders(json({ error: "server error" }, 500), SECURITY);
+    }
+  },
+  async scheduled(_ev: ScheduledController, env: AdminEnv): Promise<void> {
+    await api.daily(env);
+  },
+};

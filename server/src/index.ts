@@ -78,6 +78,22 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
 }
 
+/* Failed syncs, counted per day for the admin panel. Not 401 (expired sessions, made-up tokens) or 429 (rate limited):
+   strangers can cause those, and each count is a database write. */
+async function countFail(req: Request, env: Env, status: number): Promise<void> {
+  const path = new URL(req.url).pathname.replace(/\/+$/, "");
+  if (!path.startsWith("/sync/") || status === 401 || status === 429 || status === 404) return;
+  try {
+    await env.DB.prepare(
+      "INSERT INTO api_fails (day, route, status, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, route, status) DO UPDATE SET n = n + 1",
+    )
+      .bind(new Date().toISOString().slice(0, 10), `${req.method} ${path}`, status)
+      .run();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const cors = corsHeaders(req.headers.get("Origin"), env);
@@ -85,6 +101,8 @@ export default {
     try {
       return withHeaders(await route(req, env), cors);
     } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      await countFail(req, env, status);
       if (e instanceof HttpError) return withHeaders(json({ error: e.message } satisfies ErrorResult, e.status), { ...e.headers, ...cors });
       console.error(e); // shows in `wrangler tail` / the Cloudflare dashboard, never in the response
       return withHeaders(json({ error: "server error" } satisfies ErrorResult, 500), cors);
