@@ -691,3 +691,29 @@ test("codes: new accounts are limited per IP address and per day; empty old ones
   assert.equal((await call("GET", "/me", undefined, oldFull.token)).status, 200, "one with progress stays");
   assert.equal((env.DB.db.prepare("SELECT COUNT(*) AS n FROM code_signups WHERE day < ?").get(day) as any).n, 0, "old daily counts are dropped");
 });
+
+test("codes: the empty-account cleanup leaves accounts the admin blocked or deleted to the admin panel", async () => {
+  await newCodeAccount("old-blocked");
+  await newCodeAccount("old-deleted");
+  env.DB.db.prepare("UPDATE users SET created_at = 1, blocked_at = 5 WHERE nickname = 'old-blocked'").run();
+  env.DB.db.prepare("UPDATE users SET created_at = 1, deleted_at = 5 WHERE nickname = 'old-deleted'").run();
+  await newCodeAccount();
+  const n = (env.DB.db.prepare("SELECT COUNT(*) AS n FROM users WHERE nickname IN ('old-blocked', 'old-deleted')").get() as any).n;
+  assert.equal(n, 2);
+});
+
+test("codes: the limits hold even for requests that passed the checks at the same moment", async () => {
+  const ip = freshIp();
+  for (let i = 0; i < CODE_NEW_PER_IP; i++) await newCodeAccount(undefined, ip);
+  // the checks see nothing (as when many requests read the counts before any was written); the claim still refuses
+  const real = env.DB;
+  const blind = Object.create(real);
+  blind.prepare = (sql: string) =>
+    /^SELECT .* FROM code_signups/.test(sql.trim()) ? { bind: () => ({ first: async () => null }) } : real.prepare(sql);
+  env.DB = blind;
+  try {
+    assert.equal((await callFrom(ip, "POST", "/auth/code/new", { device: "device-aaaa" })).status, 429);
+  } finally {
+    env.DB = real;
+  }
+});

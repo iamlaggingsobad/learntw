@@ -270,3 +270,52 @@ test("overview counts", async () => {
   assert.equal(o.dbFreeBytes, 5_000_000_000);
   assert.equal((await adm("GET", "/api/errors")).status, 200);
 });
+
+test("junk remove: an account that stopped being junk (linked Google) keeps its sessions and gets no log row", async () => {
+  const a = await codeAccount("junk-linked");
+  const id = await idOf("junk-linked");
+  await env.DB.prepare("UPDATE users SET created_at = ?, google_sub = 'g-linked-later' WHERE id = ?").bind(Date.now() - 40 * 86_400_000, id).run();
+  const r = await adm("POST", "/api/junk/remove", { ids: [id] });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.n, 0);
+  assert.equal((await call("GET", "/me", undefined, a.token)).status, 200, "still signed in");
+  const log = (await adm("GET", "/api/log")).body.log;
+  assert.ok(!log.some((x: any) => x.user_id === id && x.action === "delete"));
+});
+
+test("recover: the check view shows what only the owner knows, is logged; a new code comes with a sign-in link", async () => {
+  const a = await codeAccount("lost-key");
+  assert.equal((await push(a.token)).status, 200);
+  const id = await idOf("lost-key");
+  const v = await adm("GET", `/api/users/${id}/recovery`);
+  assert.equal(v.status, 200);
+  assert.equal(v.body.user.nickname, "lost-key");
+  assert.deepEqual(v.body.books.map((b: any) => [b.deck, b.cards]), [["ACICC_Book1", 1]]);
+  assert.equal(v.body.devices.length, 1);
+  assert.equal(v.body.devices[0].via, "code");
+  assert.ok(!JSON.stringify(v.body).includes("你"), "no card contents");
+  assert.equal((await adm("GET", "/api/log")).body.log[0].action, "recovery-view");
+  assert.equal((await adm("GET", "/api/users/not-an-id/recovery")).status, 400);
+
+  env.APP_URL = "https://learntw.example/";
+  const r = await adm("POST", `/api/users/${id}/reset-code`, {});
+  delete env.APP_URL;
+  assert.equal(r.status, 200);
+  assert.equal(r.body.link, "https://learntw.example/#code=" + r.body.code);
+  assert.equal((await call("GET", "/me", undefined, a.token)).status, 401, "the lost code's device is signed out");
+  assert.equal((await call("POST", "/auth/code", { code: r.body.code, device: "device-cccc" })).status, 200);
+});
+
+test("Access keys: made-up key ids fetch the keys again at most once a minute", async () => {
+  let n = 0;
+  const pub = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  setAccessCertFetcher(async () => (n++, [{ ...pub, kid: "a1" }]));
+  assert.equal((await adm("GET", "/api/me")).status, 200);
+  const before = n;
+  for (let i = 0; i < 5; i++) {
+    const t = await jwt({ iss: `https://${TEAM}.cloudflareaccess.com`, aud: [AUD], email: "kleo@example.com", exp: now() + 600 }, "made-up-" + i);
+    assert.equal((await adm("GET", "/api/me", undefined, { token: t })).status, 401);
+  }
+  assert.equal(n, before, "no fetch per made-up key id");
+  setAccessCertFetcher(async (team) => (team === TEAM ? [{ ...pub, kid: "a1" }] : []));
+});

@@ -60,7 +60,7 @@ async function api(path, body) {
 const main = (...kids) => $("main").replaceChildren(...kids);
 const fail = (e) => main(h("p", { cls: "bad" }, String(e.message || e)));
 
-const TABS = { overview: "Overview", users: "Users", usage: "Usage", health: "Health", junk: "Junk", log: "Audit log" };
+const TABS = { overview: "Overview", users: "Users", recover: "Recover code", usage: "Usage", health: "Health", junk: "Junk", log: "Audit log" };
 function tabs(cur) {
   $("tabs").replaceChildren(...Object.entries(TABS).map(([k, v]) => h("button", { cls: k === cur ? "on" : "", onclick: () => (location.hash = k) }, v)));
 }
@@ -97,6 +97,30 @@ const VIEWS = {
     const box = h("input", { type: "search", placeholder: "Search nickname, name, email or id", value: q,
       onkeydown: (e) => { if (e.key === "Enter") location.hash = "users?q=" + encodeURIComponent(box.value.trim()); } });
     main(h("p", {}, box, " ", h("span", { cls: "mut" }, r.users.length + " shown (newest first, up to 200)")), userTable(r.users, true));
+  },
+  async recover() {
+    const p = new URLSearchParams(location.hash.split("?")[1] || "");
+    const id = p.get("id");
+    if (id) return recoverOne(id);
+    const q = p.get("q") || "";
+    const box = h("input", { type: "search", placeholder: "Nickname they chose, or account id", value: q,
+      onkeydown: (e) => { if (e.key === "Enter") location.hash = "recover?q=" + encodeURIComponent(box.value.trim()); } });
+    const r = q ? await api("/api/users?q=" + encodeURIComponent(q)) : { users: [] };
+    main(
+      h("h2", {}, "Help someone who lost their sync code"),
+      h("ol", {},
+        h("li", {}, "Still signed in on any device? Then they need no help: Settings › Sync code › Make a new code."),
+        h("li", {}, "Otherwise find the account by the nickname they chose (ask them), then open it with Check."),
+        h("li", {}, "Ask them what only the owner knows: which books, roughly when they started and last practised, how many days, which devices. Ask first, don't read the answers out."),
+        h("li", {}, "Only when it fits: Make a new code and send the code or link privately. The old code stops working.")),
+      h("p", {}, box),
+      q ? (r.users.length ? table(["Account", "Sign-in", "Created", "Last seen", "Cards", ""], r.users.map((u) => h("tr", {},
+        h("td", {}, h("b", {}, u.nickname || u.name || "(no name)"), h("div", { cls: "mut" }, u.id)),
+        h("td", {}, u.google && h("span", { cls: "tag" }, "Google"), u.code && h("span", { cls: "tag" }, "code")),
+        h("td", {}, date(u.created)), h("td", {}, ago(u.seen)), h("td", { cls: "n" }, fmtN(u.cards)),
+        h("td", {}, h("button", { cls: "act", onclick: () => (location.hash = "recover?id=" + u.id) }, "Check")))))
+        : h("p", { cls: "mut" }, "No account found.")) : null,
+    );
   },
   async usage() {
     const u = await api("/api/usage");
@@ -147,6 +171,32 @@ const VIEWS = {
   },
 };
 
+async function recoverOne(id) {
+  const r = await api("/api/users/" + encodeURIComponent(id) + "/recovery");
+  const u = r.user, pr = r.practice || {};
+  const who = u.nickname || u.name || id;
+  const row = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  const blockedOrGone = u.deleted || u.blocked;
+  main(
+    h("p", {}, h("button", { cls: "act", onclick: () => history.back() }, "‹ Back")),
+    h("h2", {}, "Check: " + who),
+    h("p", { cls: "mut" }, "Ask first, then compare. Opening this is logged."),
+    h("div", { cls: "wrap" }, h("table", {}, [
+      row("Nickname", u.nickname || "(none)"),
+      row("Sign-in", (u.google ? "Google (they can sign in with Google instead) " : "") + (u.code ? "sync code, made " + date(r.codeAt) : "no sync code")),
+      row("Account made", date(u.created)),
+      row("Books with progress", r.books.length ? r.books.map((b) => b.deck + " (" + fmtN(b.cards) + (b.cards === 1 ? " card)" : " cards)")).join(", ") : "none"),
+      row("Practised", pr.days ? fmtN(pr.days) + (pr.days === 1 ? " day, " : " days, ") + fmtN(pr.answers) + " answers, first " + pr.first + ", last " + pr.last : "never"),
+      row("Stamps", fmtN(r.stamps)),
+      row("Devices signed in", r.devices.length ? h("div", {}, r.devices.map((d) => h("div", {}, d.device + " · " + (d.via || "google") + " · since " + date(d.created_at) + " · last " + ago(d.last_used)))) : "none"),
+      row("Status", blockedOrGone ? h("span", { cls: "bad" }, u.deleted ? "deleted" : "blocked") : "ok"),
+    ])),
+    h("p", {},
+      h("button", { cls: "act bad", disabled: !ME.actions || !!u.deleted, onclick: () => act({ id, nickname: u.nickname, name: u.name }, "reset-code", "Make a new sync code for " + who + "? The old code stops working and devices signed in with it are signed out.") }, "Make a new code"),
+      ME.actions ? null : h("span", { cls: "mut" }, " (actions are switched off: ADMIN_ACTIONS)")),
+  );
+}
+
 function userTable(list, withActions) {
   return table(["Account", "Sign-in", "Created", "Last seen", "App", "Cards", "Storage", withActions ? "Actions" : ""], list.map((u) => {
     const email = h("span", { cls: "mut" }, u.email || "");
@@ -183,8 +233,10 @@ async function act(u, what, ask) {
   try {
     const r = await api("/api/users/" + u.id + "/" + what, body);
     if (r.code) {
-      main(h("h2", {}, "New sync code for " + (u.nickname || u.name || u.id)), h("p", {}, "Shown once: copy it now and send it to them privately."), h("div", { cls: "code" }, r.code),
-        h("p", {}, h("button", { cls: "act", onclick: () => navigator.clipboard.writeText(r.code).then(() => toast("Copied")) }, "Copy"), " ", h("button", { cls: "act", onclick: show }, "Done")));
+      const copy = (t) => navigator.clipboard.writeText(t).then(() => toast("Copied"));
+      main(h("h2", {}, "New sync code for " + (u.nickname || u.name || u.id)), h("p", {}, "Shown once: copy it now and send it to them privately. They enter it in Settings › I have a code, or open the link."), h("div", { cls: "code" }, r.code),
+        r.link ? h("p", { cls: "mut" }, r.link) : null,
+        h("p", {}, h("button", { cls: "act", onclick: () => copy(r.code) }, "Copy code"), " ", r.link ? h("button", { cls: "act", onclick: () => copy(r.link) }, "Copy link") : null, " ", h("button", { cls: "act", onclick: show }, "Done")));
       return;
     }
     toast("Done: " + what);

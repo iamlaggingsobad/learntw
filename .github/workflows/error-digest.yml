@@ -1,6 +1,7 @@
-# Daily error digest, free and without a mail service: once a day this counts new app error reports and failed syncs
-# from the last 24 hours in the sync database. If there are any, the run fails on purpose, and GitHub emails the owner
-# (its default for failed scheduled runs). Details live in the admin panel (Health); this repo is public, so the log
+# Daily error digest, free and without a mail service: once a day this counts new app error reports from the last
+# 24 hours and failed syncs from yesterday (UTC; they are counted per day, so each day is counted once) in the sync
+# database. If there are any, the run fails on purpose, and GitHub emails the owner (its default for failed scheduled
+# runs). Details live in the admin panel (Health); this repo is public, so the log
 # shows counts only, never an error message.
 # Needs: secret CLOUDFLARE_API_TOKEN (already used by CI). Without it the job skips with a note.
 name: Error digest
@@ -49,8 +50,8 @@ jobs:
           out=$(npx wrangler d1 execute learntw --remote --json --command \
             "SELECT (SELECT COUNT(*) FROM errors WHERE first_seen >= $since) AS new_errors,
                     (SELECT COALESCE(SUM(count), 0) FROM errors WHERE last_seen >= $since) AS error_times,
-                    (SELECT COALESCE(SUM(n), 0) FROM api_fails WHERE day >= '$day') AS failed_syncs")
+                    (SELECT COALESCE(SUM(n), 0) FROM api_fails WHERE day = '$day') AS failed_syncs")
           read -r e t f < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0];console.log(r.new_errors,r.error_times,r.failed_syncs)' <<< "$out")
-          echo "New error kinds: $e, error reports: $t, failed syncs: $f (last 24 h)"
-          echo "### Last 24 h: $e new error kinds, $t error reports, $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
+          echo "New error kinds: $e, error reports: $t (last 24 h); failed syncs: $f (yesterday, UTC)"
+          echo "### Last 24 h: $e new error kinds, $t error reports. Yesterday (UTC): $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
           if [ "$e" -gt 0 ] || [ "$f" -gt 0 ]; then echo "::error::New errors or failed syncs: see the admin panel (Health)"; exit 1; fi

@@ -25,7 +25,7 @@ const fetchCerts: AccessCertFetcher = async (team) => {
   return ((await r.json()) as { keys: AccessKey[] }).keys;
 };
 let certFetcher: AccessCertFetcher = fetchCerts;
-let cache: { team: string; keys: AccessKey[]; until: number } | null = null;
+let cache: { team: string; keys: AccessKey[]; until: number; at: number } | null = null;
 
 /** Tests swap in their own key set. */
 export function setAccessCertFetcher(f: AccessCertFetcher): void {
@@ -33,11 +33,16 @@ export function setAccessCertFetcher(f: AccessCertFetcher): void {
   cache = null;
 }
 
+/* An unknown key id fetches the keys again (Access rotates them), but at most once a minute, so made-up tokens can't
+   make every request call out to Cloudflare. */
+const REFETCH_MS = 60_000;
 async function accessKey(team: string, kid: string): Promise<AccessKey | undefined> {
-  if (!cache || cache.team !== team || Date.now() > cache.until || !cache.keys.some((k) => k.kid === kid)) {
-    cache = { team, keys: await certFetcher(team), until: Date.now() + 3_600_000 };
+  const now = Date.now();
+  const stale = !cache || cache.team !== team || now > cache.until;
+  if (stale || (!cache!.keys.some((k) => k.kid === kid) && now - cache!.at > REFETCH_MS)) {
+    cache = { team, keys: await certFetcher(team), until: now + 3_600_000, at: now };
   }
-  return cache.keys.find((k) => k.kid === kid);
+  return cache!.keys.find((k) => k.kid === kid);
 }
 
 const parse = (s: string): Record<string, unknown> => {

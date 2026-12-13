@@ -5,6 +5,7 @@
    API:    GET  /api/overview | /api/users?q= | /api/errors | /api/fails | /api/usage | /api/junk | /api/log
            GET  /api/users/:id/email      the full email (logged)
            GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
+           GET  /api/users/:id/recovery   what only the owner would know, to check a lost-code request (logged)
            POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, signout
            POST /api/junk/remove          { ids }
            POST /api/flags                { syncPaused }
@@ -19,6 +20,8 @@ import { CSS, HTML, JS } from "./page";
 export interface AdminEnv extends Env, AccessEnv {
   ADMIN_LIMIT?: RateLimit;
   ADMIN_ACTIONS?: string;
+  /** the app's address, for the sign-in link sent with a new sync code */
+  APP_URL?: string;
 }
 
 const SECURITY = {
@@ -49,8 +52,8 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (path === "/api/usage") return api.usage(env);
     if (path === "/api/junk") return api.junk(env);
     if (path === "/api/log") return api.auditLog(env);
-    const m = /^\/api\/users\/([^/]+)\/(email|export)$/.exec(path);
-    if (m) return m[2] === "email" ? api.showEmail(env, admin, m[1]) : api.exportUser(env, admin, m[1]);
+    const m = /^\/api\/users\/([^/]+)\/(email|export|recovery)$/.exec(path);
+    if (m) return m[2] === "email" ? api.showEmail(env, admin, m[1]) : m[2] === "export" ? api.exportUser(env, admin, m[1]) : api.recovery(env, admin, m[1]);
     throw new HttpError(404, "not found");
   }
 

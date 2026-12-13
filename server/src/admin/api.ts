@@ -170,6 +170,28 @@ export async function showEmail(env: Env, admin: string, id: string): Promise<Re
   return json({ email: u.email });
 }
 
+/** What only the owner would know, to check that someone asking to get back into an account (lost sync code, no
+    device still signed in) is its owner before making them a new code: their books, how much progress, when they
+    practised, their devices. Card contents and notes stay hidden. Logged, like the email. */
+export async function recovery(env: Env, admin: string, id: string): Promise<Response> {
+  const u = await getUser(env, id);
+  const [books, days, stamps, devices] = await Promise.all([
+    env.DB.prepare("SELECT deck, COUNT(*) AS cards, MAX(updated_at) AS last FROM cards WHERE user_id = ? GROUP BY deck ORDER BY deck").bind(id).all(),
+    env.DB.prepare("SELECT MIN(day) AS first, MAX(day) AS last, COUNT(DISTINCT day) AS days, COALESCE(SUM(n), 0) AS answers FROM days WHERE user_id = ?").bind(id).first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM stamps WHERE user_id = ?").bind(id).first<{ n: number }>(),
+    env.DB.prepare("SELECT device, via, created_at, last_used FROM sessions WHERE user_id = ? ORDER BY last_used DESC LIMIT 20").bind(id).all(),
+  ]);
+  await log(env, admin, "recovery-view", id).run();
+  return json({
+    user: userOut(u),
+    codeAt: u.code_at,
+    books: books.results ?? [],
+    practice: days ?? null,
+    stamps: stamps?.n ?? 0,
+    devices: devices.results ?? [],
+  });
+}
+
 /** Everything stored for one account, as JSON (for a "send me my data" request). Not a backup file the app can open:
     the app's backups hold the books' cards too, which the server never has. */
 export async function exportUser(env: Env, admin: string, id: string): Promise<Response> {
@@ -195,7 +217,7 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
 
 /* ---------------- actions ---------------- */
 
-export async function action(req: Request, env: Env, admin: string, id: string, what: string): Promise<Response> {
+export async function action(req: Request, env: Env & { APP_URL?: string }, admin: string, id: string, what: string): Promise<Response> {
   const u = await getUser(env, id);
   const db = env.DB;
   const now = Date.now();
@@ -209,7 +231,7 @@ export async function action(req: Request, env: Env, admin: string, id: string, 
         db.prepare("UPDATE users SET code_hash = ?, code_at = ? WHERE id = ?").bind(await codeHash(code), now, id),
         db.prepare("DELETE FROM sessions WHERE user_id = ? AND via = 'code'").bind(id),
       ]);
-      return json({ code: fmtCode(code) });
+      return json({ code: fmtCode(code), link: env.APP_URL ? `${env.APP_URL.replace(/\/+$/, "")}/#code=${fmtCode(code)}` : null });
     }
     case "unlink-google": {
       if (!hasGoogle(u)) throw new HttpError(409, "no Google account linked");
@@ -248,12 +270,19 @@ export async function action(req: Request, env: Env, admin: string, id: string, 
 /** POST /api/junk/remove { ids }: deletes (undoably, like "delete") the junk accounts picked in the panel. */
 export async function removeJunk(req: Request, env: Env, admin: string): Promise<Response> {
   const body = await readJson<{ ids: string[] }>(req, 20_000);
-  const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ID_RE.test(x)).slice(0, 200) : [];
-  if (!ids.length) throw new HttpError(400, "no accounts picked");
+  const picked = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ID_RE.test(x)).slice(0, 200) : [];
+  if (!picked.length) throw new HttpError(400, "no accounts picked");
+  // only accounts that still are junk now: no Google, not deleted already (one may have linked Google since the list)
+  const q = await env.DB.prepare(
+    `SELECT id FROM users WHERE google_sub LIKE 'code:%' AND deleted_at IS NULL AND id IN (${picked.map(() => "?").join(",")})`,
+  )
+    .bind(...picked)
+    .all<{ id: string }>();
+  const ids = (q.results ?? []).map((r) => r.id);
+  if (!ids.length) return json({ ok: true, n: 0 });
   const now = Date.now();
   const stmts = ids.flatMap((id) => [
     log(env, admin, "delete", id, "junk cleanup"),
-    // only accounts that still are junk: no Google, not deleted already
     env.DB.prepare("UPDATE users SET deleted_at = ? WHERE id = ? AND google_sub LIKE 'code:%' AND deleted_at IS NULL").bind(now, id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
   ]);

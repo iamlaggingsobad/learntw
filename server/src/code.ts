@@ -80,20 +80,27 @@ export async function newCodeAccount(req: Request, env: Env): Promise<Response> 
   if (mine && mine.n >= CODE_NEW_PER_IP) throw new HttpError(429, "too many new accounts from this network today, try again tomorrow");
   const all = await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM code_signups WHERE day = ?").bind(day).first<{ n: number }>();
   if (all && all.n >= CODE_NEW_PER_DAY) throw new HttpError(429, "too many new accounts today, try again tomorrow");
+  /* The checks above give the right message; this claims the place in one statement, so requests sent at the same
+     moment can't all pass them and go over the limits. */
+  const claim = await env.DB.prepare(
+    `INSERT INTO code_signups (day, ip_hash, n) SELECT ?1, ?2, 1 WHERE (SELECT COALESCE(SUM(n), 0) FROM code_signups WHERE day = ?1) < ?4
+     ON CONFLICT (day, ip_hash) DO UPDATE SET n = n + 1 WHERE n < ?3 AND (SELECT COALESCE(SUM(n), 0) FROM code_signups WHERE day = ?1) < ?4`,
+  )
+    .bind(day, ipHash, CODE_NEW_PER_IP, CODE_NEW_PER_DAY)
+    .run();
+  if (!claim.meta?.changes) throw new HttpError(429, "too many new accounts, try again tomorrow");
 
   const id = crypto.randomUUID();
   const code = newCode();
   const stale = now - EMPTY_DAYS * DAY_MS;
   await env.DB.batch([
-    /* housekeeping, cheap enough to do here instead of on a schedule: yesterday's counts, and empty code accounts */
+    /* housekeeping, cheap enough to do here instead of on a schedule: yesterday's counts, and empty code accounts
+       (not ones the admin blocked or deleted: those follow the admin panel's rules and audit log) */
     env.DB.prepare("DELETE FROM code_signups WHERE day < ?").bind(day),
     env.DB.prepare(
-      "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ?)",
+      "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL)",
     ).bind(stale),
-    env.DB.prepare("DELETE FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ?").bind(stale),
-    env.DB.prepare(
-      "INSERT INTO code_signups (day, ip_hash, n) VALUES (?, ?, 1) ON CONFLICT (day, ip_hash) DO UPDATE SET n = n + 1",
-    ).bind(day, ipHash),
+    env.DB.prepare("DELETE FROM users WHERE google_sub LIKE 'code:%' AND used = 0 AND created_at < ? AND blocked_at IS NULL AND deleted_at IS NULL").bind(stale),
     env.DB.prepare(
       "INSERT INTO users (id, google_sub, email, name, created_at, code_hash, code_at, nickname) VALUES (?, ?, NULL, NULL, ?, ?, ?, ?)",
     ).bind(id, "code:" + id, now, await codeHash(code), now, nickname),
