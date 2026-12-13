@@ -53,8 +53,12 @@ jobs:
           cache-dependency-path: server/package-lock.json
       # wrangler from server/'s lockfile, the same one that deploys the API
       - run: npm ci
+      # age 1.3+ from Go's module proxy (checksum-verified): Ubuntu's age is too old for post-quantum keys (age1pq1...),
+      # which age-keygen on Windows can make
       - name: Install age
-        run: sudo apt-get install -y -qq age > /dev/null
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/...@v1.4.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Export to the runner's temp folder, then gzip and encrypt; the plain file is deleted straight after.
       - name: Export and encrypt
         id: export
