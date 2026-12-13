@@ -25,6 +25,25 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.11.0 · 2026-12-13
+
+### Added
+- Sync code: keep your devices in step without a Google account. Make a code in Settings, then type it (or scan its QR code) on your other device.
+- Internal: an admin page for the site owner (read-only for now) and a daily error report.
+- ci: a weekly encrypted backup of the sync database; the preview link shows as "LearnTW Next" with its own icons.
+
+### Changed
+- New app icons, centred, with dark tab icons when your system is dark.
+- Internal: the old GitHub Pages address and its "LearnTW has moved" note are gone.
+
+### Fixed
+- Due dates, streak and charts no longer go off by a day around daylight-saving changes.
+- "Play the word's audio" and the other study switches stay as you set them after closing the app.
+- A session started from Home's Today card ends back on Home.
+- Short messages at the bottom of the screen are centred again, and long ones wrap.
+- In the dark theme, the phone's top bar is dark from the start.
+- A book imported while the app was updating book labels could be replaced by an older copy.
+
 ## v1.10.0 · 2026-12-06
 
 ### Added
