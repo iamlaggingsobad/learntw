@@ -309,6 +309,8 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
   await dark.page.waitForTimeout(100);
   assert.equal(await meta(dark.page), "#ede5d5", "follows a system switch while open");
   await dark.page.evaluate(() => localStorage.setItem("theme", "dark"));
+  /* WebKit reports the list of books cut short by a reload as an error: let it finish first (as seed() does) */
+  await dark.page.waitForLoadState("networkidle");
   await dark.page.reload();
   await dark.page.waitForFunction(() => typeof home === "function");
   assert.equal(await dark.page.evaluate(() => window.__tc0), "#12100e", "the saved theme wins over the system");
