@@ -53,6 +53,8 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   await page.click("#thm");
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#c9a24a");
   assert.deepEqual(errors, []);
+  /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */
+  await context.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });
 
@@ -69,5 +71,7 @@ test("the live address shows plain LearnTW, with no strip", async () => {
   await page.evaluate(() => openSettings());
   assert.match(await page.textContent("#setv"), /^LearnTW · v\d+\.\d+\.\d+ \(\S+\)$/);
   assert.deepEqual(errors, []);
+  /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */
+  await context.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });
