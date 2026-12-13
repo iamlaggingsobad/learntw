@@ -29,13 +29,13 @@ async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boo
   c.s++;
   c.t = now;
   if (ok && hint) {
-    c.d = sod() + DAY;
+    c.d = addDays(sod(), 1);
   } else if (ok) {
     c.r++;
     c.b = Math.min(c.b + (easy ? 2 : 1), INT.length - 1);
     const days = ivl || INT[c.b];
     const j = days >= 4 ? 1 + (Math.random() * .2 - .1) : 1;
-    c.d = sod() + Math.round(days * j) * DAY;
+    c.d = addDays(sod(), Math.round(days * j));
   } else {
     c.w++;
     if (toneMiss) {
@@ -44,7 +44,7 @@ async function record(i: number, m: string, ok: boolean, fix: boolean, hint: boo
     c.b = c.b >= 3 ? c.b - 2 : 0;
     c.d = now;
     if (c.w % LEECH === 0) {
-      c.d = sod() + 3 * DAY;
+      c.d = addDays(sod(), 3);
     }
   }
   await dbPut("prog", prog!);
@@ -59,7 +59,7 @@ async function revLog(i: number, m: string, g: number, c: Rec, now: number, t0: 
   if (!k) {
     return null;
   }
-  const rv: Rev = { id: was ? was.id : newId(), deck: deckKey(deck!), card: kk(k), mode: m, t: was ? was.t : now, g, v: was ? (was.v || 0) + 1 : 0, el: was ? was.el : (t0 ? Math.max(0, now - t0) : 0), iv: Math.max(0, Math.floor((c.d - sod()) / DAY)), q: 1 };
+  const rv: Rev = { id: was ? was.id : newId(), deck: deckKey(deck!), card: kk(k), mode: m, t: was ? was.t : now, g, v: was ? (was.v || 0) + 1 : 0, el: was ? was.el : (t0 ? Math.max(0, now - t0) : 0), iv: Math.max(0, dayDiff(sod(), c.d)), q: 1 };
   if (was && was.ms != null) {
     rv.ms = was.ms;
   } else if (!fix && cur && cur.i === i && shownAt) {

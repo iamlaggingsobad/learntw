@@ -32,7 +32,7 @@ installs as an app on iPhone, Android and PC)
 
 - **App:** strict TypeScript, no framework, plain scripts built into `dist/`; IndexedDB storage; a service worker
   for offline use; Anki `.apkg` files read in the browser (sql.js, JSZip, fzstd); stroke order by hanzi-writer.
-- **Hosting:** Cloudflare Workers static assets (each push gets a preview link before it goes live).
+- **Hosting:** Cloudflare Workers static assets (each push gets a preview link; a release goes live after it passes).
 - **Accounts (optional):** a Cloudflare Worker with a D1 (SQLite) database, Google sign-in ([server/README.md](server/README.md)).
 - **Tests:** node:test and Playwright in Chromium and WebKit (iPhone), run by GitHub Actions on every push.
 
@@ -125,7 +125,7 @@ vendor/           third-party libraries, loaded only when needed
   jszip.min.js, fzstd.js, sql-wasm.js, sql-wasm-binary.js   for importing Anki decks
   hanzi-writer.min.js                                        for stroke order
 fonts/            the web fonts, self-hosted (made by `npm run fonts`, don't edit): fonts.css, files/, OFL.txt
-icons/            app and browser icons
+icons/            app and browser icons, made by `npm run icons` (scripts/icons.mjs) from one seal drawing
 data/             deck-meta.json: each book word's part of speech and the people's names, for books installed before
                   v1.4.0 (made by `npm run deck-meta` from decks/; run it again when a deck there changes)
 decks/            Anki decks (.apkg) that the app can install, and index.json listing them (run `npm run deck-index`

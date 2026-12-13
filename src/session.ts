@@ -243,6 +243,8 @@ $("thm").onclick = () => {
   paintTheme();
 };
 paintTheme();
+/* with the System theme, the phone's bars follow a system switch while the app is open (B17) */
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change", paintTheme);
 $("cl").checked = LS.get("cl", "0") === "1";
 $("cl").onchange = e => LS.set("cl", (e.target as HTMLInputElement).checked ? "1" : "0");
 let hwW: HanziWriterChar | null = null;
@@ -462,6 +464,7 @@ async function runChain() {
     return;
   }
   await openDeck(id);
+  fromHome = true;
   const sv = { ln: $("ln").checked, sm: $("sm").checked, cl: $("cl").checked, lln: LS.get("ln", "1"), lsm: LS.get("sm", "0"), lr };
   /* the Today ticket counts every due card in the book, so its reviews ignore the book's lesson filter.
      Otherwise "Just Lesson 1" would hide reviews from other lessons and re-drill Lesson 1 instead. */

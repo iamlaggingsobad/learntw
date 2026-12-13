@@ -50,6 +50,12 @@ document.addEventListener("change", e => {
     sfx("tick");
   }
 });
+/* saved on change, and read at start: before, these were only saved when a session started, so a change made in
+   Settings was lost on reload (B14) */
+for (const id of ["ap", "rf", "sx"] as const) {
+  $(id).checked = LS.get(id, "1") === "1";
+  $(id).onchange = () => LS.set(id, $(id).checked ? "1" : "0");
+}
 $("pk").onchange = () => LS.set("pk", $("pk").checked ? "1" : "0");
 $("aa").onchange = () => LS.set("aa", $("aa").checked ? "1" : "0");
 $("rb").onchange = () => LS.set("rb", $("rb").checked ? "1" : "0");

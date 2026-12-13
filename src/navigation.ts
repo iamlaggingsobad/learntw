@@ -92,17 +92,23 @@ catch (e) {
 }
 $("ib").onclick = home;
 $("db").onclick = home;
-$("again").onclick = () => {
+/* back to where the session started: Home for the Today ticket, else the book */
+const backFromSession = () => {
   chain = [];
-  openDeck(deck!.id);
+  if (fromHome) {
+    fromHome = false;
+    home();
+  } else {
+    openDeck(deck!.id);
+  }
 };
+$("again").onclick = backFromSession;
 $("nxt").onclick = () => runChain();
 $("quit").onclick = () => {
   aud.pause();
   /* the drawing pad stays in the hidden quiz screen otherwise, its quiz still listening until the next card */
   drawStop();
-  chain = [];
-  openDeck(deck!.id);
+  backFromSession();
   cloudSync(true);
 };
 

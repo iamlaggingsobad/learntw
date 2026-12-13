@@ -90,6 +90,7 @@ async function finishSession(o: SessionResult) {
     next();
   };
   {
+    $("again").innerHTML = ic("back") + (fromHome ? "Back to home" : "Back to deck");
     const nb = $("nxt");
     nb.classList.toggle("hid", !chain.length);
     nb.innerHTML = ic("arrow") + "<span>Next deck (" + chain.length + " left)</span>";

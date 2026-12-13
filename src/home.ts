@@ -344,6 +344,7 @@ async function home() {
           toast(lessonName(n.a, last) + " has no new words left. On to " + lessonName(n.g, last) + ".", 2600);
         }
         await openDeck(last.id);
+        fromHome = true;
         start();
       };
       b.classList.remove("hid");
@@ -378,6 +379,7 @@ async function home() {
 }
 
 async function openDeck(id: string) {
+  fromHome = false;
   deck = (await dbGet("decks", id))!;
   /* a book installed before v1.4.0 gets its word types and names (once; in the background) */
   if (!(deck.mv! >= META_V)) {
@@ -468,7 +470,7 @@ function renderDeck() {
   $("dbar").innerHTML = `<i style="width:${100 * s.m / tot}%;background:var(--ok)"></i><i style="width:${100 * s.r / tot}%;background:var(--warn)"></i><i style="width:${100 * s.l / tot}%;background:var(--ac)"></i>`;
   {
     const goal = Math.max(1, +LS.get("goal", "20") || 20);
-    const ds = [...Array(14)].map((_, i) => new Date(Date.now() - (13 - i) * DAY));
+    const ds = [...Array(14)].map((_, i) => new Date(addDays(Date.now(), i - 13)));
     const fmt = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short" });
     const tot14 = ds.reduce((a, d) => a + ((logM[d.toLocaleDateString("sv")] || { n: 0 }).n || 0), 0);
     $("actm").textContent = tot14 + " in 14 days";
@@ -491,12 +493,12 @@ function renderDeck() {
       if (!c) {
         return;
       }
-      const d = Math.floor((c.d - sd.getTime()) / DAY);
+      const d = dayDiff(sd.getTime(), c.d);
       if (d < 7) {
         f[Math.max(0, d)]++;
       }
     });
-    $("dfc").innerHTML = `<table class="tt"><tr>${f.map((n, i) => `<th>${i ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(sd.getTime() + i * DAY).getDay()] : "Today"}</th>`).join("")}</tr><tr>${f.map((n, i) => `<td class="${n ? (i === 0 ? "hot" : "") : "z"}">${n}</td>`).join("")}</tr></table>`;
+    $("dfc").innerHTML = `<table class="tt"><tr>${f.map((n, i) => `<th>${i ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(addDays(sd.getTime(), i)).getDay()] : "Today"}</th>`).join("")}</tr><tr>${f.map((n, i) => `<td class="${n ? (i === 0 ? "hot" : "") : "z"}">${n}</td>`).join("")}</tr></table>`;
   }
   const w: [Card, Rec][] = [];
   viewOf(deck!, sent).forEach((k, i) => {

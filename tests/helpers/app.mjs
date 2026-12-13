@@ -94,13 +94,13 @@ export function contextOptions(device) {
  * - at: an address to open the app at instead of the test server's, such as the live https://learntw.iamlaggingsobad.workers.dev/
  *   (its files still come from the test server)
  */
-export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference", at = null } = {}) {
+export async function openApp(app, { cloud = { api: "", googleClientId: "" }, colorScheme = "light", viewport = null, device = null, fake = null, init = null, clock = null, reducedMotion = "no-preference", at = null, timezoneId = "Asia/Taipei" } = {}) {
   const b = await launch();
   const opts = contextOptions(device);
   if (viewport) {
     opts.viewport = viewport;
   }
-  const context = await b.newContext({ ...opts, colorScheme, reducedMotion, serviceWorkers: "block", acceptDownloads: true, ...(clock ? { timezoneId: "Asia/Taipei", locale: "en-US" } : {}) });
+  const context = await b.newContext({ ...opts, colorScheme, reducedMotion, serviceWorkers: "block", acceptDownloads: true, ...(clock ? { timezoneId, locale: "en-US" } : {}) });
   if (clock) {
     await context.clock.setFixedTime(clock);
   }

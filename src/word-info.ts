@@ -168,8 +168,8 @@ function deckMetaApply(d: Deck, m: DeckMeta): void {
   d.mv = m.v;
 }
 
-/* Every book on this device that doesn't have the current labels gets them. Each is read again just before it is
-   written, so a book updated meanwhile (an import) isn't overwritten with an older copy. */
+/* Every book on this device that doesn't have the current labels gets them. Each is read and written in one
+   transaction, so an import landing in between can't be overwritten with the older copy. */
 async function deckMetaAll(): Promise<void> {
   const old = (await dbAll("decks")).filter(d => !(d.mv! >= META_V));
   if (!old.length) {
@@ -180,14 +180,21 @@ async function deckMetaAll(): Promise<void> {
     return;
   }
   for (const x of old) {
-    const d = await dbGet("decks", x.id);
-    if (!d || !Array.isArray(d.cards) || d.mv! >= m.v) {
-      continue;
-    }
-    deckMetaApply(d, m);
-    await dbPut("decks", d);
+    let done = false;
+    await tx("decks", "readwrite", o => {
+      const g = o.get(x.id) as IDBRequest<Deck | undefined>;
+      g.onsuccess = () => {
+        const d = g.result;
+        if (!d || !Array.isArray(d.cards) || d.mv! >= m.v) {
+          return;
+        }
+        deckMetaApply(d, m);
+        o.put(d);
+        done = true;
+      };
+    });
     /* the open book's copy in memory too, so its labels show without reopening it */
-    if (deck && deck.id === d.id && deck !== d) {
+    if (done && deck && deck.id === x.id) {
       deckMetaApply(deck, m);
     }
   }

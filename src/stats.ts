@@ -128,11 +128,11 @@ function streak(m: Record<string, LogDay>): number {
   let n = 0;
   let d = new Date();
   if (!(m[d.toLocaleDateString("sv")] || {}).n) {
-    d = new Date(Date.now() - DAY);
+    d = new Date(addDays(Date.now(), -1));
   }
   while ((m[d.toLocaleDateString("sv")] || {}).n) {
     n++;
-    d = new Date(d.getTime() - DAY);
+    d = new Date(addDays(d.getTime(), -1));
   }
   return n;
 }

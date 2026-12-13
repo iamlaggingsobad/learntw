@@ -53,6 +53,8 @@ let zipRef: Zip | null = null;
 let media: Record<string, string> = {};
 let groups: NoteGroup[] = [];
 let deck: Deck | null = null;
+/* the session was started from Home's Today ticket: its end goes back Home, not to the book (B15) */
+let fromHome = false;
 let prog: Prog | null = null;
 let cur: Item | null = null;
 let queue: Item[] = [];
@@ -75,6 +77,21 @@ const sod = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d.getTime();
+};
+/* n calendar days after ms, same local time. Steps the date, not 24 h: a daylight-saving day has 23 or 25 hours,
+   and adding 24 h there lands on the wrong date (B3) */
+const addDays = (ms: number, n: number) => {
+  const d = new Date(ms);
+  d.setDate(d.getDate() + n);
+  return d.getTime();
+};
+/* calendar days from day a to day b (local dates; rounding absorbs a 23- or 25-hour day in between) */
+const dayDiff = (a: number, b: number) => {
+  const x = new Date(a);
+  const y = new Date(b);
+  x.setHours(12, 0, 0, 0);
+  y.setHours(12, 0, 0, 0);
+  return Math.round((y.getTime() - x.getTime()) / DAY);
 };
 const strip = (s: string | null | undefined) => {
   s = String(s == null ? "" : s).replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " ");

@@ -176,6 +176,44 @@ test("reviews from the Today ticket ignore the book's lesson filter", async () =
   assert.deepEqual(errors, []);
 });
 
+test("B15: a session from the Today ticket ends back on Home", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
+  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "done"].find((x) => !$(x).classList.contains("hid")));
+  await page.click("#allbtn");
+  await page.waitForTimeout(600);
+  assert.equal(await screen(), "quiz");
+  await page.evaluate(() => finishSession({ right: 1, total: 1 }));
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText("#again"), /Back to home/);
+  await page.click("#again");
+  await page.waitForTimeout(400);
+  assert.equal(await screen(), "home", "Back from a Today session goes Home");
+  await page.click("#allbtn");
+  await page.waitForTimeout(600);
+  await page.click("#quit");
+  await page.waitForTimeout(400);
+  assert.equal(await screen(), "home", "the X too");
+  assert.deepEqual(errors, []);
+});
+
+test("B15: a session from the book ends back on the book", async () => {
+  const { page, errors } = await fresh();
+  const screen = () => page.evaluate(() => ["home", "dk", "quiz", "done"].find((x) => !$(x).classList.contains("hid")));
+  await startSession(page, "h");
+  assert.equal(await screen(), "quiz");
+  await page.evaluate(() => finishSession({ right: 1, total: 1 }));
+  await page.waitForTimeout(300);
+  assert.match(await page.innerText("#again"), /Back to deck/);
+  await page.click("#again");
+  await page.waitForTimeout(400);
+  assert.equal(await screen(), "dk", "from the book it stays the book");
+  await startSession(page, "h");
+  await page.click("#quit");
+  await page.waitForTimeout(400);
+  assert.equal(await screen(), "dk", "the X too");
+  assert.deepEqual(errors, []);
+});
+
 test("starting a finished lesson from the book offers the next lesson", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone());
   await page.evaluate(() => openDeck("d1"));
@@ -203,4 +241,30 @@ test("choosing to stay on a finished lesson reviews it ahead, and says which les
   assert.equal(await page.evaluate(() => cur.c.g), "B1L01");
   assert.match(await page.innerText("#qn"), /Nothing is due in Lesson 1 right now/);
   assert.deepEqual(errors, []);
+});
+
+test("B3: day maths stays on the right date across daylight saving (New York)", async () => {
+  // spring forward: 8 March 2026 has 23 hours. Just after midnight on the 9th, "24 h ago" was the 7th, not the 8th.
+  const spring = await openApp(app, { clock: new Date("2026-03-09T04:30:00Z"), timezoneId: "America/New_York" });
+  const r = await spring.page.evaluate(() => {
+    const m = { "2026-03-07": { n: 3 }, "2026-03-08": { n: 2 }, "2026-03-09": { n: 1 } };
+    return { now: new Date().toLocaleString("sv"), streak: streak(m), yesterday: new Date(addDays(Date.now(), -1)).toLocaleDateString("sv") };
+  });
+  assert.equal(r.now, "2026-03-09 00:30:00");
+  assert.equal(r.yesterday, "2026-03-08");
+  assert.equal(r.streak, 3, "the streak doesn't skip the short day");
+  assert.deepEqual(spring.errors, []);
+  // fall back: 1 November 2026 has 25 hours. "Due tomorrow" must be the 2nd at midnight, not the 1st at 23:00.
+  const fall = await openApp(app, { clock: new Date("2026-11-01T15:00:00Z"), timezoneId: "America/New_York" });
+  const f = await fall.page.evaluate(() => ({
+    tomorrow: new Date(addDays(sod(), 1)).toLocaleString("sv"),
+    in3: new Date(addDays(sod(), 3)).toLocaleString("sv"),
+    diff: dayDiff(sod(), addDays(sod(), 1)),
+    late: dayDiff(sod(), sod() + 864e5),
+  }));
+  assert.equal(f.tomorrow, "2026-11-02 00:00:00");
+  assert.equal(f.in3, "2026-11-04 00:00:00");
+  assert.equal(f.diff, 1);
+  assert.equal(f.late, 0, "23:00 the same day (an old due date) still counts as today in the forecast");
+  assert.deepEqual(fall.errors, []);
 });

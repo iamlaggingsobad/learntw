@@ -245,3 +245,75 @@ test("lesson tags can't carry HTML: from a crafted backup file, or already in a 
   assert.deepEqual(tags, ["", "", "B1L01", "B1L01", "B1L02", "B1L02"]);
   assert.deepEqual([...a.errors, ...b.errors], []);
 });
+
+test("B14: turning off the word's audio in Settings stays off after a reload", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(300);
+  assert.equal(await page.isChecked("#ap"), true, "on by default");
+  await page.click("label:has(#ap)");
+  assert.equal(await page.isChecked("#ap"), false);
+  await page.evaluate(() => closeSettings());
+  await page.reload();
+  await page.waitForFunction(() => typeof home === "function");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isChecked("#ap"), false, "still off before any book is opened");
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(300);
+  assert.equal(await page.isChecked("#ap"), false, "Settings shows it off");
+  for (const id of ["rf", "sx"]) {
+    await page.evaluate((i) => {
+      $(i).checked = false;
+      $(i).dispatchEvent(new Event("change", { bubbles: true }));
+    }, id);
+    assert.equal(await page.evaluate((i) => localStorage.getItem(i), id), "0", id + " saved on change");
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("B16: on a narrow phone a long toast is centered and stays on screen", async () => {
+  const { page, errors } = await openApp(app, { viewport: { width: 360, height: 740 } });
+  await seed(page, { cards });
+  await page.evaluate(() => toast("No more new words in Lesson 12. On to Lesson 13, with a few more words to make it long.", 5000));
+  await page.waitForTimeout(500);
+  const b = await page.locator("#toast").boundingBox();
+  assert.ok(b.x >= 0 && b.x + b.width <= 360, `inside the screen: ${b.x}..${b.x + b.width}`);
+  assert.ok(Math.abs(b.x + b.width / 2 - 180) <= 2, "centered");
+  await page.evaluate(() => toast("Saved", 5000));
+  await page.waitForTimeout(500);
+  const s = await page.locator("#toast").boundingBox();
+  assert.ok(Math.abs(s.x + s.width / 2 - 180) <= 2, "a short one is centered too");
+  assert.ok(s.width < 200, "a short one stays small");
+  assert.deepEqual(errors, []);
+});
+
+test("B17/B19: the phone's bars follow the theme from the first paint, and the manifest has dark colours", async () => {
+  const meta = (page) => page.evaluate(() => [...document.querySelectorAll("meta[name=theme-color]")].map((m) => m.content).join());
+  // notes the bar colour when the first app script arrives, i.e. what the inline start script set
+  const init = () => {
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        for (const n of m.addedNodes) {
+          if (n.tagName === "SCRIPT" && n.src && window.__tc0 === undefined) {
+            window.__tc0 = document.querySelector("meta[name=theme-color]").content;
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  };
+  const dark = await openApp(app, { colorScheme: "dark", init });
+  assert.equal(await dark.page.evaluate(() => window.__tc0), "#12100e", "dark at first paint with system dark");
+  assert.equal(await meta(dark.page), "#12100e");
+  await dark.page.emulateMedia({ colorScheme: "light" });
+  await dark.page.waitForTimeout(100);
+  assert.equal(await meta(dark.page), "#ede5d5", "follows a system switch while open");
+  await dark.page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await dark.page.reload();
+  await dark.page.waitForFunction(() => typeof home === "function");
+  assert.equal(await dark.page.evaluate(() => window.__tc0), "#12100e", "the saved theme wins over the system");
+  assert.deepEqual(dark.errors, []);
+  const m = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
+  assert.equal(m.color_scheme_dark.background_color, "#12100e");
+  assert.equal(m.color_scheme_dark.theme_color, "#12100e");
+});

@@ -14,6 +14,7 @@
     "test:server": "npm --prefix server test",
     "test:all": "npm run typecheck && npm run test:server && npm test",
     "fonts": "node scripts/fetch-fonts.mjs",
+    "icons": "node scripts/icons.mjs",
     "deck-meta": "node scripts/deck-meta.mjs",
     "deck-index": "node scripts/deck-index.mjs",
     "changelog": "node scripts/changelog.mjs",
