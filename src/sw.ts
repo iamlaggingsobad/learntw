@@ -10,7 +10,7 @@ interface WorkerGlobalScope {
   addEventListener<K extends keyof ServiceWorkerGlobalScopeEventMap>(type: K, listener: (this: ServiceWorkerGlobalScope, ev: ServiceWorkerGlobalScopeEventMap[K]) => unknown): void;
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
-const LIBS = "learntw-libs-2";
+const LIBS = "learntw-libs-3";
 const FONTS = "learntw-fonts-2";
 /* the app itself (index.html, its styles and scripts, data/): cached on install */
 declare const CORE: string[];

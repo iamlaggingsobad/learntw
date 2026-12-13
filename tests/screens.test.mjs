@@ -123,6 +123,10 @@ test("Settings", async () => {
   await settle(page);
   /* acceptance: Settings is open and readable */
   assert.match(await page.innerText("body"), /Settings/);
+  /* the build (a commit hash) changes with every commit: keep it out of the picture */
+  await page.evaluate(() => {
+    $("setv").textContent = $("setv").textContent.replace(/ \(\S+\)$/, "");
+  });
   await matchScreen(page, "settings");
   assert.deepEqual(errors, []);
   await context.close();

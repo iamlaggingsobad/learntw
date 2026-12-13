@@ -100,3 +100,8 @@ input[type=text].ans.r-ok{animation:pop .3s ease-out}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
+/* preview copy of the site (src/preview.ts): a gold strip on top, under the status bar */
+#pvbar{padding:calc(env(safe-area-inset-top) + 2px) 12px 3px;background:#c9a24a;color:#12100e;font:600 11.5px/1.4 var(--sans);letter-spacing:.02em;text-align:center}
+html.preview .app{min-height:calc(100dvh - 22px - env(safe-area-inset-top))}
+html.preview .hd{padding-top:14px}
+html.preview .top{padding-top:12px}

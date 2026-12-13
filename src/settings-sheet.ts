@@ -68,7 +68,7 @@ function paintSettings() {
   paintAcct();
   paintBackup();
   paintChanges();
-  $("setv").textContent = "LearnTW · " + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "");
+  $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "") + " (" + APP_BUILD + ")";
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", openSettings));
 $("setx").onclick = closeSettings;

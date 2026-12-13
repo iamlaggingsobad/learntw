@@ -68,6 +68,7 @@ LICENSE, THIRD_PARTY_NOTICES.md, PRIVACY.md
 ── the site ──
 index.html        the page: markup only, loads the styles and scripts below
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
+manifest-next.json the same for the preview link ("LearnTW Next", gold icons; src/preview.ts switches to it)
 _headers          response headers Cloudflare adds to every file (no framing by other sites)
 wrangler.toml     the site on Cloudflare: a Worker with only static assets, serving dist/ (CI publishes it)
 
@@ -114,6 +115,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   cloud.ts          accounts (Sign in with Google) and syncing progress with the server
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
+  preview.ts        marks the preview link (next-…, pr-N-…): "LearnTW Next", its own icons, a gold strip with
+                    the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
   main.ts           start-up
@@ -206,7 +209,8 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
-| `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
+| `tests/preview-mark.test.mjs` | The preview link shows "LearnTW Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
+| `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.

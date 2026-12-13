@@ -18,13 +18,25 @@
 import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
 import blank from "ts-blank-space";
 import { build as changelog } from "./changelog.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(ROOT, "dist");
 /* copied as they are */
-const STATIC_FILES = ["index.html", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers"];
+const STATIC_FILES = ["index.html", "manifest.json", "manifest-next.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers"];
+/* the commit being built, shown in Settings and on the preview's strip: CI's GITHUB_SHA, else git, else "dev" */
+export function buildId() {
+  if (process.env.GITHUB_SHA) {
+    return process.env.GITHUB_SHA.slice(0, 7);
+  }
+  try {
+    return execSync("git rev-parse --short=7 HEAD", { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
 /* the largest part of a book: under Cloudflare's 25 MiB limit for one file, with room to spare */
 export const DECK_PART = 20 * 1024 * 1024;
 const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data"];
@@ -126,6 +138,7 @@ export async function build({ decks = false, out = DIST } = {}) {
   for (const d of STATIC_DIRS) {
     await cp(join(ROOT, d), join(out, d), { recursive: true });
   }
+  await writeFile(join(out, "index.html"), html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`));
   if (decks) {
     await copyDecks(join(ROOT, "decks"), join(out, "decks"));
   }

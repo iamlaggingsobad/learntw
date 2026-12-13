@@ -1,0 +1,73 @@
+/* The preview copy of the site is marked, the live one isn't (src/preview.ts). CI publishes one build to both
+   addresses, so the page tells them apart by its own address.
+   Acceptance checks:
+   - At the preview link the tab says "LearnTW Next", a strip on top shows the version and build and warns that sign-in
+     syncs the real account, and the install manifest, Home Screen name and icons are the "Next" ones.
+   - At the live address none of that shows: plain "LearnTW", its own manifest and icons, no strip.
+   - Settings shows the version with the build it came from. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser } from "./helpers/app.mjs";
+
+let app;
+before(async () => {
+  app = await serveApp();
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+const marks = (page) => page.evaluate(() => ({
+  title: document.title,
+  bar: document.getElementById("pvbar")?.textContent || "",
+  manifest: document.querySelector('link[rel="manifest"]').getAttribute("href"),
+  touch: document.querySelector('link[rel="apple-touch-icon"]').getAttribute("href"),
+  icons: [...document.querySelectorAll('link[rel="icon"]')].map((l) => l.getAttribute("href")),
+  iosTitle: document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || "",
+  bar2: document.querySelector('meta[name="theme-color"]').content,
+}));
+
+test("the preview link is marked LearnTW Next, with its own name, icons and a strip on top", async () => {
+  const { page, context, errors } = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/" });
+  const m = await marks(page);
+  const v = await page.evaluate(() => document.querySelector('meta[name="app-version"]').content);
+  assert.equal(m.title, "LearnTW Next");
+  assert.equal(m.iosTitle, "LearnTW Next");
+  assert.match(m.bar, new RegExp(`^Preview · ${v} · \\S+ · syncs your real account$`));
+  assert.ok(await page.isVisible("#pvbar"), "the strip shows");
+  assert.equal(m.manifest, "manifest-next.json");
+  assert.equal(m.touch, "icons/next-apple-touch-icon.png");
+  assert.ok(m.icons.every((h) => h.startsWith("icons/next-")), m.icons.join());
+  assert.equal(m.bar2, "#c9a24a");
+  /* every file it points to is published */
+  for (const f of [m.manifest, m.touch, ...m.icons]) {
+    assert.equal((await page.request.get(app.url + f)).status(), 200, f);
+  }
+  const man = await (await page.request.get(app.url + "manifest-next.json")).json();
+  assert.equal(man.name, "LearnTW Next");
+  for (const i of man.icons) {
+    assert.equal((await page.request.get(app.url + i.src)).status(), 200, i.src);
+  }
+  /* the theme switch keeps the preview's bar colour */
+  await page.click("#thm");
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#c9a24a");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the live address shows plain LearnTW, with no strip", async () => {
+  const { page, context, errors } = await openApp(app, { at: "https://learntw.iamlaggingsobad.workers.dev/" });
+  const m = await marks(page);
+  assert.equal(m.title, "LearnTW");
+  assert.equal(m.bar, "");
+  assert.equal(m.manifest, "manifest.json");
+  assert.equal(m.touch, "icons/apple-touch-icon.png");
+  assert.ok(m.icons.every((h) => !h.includes("next-")), m.icons.join());
+  assert.notEqual(m.bar2, "#c9a24a");
+  /* Settings: version and the build it came from */
+  await page.evaluate(() => openSettings());
+  assert.match(await page.textContent("#setv"), /^LearnTW · v\d+\.\d+\.\d+ \(\S+\)$/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
