@@ -322,3 +322,25 @@ jobs:
           cd "$RUNNER_TEMP"
           "$wr" versions deploy "$VERSION@100%" --name learntw --message "$GITHUB_SHA" -y
 
+
+  # Step 4: after a release, sync codes against the real API on the live site (the API is deployed only on a release,
+  # so preview links of other pushes can't check it). The check deletes the account it makes.
+  live-sync:
+    name: Check sync codes on the live site
+    needs: [api, live]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Make a code, enter it on a second device, delete the account
+        env:
+          SITE_URL: https://learntw.iamlaggingsobad.workers.dev/
+        run: npm run test:sync-live

@@ -6,7 +6,7 @@
    3. We create or find the user, then hand back our own random session token (valid 90 days, renewed on use).
       Only its SHA-256 hash is stored, so the database alone can't be used to sign in. */
 
-import type { MeResult, OkResult, SignInBody, SignInResult } from "../../shared/api";
+import type { AccountUser, MeResult, OkResult, SignInBody, SignInResult } from "../../shared/api";
 import { DAY_MS, Env, HttpError, device, json, readJson, str } from "./http";
 
 const GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs";
@@ -105,16 +105,39 @@ export async function sha256hex(s: string): Promise<string> {
   return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function newToken(): string {
+export function newToken(): string {
   const b = new Uint8Array(32);
   crypto.getRandomValues(b);
   return b64urlEncode(b);
 }
 
-interface UserRow {
+export interface UserRow {
   id: string;
+  google_sub: string;
   email: string | null;
   name: string | null;
+  nickname: string | null;
+  code_hash: string | null;
+}
+export const USER_COLS = "id, google_sub, email, name, nickname, code_hash";
+
+/** An account made with a sync code has the placeholder google_sub "code:<id>" until Google is linked (0005_sync_codes.sql). */
+export const hasGoogle = (u: Pick<UserRow, "google_sub">): boolean => !u.google_sub.startsWith("code:");
+
+/** What the app is told about the account: never the code's hash, never Google's id. */
+export const userOut = (u: UserRow): AccountUser => ({ email: u.email, name: u.name, nickname: u.nickname, code: !!u.code_hash, google: hasGoogle(u) });
+
+/** A new session for the user: the token goes to the device, only its hash is stored. via: "google" or "code". */
+export async function newSession(env: Env, userId: string, dev: string, via: "google" | "code"): Promise<string> {
+  const now = Date.now();
+  const token = newToken();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at < ?").bind(userId, now),
+    env.DB.prepare(
+      "INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at, last_used, via) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(await sha256hex(token), userId, dev, now, now + SESSION_DAYS * DAY_MS, now, via),
+  ]);
+  return token;
 }
 
 /** POST /auth/google  { credential, device }  →  { token, user } */
@@ -131,17 +154,11 @@ export async function signInWithGoogle(req: Request, env: Env): Promise<Response
   )
     .bind(crypto.randomUUID(), c.sub, c.email ?? null, c.name ?? null, now)
     .run();
-  const user = await env.DB.prepare("SELECT id, email, name FROM users WHERE google_sub = ?").bind(c.sub).first<UserRow>();
+  const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE google_sub = ?`).bind(c.sub).first<UserRow>();
   if (!user) throw new Error("user row missing after insert");
 
-  const token = newToken();
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at < ?").bind(user.id, now),
-    env.DB.prepare(
-      "INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at, last_used) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(await sha256hex(token), user.id, dev, now, now + SESSION_DAYS * DAY_MS, now),
-  ]);
-  return json({ token, user: { email: user.email, name: user.name } } satisfies SignInResult);
+  const token = await newSession(env, user.id, dev, "google");
+  return json({ token, user: userOut(user) } satisfies SignInResult);
 }
 
 export interface Session {
@@ -170,9 +187,9 @@ export async function requireUser(req: Request, env: Env): Promise<Session> {
 
 /** GET /me */
 export async function me(env: Env, s: Session): Promise<Response> {
-  const u = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(s.userId).first<UserRow>();
+  const u = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(s.userId).first<UserRow>();
   if (!u) throw new HttpError(401, "account not found");
-  return json({ user: u } satisfies MeResult);
+  return json({ user: userOut(u) } satisfies MeResult);
 }
 
 /** POST /auth/logout: ends this session only (other devices stay signed in). */

@@ -3,9 +3,14 @@
    Routes
      GET    /health          is the API up
      POST   /auth/google     sign in with a Google ID token → session token
+     POST   /auth/code/new   make an account with a sync code (no Google) → session token and the code
+     POST   /auth/code       sign in with a sync code → session token
      POST   /auth/logout     end this session
      GET    /me              who am I
      DELETE /me              delete my account and all my data
+     POST   /me/code         a new sync code (the old one stops working)
+     DELETE /me/code         remove the sync code (only with Google linked)
+     POST   /me/google       link a Google account to a sync code account
      POST   /sync/push       send this device's changes
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
@@ -14,6 +19,7 @@
 
 import type { ErrorResult, OkResult } from "../../shared/api";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
+import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
@@ -21,7 +27,7 @@ import { pull, push } from "./sync";
 
 export type { Env };
 
-/* Rate limits (wrangler.toml): sign-in per IP address, everything else per user. A first sync of all six books takes
+/* Rate limits (wrangler.toml): sign-in (Google or sync code) per IP address, everything else per user. A first sync of all six books takes
    about 20 requests, so normal use never comes near them. The looser per-IP limit comes first: checking a session costs
    a database read, so requests with made-up tokens must be limited before it. */
 async function signedIn(req: Request, env: Env) {
@@ -40,6 +46,18 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "POST /auth/google":
       await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
       return signInWithGoogle(req, env);
+    case "POST /auth/code/new":
+      await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
+      return newCodeAccount(req, env);
+    case "POST /auth/code":
+      await rateLimit(env.AUTH_LIMIT, `ip:${clientIp(req)}`);
+      return signInWithCode(req, env);
+    case "POST /me/code":
+      return changeCode(env, await signedIn(req, env));
+    case "DELETE /me/code":
+      return removeCode(env, await signedIn(req, env));
+    case "POST /me/google":
+      return linkGoogle(req, env, await signedIn(req, env));
     case "POST /auth/logout":
       return signOut(env, await signedIn(req, env));
     case "GET /me":

@@ -131,11 +131,49 @@ export interface SignInBody {
 export interface AccountUser {
   email: string | null;
   name: string | null;
+  /** chosen when a sync code was made (older servers leave it out) */
+  nickname?: string | null;
+  /** the account has a sync code */
+  code?: boolean;
+  /** the account is linked to a Google account */
+  google?: boolean;
 }
 
 export interface SignInResult {
   token: string;
   user: AccountUser;
+}
+
+/* ---- sync codes: POST /auth/code/new, POST /auth/code, POST /me/code, DELETE /me/code, POST /me/google ---- */
+
+/** POST /auth/code/new: make an account with a sync code */
+export interface NewCodeBody {
+  device: string;
+  nickname?: string;
+}
+
+/** POST /auth/code: sign this device in with a sync code */
+export interface CodeBody {
+  code: string;
+  device: string;
+}
+
+/** a new code, "K7QM-3XPA-9TRW-HC4N-B2VD": shown once, the server keeps only its hash */
+export interface NewCodeResult {
+  token: string;
+  code: string;
+  user: AccountUser;
+}
+
+/** POST /me/code: a new code for this account (the old one stops working) */
+export interface CodeResult {
+  code: string;
+  user: AccountUser;
+}
+
+/** POST /me/google: link a Google account to this (sync code) account */
+export interface LinkGoogleBody {
+  credential: string;
 }
 
 export interface MeResult {

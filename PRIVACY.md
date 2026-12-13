@@ -9,10 +9,14 @@ the error message, the file and line, the app version and the browser's name (li
 includes your progress, decks, answers, account or anything that identifies you or your device, and email addresses
 or codes in the message are removed first. Reports are kept for at most 90 days.
 
-**With an account** (Sign in with Google):
+**With an account** (Sign in with Google, or a sync code):
 
 - **From Google** the app receives your name, email address and Google's account id. It never sees your Google password.
-- **Stored on the server** (Cloudflare D1): that name and email; your study progress per card; your notes; how many
+- **With a sync code** no name or email is asked for, only an optional nickname you choose. The server keeps only a
+  hash of the code, so nobody can read the code back from it; your devices keep the code itself so Settings can show it
+  again. To limit new accounts, the server counts them per internet address for one day (the address stored hashed,
+  deleted the next day). Sync code accounts that never stored any progress are deleted after 30 days.
+- **Stored on the server** (Cloudflare D1): that name and email, or your nickname; your study progress per card; your notes; how many
   answers you gave each day; a log of each answer (which word, when, how you did, how long you took); the stamps you
   earned; and sign-in sessions (stored as hashes).
 - **Not stored**: your decks and audio (they stay on your devices), your location, contacts or anything else

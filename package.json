@@ -11,6 +11,7 @@
     "test:screens": "node scripts/build.mjs && node --import tsx --test tests/screens.test.mjs",
     "test:grading": "node scripts/build.mjs && node --import tsx --test tests/grading.test.mjs",
     "test:preview": "node --import tsx --test tests/preview.smoke.mjs",
+    "test:sync-live": "node --import tsx --test tests/sync-code.smoke.mjs",
     "test:server": "npm --prefix server test",
     "test:all": "npm run typecheck && npm run test:server && npm test",
     "fonts": "node scripts/fetch-fonts.mjs",

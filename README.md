@@ -24,7 +24,7 @@ installs as an app on iPhone, Android and PC)
 - **Help when stuck:** hints, tone colours, pinyin over hanzi, stroke order, example sentences with pinyin and meaning.
 - **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
 - **Offline first:** everything runs and saves on the device; the six books install from the site.
-- **Optional sync:** sign in with Google to keep progress on all your devices, or move it with a backup file.
+- **Optional sync:** sign in with Google, or use a sync code (no account anywhere else needed), to keep progress on all your devices, or move it with a backup file.
 - **Stamp book:** a stamp for each finished lesson, a streak, a calendar, light and dark themes.
 - **Private:** no ads, no tracking; see [PRIVACY.md](PRIVACY.md).
 
@@ -33,7 +33,7 @@ installs as an app on iPhone, Android and PC)
 - **App:** strict TypeScript, no framework, plain scripts built into `dist/`; IndexedDB storage; a service worker
   for offline use; Anki `.apkg` files read in the browser (sql.js, JSZip, fzstd); stroke order by hanzi-writer.
 - **Hosting:** Cloudflare Workers static assets (each push gets a preview link; a release goes live after it passes).
-- **Accounts (optional):** a Cloudflare Worker with a D1 (SQLite) database, Google sign-in ([server/README.md](server/README.md)).
+- **Accounts (optional):** a Cloudflare Worker with a D1 (SQLite) database, Google sign-in or a sync code ([server/README.md](server/README.md)).
 - **Tests:** node:test and Playwright in Chromium and WebKit (iPhone), run by GitHub Actions on every push.
 
 ## Run it locally
@@ -112,7 +112,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   settings-sheet.ts the Settings sheet (global settings), opened from every screen
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
-  cloud.ts          accounts (Sign in with Google) and syncing progress with the server
+  cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
   preview.ts        marks the preview link (next-…, pr-N-…): "LearnTW Next", its own icons, a gold strip with

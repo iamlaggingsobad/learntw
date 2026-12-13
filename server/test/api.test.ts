@@ -8,6 +8,7 @@ import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
 import { USAGE_CAP } from "../src/sync.ts";
 import { REVIEW_ROOM } from "../src/reviews.ts";
+import { CODE_ABC, CODE_NEW_PER_DAY, CODE_NEW_PER_IP, checkChar, codeState, fmtCode, newCode, normCode } from "../src/code.ts";
 import { ERROR_BATCH, ERROR_NEW_PER_DAY, ERROR_ROWS, scrub } from "../src/errors.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -536,4 +537,157 @@ test("error reports: only the newest rows are kept, and none older than 90 days"
   assert.equal(rows.length, ERROR_ROWS);
   assert.equal(rows[0].message, "newest");
   assert.ok(!rows.some((r) => r.sig === "old" || r.sig === "s" + (ERROR_ROWS - 1)), "the oldest go");
+});
+
+/* ---- sync codes (src/code.ts) ---- */
+
+let ipN = 0;
+/** each test gets its own IP address, so the per-address daily limit only counts its own accounts */
+const freshIp = () => `10.0.${Math.floor(++ipN / 250)}.${ipN % 250}`;
+async function callFrom(ip: string, method: string, path: string, body?: unknown, token?: string) {
+  const headers: Record<string, string> = { Origin: ORIGIN, "CF-Connecting-IP": ip, "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await worker.fetch(new Request("https://api.test" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, body: (await res.json().catch(() => null)) as any };
+}
+async function newCodeAccount(nickname?: string, ip = freshIp(), device = "device-aaaa") {
+  const r = await callFrom(ip, "POST", "/auth/code/new", { device, nickname });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body as { token: string; code: string; user: any };
+}
+const codeIn = (code: string, device = "device-bbbb") => callFrom(freshIp(), "POST", "/auth/code", { code, device });
+
+test("codes: 20 characters with a check character that catches typos", () => {
+  for (let i = 0; i < 200; i++) {
+    const c = newCode();
+    assert.match(c, /^[0-9A-HJKMNP-TV-Z]{20}$/);
+    assert.equal(codeState(c), "ok");
+    assert.equal(codeState(fmtCode(c).toLowerCase()), "ok", "dashes and small letters are fine");
+    // every single wrong character is caught
+    const p = i % 20;
+    const wrong = CODE_ABC[(CODE_ABC.indexOf(c[p]) + 1 + (i % 31)) % 32];
+    assert.equal(codeState(c.slice(0, p) + wrong + c.slice(p + 1)), "typo");
+  }
+  assert.equal(normCode("abcd-efgh ijkl o"), "ABCDEFGH1JK1" + "0", "I and L read as 1, O as 0");
+  assert.equal(codeState("ABCD"), "short");
+  assert.equal(codeState("ABCD-U"), "typo", "U isn't in the alphabet");
+});
+
+test("codes: a new account gets a code once; the code signs another device in to the same progress", async () => {
+  const a = await newCodeAccount("Mei");
+  assert.match(a.code, /^([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
+  assert.deepEqual(a.user, { email: null, name: null, nickname: "Mei", code: true, google: false });
+  const stored = env.DB.db.prepare("SELECT * FROM users WHERE nickname = 'Mei'").get();
+  assert.ok(!JSON.stringify(stored).includes(a.code.replace(/-/g, "")), "the code itself is never stored");
+
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("好|hǎo|good", 1000, 3)] }, a.token);
+  // typed sloppily: small letters, spaces instead of dashes, O for 0
+  const typed = a.code.toLowerCase().replace(/-/g, " ").replace(/0/g, "o");
+  const b = await codeIn(typed);
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.equal(b.body.user.nickname, "Mei");
+  assert.equal((await pullAll(b.body.token, "device-bbbb")).cards[0].rec.s, 3, "the second device sees the first one's progress");
+});
+
+test("codes: a typo, an unknown code and junk are refused", async () => {
+  const a = await newCodeAccount();
+  const c = a.code.replace(/-/g, "");
+  const swapped = c.slice(0, 3) + CODE_ABC[(CODE_ABC.indexOf(c[3]) + 7) % 32] + c.slice(4);
+  const typo = await codeIn(swapped);
+  assert.equal(typo.status, 400);
+  assert.match(typo.body.error, /typo/);
+  const body = newCode().slice(0, 19);
+  const unknown = await codeIn(body + checkChar(body));
+  assert.equal(unknown.status, 401, "a valid-looking code nobody has");
+  assert.equal((await codeIn("x".repeat(500))).status, 400);
+  assert.equal((await callFrom(freshIp(), "POST", "/auth/code", { code: a.code, device: "bad device!" })).status, 400);
+  assert.equal((await callFrom(freshIp(), "POST", "/auth/code/new", { device: "device-aaaa", nickname: "x".repeat(41) })).status, 400);
+});
+
+test("codes: a new code stops the old one and signs out the other code devices, but not Google ones", async () => {
+  const a = await newCodeAccount();
+  const b = (await codeIn(a.code)).body.token;
+  const g = await linkedGoogle(a.token, "code-change-g");
+  const r = await call("POST", "/me/code", {}, a.token);
+  assert.equal(r.status, 200);
+  assert.notEqual(r.body.code, a.code);
+  assert.equal((await codeIn(a.code)).status, 401, "old code dead");
+  assert.equal((await call("GET", "/me", undefined, b)).status, 401, "the other code device is signed out");
+  assert.equal((await call("GET", "/me", undefined, a.token)).status, 200, "this device stays");
+  assert.equal((await call("GET", "/me", undefined, g)).status, 200, "a Google device stays");
+  assert.equal((await codeIn(r.body.code)).status, 200, "the new code works");
+});
+
+/** links Google account `sub` to the code account behind `tok`, then signs in with Google: that session's token */
+async function linkedGoogle(tok: string, sub: string) {
+  const l = await call("POST", "/me/google", { credential: await googleToken({ sub, email: sub + "@example.com", name: sub }) }, tok);
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  assert.equal(l.body.user.google, true);
+  return signIn(sub, "device-gggg");
+}
+
+test("codes: a Google account can add a code; either one then opens the same progress", async () => {
+  const g = await signIn("google-adds-code");
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("他|tā|he", 2000, 2)] }, g);
+  const r = await call("POST", "/me/code", {}, g);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.code, true);
+  assert.equal(r.body.user.google, true);
+  const c = await codeIn(r.body.code);
+  assert.equal((await pullAll(c.body.token, "device-bbbb")).cards.length, 1);
+  // removing the code: allowed with Google, and the code devices are signed out
+  assert.equal((await call("DELETE", "/me/code", undefined, g)).status, 200);
+  assert.equal((await call("GET", "/me", undefined, c.body.token)).status, 401);
+  assert.equal((await codeIn(r.body.code)).status, 401);
+  assert.equal((await call("GET", "/me", undefined, g)).body.user.code, false);
+});
+
+test("codes: the code can't be removed from an account without Google", async () => {
+  const a = await newCodeAccount();
+  const r = await call("DELETE", "/me/code", undefined, a.token);
+  assert.equal(r.status, 409);
+  assert.equal((await codeIn(a.code)).status, 200, "the code still works");
+});
+
+test("codes: linking Google; a Google account with its own progress is refused, an empty one is taken over", async () => {
+  const a = await newCodeAccount();
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("你|nǐ|you", 3000, 4)] }, a.token);
+  const busy = await signIn("link-busy");
+  await call("POST", "/sync/push", { device: "device-cccc", cards: [card("我|wǒ|I", 1, 1)] }, busy);
+  const refused = await call("POST", "/me/google", { credential: await googleToken({ sub: "link-busy" }) }, a.token);
+  assert.equal(refused.status, 409);
+  assert.equal((await pullAll(busy, "device-cccc")).cards.length, 1, "the busy Google account is untouched");
+
+  const empty = await signIn("link-empty");
+  const g = await linkedGoogle(a.token, "link-empty");
+  assert.equal((await call("GET", "/me", undefined, empty)).status, 401, "the empty account is gone");
+  const p = await pullAll(g, "device-gggg");
+  assert.equal(p.cards[0].card, "你|nǐ|you", "Google now opens the code account's progress");
+  assert.equal((await codeIn(a.code)).status, 200, "and the code still does too");
+  const again = await call("POST", "/me/google", { credential: await googleToken({ sub: "someone-else" }) }, a.token);
+  assert.equal(again.status, 409, "one Google account per account");
+});
+
+test("codes: new accounts are limited per IP address and per day; empty old ones are cleaned up", async () => {
+  const ip = freshIp();
+  for (let i = 0; i < CODE_NEW_PER_IP; i++) await newCodeAccount(undefined, ip);
+  const r = await callFrom(ip, "POST", "/auth/code/new", { device: "device-aaaa" });
+  assert.equal(r.status, 429);
+  await newCodeAccount(undefined, freshIp());
+
+  const day = new Date().toISOString().slice(0, 10);
+  const sum = () => (env.DB.db.prepare("SELECT SUM(n) AS n FROM code_signups WHERE day = ?").get(day) as any).n;
+  env.DB.db.prepare("INSERT INTO code_signups (day, ip_hash, n) VALUES (?, 'filler', ?)").run(day, CODE_NEW_PER_DAY - sum());
+  assert.equal((await callFrom(freshIp(), "POST", "/auth/code/new", { device: "device-aaaa" })).status, 429, "the daily total is reached");
+  env.DB.db.prepare("DELETE FROM code_signups WHERE ip_hash = 'filler'").run();
+  env.DB.db.prepare("UPDATE code_signups SET day = '2000-01-01'").run();
+
+  const old = await newCodeAccount("old-empty");
+  const oldFull = await newCodeAccount("old-full");
+  await call("POST", "/sync/push", { device: "device-aaaa", cards: [card("k", 1, 1)] }, oldFull.token);
+  env.DB.db.prepare("UPDATE users SET created_at = 1 WHERE nickname IN ('old-empty', 'old-full')").run();
+  await newCodeAccount();
+  assert.equal((await call("GET", "/me", undefined, old.token)).status, 401, "an old account that never stored anything is gone");
+  assert.equal((await call("GET", "/me", undefined, oldFull.token)).status, 200, "one with progress stays");
+  assert.equal((env.DB.db.prepare("SELECT COUNT(*) AS n FROM code_signups WHERE day < ?").get(day) as any).n, 0, "old daily counts are dropped");
 });

@@ -9,6 +9,7 @@ LearnTW's own code is under the MIT License (see `LICENSE`). These parts come fr
 | `jszip.min.js` | [JSZip](https://stuk.github.io/jszip/) 3.10, by Stuart Knightley and contributors; includes [pako](https://github.com/nodeca/pako) | MIT or GPLv3 (used here under MIT); pako: MIT and Zlib |
 | `fzstd.js` | [fzstd](https://github.com/101arrowz/fzstd), by Arjun Barrett | MIT |
 | `sql-wasm.js`, `sql-wasm-binary.js` | [sql.js](https://github.com/sql-js/sql.js), SQLite compiled to WebAssembly | MIT; SQLite itself is public domain |
+| `qrcode.min.js` | [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, by Kazuhiko Arase (minified). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED | MIT |
 | `hanzi-writer.min.js` | [Hanzi Writer](https://hanziwriter.org) 3.7, by David Chanin | MIT |
 
 ## Fonts

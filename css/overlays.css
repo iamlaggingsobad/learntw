@@ -135,3 +135,13 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}
 .bk-st:empty{display:none}
 .bk-st.stale{color:var(--ac)}
+/* sync code: the choice under Google's button, and the dialog that shows the code with its QR code */
+.acct-code{margin-top:14px}
+.acct-code p b{color:var(--ink)}
+.acct-link{margin-top:14px}
+.code-box{display:flex;flex-direction:column;align-items:center;gap:12px;margin:14px 0 4px}
+.code-txt{display:block;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:19px;font-weight:600;letter-spacing:.06em;text-align:center;padding:10px 12px;border:1px dashed var(--rule);border-radius:6px;user-select:all;overflow-wrap:anywhere}
+.code-qr{background:#fff;padding:8px;border-radius:6px;line-height:0}
+.code-qr svg{display:block;width:176px;height:176px}
+.code-acts{margin-top:12px;flex-wrap:wrap}
+#cdlgb{margin:10px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5}

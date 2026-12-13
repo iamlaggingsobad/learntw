@@ -15,12 +15,21 @@ type ReviewsResult = import("../shared/api").ReviewsResult;
 type SignInBody = import("../shared/api").SignInBody;
 type SignInResult = import("../shared/api").SignInResult;
 type AccountUser = import("../shared/api").AccountUser;
+type NewCodeBody = import("../shared/api").NewCodeBody;
+type NewCodeResult = import("../shared/api").NewCodeResult;
+type CodeBody = import("../shared/api").CodeBody;
+type CodeResult = import("../shared/api").CodeResult;
+type LinkGoogleBody = import("../shared/api").LinkGoogleBody;
+type MeResult = import("../shared/api").MeResult;
 type OkResult = import("../shared/api").OkResult;
 type ErrorResult = import("../shared/api").ErrorResult;
 type ErrorItem = import("../shared/api").ErrorItem;
 type ErrorReport = import("../shared/api").ErrorReport;
 
-/** src/config.ts: where the account server is (both empty: no accounts) */
+/** vendor/qrcode.min.js (qrcode-generator), loaded the first time a sync code is shown */
+declare function qrcode(type: number, level: "L" | "M" | "Q" | "H"): { addData(s: string): void; make(): void; createSvgTag(o: { cellSize?: number; margin?: number; scalable?: boolean }): string };
+
+/** src/config.ts: where the account server is (api empty: no accounts; googleClientId empty: sync codes only) */
 interface CloudConfig {
   api: string;
   googleClientId: string;

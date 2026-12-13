@@ -133,6 +133,12 @@ the RS256 signature against Google's published keys (cached), plus the issuer, t
 client ID, so a token made for another site is useless here) and the expiry. It then issues its own random
 session token, valid 90 days and renewed on use. Only a SHA-256 hash of the token is stored.
 
+**Sync codes** (`src/code.ts`). An account without Google: `POST /auth/code/new` makes it and answers with a
+20-character code (95 random bits and a check character), shown once; only its SHA-256 hash is stored.
+`POST /auth/code` signs another device in with it; `POST /me/code` replaces it (other code devices are signed out);
+`POST /me/google` links Google to it. New code accounts are limited per IP address and per day, and empty ones are
+deleted after 30 days. Details in `plan/ARCHITECTURE.md` (Accounts and sync).
+
 **Isolation.** Every table's primary key starts with `user_id`, and every query takes the user id from the
 session, never from the request. Tested: a user id sent in a request body is ignored.
 

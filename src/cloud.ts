@@ -8,7 +8,8 @@
    browser gives up, minutes later, and every sync in between would be skipped. A minute, not less: a first sync
    sends up to 1500 review log rows in one request, which takes a while from a phone with a weak signal. */
 const CL = { api: String(CLOUD.api || "").replace(/\/+$/, ""), gid: String(CLOUD.googleClientId || ""), ms: 60000 };
-const clOn = () => !!(CL.api && CL.gid);
+/* accounts need the server; Google sign-in also needs its client id (without it, sync codes only) */
+const clOn = () => !!CL.api;
 const clTok = () => LS.get("clTok", "");
 const clSignedIn = () => clOn() && !!clTok();
 const clUser = (): AccountUser | null => {
@@ -52,7 +53,8 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
   finally {
     clearTimeout(timer);
   }
-  if (r.status === 401 && clTok() && path !== "/auth/google") {
+  /* a refused Google token while linking Google is not the end of this device's session */
+  if (r.status === 401 && clTok() && !/^\/(auth\/|me\/google)/.test(path)) {
     clForget();
     paintAcct("You were signed out. Sign in again to keep syncing.");
   }
@@ -582,7 +584,7 @@ async function cloudSync(quiet?: boolean) {
 /* ---- signing in and out ---- */
 
 function clForget() {
-  ["clTok", "clUser", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
+  ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
     try {
       localStorage.removeItem(k);
     }
@@ -591,15 +593,36 @@ function clForget() {
   });
 }
 
+/* signed in, by Google or a sync code: keep the session (and the code, so Settings can show it again), then sync */
+async function clSignedInAs(r: SignInResult, code?: string) {
+  LS.set("clTok", r.token);
+  LS.set("clUser", JSON.stringify(r.user || {}));
+  if (code) {
+    LS.set("clCode", code);
+  }
+  paintAcct();
+  toast(code ? "This device is linked" : "Signed in as " + ((r.user && (r.user.name || r.user.email)) || "you"));
+  await cloudSync();
+}
+
 async function onGoogle(resp: { credential: string }) {
+  /* already signed in (with a sync code): the button under "Link Google too" links this Google account */
+  if (clSignedIn()) {
+    try {
+      paintAcct("Linking Google…");
+      const r = await api<MeResult>("POST", "/me/google", { credential: resp.credential } satisfies LinkGoogleBody);
+      LS.set("clUser", JSON.stringify(r.user || {}));
+      paintAcct("Google linked: either one now opens your progress.");
+    }
+    catch (e: any) {
+      paintAcct("Couldn’t link Google: " + e.message);
+    }
+    return;
+  }
   try {
     paintAcct("Signing in…");
     const r = await api<SignInResult>("POST", "/auth/google", { credential: resp.credential, device: devId() } satisfies SignInBody);
-    LS.set("clTok", r.token);
-    LS.set("clUser", JSON.stringify(r.user || {}));
-    paintAcct();
-    toast("Signed in as " + ((r.user && (r.user.name || r.user.email)) || "you"));
-    await cloudSync();
+    await clSignedInAs(r);
   }
   catch (e: any) {
     paintAcct("Couldn’t sign in: " + e.message);
@@ -610,9 +633,9 @@ async function onGoogle(resp: { credential: string }) {
    into the page by CSS (overlays.css), so its white turns into the paper colour, or into the dark page in dark mode. */
 let gInit = false;
 
-async function gButton() {
-  const host = $("gbtn");
-  if (!host) {
+async function gButton(id = "gbtn") {
+  const host = $(id);
+  if (!host || !CL.gid) {
     return;
   }
   const theme = document.documentElement.dataset.theme || "system";
@@ -663,8 +686,16 @@ function paintAcct(msg?: string) {
   const inn = clSignedIn();
   box.classList.toggle("in", inn);
   if (inn) {
-    $("acn").textContent = (u && u.name) || "Signed in";
-    $("ace").textContent = (u && u.email) || "";
+    /* accounts from before sync codes were all Google ones */
+    const google = !u || u.google !== false;
+    $("acn").textContent = (u && (u.name || u.nickname)) || (google ? "Signed in" : "Sync code account");
+    $("ace").textContent = (u && u.email) || (google ? "" : "Linked with a sync code");
+    $("accode").lastChild!.textContent = (u && u.code) || LS.get("clCode", "") ? "Sync code" : "Add a sync code";
+    const link = !google && !!CL.gid;
+    $("aclink").classList.toggle("hid", !link);
+    if (link) {
+      gButton("gbtn2");
+    }
     const last = +LS.get("clLast", "0");
     const ago = (t: number) => {
       const m = Math.round((Date.now() - t) / 6e4);
@@ -673,7 +704,234 @@ function paintAcct(msg?: string) {
     $("acs").textContent = msg || (!navigator.onLine ? "Offline. Changes sync when you’re back online." : last ? "Synced " + ago(last) + (clDirty() ? ". New changes waiting." : ".") + (LS.get("clSkew", "0") === "1" ? " Your device clock looks wrong." : "") : "Not synced yet.");
   } else {
     $("acs").textContent = msg || "";
+    $("gbtn").classList.toggle("hid", !CL.gid);
+    $("acnog").innerHTML = CL.gid ? "<b>No Google account?</b> Use a sync code: one code links all your devices." : "Use a sync code: one code links all your devices.";
     gButton();
+  }
+}
+
+/* ---- sync codes (server/src/code.ts): 20 characters of Crockford's base 32, the last one a check character ---- */
+const CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+/* the same rules as the server: capitals, no spaces or dashes, O read as 0 and I, L as 1 */
+const normCode = (s: string) => s.toUpperCase().replace(/[\s-]+/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+function checkChar(body: string) {
+  let factor = 2;
+  let sum = 0;
+  for (let i = body.length - 1; i >= 0; i--) {
+    let a = factor * CODE_ABC.indexOf(body[i]);
+    factor = factor === 2 ? 1 : 2;
+    sum += Math.floor(a / 32) + (a % 32);
+  }
+  return CODE_ABC[(32 - (sum % 32)) % 32];
+}
+function codeState(raw: string): "ok" | "short" | "typo" {
+  const c = normCode(raw);
+  if ([...c].some(ch => !CODE_ABC.includes(ch))) {
+    return "typo";
+  }
+  if (c.length < 20) {
+    return "short";
+  }
+  return c.length === 20 && checkChar(c.slice(0, -1)) === c.slice(-1) ? "ok" : "typo";
+}
+const fmtCode = (raw: string) => normCode(raw).match(/.{1,4}/g)!.join("-");
+/* a link that signs another device in: the code sits after #, which browsers never send to a server */
+const codeLink = (code: string) => location.origin + location.pathname + "#code=" + code;
+
+async function codeSignIn(raw: string) {
+  const st = codeState(raw);
+  if (st !== "ok") {
+    const m = st === "short" ? "That code is too short: a sync code has 20 characters." : "That code has a typo. Check it again.";
+    paintAcct(m);
+    toast(m, 3500);
+    return false;
+  }
+  try {
+    paintAcct("Linking…");
+    const r = await api<SignInResult>("POST", "/auth/code", { code: normCode(raw), device: devId() } satisfies CodeBody);
+    await clSignedInAs(r, fmtCode(raw));
+    return true;
+  }
+  catch (e: any) {
+    const m = "Couldn’t link: " + e.message;
+    paintAcct(m);
+    toast(m, 3500);
+    return false;
+  }
+}
+
+$("achave").onclick = async () => {
+  const v = await uiPrompt("Enter your sync code", "Find it in Settings › Sync code on a device that’s already linked. Small letters, spaces and dashes are fine.", "", { ok: "Link", zi: "碼", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX" });
+  if (v != null && v.trim()) {
+    await codeSignIn(v);
+  }
+};
+
+$("acnew").onclick = async () => {
+  const name = await uiPrompt("Make a sync code", "A name for this account, so you can tell it apart (optional).", "", { ok: "Make code", zi: "碼", placeholder: "e.g. Mei" });
+  if (name == null) {
+    return;
+  }
+  try {
+    paintAcct("Making your code…");
+    const r = await api<NewCodeResult>("POST", "/auth/code/new", { device: devId(), nickname: name.trim().slice(0, 40) || undefined } satisfies NewCodeBody);
+    LS.set("clTok", r.token);
+    LS.set("clUser", JSON.stringify(r.user || {}));
+    LS.set("clCode", r.code);
+    paintAcct();
+    codeDlg(true);
+    cloudSync();
+  }
+  catch (e: any) {
+    paintAcct("Couldn’t make a code: " + e.message);
+  }
+};
+
+/* the code dialog: the code (hidden until Show, except right after it is made), its QR code, copy, a new code */
+async function codeQr(code: string) {
+  const box = $("cdlgq");
+  box.textContent = "";
+  try {
+    await loadJS("vendor/qrcode.min.js");
+    const q = qrcode(0, "M");
+    q.addData(codeLink(code));
+    q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }
+  catch (e) {
+    box.textContent = "";
+  }
+}
+
+async function copyText(t: string, what: string) {
+  try {
+    await navigator.clipboard.writeText(t);
+    toast(what + " copied");
+  }
+  catch (e) {
+    toast("Couldn’t copy. Select the code and copy it yourself.", 3000);
+  }
+}
+
+function codeDlg(fresh?: boolean) {
+  const d = $("cdlg");
+  const u = clUser() || ({} as AccountUser);
+  const code = LS.get("clCode", "");
+  const has = !!code;
+  const shown = has && !!fresh;
+  $("cdlgt").textContent = fresh ? "Save your sync code" : has || u.code ? "Your sync code" : "Add a sync code";
+  $("cdlgb").textContent = fresh
+    ? "Write it down or keep a screenshot somewhere safe. It is the only way back into this account without Google, and nobody can look it up for you. On another device: Settings › I have a code, or scan the QR code."
+    : has
+      ? "Enter it on another device (Settings › I have a code), or scan the QR code with its camera. Anyone with this code can see and change your progress."
+      : u.code
+        ? "This device signed in with Google, so it doesn’t know the code. Make a new one to see it: the old code stops working."
+        : "A code links devices without Google, and opens your progress if you ever lose access to Google.";
+  $("cdlgv").classList.toggle("hid", !shown);
+  $("cdlgs").classList.toggle("hid", !has || shown);
+  $("cdlgcp").classList.toggle("hid", !has);
+  $("cdlgl").classList.toggle("hid", !has);
+  $("cdlgn").textContent = has || u.code ? "Make a new code" : "Make a sync code";
+  $("cdlgr").classList.toggle("hid", !(u.code && u.google !== false));
+  $("cdlgo").textContent = fresh ? "I saved it" : "Done";
+  $("cdlgc").textContent = code;
+  if (shown) {
+    codeQr(code);
+  }
+  if (!d.classList.contains("hid")) {
+    return;
+  }
+  const prev = document.activeElement as HTMLElement | null;
+  d.className = "dlg";
+  const close = () => {
+    d.classList.add("out");
+    document.removeEventListener("keydown", key, true);
+    setTimeout(() => {
+      d.className = "dlg hid";
+      $("cdlgq").textContent = "";
+      paintAcct();
+      try {
+        prev && prev.focus();
+      }
+      catch (e) {
+      }
+    }, 170);
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && $("dlg").classList.contains("hid")) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+  document.addEventListener("keydown", key, true);
+  d.onclick = e => {
+    if (e.target === d) {
+      close();
+    }
+  };
+  $("cdlgo").onclick = close;
+  setTimeout(() => $("cdlgo").focus(), 40);
+}
+$("accode").onclick = () => codeDlg();
+$("cdlgs").onclick = () => {
+  $("cdlgv").classList.remove("hid");
+  $("cdlgs").classList.add("hid");
+  codeQr(LS.get("clCode", ""));
+};
+$("cdlgcp").onclick = () => copyText(LS.get("clCode", ""), "Code");
+$("cdlgl").onclick = () => copyText(codeLink(LS.get("clCode", "")), "Link");
+$("cdlgn").onclick = async () => {
+  const u = clUser();
+  if ((LS.get("clCode", "") || (u && u.code)) && !await uiConfirm("Make a new code?", "The old code stops working, and devices linked with it are signed out until you enter the new one.", { ok: "New code", zi: "碼" })) {
+    return;
+  }
+  try {
+    const r = await api<CodeResult>("POST", "/me/code", {});
+    LS.set("clCode", r.code);
+    LS.set("clUser", JSON.stringify(r.user || {}));
+    codeDlg(true);
+  }
+  catch (e: any) {
+    toast("Couldn’t make a code: " + e.message, 3500);
+  }
+};
+$("cdlgr").onclick = async () => {
+  if (!await uiConfirm("Remove the sync code?", "Devices linked with it are signed out. You keep signing in with Google.", { ok: "Remove code", zi: "碼", danger: true })) {
+    return;
+  }
+  try {
+    await api<OkResult>("DELETE", "/me/code");
+    localStorage.removeItem("clCode");
+    LS.set("clUser", JSON.stringify({ ...(clUser() || {}), code: false }));
+    $("cdlgo").click();
+  }
+  catch (e: any) {
+    toast("Couldn’t remove the code: " + e.message, 3500);
+  }
+};
+
+/* opened from a sync code link (codeLink): take the code out of the address at once, then offer to link */
+async function clFromLink() {
+  const m = /[#&]code=([0-9A-Za-z%-]{4,60})/.exec(location.hash);
+  if (!m) {
+    return;
+  }
+  try {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  catch (e) {
+  }
+  if (!clOn()) {
+    return;
+  }
+  const code = decodeURIComponent(m[1]);
+  if (clSignedIn()) {
+    toast(normCode(LS.get("clCode", "")) === normCode(code) ? "This device is already linked." : "Already signed in. To use this code, sign out in Settings first.", 3500);
+    return;
+  }
+  if (await uiConfirm("Link this device?", "Your progress here is kept and synced with the account of this sync code.", { ok: "Link", zi: "碼" })) {
+    await codeSignIn(code);
   }
 }
 $("acsync").onclick = () => cloudSync();

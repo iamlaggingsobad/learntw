@@ -86,6 +86,9 @@ deckMetaAll().catch(() => {
   }
 });
 
+/* a sync code link (#code=…) */
+clFromLink();
+
 /* account sync: on start, when coming back to the app (at most once a minute), when leaving it with changes, when back online */
 if (clSignedIn()) {
   cloudSync(true);
