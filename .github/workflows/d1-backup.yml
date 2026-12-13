@@ -1,0 +1,100 @@
+# Weekly backup of the sync database (Cloudflare D1 "learntw") into the private repo iamlaggingsobad/learntw-private,
+# branch "d1-backup", folder d1/. The export is gzipped and encrypted with age to BACKUP_AGE_RECIPIENT (a public key);
+# only the owner's offline private key can read it. Plain SQL never leaves the runner and is never printed or uploaded
+# as an artifact: this repo is public, so its logs are too.
+# Needs: secrets CLOUDFLARE_API_TOKEN (already used by CI; it has D1 Edit) and BACKUP_DEPLOY_KEY (an SSH key whose
+# public half is a write deploy key on learntw-private only), and the variable BACKUP_AGE_RECIPIENT (age1...).
+# Without them the job skips with a note. A failed run emails the owner (GitHub's default for scheduled runs).
+# Restore: plan/OPERATIONS.md > D1 backup.
+name: D1 backup
+
+on:
+  schedule:
+    # Mondays 03:17 UTC: a quiet hour (an export briefly blocks the database), off the top of the hour GitHub crowds
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: d1-backup
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Back up the sync database
+    runs-on: ubuntu-latest
+    # forks never get the secrets; don't even try there
+    if: github.repository == 'iamlaggingsobad/learntw'
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+      AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Check the secrets
+        id: ready
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$BACKUP_DEPLOY_KEY" ] || [ -z "$AGE_RECIPIENT" ]; then
+            echo "::error::Backup not set up: needs secrets CLOUDFLARE_API_TOKEN and BACKUP_DEPLOY_KEY and variable BACKUP_AGE_RECIPIENT (plan/OPERATIONS.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: server
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # wrangler from server/'s lockfile, the same one that deploys the API
+      - run: npm ci
+      - name: Install age
+        run: sudo apt-get install -y -qq age > /dev/null
+      # Export to the runner's temp folder, then gzip and encrypt; the plain file is deleted straight after.
+      - name: Export and encrypt
+        id: export
+        run: |
+          set -euo pipefail
+          umask 077
+          plain="$RUNNER_TEMP/learntw.sql"
+          name="learntw-$(date -u +%Y-%m-%d).sql.gz.age"
+          npx wrangler d1 export learntw --remote --output "$plain" > /dev/null
+          lines=$(wc -l < "$plain")
+          if [ "$lines" -lt 5 ]; then
+            echo "::error::The export looks empty ($lines lines)"
+            exit 1
+          fi
+          gzip -9 -c "$plain" | age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/$name"
+          rm -f "$plain"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Exported $lines lines, encrypted $(stat -c %s "$RUNNER_TEMP/$name") bytes"
+      # Commit the encrypted file to the private repo. Keeps the newest 12 files in the folder (git history holds the rest).
+      - name: Push to the private repo
+        working-directory: ${{ runner.temp }}
+        env:
+          NAME: ${{ steps.export.outputs.name }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$BACKUP_DEPLOY_KEY" > deploy_key
+          export GIT_SSH_COMMAND="ssh -i $PWD/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          repo="git@github.com:iamlaggingsobad/learntw-private.git"
+          if git ls-remote --exit-code --heads "$repo" d1-backup > /dev/null; then
+            git clone -q --depth 1 --branch d1-backup "$repo" private
+          else
+            git init -q -b d1-backup private
+            git -C private remote add origin "$repo"
+          fi
+          mkdir -p private/d1
+          mv "$NAME" private/d1/
+          cd private
+          ls -1 d1/*.age | sort -r | tail -n +13 | xargs -r git rm -q --
+          git add d1
+          git -c user.name="LearnTW backup" -c user.email="actions@users.noreply.github.com" commit -q -m "d1: $NAME"
+          git push -q origin d1-backup
+          rm -f ../deploy_key

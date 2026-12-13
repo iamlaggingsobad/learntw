@@ -21,6 +21,9 @@ service-account*.json
 *.pfx
 *.keystore
 *.jks
+# D1 backup keys (age identity, deploy key): only on the owner's PC, offline
+age-key*.txt
+learntw-backup-key*
 .npmrc
 
 # Half-finished downloads and temp files
