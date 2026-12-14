@@ -54,7 +54,7 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
 :root[data-theme="dark"] .toast{--tdot:#3a7765}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast{--tdot:#3a7765}}
 
-/* ---------- loading screen (the Next preview: ink, with a paper seal) ---------- */
+/* ---------- loading screen (the Next preview: construction yellow, an ink seal, a hazard band at the foot) ---------- */
 .splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--paper);color:var(--ink);pointer-events:none;transition:opacity .18s var(--ease)}
 .splash.out{opacity:0}
 .sp-seal{width:112px;height:112px;margin-bottom:22px}
@@ -66,11 +66,14 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
   from{transform:translateX(-100%)}
   to{transform:translateX(250%)}}
 .splash small{font-size:13.5px}
-html.preview .splash{--seal-bg:#f6f4ee;--seal-fg:#24231f;background:#24231f;color:#f6f4ee}
-html.preview .splash .sp-en,html.preview .splash small{color:#b9b5aa}
-html.preview .sp-en::after{content:" Next"}
-html.preview .sp-bar{background:#4a4840}
-html.preview .sp-bar i{background:#f6f4ee}
+html.preview .splash{--seal-bg:#24231f;--seal-fg:#ffd100;background:#ffd100;color:#24231f}
+html.preview .splash::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28px;background:repeating-linear-gradient(135deg,#24231f 0 14px,#ffd100 14px 28px)}
+html.preview .splash .sp-en,html.preview .splash small{color:#24231f}
+html.preview .sp-en::after{content:" Next · 施工中 Under construction"}
+html.preview .sp-bar{background:rgba(36,35,31,.2)}
+html.preview .sp-bar i{background:#24231f}
+/* a hazard edge over the tab bar: the preview's tabs never look like the live app's */
+@media (max-width:1023.98px){html.preview.tabs-on .tabs{box-shadow:0 -4px 0 0 #ffd100,0 -5px 0 0 #24231f}}
 
 /* ---------- first run and the error screen: one centred column, on a phone and a computer ---------- */
 #ob,.crash{width:100%;max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom))}

@@ -1,8 +1,9 @@
 /* The preview copy of the site is marked, the live one isn't (src/preview.ts). CI publishes one build to both
    addresses, so the page tells them apart by its own address.
    Acceptance checks:
-   - At the preview link the tab says "LearnTW Next", an ink 試營運 (trial run) strip on top shows the version and build
-     and warns that sign-in syncs the real account, PC shows a 試營運 chip by the logo, and the install manifest, Home Screen name and icons are the "Next" ones.
+   - At the preview link the tab says "LearnTW Next", a yellow 施工中 (under construction) strip on top shows the version
+     and build and warns that sign-in syncs the real account, a 試營運 Next chip sits by the Today title (and on PC by the
+     logo), and the install manifest, Home Screen name and icons are the "Next" ones.
    - At the live address none of that shows: plain "LearnTW", its own manifest and icons, no strip.
    - Settings shows the version with the build it came from. */
 import { test, before, after } from "node:test";
@@ -35,15 +36,16 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   const v = await page.evaluate(() => document.querySelector('meta[name="app-version"]').content);
   assert.equal(m.title, "LearnTW Next");
   assert.equal(m.iosTitle, "LearnTW Next");
-  assert.match(m.bar, new RegExp(`^試營運 Next · ${v} · \\S+ · syncs your real account`));
-  assert.equal(await page.isVisible(".pvchip"), false, "the 試營運 chip by the logo is for PC only");
+  assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
+  assert.ok(await page.isVisible(".tdh-t .pvchip"), "a 試營運 Next chip sits by the Today title");
+  assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");
   await page.setViewportSize({ width: 1280, height: 800 });
-  assert.ok(await page.isVisible(".pvchip"), "on PC a 試營運 chip sits by the logo in the sidebar");
+  assert.ok(await page.isVisible(".tb-brand .pvchip"), "on PC a 試營運 Next chip sits by the logo in the sidebar");
   assert.ok(await page.isVisible("#pvbar"), "the strip shows");
   assert.equal(m.manifest, "manifest-next.json");
   assert.equal(m.touch, "icons/next-apple-touch-icon.png");
   assert.ok(m.icons.every((h) => h.startsWith("icons/next-")), m.icons.join());
-  assert.equal(m.bar2, "#24231f");
+  assert.equal(m.bar2, "#ffd100");
   /* every file it points to is published */
   for (const f of [m.manifest, m.touch, ...m.icons]) {
     assert.equal((await page.request.get(app.url + f)).status(), 200, f);
@@ -55,7 +57,7 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   }
   /* the theme switch keeps the preview's bar colour */
   await page.click("#thm");
-  assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#24231f");
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100");
   assert.deepEqual(errors, []);
   /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */
   await context.unrouteAll({ behavior: "ignoreErrors" });
@@ -71,7 +73,7 @@ test("the live address shows plain LearnTW, with no strip", async () => {
   assert.equal(m.manifest, "manifest.json");
   assert.equal(m.touch, "icons/apple-touch-icon.png");
   assert.ok(m.icons.every((h) => !h.includes("next-")), m.icons.join());
-  assert.notEqual(m.bar2, "#24231f");
+  assert.notEqual(m.bar2, "#ffd100");
   /* Settings: version and the build it came from */
   await page.evaluate(() => openSettings());
   assert.match(await page.textContent("#setv"), /^LearnTW · v\d+\.\d+\.\d+ \(\S+\)$/);
