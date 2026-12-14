@@ -6,16 +6,6 @@ function onKey(e: KeyboardEvent) {
     play(e.shiftKey ? SLOW : 1);
     return;
   }
-  /* Tab on the last answer box: a hint (then More help); never Show answer, which counts as wrong */
-  if (e.key === "Tab" && !e.shiftKey && !checked && cur && !cur.intro) {
-    const L = ins().filter(i => i.type !== "hidden");
-    const st = helpSteps();
-    if (e.target === L[L.length - 1] && st.length && st[Math.min(help, st.length - 1)] !== "show") {
-      e.preventDefault();
-      helpTap();
-      return;
-    }
-  }
   if (e.key === "Enter" && !e.isComposing) {
     e.preventDefault();
     e.stopPropagation();
@@ -275,8 +265,9 @@ function introCheck() {
     return;
   }
   const f = $("fb");
-  f.className = "fb warn";
-  f.textContent = "Not quite. Compare with the card above and try again.";
+  /* the same box as a miss in a ride: a title, then what to do */
+  f.className = "fb bad";
+  f.innerHTML = '<div>Not quite</div><div class="note">Compare with the card above and try again.</div>';
   ins().forEach(i => {
     const v = g.res[i.dataset.f!];
     i.classList.toggle("r-bad", v === "bad");

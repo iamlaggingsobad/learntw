@@ -301,6 +301,10 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   $("skip").classList.add("hid");
   paintScore();
   paintMore(true);
+  /* a miss: bring the answer and its help into view (on a laptop screen they can sit under the fold) */
+  if (r !== "ok") {
+    requestAnimationFrame(() => $("fb").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  }
   sfx(r === "ok" ? "stamp" : r === "warn" ? "warn" : "wrong", r === "ok" ? .3 : 0);
   const writing = startWrite();
   /* "Draw after the answer": not with the new-word writing step, which already has you draw it */

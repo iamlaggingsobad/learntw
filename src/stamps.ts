@@ -82,6 +82,9 @@ function stampSVG(s: StampLook) {
   }
   return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50)"><g stroke="${col}" ${s.empty ? 'opacity=".9"' : 'filter="url(#ink)"'}>${sh}</g>${s.empty ? "" : `<g filter="url(#inkt)">${tx}</g>`}</g>${s.empty ? `<text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text>` : ""}</svg>`;
 }
+/** a station counts as stamped once earned, and stays stamped (the Stamps tab, Trip, Today, the line page and the finish
+    screen all count the same way): its words are learned now, or its stamp was given before */
+const stamped = (o: { ok: boolean; id: string }, got: Record<string, string>) => o.ok || !!got[o.id];
 /** stamp id → the day it was earned */
 const stampsGot = (): Record<string, string> => {
   try {
@@ -430,13 +433,13 @@ function paintLessonStrip() {
   const one = !!lr && lr[0] === lr[1];
   let cur = one ? lr![0] : "";
   if (!cur) {
-    const nx = ls.find(o => !(o.ok && got[o.id]));
+    const nx = ls.find(o => !stamped(o, got));
     cur = nx ? gOf(nx) : "";
   }
   let curEl: HTMLElement | null = null;
   ls.forEach(o => {
     const g = gOf(o);
-    const ok = o.ok && !!got[o.id];
+    const ok = stamped(o, got);
     const b = document.createElement("button");
     b.type = "button";
     b.className = "lm" + (ok ? " ok" : "") + (g === cur ? " cur" : "");

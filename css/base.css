@@ -11,7 +11,7 @@
   --l1:#3a7765;--l2:#c99a2e;--l3:#b23a2c;--l4:#2a5d8f;--l5:#6b3a4a;--l6:#2e2d2a;--on-l2:#24231f;--l2-tx:#8a6414;
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--l1);--seal-fg:var(--paper);
   --ln:var(--l1);--ln-soft:#e3eee8;--on-ln:#fff;
-  --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#8f897d;
+  --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#736e64;
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
 :root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
   --l1:#6fb39c;--l2:#d9ad55;--l3:#e0695a;--l4:#7fa8d6;--l5:#c98aa0;--l6:#c9c4b8;--on-l2:#131412;--l2-tx:#d9ad55;

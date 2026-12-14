@@ -2,7 +2,7 @@
    the keys on a computer (Enter checks, Tab gives a hint, Esc ends the ride). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, startSession } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession, BROWSER } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -77,7 +77,7 @@ test("wrong letters: Not quite, the answer, and what was typed per syllable", as
   await context.close();
 });
 
-test("on a computer: answer box, Hint and Check in one row; Tab gives a hint, Esc asks to end the ride", async () => {
+test("on a computer: answer box, Hint and Check in one row; Tab reaches Hint and Check (never a hint by itself), Esc asks to end the ride", async () => {
   const { page, context, errors } = await ride(cards.slice(0, 3), { device: "desktop" });
   const box = async (s) => page.locator(s).boundingBox();
   const [i, hint, go] = [await box("#ansbox input"), await box("#hint"), await box("#go")];
@@ -85,11 +85,26 @@ test("on a computer: answer box, Hint and Check in one row; Tab gives a hint, Es
   assert.ok(hint.x > i.x + i.width && go.x > hint.x, "box, then Hint, then Check");
   assert.ok(await page.isVisible(".qkeys"), "the keys are listed");
   await page.focus("#ansbox input");
-  await page.keyboard.press("Tab");
+  const tabTo = async (id) => {
+    for (let k = 0; k < 4; k++) {
+      await page.keyboard.press("Tab");
+      if (await page.evaluate((x) => document.activeElement && document.activeElement.id === x, id)) return true;
+    }
+    return false;
+  };
+  /* WebKit (Safari) leaves buttons out of Tab unless the Mac's keyboard setting puts them in: there, focus Hint directly */
+  if (BROWSER === "webkit") {
+    await page.keyboard.press("Tab");
+    assert.ok(await page.isHidden("#hb"), "Tab gives no hint by itself");
+    await page.focus("#hint");
+  } else {
+    assert.ok(await tabTo("hint"), "Tab reaches Hint");
+    assert.ok(await page.isHidden("#hb"), "no hint until Hint is pressed");
+    assert.ok(await tabTo("go"), "then Check");
+    await page.keyboard.press("Shift+Tab");
+  }
+  await page.keyboard.press("Enter");
   assert.match(await page.textContent("#hb"), /Hint/);
-  assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("#ansbox input")), true, "focus stays in the box");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
   assert.ok(await page.isHidden("#fb"), "Tab never shows the answer");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#dlg:not(.hid)");

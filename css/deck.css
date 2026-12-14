@@ -158,6 +158,7 @@
 .ride .seg label{flex-direction:column;gap:0;padding:8px 4px;border-radius:10px;background:var(--card)}
 .ride .seg b{font:900 20px/1.25 var(--tc)}
 .ride .seg label:has(input:checked){background:var(--ln-soft);border-color:var(--ln);color:var(--ln-tx)}
+.ride .seg label:has(input:checked) small{color:var(--ink)}
 .ride .lrow{margin:0}
 .ride .lr-a{font-size:14px}
 .rdlen{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--rule) 45%,var(--paper))}

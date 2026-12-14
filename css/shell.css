@@ -21,7 +21,8 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
   .tb-brand span{font:600 13px/1 var(--sans);color:var(--mut)}
   .tb{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;font-size:15.5px}
   .tb .i{width:20px;height:20px}
-  .tb[aria-current]{background:var(--ln-soft)}
+  .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ink)}
+  .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
   html.preview .tb-brand>span:not(.pvchip){display:none}
   .tb-brand .pvchip{margin-left:2px}}
 

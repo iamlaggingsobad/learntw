@@ -257,7 +257,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const ls = lessonStamps(d, p);
   const got = stampsGot();
   const l = OB_LINES[li];
-  const done = (o: { ok: boolean; id: string }) => o.ok && !!got[o.id];
+  const done = (o: { ok: boolean; id: string }) => stamped(o, got);
   $("tkln").innerHTML = "<b></b><small></small>";
   $("tkln").querySelector("b")!.textContent = l.nm + " line";
   $("tkln").querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamps" : "");
@@ -285,7 +285,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     const li_ = document.createElement("li");
     li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "rs-cur" : "rs-fut");
     li_.innerHTML = '<span class="rs-d" aria-hidden="true"></span><span class="rs-n"></span><span class="rs-t"><b></b><small></small></span>'
-      + (ok ? stampSVG({ shape: "circle", ink: "black", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true"></span>' + (i === ci ? '<em class="rs-nx">Next</em>' : ""));
+      + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true"></span>' + (i === ci ? '<em class="rs-nx">Next</em>' : ""));
     li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
     li_.querySelector("b")!.textContent = "Lesson " + (o.num || i + 1);
     li_.querySelector("small")!.textContent = ok ? "Stamped" : o.prog ? o.prog.l + " of " + o.prog.n + " learned" : "";
@@ -344,8 +344,6 @@ function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, 
       ok += r.ok || 0;
     }
   }
-  const now = Date.now();
-  const end = sod() + 2 * DAY;
   let tom = 0;
   let lrn = 0;
   for (const d of ds) {
@@ -353,7 +351,7 @@ function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, 
     const mkd = LS.get("mode@" + d.id, mk);
     const R = (p.m || {})[/^[hpe]{1,3}$/.test(mkd) ? mkd : "h"] || {};
     for (const i in R) {
-      if (R[i].d > now && R[i].d <= end) {
+      if (dueTomorrow(R[i].d)) {
         tom++;
       }
     }
@@ -367,7 +365,8 @@ function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, 
 function paintTrips(d: Deck) {
   const g = $("tdtrg");
   g.textContent = "";
-  TRIPS.forEach(([id, zi, t, s]) => {
+  /* only the trips the line's page offers (no measure words in the book: no measure word drill) */
+  TRIPS.filter(([id]) => id !== "pmw" || mwHas(d)).forEach(([id, zi, t, s]) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "trp";
@@ -449,7 +448,7 @@ async function home(to?: "trip") {
        when the deck has no lessons) */
     const li = deckLines.get(d.id) ?? 0;
     const ls = lessonStamps(d, p);
-    const dn = ls.filter(o => o.ok && gotS[o.id]).length;
+    const dn = ls.filter(o => stamped(o, gotS)).length;
     const n0 = ls.length ? dn : s.m;
     const n1 = ls.length ? ls.length : s.tot || 0;
     const el = document.createElement("div");
@@ -484,11 +483,11 @@ async function home(to?: "trip") {
     stGot += dn;
     /* the map: one book per line colour, the one ridden last when two share it */
     if (!mapL.has(li) || d.id === LS.get("lastDeck", "")) {
-      let at = ls.findIndex(o => !(o.ok && gotS[o.id]));
+      let at = ls.findIndex(o => !stamped(o, gotS));
       if (at < 0) {
         at = ls.length - 1;
       }
-      mapL.set(li, { li, st: ls.map(o => o.ok && !!gotS[o.id]), at, name: prettyDeck(d.name) });
+      mapL.set(li, { li, st: ls.map(o => stamped(o, gotS)), at, name: prettyDeck(d.name) });
     }
   }
   $("decks").classList.toggle("ln-list", ds.length > 0);
@@ -536,10 +535,7 @@ async function home(to?: "trip") {
     const nx = nextNew(last, P.get(last.id)!, mk);
     rideD = last;
     rideG = (nx && nx.g) || "";
-    const mkl = LS.get("mode@" + last.id, mk);
-    const pl = P.get(last.id)!;
-    const inLesson = rideG ? last.cards.filter((c, i) => c.g === rideG && !getRec(pl, /^[hpe]{1,3}$/.test(mkl) ? mkl : "h", i)).length : 0;
-    const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, inLesson || newN[last.id]);
+    const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, newInRide(last, P.get(last.id)!, mk));
     $("tkk").innerHTML = 'Next station <span lang="zh-TW">下一站</span>';
     $("tkt").textContent = lessonName(rideG, last) || prettyDeck(last.name);
     $("tks").textContent = k + " new word" + (k === 1 ? "" : "s") + " · about " + rideMin(0, k) + " min";
@@ -595,10 +591,10 @@ async function home(to?: "trip") {
     /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
     const ls = lessonStamps(rideD, P.get(rideD.id)!);
     const got = stampsGot();
-    const lst = ls.filter(o => o.ok && got[o.id]).pop();
+    const lst = ls.filter(o => stamped(o, got)).pop();
     const more = !!last && N === 0;
     $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button">Ride 5 extra new words</button>' : "") + "</div>";
-    $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "black", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
+    $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
     $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + tom + " word" + (tom === 1 ? "" : "s") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
     if (more) {
       $("tdx")!.onclick = async () => {
@@ -711,12 +707,10 @@ function renderDeck() {
     for (let i = 0; i < 7; i++) {
       wk += (logM[new Date(addDays(Date.now(), -i)).toLocaleDateString("sv")] || { n: 0 }).n || 0;
     }
-    const now = Date.now();
-    const end = sod() + 2 * DAY;
     let tom = 0;
     viewOf(deck!, sent).forEach((k, i) => {
       const c = usable(k, m, false) && inL(k, deck) ? getRec(prog!, key, i) : null;
-      if (c && c.d > now && c.d <= end) {
+      if (c && dueTomorrow(c.d)) {
         tom++;
       }
     });
@@ -851,6 +845,23 @@ function nextNew(d: Deck, p: Prog, mk: string): { g: string; moved: false } | { 
   }
 }
 
+/* how many new words Depart can take from this book: those in the stations the ride covers (the picked stations, or
+   the next one when they have none left, as Depart moves on), all of them when no station is picked. The line's
+   ticket counts the same way. */
+function newInRide(d: Deck, p: Prog, mk: string) {
+  const mkd = LS.get("mode@" + d.id, mk);
+  const m = /^[hpe]{1,3}$/.test(mkd) ? mkd : "h";
+  const r = LS.get("lr_" + d.id, "").split("|");
+  let a = r[0] || "";
+  let b = r[1] || a;
+  const n = nextNew(d, p, mk);
+  if (n && n.moved && n.g) {
+    a = n.a === n.b ? n.g : n.a;
+    b = n.g;
+  }
+  return d.cards.filter((c, i) => usable(c, m, false) && wordOn(c, m, false, false) && !getRec(p, m, i) && (!a || !c.g || (c.g >= a && c.g <= b))).length;
+}
+
 function nextLesson(d: Deck, p: Prog, mk: string) {
   const n = nextNew(d, p, mk);
   const ln = n && lessonName(n.g, d);
@@ -945,7 +956,7 @@ function paintLineHead() {
   $("dt").textContent = prettyDeck(deck.name);
   const ls = lessonStamps(deck, prog!);
   const got = stampsGot();
-  $("dsb").textContent = (ls.length ? ls.filter(o => o.ok && got[o.id]).length + " of " + ls.length + " stamps · " : "") + deck.cards.length + " words";
+  $("dsb").textContent = (ls.length ? ls.filter(o => stamped(o, got)).length + " of " + ls.length + " stamps · " : "") + deck.cards.length + " words";
   swatches($("dcol"), li, i => {
     LS.set("line@" + deck!.id, String(i));
     deckLines.set(deck!.id, i);

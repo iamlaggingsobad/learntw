@@ -100,6 +100,8 @@ const addDays = (ms: number, n: number) => {
   d.setDate(d.getDate() + n);
   return d.getTime();
 };
+/** due tomorrow: a review time from the start of tomorrow up to the end of it (not later today) */
+const dueTomorrow = (t: number) => t >= addDays(sod(), 1) && t < addDays(sod(), 2);
 /* calendar days from day a to day b (local dates; rounding absorbs a 23- or 25-hour day in between) */
 const dayDiff = (a: number, b: number) => {
   const x = new Date(a);

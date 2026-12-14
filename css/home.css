@@ -23,6 +23,8 @@
 .tdh-b b{font:900 22px/1.2 var(--tc)}
 .tdh-b>span{font:600 15px/1 var(--sans);color:var(--mut)}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
+/* the version chip shows only when an update is ready (the version itself is in Settings, Help and about) */
+.tdh-b .ver:not(.upd){display:none}
 .tdh .tdh-t{display:none}
 .tdh-s{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:14.5px;color:var(--mut)}
 .tdg{display:flex;align-items:center;gap:7px;min-height:24px;padding:0;border:0;background:none;color:var(--mut);font:500 13.5px/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
@@ -206,7 +208,7 @@
 #hm.collapsed .cal-clip{height:42px}
 #hm.collapsed .cal-g{transform:translateY(calc(var(--wk)*-46px))}
 #hm.collapsed .cd{pointer-events:none}
-.cd.adj{color:var(--pencil);pointer-events:none}
+.cd.adj{color:var(--mut);pointer-events:none}
 .slider{animation:slr .3s var(--ease)}
 .slidel{animation:sll .3s var(--ease)}
 @keyframes slr{
@@ -217,7 +219,7 @@
 .cd.on::before{content:"";position:absolute;inset:12%;z-index:-1;background:var(--ac);opacity:var(--o,.5);border-radius:3px;transform:rotate(var(--r,0deg))}
 .cd:hover{border-color:var(--ac)}
 .cd.z{pointer-events:none;border:0}
-.cd.fut{color:var(--pencil);pointer-events:none}
+.cd.fut{color:var(--mut);pointer-events:none}
 .cd.td{border-color:var(--ac);font-weight:800}
 .cd.sel{outline:2px solid var(--ac);outline-offset:1px}
 .cal-h{display:flex;align-items:center;gap:8px;padding:4px 0 2px}

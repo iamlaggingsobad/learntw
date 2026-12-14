@@ -174,11 +174,12 @@ async function show() {
 }
 const tile = (n, label, warn) => h("div", { cls: "tile" + (warn ? " warn" : "") }, h("b", {}, n), h("span", {}, label));
 const table = (heads, rows) => h("div", { cls: "wrap" }, h("table", {}, h("tr", {}, heads.map((x) => h("th", {}, x))), rows));
-/* answers per day, last 30 days (days without answers are 0): bars, today in ink */
+/* answers per day, last 30 days (days without answers are 0): bars, today in ink. Days are local, like the app's own
+   day keys (a UTC day would leave today empty until 8 am in Taiwan) */
 function chart(perDay) {
   const by = new Map(perDay.map((d) => [d.day, d.answers]));
   const days = [];
-  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); days.push([d, by.get(d) || 0]); }
+  for (let i = 29; i >= 0; i--) { const t = new Date(); t.setDate(t.getDate() - i); const d = t.toLocaleDateString("sv"); days.push([d, by.get(d) || 0]); }
   const max = Math.max(1, ...days.map((d) => d[1]));
   const W = 680, H = 140, w = W / 30;
   const s = svg("svg", { class: "chart", viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", role: "img",

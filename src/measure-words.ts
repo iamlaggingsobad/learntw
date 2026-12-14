@@ -427,7 +427,9 @@ function mwFinish() {
 }
 
 /* the drill is offered only for books that have measure words */
-const mwPaint = () => $("pmw").classList.toggle("hid", !deck || !deck.cards.some(c => mwIsM(c) && MW_ALL.has(mwBare(c.h))));
+/* a book has the measure word drill when some of its words are measure words the drill knows */
+const mwHas = (d: Deck | null) => !!d && d.cards.some(c => mwIsM(c) && MW_ALL.has(mwBare(c.h)));
+const mwPaint = () => $("pmw").classList.toggle("hid", !mwHas(deck));
 $("pmw").onclick = mwStart;
 $("mwnext").onclick = () => mwNext();
 $("mwq").onclick = () => {

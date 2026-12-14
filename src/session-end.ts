@@ -17,18 +17,16 @@ interface SessionResult {
    opening; HIT is when the stamp touches the paper (40% into the press animation). */
 const FIN = { at: .25, hit: .25, seal: .62 };
 
-/** the words of this ride that come back tomorrow (their next review falls before the end of tomorrow) */
+/** the words of this ride that come back tomorrow (their next review falls on tomorrow) */
 function backTomorrow(): Card[] {
   if (!deck || !prog) {
     return [];
   }
-  const now = Date.now();
-  const end = sod() + 2 * DAY;
   const m = sess.mk || sess.a;
   const out: Card[] = [];
   for (const i of seen) {
     const r = typeof i === "number" ? getRec(prog, m, i) : null;
-    if (r && r.d > now && r.d <= end && deck.cards[i]) {
+    if (r && dueTomorrow(r.d) && deck.cards[i]) {
       out.push(deck.cards[i]);
     }
   }
@@ -121,7 +119,8 @@ async function finishSession(o: SessionResult) {
   st.querySelector("b")!.textContent = tot ? o.right + "/" + tot : "—";
   if (ls.length) {
     const nb = st.querySelectorAll("b")[1];
-    nb.textContent = ls.filter(x => x.ok).length + "/" + ls.length;
+    const gt0 = stampsGot();
+    nb.textContent = ls.filter(x => stamped(x, gt0)).length + "/" + ls.length;
     st.querySelectorAll("small")[1].innerHTML = '<span lang="zh-TW"></span> stamps';
     st.querySelector("small span")!.textContent = OB_LINES[li].nm;
   }
@@ -248,7 +247,12 @@ async function finishSession(o: SessionResult) {
   if (all.length) {
     const t0 = perfect ? FIN.seal + .5 : FIN.at + .6;
     all.slice(0, 6).forEach((x, k) => {
-      const c = stampCell({ ...x, ok: true, date: gt[x.id] || today() });
+      /* a station's stamp is its ring stamp in the line's colour, as in the Stamps tab */
+      const stn_ = x.id.startsWith("L:");
+      const c = stampCell({ ...x, ok: true, date: gt[x.id] || today(), ...(stn_ ? { shape: "circle", ink: "var(--ln)", big: stationBig(x.num || 0), rot: hashRot(x.id) } : {}) });
+      if (stn_) {
+        c.querySelector("b")!.textContent = (x.label || "").replace(/^Book \d+ · /, "");
+      }
       c.querySelector("small")!.textContent = "New stamp!";
       (c.firstChild as SVGSVGElement).classList.add("press");
       (c.firstChild as SVGSVGElement).style.animationDelay = (t0 + k * .28) + "s";
