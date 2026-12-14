@@ -45,6 +45,7 @@ interface DomIds {
   "i-stamp": SVGElementTagNameMap["symbol"];
   "i-wifi-off": SVGElementTagNameMap["symbol"];
   "logo": SVGElementTagNameMap["symbol"];
+  "logo-s": SVGElementTagNameMap["symbol"];
   "cdlg": HTMLElementTagNameMap["div"];
   "cdlgt": HTMLElementTagNameMap["b"];
   "cdlgb": HTMLElementTagNameMap["p"];
