@@ -110,7 +110,7 @@ test("⋯ menu: line colour, rename, reset, delete and settings; the colour stic
   await context.close();
 });
 
-test("import: fields, line name and colour, then the new line", async () => {
+test("import: fields, a free line picked (lessons shown as its stations), then the new line", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await page.evaluate(() => {
     localStorage.setItem("ob", "1");
@@ -123,12 +123,21 @@ test("import: fields, line name and colour, then the new line", async () => {
   assert.match(await page.innerText("#imc"), /12 words, \d stations?/);
   assert.equal(await page.innerText("#save"), "Import 12 words");
   await page.fill("#dn", "My line");
-  await page.click("#imcol .sw-c >> nth=4");
+  /* not an ACICC book: it rides a free line, the next one suggested, with its lessons shown as the line's stations */
+  assert.ok(await page.isVisible("#impick"), "the line picker");
+  assert.ok(await page.isHidden("#imcol"), "no Taipei colours");
+  const opts = page.locator("#impl .imo");
+  assert.equal(await opts.count(), 3, "the first three lines");
+  assert.match(await opts.nth(0).innerText(), /機場捷運\s+Suggested[\s\S]*Taoyuan Airport MRT · 22 stations/);
+  assert.equal(await page.innerText("#immore"), "2 more lines");
+  assert.match(await page.innerText("#imst"), /台北車站[\s\S]*Lesson 1/);
+  await opts.nth(1).click();
+  assert.match(await page.innerText("#imst"), /北屯總站[\s\S]*Lesson 1/, "the stations follow the line picked");
   await page.click("#save");
   await page.waitForSelector("#imdone:not(.hid)");
   const id = await page.evaluate(async () => (await dbAll("decks"))[0].id);
-  assert.equal(await page.evaluate((id) => localStorage.getItem("line@" + id), id), "4");
-  assert.match(await page.innerText("#imdl"), /環狀線, My line/);
+  assert.equal(await page.evaluate((id) => localStorage.getItem("line@" + id), id), "7");
+  assert.match(await page.innerText("#imdl"), /^台中捷運綠線, My line: 北屯總站 103a next$/);
   await page.click("#imgo");
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => cur_()), "quiz");

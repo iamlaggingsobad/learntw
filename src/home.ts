@@ -256,7 +256,7 @@ function rideLine(li: number) {
    minutes as the arrival countdown (canvas MT5-Today-B) */
 function paintSign(li: number, d: Deck, g: string, mins: number) {
   const l = OB_LINES[li];
-  const s = metroStop(g);
+  const s = deckStop(d, g);
   const review = /複習/.test($("tkk").textContent || "");
   const sg = $("tksg");
   sg.textContent = "";
@@ -278,7 +278,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
     stub.innerHTML = stopTag(s, "big");
   } else {
     stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span>';
-    stub.firstElementChild!.textContent = l.zi;
+    ziSet(stub.firstElementChild!, li);
   }
   $("tken").textContent = s && !review ? s.en : "";
   $("tkt").style.setProperty("--sz", s && !review ? stopSize(s.zh) : "1");
@@ -289,7 +289,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
     const t = document.createElement("span");
     t.lang = "zh-TW";
     t.textContent = s.title;
-    tl.append(s.no + " · ", t);
+    tl.append(s.no + (s.title ? " · " : ""), t);
   }
   tl.classList.toggle("hid", !tl.textContent);
   $("tkm").innerHTML = mins ? "<b></b><small>min</small>" : "";
@@ -330,7 +330,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   ls.slice(st, st + 4).forEach((o, j) => {
     const i = st + j;
     const ok = done(o);
-    const s = metroStop(o.g);
+    const s = deckStop(d, o.g);
     const li_ = document.createElement("li");
     li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "rs-cur" : "rs-fut");
     li_.innerHTML = '<span class="rs-d" aria-hidden="true"></span>' + (s ? stopTag(s, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="rs-t"><span class="st-nm"></span><small></small></span>'
@@ -340,7 +340,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     }
     stopName(li_.querySelector(".st-nm")!, s, "Lesson " + (o.num || i + 1));
     const sub = ok ? "Stamped" : o.prog ? o.prog.l + " of " + o.prog.n + " learned" : "";
-    li_.querySelector("small")!.textContent = s ? s.no + " · " + s.title + (sub ? " · " + sub : "") : sub;
+    li_.querySelector("small")!.textContent = s ? [s.no, s.title, sub].filter(Boolean).join(" · ") : sub;
     if (i === ci) {
       li_.setAttribute("aria-current", "step");
     }
@@ -446,6 +446,7 @@ async function home(to?: "trip") {
   let ds;
   try {
     ds = await dbAll("decks");
+    allDecks = ds;
     ds.forEach(d => deckLines.set(d.id, lineOf(d, ds!)));
   }
   catch (e) {
@@ -486,6 +487,9 @@ async function home(to?: "trip") {
   const pre = { m, ds, P };
   const gotS = stampsGot();
   const mapL = new Map<number, MapLine>();
+  const lastId = LS.get("lastDeck", "");
+  /* the line of the next lesson of the deck ridden last */
+  let nextLine = -1;
   let stTot = 0;
   let stGot = 0;
   for (const d of ds) {
@@ -510,7 +514,7 @@ async function home(to?: "trip") {
     el.innerHTML = '<span class="ln-bd" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="ln-bar" aria-hidden="true"><i></i></span><span class="due"></span></div><span class="ln-n"></span>' + ic("chev");
     const l = OB_LINES[li];
     const bd = el.querySelector<HTMLElement>(".ln-bd")!;
-    bd.textContent = l.zi;
+    ziSet(bd, li);
     bd.style.setProperty("--c", l.c);
     bd.style.setProperty("--on", l.on);
     el.querySelector("b span")!.textContent = l.zh;
@@ -533,21 +537,36 @@ async function home(to?: "trip") {
     $("decks").appendChild(el);
     stTot += ls.length;
     stGot += dn;
-    /* the map: one book per line colour, the one ridden last when two share it */
-    if (!mapL.has(li) || d.id === LS.get("lastDeck", "")) {
-      let at = ls.findIndex(o => !stamped(o, gotS));
-      if (at < 0) {
-        at = ls.length - 1;
+    /* the map: each lesson at its station, by line (a long deck's carry on onto the next free line); one deck per
+       line, the one ridden last when two share it */
+    const byLine = new Map<number, MapLine["les"]>();
+    const r = deckRoute(d);
+    const gs = r ? deckGroups(d) : [];
+    ls.forEach((o, i) => {
+      const h: Hop | undefined = r ? r[gs.indexOf(o.g)] : METRO_BOOKS[li] && METRO_BOOKS[li].stations[i] ? [li, METRO_BOOKS[li].stations[i]] : undefined;
+      if (!h) {
+        return;
       }
-      mapL.set(li, { li, id: d.id, name: prettyDeck(d.name), les: ls.map(o => ({ g: o.g, words: o.prog.n, ok: stamped(o, gotS) })), at });
-    }
+      const n = r ? gs.indexOf(o.g) + 1 : i + 1;
+      const x = { g: o.g, words: o.prog.n, ok: stamped(o, gotS), sid: h[1], n, title: r ? "" : METRO_BOOKS[li].titles[i] || "" };
+      byLine.set(h[0], [...(byLine.get(h[0]) || []), x]);
+      if (d.id === lastId && !x.ok && nextLine < 0) {
+        nextLine = h[0];
+      }
+    });
+    byLine.forEach((les, k) => {
+      if (!mapL.has(k) || d.id === lastId) {
+        const at = les.findIndex(x => !x.ok);
+        mapL.set(k, { li: k, id: d.id, name: prettyDeck(d.name), les, at: at < 0 ? les.length - 1 : at });
+      }
+    });
   }
   $("decks").classList.toggle("ln-list", ds.length > 0);
   $("trc").textContent = stTot ? stGot + " of " + stTot + " stamps" : "";
   $("tmap").classList.toggle("hid", !ds.length);
   if (ds.length) {
     const lastD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
-    paintTripMap([...mapL.values()], deckLines.get(lastD.id) ?? 0);
+    paintTripMap([...mapL.values()], lastD.id === lastId && nextLine >= 0 ? nextLine : deckLines.get(lastD.id) ?? 0);
   }
   const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
   /* the ticket: reviews first, then the next station's new words; else all done for today */
@@ -591,7 +610,7 @@ async function home(to?: "trip") {
     rideG = (nx && nx.g) || "";
     const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, newInRide(last, P.get(last.id)!, mk));
     $("tkk").innerHTML = '<span lang="zh-TW">下一站</span> Next station';
-    $("tkt").textContent = metroStop(rideG)?.zh || lessonName(rideG, last) || prettyDeck(last.name);
+    $("tkt").textContent = deckStop(last, rideG)?.zh || lessonName(rideG, last) || prettyDeck(last.name);
     mins = rideMin(0, k);
     $("tks").textContent = k + " new word" + (k === 1 ? "" : "s") + " · about " + mins + " min";
     $("tks").title = prettyDeck(last.name);
@@ -966,10 +985,12 @@ function lessonSpan(gs: (string | undefined)[], d: Deck) {
 
 /* ---------- the line page: header, station map, ticket, side trips, this week; options in the ⋯ menu; the ride's
    settings in the Change ride sheet ---------- */
-/* six round buttons, one per line colour, as a radio group */
-function swatches(box: HTMLElement, cur: number, pick: (i: number) => void) {
+/* round buttons, one per line, as a radio group: the six books' lines for an ACICC book, the free lines for any other deck */
+const lineChoices = (d: Deck) => acicc(d) >= 0 ? OB_LINES.slice(0, BOOK_LINES).map((_, i) => i) : FREE_LINES.map((_, i) => BOOK_LINES + i);
+function swatches(box: HTMLElement, cur: number, pick: (i: number) => void, lis: number[] = OB_LINES.map((_, i) => i)) {
   box.textContent = "";
-  OB_LINES.forEach((l, i) => {
+  lis.forEach((i, j) => {
+    const l = OB_LINES[i];
     const b = document.createElement("button");
     b.type = "button";
     b.className = "sw-c";
@@ -981,13 +1002,14 @@ function swatches(box: HTMLElement, cur: number, pick: (i: number) => void) {
     b.style.setProperty("--on", l.on);
     b.lang = "zh-TW";
     b.textContent = l.zi;
+    b.classList.toggle("z2", l.zi.length > 1);
     b.onclick = () => pick(i);
     b.onkeydown = e => {
       const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
       if (d) {
         e.preventDefault();
-        const k = (i + d + 6) % 6;
-        pick(k);
+        const k = (j + d + lis.length) % lis.length;
+        pick(lis[k]);
         box.querySelectorAll<HTMLElement>(".sw-c")[k]?.focus();
       }
     };
@@ -1011,10 +1033,12 @@ function paintLineHead() {
   $("dsb").textContent = (ls.length ? ls.filter(o => stamped(o, got)).length + " of " + ls.length + " stamps · " : "") + deck.cards.length + " words";
   swatches($("dcol"), li, i => {
     LS.set("line@" + deck!.id, String(i));
-    deckLines.set(deck!.id, i);
+    // another free line: the deck's stations are worked out again from its first station
+    LS.set("route@" + deck!.id, "null");
+    deckLines.set(deck!.id, acicc(deck!) >= 0 ? i : lineOf(deck!, allDecks.length ? allDecks : [deck!]));
     paintLineHead();
     paintDkTicket();
-  });
+  }, lineChoices(deck));
 }
 
 /* the ticket for this line: the picked station (or the next one) and what the ride holds */
@@ -1032,14 +1056,14 @@ function paintDkTicket() {
   const num = lessonNum(g);
   const many = !!lr && !one;
   // one station on the map: its code tag on the stub, its name, its number and the lesson's title
-  const sp = many ? null : metroStop(g);
+  const sp = many ? null : deckStop(deck, g);
   const stub = $("dkstub");
   stub.classList.toggle("has-tag", !!sp);
   if (sp) {
     stub.innerHTML = stopTag(sp, "big");
   } else {
     stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+    ziSet(stub.querySelector(".tix-z")!, li);
     stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
     stub.querySelector("small")!.textContent = num ? "Lesson " + num : "All words";
   }
@@ -1178,29 +1202,139 @@ $("rdgo").onclick = () => {
 };
 $("lstb").onclick = () => openBook(deck && deck.name);
 
-/* ---------- import: name the line and pick its colour, then the new line ---------- */
+/* ---------- import: name the line and pick its line, then the new line ---------- */
 let imCol = 0;
 let imTouched = false;
+/* the decks already here, and the new one's lesson count, for the line picker */
+let imDs: Deck[] = [];
+let imLessons = 0;
+let imAll = false;
+/* an ACICC book keeps its book's line, and its colour can be picked; any other deck rides a free line (MT6-Import) */
+const imFree = () => acicc({ name: $("dn").value, src: $("dn").value } as Deck) < 0;
 function paintImCol() {
-  swatches($("imcol"), imCol, i => {
-    imCol = i;
-    imTouched = true;
-    paintImCol();
-  });
+  const free = imFree();
+  $("imcol").classList.toggle("hid", free);
+  $("impick").classList.toggle("hid", !free);
+  $("imlh").textContent = free ? "Line name" : "Line name and colour";
+  if (free && !isFree(imCol)) {
+    imCol = freeOrder(imDs, "")[0];
+  }
+  if (!free && isFree(imCol)) {
+    imCol = 0;
+  }
+  if (free) {
+    paintImPick();
+  } else {
+    swatches($("imcol"), imCol, i => {
+      imCol = i;
+      imTouched = true;
+      paintImCol();
+    }, OB_LINES.slice(0, BOOK_LINES).map((_, i) => i));
+  }
   setLine($("imp"), imCol);
-  $("imz").textContent = OB_LINES[imCol].zi;
+  ziSet($("imz"), imCol);
 }
-/* the file is read: show what was found, with the colour the line would get */
+/* the free lines, the suggested one first: the first three, and the rest behind "N more lines"; then how the lessons
+   map onto the line picked */
+function paintImPick() {
+  const order = freeOrder(imDs, "");
+  const taken = linesTaken(imDs, "");
+  const sug = order[0];
+  const lis = order.filter(x => !taken.has(x));
+  const list = lis.length ? lis : order;
+  const shown = imAll ? list : list.slice(0, 3);
+  if (!shown.includes(imCol)) {
+    shown.push(imCol);
+  }
+  const box = $("impl");
+  box.textContent = "";
+  shown.forEach(li => {
+    const l = OB_LINES[li];
+    const r = document.createElement("label");
+    r.className = "imo";
+    r.style.setProperty("--c", l.c);
+    r.style.setProperty("--on", l.on);
+    r.innerHTML = '<input type="radio" name="imo"><span class="imo-r" aria-hidden="true"></span><span class="imo-bd" aria-hidden="true" lang="zh-TW"></span><span class="imo-t"><b><span lang="zh-TW"></span></b><small></small></span>';
+    ziSet(r.querySelector(".imo-bd")!, li);
+    r.querySelector("b span")!.textContent = l.zh;
+    if (li === sug) {
+      const s = document.createElement("em");
+      s.className = "imo-sg";
+      s.textContent = "Suggested";
+      r.querySelector("b")!.append(" ", s);
+    }
+    r.querySelector("small")!.textContent = l.en + " · " + lineStations(li).length + " stations" + (taken.has(li) ? " · another deck rides it" : "");
+    const inp = r.querySelector("input")!;
+    inp.value = String(li);
+    inp.checked = li === imCol;
+    inp.onchange = () => {
+      imCol = li;
+      imTouched = true;
+      paintImCol();
+      box.querySelector<HTMLElement>("input:checked")?.focus();
+    };
+    box.appendChild(r);
+  });
+  const more = list.length - 3;
+  $("immore").classList.toggle("hid", imAll || more <= 0);
+  $("immore").textContent = more + " more line" + (more === 1 ? "" : "s");
+  $("immore").onclick = () => {
+    imAll = true;
+    paintImPick();
+    box.querySelectorAll<HTMLElement>("input")[3]?.focus();
+  };
+  paintImStations();
+}
+/* "Your 10 lessons become": the first stations of the route, with where a long deck carries on */
+function paintImStations() {
+  const n = imLessons;
+  $("imsh").textContent = n ? "Your " + n + " lesson" + (n === 1 ? "" : "s") + " become" : "Your lessons become";
+  const ol = $("imst");
+  ol.textContent = "";
+  ol.style.setProperty("--ln", OB_LINES[imCol].c);
+  const hops = planRoute(Math.max(n, 1), imCol, imDs, "");
+  const show = n ? hops.slice(0, 5) : hops.slice(0, 1);
+  show.forEach((h, k) => {
+    const sp = freeStop(h[0], h[1], k + 1)!;
+    const li = document.createElement("li");
+    li.innerHTML = stopTag(sp) + '<span class="st-nm"></span><small></small>';
+    stopName(li.querySelector(".st-nm")!, sp, "");
+    li.querySelector("small")!.textContent = n ? "Lesson " + (k + 1) : "Lesson 1";
+    ol.appendChild(li);
+  });
+  const foot = document.createElement("li");
+  foot.className = "imst-f";
+  const on = lineStations(imCol).length;
+  const over = hops.find(h => h[0] !== imCol);
+  if (!n) {
+    foot.textContent = "Your deck has no lesson tags, so it rides as one line without stations.";
+    ol.textContent = "";
+  } else if (over) {
+    const k = hops.indexOf(over) + 1;
+    foot.textContent = "Lessons " + k + "–" + Math.min(n, hops.length) + " carry on onto " + OB_LINES[over[0]].zh + ".";
+    foot.lang = "zh-TW";
+  } else if (n > 5) {
+    foot.textContent = "and " + (n - 5) + " more station" + (n - 5 === 1 ? "" : "s") + ", in line order";
+  } else {
+    foot.textContent = on - n + " station" + (on - n === 1 ? "" : "s") + " left on the line for later lessons";
+  }
+  if (n > hops.length) {
+    foot.textContent += " Lessons " + (hops.length + 1) + "–" + n + " have no station yet.";
+  }
+  ol.appendChild(foot);
+}
+/* the file is read: show what was found, with the line it would ride */
 async function imPrep() {
-  const ds = await dbAll("decks");
+  imDs = await dbAll("decks");
   const nm = $("dn").value;
   const nd = { id: "d" + Date.now(), name: nm, src: nm, cards: [] } as unknown as Deck;
-  imCol = lineOf(nd, [...ds, nd]);
+  imAll = false;
+  imCol = acicc(nd) >= 0 ? acicc(nd) : freeOrder(imDs, "")[0];
   imTouched = false;
   $("impk").classList.add("hid");
   $("grpw").classList.toggle("hid", $("grp").options.length < 2);
-  paintImCol();
   imCount();
+  paintImCol();
 }
 function imCount() {
   const g = groups[+$("grp").value];
@@ -1214,15 +1348,30 @@ function imCount() {
   $("imn").textContent = $("dn").value || "My deck";
   $("imc").textContent = w + (st ? ", " + st + " station" + (st === 1 ? "" : "s") : "");
   $("save").textContent = "Import " + w;
+  if (st !== imLessons) {
+    imLessons = st;
+    if (!$("impick").classList.contains("hid")) {
+      paintImStations();
+    }
+  }
 }
-$("dn").addEventListener("input", imCount);
+$("dn").addEventListener("input", () => {
+  imCount();
+  // naming it an ACICC book (or not) switches between the book's colours and the free lines
+  if (imFree() !== !$("impick").classList.contains("hid")) {
+    paintImCol();
+  }
+});
 (["fg", "grp"] as const).forEach(id => $(id).addEventListener("change", imCount));
 /* saved from Import a deck: the new line, ready to ride */
 function impDone(d: Deck, upd: boolean) {
   if (!upd || imTouched) {
     LS.set("line@" + d.id, String(imCol));
+    // a new line for an updated deck: its stations are worked out again from that line's first station
+    LS.set("route@" + d.id, "null");
   }
-  const li = upd && !imTouched ? deckLines.get(d.id) ?? lineOf(d, [d]) : imCol;
+  const ds = [...imDs.filter(x => x.id !== d.id), d];
+  const li = upd && !imTouched ? deckLines.get(d.id) ?? lineOf(d, ds) : acicc(d) >= 0 ? imCol : lineOf(d, ds);
   deckLines.set(d.id, li);
   setLine($("imp"), li);
   $("impk").classList.add("hid");
@@ -1231,9 +1380,11 @@ function impDone(d: Deck, upd: boolean) {
   $("imdp").textContent = d.cards.length + " word" + (d.cards.length === 1 ? "" : "s") + (st ? ", " + st + " station" + (st === 1 ? "" : "s") : "") + (upd ? ". Your progress is kept." : ".");
   const k = Math.max(1, Math.min(st, 6));
   $("imrt").innerHTML = '<span class="imz" lang="zh-TW"></span>' + '<i></i><span class="d"></span>'.repeat(k);
-  $("imrt").querySelector(".imz")!.textContent = OB_LINES[li].zi;
+  ziSet($("imrt").querySelector(".imz")!, li);
   $("imrt").querySelector(".d")!.classList.add("c");
-  $("imdl").textContent = OB_LINES[li].zh + ", " + prettyDeck(d.name) + (st ? ": station 01 next" : "");
+  const g1 = deckGroups(d)[0];
+  const s1 = g1 ? deckStop(d, g1) : null;
+  $("imdl").textContent = OB_LINES[li].zh + ", " + prettyDeck(d.name) + (s1 ? ": " + s1.zh + " " + s1.code + " next" : st ? ": station 01 next" : "");
   $("imdone").classList.remove("hid");
   $("imgo").onclick = async () => {
     await openDeck(d.id);

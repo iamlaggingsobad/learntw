@@ -4,7 +4,8 @@
    a stamp. Cards (ticket, question card, sheets) are the only boxed surfaces; the rest sits on the paper. */
 /* ---------- tokens: the style guide (design canvas, "Style guide" board). Every colour has a light and dark pair. ----------
    paper = page background, card = cards/sheets, ink = text, empty = not-yet slots and off toggles.
-   --l1..--l6 = the six Taipei Metro lines (books), src/metro.ts: 紅 R, 綠 G, 藍 BL, 橘 O, 黃 Y, 棕 BR. --lN-tx is the
+   --l1..--l6 = the six Taipei Metro lines (books), src/metro.ts: 紅 R, 綠 G, 藍 BL, 橘 O, 黃 Y, 棕 BR; --l7..--l11 the
+   free lines for other decks: 機 Airport MRT, 中 Taichung Green, 高紅 Kaohsiung Red, 高橘 Kaohsiung Orange, 高鐵 HSR. --lN-tx is the
    line's colour for text on paper (yellow and orange are too light for text). Text on a line colour is --on-dk (white)
    on red, green and blue and --on-lt (ink) on orange, yellow and brown; in dark mode both are dark.
    --outl = the outline round transfer frames, cut-outs and the next-station ring: white in light mode, black in dark.
@@ -15,6 +16,9 @@
    --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
 :root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
   --l1:#e3002c;--l2:#008659;--l3:#0070bd;--l4:#f8b61c;--l5:#ffdb00;--l6:#c48c31;
+  --l7:#8246af;--l8:#8ec31f;--l9:#e20b65;--l10:#fabf00;--l11:#e46c15;
+  --l7-tx:#6e3a98;--l8-tx:#4f6b0f;--l9-tx:#c2094f;--l10-tx:#8a6400;--l11-tx:#b4500a;
+  --land:#ece7da;--land-e:#d6d1c4;--twg:#ada694;
   --l1-tx:#c8102e;--l2-tx:#007a50;--l3-tx:#005fa3;--l4-tx:#8f5f00;--l5-tx:#7a5e00;--l6-tx:#8a5e10;--on-dk:#fff;--on-lt:#24231f;--outl:#fff;
   --focus:#2a5d8f;--ink-black:#2e2d2a;
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--logo);--seal-fg:var(--paper);
@@ -23,6 +27,9 @@
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
 :root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
   --l1:#f0324b;--l2:#16a673;--l3:#2f8fdb;--l4:#f8b61c;--l5:#ffdb00;--l6:#d29c45;
+  --l7:#a77bd1;--l8:#a6d84a;--l9:#f0468a;--l10:#fabf00;--l11:#f08a3c;
+  --l7-tx:#b892dc;--l8-tx:#a6d84a;--l9-tx:#f26a9f;--l10-tx:#fabf00;--l11-tx:#f49a55;
+  --land:#24261f;--land-e:#3a3c35;--twg:#5c5e55;
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--logo);--seal-fg:var(--paper);
@@ -32,6 +39,9 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
   --l1:#f0324b;--l2:#16a673;--l3:#2f8fdb;--l4:#f8b61c;--l5:#ffdb00;--l6:#d29c45;
+  --l7:#a77bd1;--l8:#a6d84a;--l9:#f0468a;--l10:#fabf00;--l11:#f08a3c;
+  --l7-tx:#b892dc;--l8-tx:#a6d84a;--l9-tx:#f26a9f;--l10-tx:#fabf00;--l11-tx:#f49a55;
+  --land:#24261f;--land-e:#3a3c35;--twg:#5c5e55;
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--logo);--seal-fg:var(--paper);

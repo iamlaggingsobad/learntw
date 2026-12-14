@@ -253,7 +253,7 @@ interface MetroStop {
   title: string;
   /** the station at the end of the line in the direction you ride */
   to: MetroStation;
-  /** the book's line, 0-5 */
+  /** its line: 0-5 a book's, 6 on a free line */
   li: number;
   /** lesson number, 1-based */
   n: number;
@@ -302,7 +302,8 @@ function stopSize(zh: string): string {
 }
 
 /* a station's code tag, as on the map: the line's letters over the number, in a box with the line colour */
-const stopTag = (s: MetroStop, cls = "") => '<span class="tag' + (cls ? " " + cls : "") + '" aria-hidden="true"><i>' + s.head + "</i><b>" + s.num + "</b></span>";
+/* a long deck runs onto a second line, so the tag takes its own line's colour */
+const stopTag = (s: MetroStop, cls = "") => '<span class="tag' + (cls ? " " + cls : "") + (s.head ? "" : " solo") + '" aria-hidden="true" style="--ln:var(--l' + (s.li + 1) + ");--ln-tx:var(--l" + (s.li + 1) + "-tx);--on-ln:var(--on-" + (ALL_LINES[s.li].inkOn ? "lt" : "dk") + ')">' + (s.head ? "<i>" + s.head + "</i>" : "") + "<b>" + s.num + "</b></span>";
 /* the Chinese name at a size that keeps it on one line (stopSize), with its English beside or under it */
 function stopName(el: Element, s: MetroStop | null, fallback: string) {
   el.textContent = "";
@@ -320,4 +321,180 @@ function stopName(el: Element, s: MetroStop | null, fallback: string) {
     en.textContent = s.en;
     el.append(" ", en);
   }
+}
+
+/* ---------- the free lines: Taiwan's other metro lines and the high speed rail, one per deck that isn't an ACICC book
+   (plan/design/gen/metro/gen_spare.py, gen_cities.py, gen_taiwan.py). Every station open as of December 2026, from the
+   operators' station lists. A deck's lessons fill a line from its first station; a longer deck carries on onto the next
+   free line. FREE_LINES[i] is line --l(7+i), after the six books. ---------- */
+
+interface FreeLine extends MetroLine {
+  /** the city map the line is drawn on */
+  city: string;
+  /** a code of this line, as a pattern: Kaohsiung's R10 is not Taipei's, so codes are only read within one city */
+  re: string;
+  /** stations in line order, from the end a deck starts at: [code, zh, en] */
+  st: [string, string, string][];
+}
+
+const FREE_LINES: FreeLine[] = [
+  { code: "A", zh: "機場捷運", en: "Taoyuan Airport MRT", short: "機", fill: "#8246AF", text: "#6E3A98", fillDark: "#A77BD1", textDark: "#B892DC", inkOn: false, city: "airport", re: "^A\\d", st: [
+    ["A1", "台北車站", "Taipei Main Station"], ["A2", "三重", "Sanchong"], ["A3", "新北產業園區", "New Taipei Industrial Park"], ["A4", "新莊副都心", "Xinzhuang Fuduxin"],
+    ["A5", "泰山", "Taishan"], ["A6", "泰山貴和", "Taishan Guihe"], ["A7", "體育大學", "National Taiwan Sport University"], ["A8", "長庚醫院", "Chang Gung Memorial Hospital"],
+    ["A9", "林口", "Linkou"], ["A10", "山鼻", "Shanbi"], ["A11", "坑口", "Kengkou"], ["A12", "機場第一航廈", "Airport Terminal 1"], ["A13", "機場第二航廈", "Airport Terminal 2"],
+    ["A14a", "機場旅館", "Airport Hotel"], ["A15", "大園", "Dayuan"], ["A16", "橫山", "Hengshan"], ["A17", "領航", "Linghang"], ["A18", "高鐵桃園站", "Taoyuan HSR Station"],
+    ["A19", "桃園體育園區", "Taoyuan Sports Park"], ["A20", "興南", "Xingnan"], ["A21", "環北", "Huanbei"], ["A22", "老街溪", "Laojie River"]] },
+  { code: "TG", zh: "台中捷運綠線", en: "Taichung Green Line", short: "中", fill: "#8EC31F", text: "#4F6B0F", fillDark: "#A6D84A", textDark: "#A6D84A", inkOn: true, city: "taichung", re: "^\\d", st: [
+    ["103a", "北屯總站", "Beitun Main"], ["103", "舊社", "Jiushe"], ["104", "松竹", "Songzhu"], ["105", "四維國小", "Sihwei Elementary School"], ["106", "文心崇德", "Wenxin Chongde"],
+    ["107", "文心中清", "Wenxin Zhongqing"], ["108", "文華高中", "Wenhua Senior High School"], ["109", "文心櫻花", "Wenxin Yinghua"], ["110", "市政府", "Taichung City Hall"],
+    ["111", "水安宮", "Shui-an Temple"], ["112", "文心森林公園", "Wenxin Forest Park"], ["113", "南屯", "Nantun"], ["114", "豐樂公園", "Feng-le Park"], ["115", "大慶", "Daqing"],
+    ["116", "九張犁", "Jiuzhangli"], ["117", "九德", "Jiude"], ["118", "烏日", "Wuri"], ["119", "高鐵臺中站", "HSR Taichung Station"]] },
+  { code: "KR", zh: "高雄捷運紅線", en: "Kaohsiung Red Line", short: "高紅", fill: "#E20B65", text: "#C2094F", fillDark: "#F0468A", textDark: "#F26A9F", inkOn: false, city: "kaohsiung", re: "^RK?\\d", st: [
+    ["R3", "小港", "Siaogang"], ["R4", "高雄國際機場", "Kaohsiung International Airport"], ["R4A", "草衙", "Caoya"], ["R5", "前鎮高中", "Cianjhen Senior High School"],
+    ["R6", "凱旋", "Kaisyuan"], ["R7", "獅甲", "Shihjia"], ["R8", "三多商圈", "Sanduo Shopping District"], ["R9", "中央公園", "Central Park"], ["R10", "美麗島", "Formosa Boulevard"],
+    ["R11", "高雄車站", "Kaohsiung Main Station"], ["R12", "後驛", "Houyi"], ["R13", "凹子底", "Aozihdi"], ["R14", "巨蛋", "Kaohsiung Arena"], ["R15", "生態園區", "Ecological District"],
+    ["R16", "左營", "Zuoying"], ["R17", "世運", "World Games"], ["R18", "油廠國小", "Oil Refinery Elementary School"], ["R19", "楠梓科技園區", "Nanzih Technology Industrial Park"],
+    ["R20", "後勁", "Houjing"], ["R21", "都會公園", "Metropolitan Park"], ["R22", "青埔", "Cingpu"], ["R22A", "橋頭糖廠", "Ciaotou Sugar Refinery"], ["R23", "橋頭火車站", "Ciaotou Station"],
+    ["R24", "岡山高醫", "KMU Gangshan Hospital"], ["RK1", "岡山車站", "Gangshan Station"]] },
+  { code: "KO", zh: "高雄捷運橘線", en: "Kaohsiung Orange Line", short: "高橘", fill: "#FABF00", text: "#8A6400", fillDark: "#FABF00", textDark: "#FABF00", inkOn: true, city: "kaohsiung", re: "^OT?\\d", st: [
+    ["O1", "哈瑪星", "Hamasen"], ["O2", "鹽埕埔", "Yanchengpu"], ["O4", "前金", "Cianjin"], ["O5", "美麗島", "Formosa Boulevard"], ["O6", "信義國小", "Sinyi Elementary School"],
+    ["O7", "文化中心", "Cultural Center"], ["O8", "五塊厝", "Wukuaicuo"], ["O9", "苓雅運動園區", "Lingya Sports Park"], ["O10", "衛武營", "Weiwuying"], ["O11", "鳳山西站", "Fongshan West"],
+    ["O12", "鳳山", "Fongshan"], ["O13", "大東", "Dadong"], ["O14", "鳳山國中", "Fongshan Junior High School"], ["OT1", "大寮", "Daliao"]] },
+  { code: "HSR", zh: "台灣高鐵", en: "Taiwan High Speed Rail", short: "高鐵", fill: "#E46C15", text: "#B4500A", fillDark: "#F08A3C", textDark: "#F49A55", inkOn: true, city: "hsr", re: "^[A-Z]{3}$", st: [
+    ["NAG", "南港", "Nangang"], ["TPE", "台北", "Taipei"], ["BAQ", "板橋", "Banqiao"], ["TAY", "桃園", "Taoyuan"], ["HSC", "新竹", "Hsinchu"], ["MIL", "苗栗", "Miaoli"],
+    ["TAC", "台中", "Taichung"], ["CHH", "彰化", "Changhua"], ["YUL", "雲林", "Yunlin"], ["CHY", "嘉義", "Chiayi"], ["TAN", "台南", "Tainan"], ["ZUY", "左營", "Zuoying"]] },
+];
+/** every line, books first: ALL_LINES[i] is --l(i+1) */
+const ALL_LINES: MetroLine[] = [...METRO_LINES, ...FREE_LINES];
+/** changes to other systems, shown as a small square beside the station: "A:A1" is the Airport MRT's A1 */
+const METRO_XFER: Record<string, string> = { "A:A1": "北捷", "A:A18": "高鐵", "TG:119": "高鐵", "KR:R16": "高鐵", "HSR:TPE": "北捷", "HSR:TAY": "機", "HSR:TAC": "中", "HSR:ZUY": "高紅" };
+
+/** a map's network: Taipei, or one free line's city */
+interface MetroNet {
+  id: string;
+  zh: string;
+  en: string;
+  /** its lines, as indexes into ALL_LINES */
+  lis: number[];
+  st: Record<string, MetroStation>;
+  /** each line's paths, by line index */
+  routes: Record<number, MetroPoint[][]>;
+}
+
+const TAIPEI_NET: MetroNet = {
+  id: "taipei",
+  zh: "台北捷運",
+  en: "Taipei Metro",
+  lis: METRO_LINES.map((_, i) => i),
+  st: METRO_STATIONS,
+  routes: Object.fromEntries(METRO_LINES.map((l, i) => [i, METRO_ROUTES[l.code]])),
+};
+
+/* the city maps: our own octilinear sketch, one step of 40 map units per station; station order and rough shape follow
+   the real lines (gen_cities.py) */
+const MM_STEP: Record<string, [number, number]> = { W: [-40, 0], E: [40, 0], S: [0, 40], N: [0, -40], SW: [-30, 30], SE: [30, 30], NW: [-30, -30], NE: [30, -30] };
+function mmWalk(x: number, y: number, moves: [string, number][], k: number): [number, number][] {
+  const pts: [number, number][] = [[x, y]];
+  for (const [d, n] of moves) {
+    for (let i = 0; i < n; i++) {
+      const [px, py] = pts[pts.length - 1];
+      pts.push([px + MM_STEP[d][0] * k, py + MM_STEP[d][1] * k]);
+    }
+  }
+  return pts;
+}
+/** a free line's station id: "A_A1" */
+const freeId = (li: number, code: string) => FREE_LINES[li - METRO_LINES.length].code + "_" + code;
+const FREE_CITY: { id: string; zh: string; en: string; walk: [number, [number, number], [string, number][], number, boolean][] }[] = [
+  { id: "airport", zh: "桃園機場捷運", en: "Taoyuan Airport MRT", walk: [[6, [760, 40], [["W", 3], ["SW", 4], ["W", 1], ["NW", 2], ["W", 2], ["SW", 2], ["S", 3], ["SE", 2], ["E", 2]], 1, false]] },
+  { id: "taichung", zh: "台中捷運", en: "Taichung MRT", walk: [[7, [520, 40], [["W", 3], ["SW", 4], ["S", 6], ["SW", 3], ["S", 1]], 1, false]] },
+  { id: "kaohsiung", zh: "高雄捷運", en: "Kaohsiung MRT", walk: [[8, [300, 0], [["S", 10], ["SE", 5], ["S", 9]], .85, true]] },
+  { id: "hsr", zh: "台灣高鐵", en: "Taiwan High Speed Rail", walk: [[10, [560, 40], [["W", 2], ["SW", 3], ["S", 6]], 1.5, false]] },
+];
+const METRO_NETS: Record<string, MetroNet> = { taipei: TAIPEI_NET };
+for (const c of FREE_CITY) {
+  const net: MetroNet = { id: c.id, zh: c.zh, en: c.en, lis: [], st: {}, routes: {} };
+  for (const [li, [x, y], moves, k, rev] of c.walk) {
+    const L = FREE_LINES[li - METRO_LINES.length];
+    const sts = rev ? L.st.slice().reverse() : L.st;
+    const pts = mmWalk(x, y, moves, k);
+    const path: string[] = [];
+    sts.forEach(([code, zh, en], i) => {
+      const id = freeId(li, code);
+      net.st[id] = { zh, en, codes: [code], x: pts[i][0], y: pts[i][1], side: "e" };
+      path.push(id);
+    });
+    net.lis.push(li);
+    net.routes[li] = [rev ? path.slice().reverse() : path];
+  }
+  METRO_NETS[c.id] = net;
+}
+/* Kaohsiung's Orange crosses Red at 美麗島 (R10 and O5): three stations west of it, ten east */
+{
+  const net = METRO_NETS.kaohsiung;
+  const li = 9;
+  const mid = net.st[freeId(8, "R10")];
+  mid.codes.push("O5");
+  const k = .85;
+  const pts: [number, number][] = [[mid.x - 120 * k, mid.y], [mid.x - 80 * k, mid.y], [mid.x - 40 * k, mid.y], [mid.x, mid.y], ...mmWalk(mid.x, mid.y, [["E", 7], ["SE", 3]], k).slice(1)];
+  const path: string[] = [];
+  FREE_LINES[li - METRO_LINES.length].st.forEach(([code, zh, en], i) => {
+    if (code === "O5") {
+      path.push(freeId(8, "R10"));
+      return;
+    }
+    const id = freeId(li, code);
+    net.st[id] = { zh, en, codes: [code], x: pts[i][0], y: pts[i][1], side: "e" };
+    path.push(id);
+  });
+  net.lis.push(li);
+  net.routes[li] = [path];
+}
+/** the map a line is drawn on */
+const netOf = (li: number) => li < METRO_LINES.length ? TAIPEI_NET : METRO_NETS[FREE_LINES[li - METRO_LINES.length].city];
+/** a line's stations in line order (its main path), as ids in its network */
+const lineStations = (li: number) => (netOf(li).routes[li][0] || []).filter((p): p is string => typeof p === "string");
+/** a station's code on a line: Taipei's 台北車站 is R10 on the red line and BL12 on the blue */
+function codeOn(net: MetroNet, sid: string, li: number) {
+  const s = net.st[sid];
+  const l = ALL_LINES[li] as MetroLine & { re?: string };
+  const re = new RegExp(l.re || "^" + l.code + "\\d");
+  return s.codes.find(c => re.test(c)) || s.codes[0];
+}
+/** a code split for the tag: R over 15, A over 14a, RK over 1; Taichung's 103 and the high speed rail's TPE have no letters over them */
+function codeParts(code: string): [string, string] {
+  if (/^[A-Z]+$/.test(code)) {
+    return ["", code];
+  }
+  const m = /^([A-Z]*)(.*)$/.exec(code)!;
+  return [m[1], m[2]];
+}
+
+/* ---------- Taiwan, for the 全臺 view: our own simplified island outline (lon, lat), not traced from any map ---------- */
+const TW_ISLAND: [number, number][] = [[121.52, 25.30], [121.75, 25.15], [121.93, 25.03], [121.85, 24.75], [121.80, 24.45], [121.62, 24.05], [121.50, 23.60], [121.35, 23.15],
+  [121.15, 22.75], [120.95, 22.45], [120.88, 22.10], [120.83, 21.90], [120.70, 21.95], [120.62, 22.30], [120.45, 22.48], [120.28, 22.62],
+  [120.16, 22.98], [120.10, 23.35], [120.20, 23.75], [120.40, 24.15], [120.62, 24.45], [120.88, 24.78], [121.05, 25.05], [121.30, 25.15], [121.45, 25.22]];
+const TW_TAIPEI: [number, number] = [121.517, 25.048];
+const TW_CITIES: [string, string, number, number, string][] = [["新竹", "Hsinchu", 120.97, 24.80, "e"], ["花蓮", "Hualien", 121.60, 23.98, "e"], ["台東", "Taitung", 121.15, 22.76, "e"], ["台南", "Tainan", 120.20, 22.99, "w"]];
+/** each free line's rough course on the island, by line index */
+const TW_TRACE: Record<number, [number, number][]> = {
+  6: [[121.517, 25.048], [121.49, 25.06], [121.36, 25.07], [121.23, 25.08], [121.21, 25.01], [121.21, 24.96]],
+  7: [[120.72, 24.17], [120.68, 24.15], [120.62, 24.11]],
+  8: [[120.29, 22.80], [120.31, 22.69], [120.30, 22.64], [120.34, 22.57]],
+  9: [[120.27, 22.625], [120.39, 22.625]],
+  10: [[121.61, 25.05], [121.517, 25.048], [121.46, 25.01], [121.21, 25.01], [121.04, 24.81], [120.82, 24.61], [120.62, 24.11], [120.57, 23.87], [120.42, 23.74], [120.32, 23.46], [120.29, 22.92], [120.31, 22.69]],
+};
+
+/** a free line's station as a lesson: n is the lesson number in its deck; there is no lesson title */
+function freeStop(li: number, sid: string, n: number): MetroStop | null {
+  const net = netOf(li);
+  const s = net.st[sid];
+  if (!s) {
+    return null;
+  }
+  const l = ALL_LINES[li];
+  const code = codeOn(net, sid, li);
+  const [head, num] = codeParts(code);
+  const sts = lineStations(li);
+  return { id: sid, zh: s.zh, en: s.en, code, head, num, no: l.short + String(n).padStart(2, "0"), title: "", to: net.st[sts[sts.length - 1]], li, n };
 }

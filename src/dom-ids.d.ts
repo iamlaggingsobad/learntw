@@ -322,8 +322,14 @@ interface DomIds {
   "fg": HTMLElementTagNameMap["select"];
   "fps": HTMLElementTagNameMap["select"];
   "pv": HTMLElementTagNameMap["div"];
+  "imlh": HTMLElementTagNameMap["div"];
   "dn": HTMLElementTagNameMap["input"];
   "imcol": HTMLElementTagNameMap["div"];
+  "impick": HTMLElementTagNameMap["div"];
+  "impl": HTMLElementTagNameMap["div"];
+  "immore": HTMLElementTagNameMap["button"];
+  "imsh": HTMLElementTagNameMap["div"];
+  "imst": HTMLElementTagNameMap["ol"];
   "save": HTMLElementTagNameMap["button"];
   "imdone": HTMLElementTagNameMap["div"];
   "imdp": HTMLElementTagNameMap["p"];

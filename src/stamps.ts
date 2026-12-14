@@ -235,12 +235,12 @@ const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLoca
 const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
 
 /* one cell of the grid. o: the stamp; li: its line (stations only); got: the days stamps were earned */
-function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number, next = false) {
+function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number, next = false, dk?: Deck) {
   const d = document.createElement("div");
   const own = !!got[o.id] || o.ok;
   const station = li != null && o.id.startsWith("L:");
   // a station on the map goes by its name (淡水), with "Next stop" under the next one and "Lesson N" under the rest
-  const sp = station ? metroStop(o.id.split(":").pop()!) : null;
+  const sp = station ? deckStop(dk, o.id.split(":").pop()!) : null;
   d.className = "bkcell stg" + (own ? "" : " no") + (next ? " nx" : "");
   d.style.setProperty("--i", String(i));
   const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
@@ -324,14 +324,19 @@ async function openBook(target?: string | null) {
       setLine($("book"), li);
     }
     $("bkhd").classList.toggle("ms", li == null);
-    $("bksq").textContent = li != null ? OB_LINES[li].zi : "章";
+    if (li != null) {
+      ziSet($("bksq"), li);
+    } else {
+      $("bksq").textContent = "章";
+      $("bksq").classList.remove("z2");
+    }
     $("bkht").textContent = li != null && d && acicc(d) >= 0 ? OB_LINES[li].zh : d ? prettyDeck(g) : "Milestones";
     $("bkht").lang = li != null && d && acicc(d) >= 0 ? "zh-TW" : "";
     $("bkhs").textContent = li != null && d ? OB_LINES[li].en + (acicc(d) >= 0 ? " · Book " + (acicc(d) + 1) : " · " + prettyDeck(g)) : "First ride, streaks and answers";
     $("bkhn").textContent = n + " of " + of;
     $("bkhp").style.width = (of ? 100 * n / of : 0) + "%";
     box.textContent = "";
-    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx)));
+    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx, d)));
     box.setAttribute("aria-label", d ? OB_LINES[li!].en + ", " + prettyDeck(g) : "Milestones");
     view(true);
   };
@@ -359,7 +364,7 @@ async function openBook(target?: string | null) {
     if (d) {
       const li = deckLines.get(d.id) ?? 0;
       setLine(c, li);
-      c.querySelector(".bk-sq")!.textContent = OB_LINES[li].zi;
+      ziSet(c.querySelector(".bk-sq")!, li);
       /* an ACICC book is its line; any other deck says its name (two decks can share a colour) */
       if (acicc(d) >= 0) {
         t.textContent = OB_LINES[li].zh + " ";
@@ -372,7 +377,7 @@ async function openBook(target?: string | null) {
       }
       const name = (o: Stamp | undefined) => {
         const g2 = o ? o.id.split(":").pop()! : "";
-        const sp = metroStop(g2);
+        const sp = deckStop(d, g2);
         const e = document.createElement("b");
         e.textContent = sp ? sp.zh : (lessonName(g2, d) || "").replace(/^Book \d+ · /, "");
         if (sp) {
@@ -444,7 +449,7 @@ function paintBookEmpty(ds: Deck[]) {
   const li = deckLines.get(d.id) ?? 0;
   setLine($("book"), li);
   const g = [...new Set(d.cards.map(k => k.g).filter(Boolean))].sort()[0] as string | undefined;
-  const sp = g ? metroStop(g) : null;
+  const sp = g ? deckStop(d, g) : null;
   const stn = (g && lessonName(g, d)) || prettyDeck(d.name);
   p.textContent = "Finish a station to press your first stamp here. Station 01 is " + (sp ? sp.zh + " " + sp.en : stn) + ".";
   b.textContent = "Depart for " + (sp ? sp.zh : stn);
@@ -506,7 +511,7 @@ function paintLessonStrip() {
     b.className = "lm" + (ok ? " ok" : "") + (g === cur ? " cur" : "");
     b.innerHTML = "<i></i><b></b><small></small>";
     // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
-    const sp = metroStop(g);
+    const sp = deckStop(deck, g);
     const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck) || o.label;
     b.querySelector("b")!.textContent = sp ? sp.zh : nm.replace(/^Book \d+ · /, "");
     if (sp) {

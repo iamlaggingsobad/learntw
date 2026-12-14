@@ -223,11 +223,11 @@ function paintRide() {
   const li = deckLines.get(deck.id) ?? lineOf(deck, [deck]);
   setLine($("quiz"), li);
   const num = lessonNum(cur.c.g);
-  const s = metroStop(cur.c.g);
-  const from = s && s.n > 1 ? metroStopAt(s.li, s.n - 1) : null;
+  const s = deckStop(deck, cur.c.g);
+  const from = s && s.n > 1 ? (acicc(deck) >= 0 ? metroStopAt(s.li, s.n - 1) : deckStop(deck, deckGroups(deck)[s.n - 2])) : null;
   const b = $("qbdg");
   b.innerHTML = '<span lang="zh-TW"></span><b></b>';
-  b.querySelector("span")!.textContent = OB_LINES[li].zi;
+  ziSet(b.querySelector("span")!, li);
   b.querySelector("b")!.textContent = num ? pad2(num) : "";
   b.classList.toggle("nonum", !num);
   b.classList.toggle("hid", !!s);
@@ -254,7 +254,7 @@ function paintRide() {
   if (s) {
     a.innerHTML = from ? stopTag(from, "ok") : '<span class="lsq" lang="zh-TW"></span>';
     if (!from) {
-      a.firstElementChild!.textContent = OB_LINES[li].zi;
+      ziSet(a.firstElementChild!, li);
     }
     z.innerHTML = stopTag(s);
     a.classList.add("on");

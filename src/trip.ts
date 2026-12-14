@@ -1,5 +1,7 @@
 /* LearnTW · The Trip tab's map: the Taipei Metro, with your books riding its lines (plan/design/METRO-THEME.md,
-   canvas MT3 and MT4; ported from plan/design/gen/metro/metro_svg.py).
+   canvas MT3 and MT4; ported from plan/design/gen/metro/metro_svg.py). Other decks ride the free lines, each drawn on
+   its own city map the same way (MT13), and 全臺 shows the whole island with every line (MT6-Taiwan). A switch over
+   the map (台北 / the city / 全臺) moves between them, and zooming out past a whole map goes to 全臺.
 
    - Lines run on 45° and 90° only, with rounded bends; a station sitting on a bend keeps a sharp joint so its marker
      sits on the line. Each line ends in a square with its Hanzi, like the station maps.
@@ -11,28 +13,59 @@
      stations). Tap a station: its card (Depart from here). The map is a picture with one label for screen readers;
      the panel and the list of lines under the map are what a screen reader uses. */
 
-/** a line of yours on the map: the book riding it and its lessons, in order (g: "B1L03") */
+/** a line of yours on the map: the deck riding it and its lessons on this line, in order (g: "B1L03"), each with its
+    station (sid), its number in the deck (n) and the book's title for it, if any */
 interface MapLine {
   li: number;
   id: string;
   name: string;
-  les: { g: string; words: number; ok: boolean }[];
+  les: { g: string; words: number; ok: boolean; sid: string; n: number; title: string }[];
   /** the next lesson to stamp (the last one when all are stamped) */
   at: number;
 }
 
-/* map units → SVG units, as metro_svg.py's P(): a margin round the map, and room for the end squares */
+/* map units → SVG units, as metro_svg.py's P(): a margin round the map, and room for the end squares. Each map (Taipei,
+   a city) has its own; G is the one on show */
 const MM_K = 1.35;
-const MM_X0 = Math.min(...Object.values(METRO_STATIONS).map(s => s.x));
-const MM_Y0 = Math.min(...Object.values(METRO_STATIONS).map(s => s.y));
-const MM_W = (Math.max(...Object.values(METRO_STATIONS).map(s => s.x)) - MM_X0) * MM_K + 400;
-const MM_H = (Math.max(...Object.values(METRO_STATIONS).map(s => s.y)) - MM_Y0) * MM_K + 150;
-const mmP = (x: number, y: number): [number, number] => [(x - MM_X0) * MM_K + 190, (y - MM_Y0) * MM_K + 70];
-const mmXY = (p: MetroPoint): [number, number] => typeof p === "string" ? mmP(METRO_STATIONS[p].x, METRO_STATIONS[p].y) : mmP(p[0], p[1]);
+interface MMGeo {
+  x0: number;
+  y0: number;
+  w: number;
+  h: number;
+  segs: [number, number, number, number][];
+}
+const mmGeos = new Map<string, MMGeo>();
+let G: MMGeo = { x0: 0, y0: 0, w: 1, h: 1, segs: [] };
+const mmP = (x: number, y: number): [number, number] => [(x - G.x0) * MM_K + 190, (y - G.y0) * MM_K + 70];
+const mmXY = (p: MetroPoint): [number, number] => typeof p === "string" ? mmP(tm.net.st[p].x, tm.net.st[p].y) : mmP(p[0], p[1]);
+function geoOf(net: MetroNet): MMGeo {
+  let g = mmGeos.get(net.id);
+  if (g) {
+    return g;
+  }
+  const vs = Object.values(net.st);
+  const x0 = Math.min(...vs.map(v => v.x));
+  const y0 = Math.min(...vs.map(v => v.y));
+  g = { x0, y0, w: (Math.max(...vs.map(v => v.x)) - x0) * MM_K + 400, h: (Math.max(...vs.map(v => v.y)) - y0) * MM_K + 150, segs: [] };
+  const was = G;
+  G = g;
+  /* every straight piece of every line, for keeping names off the lines */
+  const xy = (p: MetroPoint): [number, number] => typeof p === "string" ? mmP(net.st[p].x, net.st[p].y) : mmP(p[0], p[1]);
+  g.segs = Object.values(net.routes).flatMap(ps => ps.flatMap(p => {
+    const pts = p.map(xy);
+    return pts.slice(1).map((q, i) => [pts[i][0], pts[i][1], q[0], q[1]] as [number, number, number, number]);
+  }));
+  G = was;
+  mmGeos.set(net.id, g);
+  return g;
+}
 
-/* a code's line: "BR10" → 5. R must not take "BR", so the line code is followed by a digit */
-const codeLine = (c: string) => METRO_LINES.findIndex(l => new RegExp("^" + l.code + "\\d").test(c));
-const linesAt = (sid: string) => METRO_STATIONS[sid].codes.map(codeLine);
+/* a code's line on the map on show: "BR10" → 5. R must not take "BR", so the line code is followed by a digit; on the
+   Kaohsiung map R10 is the red line there */
+const lineRes = new Map<number, RegExp>();
+const lineRe = (li: number) => lineRes.get(li) || lineRes.set(li, new RegExp((ALL_LINES[li] as FreeLine).re || "^" + ALL_LINES[li].code + "\\d")).get(li)!;
+const codeLine = (c: string) => tm.net.lis.find(li => lineRe(li).test(c)) ?? -1;
+const linesAt = (sid: string) => tm.net.st[sid].codes.map(codeLine);
 
 /** the SVG path of a route: rounded corners at plain bends only */
 function mmPath(route: MetroPoint[]) {
@@ -58,11 +91,6 @@ function mmPath(route: MetroPoint[]) {
   return d + " L" + f(pts[pts.length - 1][0]) + "," + f(pts[pts.length - 1][1]);
 }
 
-/* every straight piece of every line, for keeping names off the lines */
-const MM_SEGS: [number, number, number, number][] = Object.values(METRO_ROUTES).flatMap(ps => ps.flatMap(p => {
-  const pts = p.map(mmXY);
-  return pts.slice(1).map((q, i) => [pts[i][0], pts[i][1], q[0], q[1]] as [number, number, number, number]);
-}));
 
 /** does the segment cross the box? (Liang-Barsky) */
 function segHits(s: [number, number, number, number], bx: number, by: number, w: number, h: number) {
@@ -99,10 +127,7 @@ const mmTextW = (s: string, fs: number) => [...s].reduce((a, c) => a + (c.charCo
 /* the tag's size in SVG units at fz 1 (17 × 20, wider for three-digit numbers), and a code's two parts (R, 15) */
 const MM_TW = 17;
 const MM_TH = 20;
-const tagParts = (c: string) => {
-  const l = METRO_LINES[codeLine(c)];
-  return l ? [l.code, c.slice(l.code.length)] : ["", c];
-};
+const tagParts = codeParts;
 const tagW = (c: string) => MM_TW + Math.max(0, tagParts(c)[1].length - 2) * 4.5;
 
 /* close in: tags; further out: round markers; right out: only key names. Each has its own text size, so names stay
@@ -113,7 +138,7 @@ const MM_SIDES = ["e", "w", "n", "s", "ne", "nw", "se", "sw", "ne2", "nw2", "se2
 
 /** a name's box beside its station: [x, y, w, h, anchor]; "2" sides sit further out */
 function labelBox(sid: string, side: string, en: boolean, fz: number, ext: [number, number]): [number, number, number, number, string] {
-  const v = METRO_STATIONS[sid];
+  const v = tm.net.st[sid];
   const [x, y] = mmP(v.x, v.y);
   const fzh = 13 * fz;
   const fen = 8.5 * fz;
@@ -163,12 +188,13 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
     return [bx - 2, by - 2, w + 4, h + 4];
   };
   const over = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-  const dots = Object.keys(METRO_STATIONS).map(s => [s, ...mmP(METRO_STATIONS[s].x, METRO_STATIONS[s].y)] as [string, number, number]);
+  const net = tm.net;
+  const dots = Object.keys(net.st).map(s => [s, ...mmP(net.st[s].x, net.st[s].y)] as [string, number, number]);
   // names can only meet names and markers of stations nearby
   const reach = 260 * fz;
   const around: Record<string, [string, number, number][]> = {};
   for (const s of which) {
-    const [x, y] = mmP(METRO_STATIONS[s].x, METRO_STATIONS[s].y);
+    const [x, y] = mmP(net.st[s].x, net.st[s].y);
     around[s] = dots.filter(d => d[0] !== s && Math.abs(d[1] - x) < reach && Math.abs(d[2] - y) < reach);
   }
   const named = new Set(which);
@@ -192,7 +218,7 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
         c += 8;
       }
     }
-    for (const g of MM_SEGS) {
+    for (const g of G.segs) {
       // most pieces are far away: a cheap box test first
       if (Math.max(g[0], g[2]) < b[0] - 3 || Math.min(g[0], g[2]) > b[0] + b[2] + 3 || Math.max(g[1], g[3]) < b[1] - 3 || Math.min(g[1], g[3]) > b[1] + b[3] + 3) {
         continue;
@@ -206,7 +232,7 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
         c += 20;
       }
     }
-    c += (sd !== METRO_STATIONS[s].side ? .4 : 0) + (sd.endsWith("2") ? 2.5 : 0);
+    c += (sd !== net.st[s].side ? .4 : 0) + (sd.endsWith("2") ? 2.5 : 0);
     fixed.set(k, c);
     return c;
   };
@@ -221,7 +247,7 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
     return c;
   };
   for (const s of which) {
-    side[s] = METRO_STATIONS[s].side;
+    side[s] = net.st[s].side;
     boxes[s] = box(s, side[s]);
   }
   for (let round = 0; round < 8; round++) {
@@ -253,7 +279,7 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
 const mmEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const lnFill = (li: number) => "var(--l" + (li + 1) + ")";
 const lnText = (li: number) => "var(--l" + (li + 1) + "-tx)";
-const lnOn = (li: number) => METRO_LINES[li].inkOn ? "var(--on-lt)" : "var(--on-dk)";
+const lnOn = (li: number) => ALL_LINES[li].inkOn ? "var(--on-lt)" : "var(--on-dk)";
 const f1 = (n: number) => n.toFixed(1);
 
 /** the map's state: your lines, the line you ride, what is picked, and the view (SVG units) */
@@ -264,6 +290,11 @@ const tm = {
   selSt: "",
   view: { x: 0, y: 0, w: 0, h: 0 },
   drawn: "",
+  /** the map on show, and whether 全臺 is on show instead */
+  net: TAIPEI_NET,
+  tw: false,
+  /** each map's view, kept when you switch away */
+  views: new Map<string, { x: number; y: number; w: number; h: number }>(),
 };
 
 /** a station's state on line li: off (no book), done, todo (a lesson to come) or other (not a lesson of yours) */
@@ -272,17 +303,17 @@ function stState(sid: string, li: number) {
   if (!ml) {
     return "off";
   }
-  const i = METRO_BOOKS[li] ? METRO_BOOKS[li].stations.indexOf(sid) : -1;
-  if (i < 0 || i >= ml.les.length) {
+  const x = ml.les.find(o => o.sid === sid);
+  if (!x) {
     return "other";
   }
-  return ml.les[i].ok ? "done" : "todo";
+  return x.ok ? "done" : "todo";
 }
 
 /* the station you're at: the next lesson of the line you rode last */
 function hereSt() {
   const ml = tm.lines.get(tm.cur);
-  return ml && ml.les.length && METRO_BOOKS[tm.cur] ? METRO_BOOKS[tm.cur].stations[ml.at] || "" : "";
+  return ml && ml.les.length && tm.net.lis.includes(tm.cur) ? ml.les[ml.at]?.sid || "" : "";
 }
 
 /** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart) */
@@ -292,12 +323,13 @@ function mapSvg(mode: MMMode) {
   const dim = sel >= 0;
   const here = hereSt();
   const lessonSt = new Set<string>();
-  tm.lines.forEach((ml, li) => (METRO_BOOKS[li] ? METRO_BOOKS[li].stations : []).slice(0, ml.les.length).forEach(s => lessonSt.add(s)));
+  tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
   const tagged = (sid: string) => mode === "tag" && (!dim || onSel(sid));
   const ext: Record<string, [number, number]> = {};
-  for (const sid of Object.keys(METRO_STATIONS)) {
-    const codes = METRO_STATIONS[sid].codes;
+  const net = tm.net;
+  for (const sid of Object.keys(net.st)) {
+    const codes = net.st[sid].codes;
     const r = (codes.length > 1 ? 6.2 : 4.4) * fz + 1;
     ext[sid] = tagged(sid) ? [codes.reduce((a, c) => a + tagW(c), 0) * fz / 2 + 1, MM_TH * fz / 2 + 1] : [r, r];
   }
@@ -307,14 +339,15 @@ function mapSvg(mode: MMMode) {
   }
   const o: string[] = [];
   const ends: [number, number, number, number, number][] = [];
-  METRO_LINES.forEach((l, li) => {
+  net.lis.forEach(li => {
+    const l = ALL_LINES[li];
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
     const op = dim && li !== sel ? .22 : 1;
-    METRO_ROUTES[l.code].forEach(p => {
+    net.routes[li].forEach(p => {
       const d = mmPath(p);
       o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
-      if (l.code === "Y" && on) {
+      if ((l.code === "Y" || l.code === "KO") && on) {
         // yellow gets a thin ink casing so it reads on paper
         o.push(`<path d="${d}" class="mm-case" opacity="${op}"/>`);
       }
@@ -323,7 +356,7 @@ function mapSvg(mode: MMMode) {
       }
       o.push(`<path d="${d}" class="mm-ln" style="stroke:${col}" opacity="${op}"/>`);
     });
-    const p = METRO_ROUTES[l.code][0];
+    const p = net.routes[li][0];
     for (const [e, q] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {
       const [ex, ey] = mmXY(e);
       const [qx, qy] = mmXY(q);
@@ -337,16 +370,35 @@ function mapSvg(mode: MMMode) {
     const col = on ? lnFill(li) : "var(--rule)";
     o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
       + `<rect x="${f1(bx - hs)}" y="${f1(by - hs)}" width="${f1(2 * hs)}" height="${f1(2 * hs)}" rx="${f1(4 * fz)}" style="fill:${col};stroke-width:${f1(1.6 * fz)}"/>`
-      + `<text x="${f1(bx)}" y="${f1(by + 5 * fz)}" font-size="${f1(14 * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${METRO_LINES[li].short}</text></g>`);
+      + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
   // which stations are named: with a line picked, its stations; otherwise all, or right out your lessons and changes
-  const which = Object.keys(METRO_STATIONS).filter(sid => dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || linesAt(sid).length > 1);
+  const which = Object.keys(net.st).filter(sid => dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || linesAt(sid).length > 1);
   const en = mode === "tag";
   const avoid = ends.map(e => [e[3] - 13 * fz, e[4] - 13 * fz, 26 * fz, 26 * fz] as [number, number, number, number]);
-  const sides = placeLabels(which, en, fz, ext, avoid, mode + "|" + sel + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
+  /* changes to other systems on a city map: a small square with the other line's Hanzi beside the station */
+  const marks: [number, number, string][] = [];
+  for (const sid of Object.keys(net.st)) {
+    const v = net.st[sid];
+    const li = linesAt(sid)[0];
+    const t = li >= METRO_LINES.length ? METRO_XFER[ALL_LINES[li].code + ":" + v.codes[0]] : "";
+    if (!t) {
+      continue;
+    }
+    const path = lineStations(li);
+    const j = path.indexOf(sid);
+    const nb = net.st[path[j ? j - 1 : j + 1]];
+    const [x, y] = mmP(v.x, v.y);
+    const off = 26 * fz;
+    // beside the line: left of a line that runs down, under one that runs across
+    marks.push(Math.abs(nb.y - v.y) > Math.abs(nb.x - v.x) ? [x - off - ext[sid][0] + 6 * fz, y, t] : [x, y + off + ext[sid][1] - 6 * fz, t]);
+  }
+  const ms = 18 * fz;
+  marks.forEach(([x, y]) => avoid.push([x - ms / 2 - 2, y - ms / 2 - 2, ms + 4, ms + 4]));
+  const sides = placeLabels(which, en, fz, ext, avoid, net.id + "|" + mode + "|" + sel + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
   const named = new Set(which);
-  for (const sid of Object.keys(METRO_STATIONS)) {
-    const v = METRO_STATIONS[sid];
+  for (const sid of Object.keys(net.st)) {
+    const v = net.st[sid];
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
     o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(16 * Math.max(1, fz * .8))}" class="mm-tap"/>`);
@@ -365,8 +417,9 @@ function mapSvg(mode: MMMode) {
         const tc = st === "done" ? lnOn(li) : st === "off" ? "var(--mut)" : st === "todo" ? lnText(li) : "var(--ink)";
         const bw = st === "done" ? 0 : st === "todo" ? 2.2 * fz : 1.4 * fz;
         o.push(`<rect x="${f1(cx + .6)}" y="${f1(y0 + .6)}" width="${f1(tw - 1.2)}" height="${f1(th - 1.2)}" rx="${f1(3.5 * fz)}" style="fill:${fill};stroke:${bd};stroke-width:${f1(bw)}"/>`
-          + `<text class="mm-tg" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .42)}" font-size="${f1(6.6 * fz)}" style="fill:${tc}">${head}</text>`
-          + `<text class="mm-tn" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .86)}" font-size="${f1(8.6 * fz)}" style="fill:${tc}">${num}</text>`);
+          + (head ? `<text class="mm-tg" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .42)}" font-size="${f1(6.6 * fz)}" style="fill:${tc}">${head}</text>`
+            + `<text class="mm-tn" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .86)}" font-size="${f1(8.6 * fz)}" style="fill:${tc}">${num}</text>`
+            : `<text class="mm-tn" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .66)}" font-size="${f1(7.8 * fz)}" style="fill:${tc}">${num}</text>`));
         cx += tw;
       }
       if (v.codes.length > 1) {
@@ -403,6 +456,13 @@ function mapSvg(mode: MMMode) {
     }
     o.push("</g>");
   }
+  for (const [x, y, t] of marks) {
+    const xl = ALL_LINES.findIndex(l => l.short === t);
+    const fill = xl >= 0 ? lnFill(xl) : "var(--mut)";
+    const tc = xl >= 0 ? lnOn(xl) : "var(--card)";
+    o.push(`<g class="mm-xm"><rect x="${f1(x - ms / 2)}" y="${f1(y - ms / 2)}" width="${f1(ms)}" height="${f1(ms)}" rx="${f1(4 * fz)}" style="fill:${fill};stroke-width:${f1(1.4 * fz)}"/>`
+      + `<text x="${f1(x)}" y="${f1(y + ([...t].length > 1 ? 2.9 : 3.6) * fz)}" font-size="${f1(([...t].length > 1 ? 7.6 : 11) * fz)}" style="fill:${tc}">${t}</text></g>`);
+  }
   return o.join("");
 }
 
@@ -417,11 +477,11 @@ function drawMap(force = false) {
     return;
   }
   const mode = modeAt(mmScale() || 1);
-  const key = mode + "|" + tm.selLine + "|" + tm.selSt + "|" + tm.cur;
+  const key = (tm.tw ? "tw" : tm.net.id + "|" + mode) + "|" + tm.selLine + "|" + tm.selSt + "|" + tm.cur;
   if (force || key !== tm.drawn) {
-    svg.querySelector(".mm-g")!.innerHTML = mapSvg(mode);
+    svg.querySelector(".mm-g")!.innerHTML = tm.tw ? twSvg() : mapSvg(mode);
     tm.drawn = key;
-    $("tmap").dataset.mode = mode;
+    $("tmap").dataset.mode = tm.tw ? "tw" : mode;
   }
   const v = tm.view;
   svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
@@ -433,13 +493,23 @@ function clampView() {
   const bw = box.clientWidth || 360;
   const bh = box.clientHeight || 400;
   const v = tm.view;
-  const w = Math.min(Math.max(MM_W, MM_H * bw / bh), Math.max(bw / 2.6, v.w));
+  const [W, H] = tm.tw ? [TW_W, TW_H] : [G.w, G.h];
+  const w = Math.min(maxW(), Math.max(bw / (tm.tw ? 6 : 2.6), v.w));
   const cx = v.x + v.w / 2;
   const cy = v.y + v.h / 2;
   v.w = w;
   v.h = w * bh / bw;
-  v.x = Math.min(Math.max(cx - v.w / 2, -v.w / 3), MM_W - v.w * 2 / 3);
-  v.y = Math.min(Math.max(cy - v.h / 2, -v.h / 3), MM_H - v.h * 2 / 3);
+  v.x = Math.min(Math.max(cx - v.w / 2, -v.w / 3), W - v.w * 2 / 3);
+  v.y = Math.min(Math.max(cy - v.h / 2, -v.h / 3), H - v.h * 2 / 3);
+}
+
+/** the view's widest: the whole map in the box */
+function maxW() {
+  const box = $("tmap");
+  const bw = box.clientWidth || 360;
+  const bh = box.clientHeight || 400;
+  const [W, H] = tm.tw ? [TW_W, TW_H] : [G.w, G.h];
+  return Math.max(W, H * bw / bh);
 }
 
 /** centres the view on a point (SVG units) at a scale (screen px per unit) */
@@ -463,6 +533,11 @@ function zoomBy(k: number, px?: number, py?: number) {
   const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
   const ax = v.x + v.w * fx;
   const ay = v.y + v.h * fy;
+  if (!tm.tw && k < 1 && v.w >= maxW() - 1) {
+    // out past the whole map: all of Taiwan
+    showTw();
+    return;
+  }
   const w = v.w / k;
   const h = v.h / k;
   tm.view = { x: ax - w * fx, y: ay - h * fy, w, h };
@@ -470,11 +545,44 @@ function zoomBy(k: number, px?: number, py?: number) {
   drawMap();
 }
 
-/** close in on the station you're at (or Taipei Main Station before any book) */
+/** the scale that fits points (SVG units) in the box, with room round them */
+function fitScale(pts: [number, number][], pad = 160) {
+  const box = $("tmap");
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  return Math.min((box.clientWidth || 360) / (Math.max(...xs) - Math.min(...xs) + pad), (box.clientHeight || 400) / (Math.max(...ys) - Math.min(...ys) + pad));
+}
+const midOf = (pts: [number, number][]): [number, number] => {
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  return [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2];
+};
+
+/** close in on the station you're at (or Taipei Main Station before any book). A city map opens halfway between your
+    next station and your whole line there; all of Taiwan shows whole */
 function mapHome() {
-  const sid = hereSt() || "taipeimain";
-  const [x, y] = mmP(METRO_STATIONS[sid].x, METRO_STATIONS[sid].y);
-  viewAt(x, y, 1);
+  if (tm.tw) {
+    viewAt(TW_W / 2, TW_H / 2, .01);
+    return;
+  }
+  const net = tm.net;
+  const sid = hereSt();
+  if (net === TAIPEI_NET) {
+    const [x, y] = mmXY(sid || "taipeimain");
+    viewAt(x, y, 1);
+    return;
+  }
+  const li = net.lis.find(x => x === tm.cur) ?? net.lis.find(x => tm.lines.has(x));
+  const all = li === undefined ? Object.keys(net.st).map(mmXY) : net.routes[li].flat().map(mmXY);
+  const s0 = Math.min(fitScale(all), 1);
+  if (!sid) {
+    const [x, y] = midOf(all);
+    viewAt(x, y, s0);
+    return;
+  }
+  const [hx, hy] = mmXY(sid);
+  const [mx, my] = midOf(all);
+  viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)));
 }
 
 /* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map */
@@ -526,6 +634,12 @@ function mapGestures(svg: SVGSVGElement) {
     }
     if (e.type === "pointerup" && down && !down.moved && Date.now() - down.t < 600) {
       const el = document.elementFromPoint(e.clientX, e.clientY);
+      const nt = el ? el.closest<SVGElement>("[data-net]") : null;
+      if (nt) {
+        showNet(METRO_NETS[nt.dataset.net!]);
+        down = null;
+        return;
+      }
       const st = el ? el.closest<SVGElement>("[data-st]") : null;
       const ln = el ? el.closest<SVGElement>("[data-line]") : null;
       if (st) {
@@ -547,45 +661,70 @@ function mapGestures(svg: SVGSVGElement) {
   }, { passive: false });
 }
 
-/* a line's square badge: its Hanzi on its colour */
-const lnBadge = (li: number) => `<span class="tp-bd" aria-hidden="true" style="background:${lnFill(li)};color:${lnOn(li)}">${METRO_LINES[li].short}</span>`;
+/* a line's square badge: its Hanzi on its colour (two, 高鐵, smaller) */
+const lnBadge = (li: number) => `<span class="tp-bd${ALL_LINES[li].short.length > 1 ? " z2" : ""}" aria-hidden="true" style="background:${lnFill(li)};color:${lnOn(li)}">${ALL_LINES[li].short}</span>`;
 
 /** a station's tag on line li for the panel and card: done (filled), todo (its line's outline) or other */
 function rowTag(sid: string, li: number, st: string, big = false) {
-  const c = METRO_STATIONS[sid].codes.find(x => codeLine(x) === li) || METRO_STATIONS[sid].codes[0];
+  const codes = tm.net.st[sid].codes;
+  const c = codes.find(x => codeLine(x) === li) || codes[0];
   const [head, num] = tagParts(c);
   const cl = codeLine(c);
-  return `<span class="tag${big ? " big" : ""}${st === "done" ? " ok" : ""}${st === "other" ? " ot" : ""}" aria-hidden="true" style="--ln:${lnFill(cl)};--ln-tx:${lnText(cl)};--on-ln:${lnOn(cl)}"><i>${head}</i><b>${num}</b></span>`;
+  return `<span class="tag${big ? " big" : ""}${head ? "" : " solo"}${st === "done" ? " ok" : ""}${st === "other" ? " ot" : ""}" aria-hidden="true" style="--ln:${lnFill(cl)};--ln-tx:${lnText(cl)};--on-ln:${lnOn(cl)}">${head ? `<i>${head}</i>` : ""}<b>${num}</b></span>`;
 }
 
-/** the panel of line li: Depart, then its stations (canvas MT4-Line-A); a line with no book says so */
+/** the change to another system at a station on a free line (⇄ 高鐵), if any */
+function xferAt(sid: string, li: number) {
+  const t = METRO_XFER[ALL_LINES[li].code + ":" + codeOn(tm.net, sid, li)];
+  return t ? `<span class="tp-xf" lang="zh-TW">⇄ ${t}</span>` : "";
+}
+
+/** shows the map line li is drawn on, if another is on show */
+function netFor(li: number) {
+  const net = netOf(li);
+  if (tm.tw || net !== tm.net) {
+    setNet(net);
+  }
+}
+
+/** the panel of line li: Depart, then its stations (canvas MT4-Line-A); a line with no deck says so. On a free line a
+    station that opened after the deck was added sits between its lessons as "New · no lesson" */
 function openLine(li: number) {
+  netFor(li);
   tm.selLine = li;
   tm.selSt = "";
-  const l = METRO_LINES[li];
+  const l = ALL_LINES[li];
   const ml = tm.lines.get(li);
   const pan = $("tpan");
   const dn = ml ? ml.les.filter(x => x.ok).length : 0;
   let h = `<div class="tp-h">${lnBadge(li)}<div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + mmEsc(ml.name) : ""}</small></div><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
-  if (!ml || !ml.les.length || !METRO_BOOKS[li]) {
-    h += `<p class="tp-no">${ml ? "This book has no lessons to ride as stations." : "No book rides this line yet."}</p>`;
+  if (!ml || !ml.les.length) {
+    const free = li >= METRO_LINES.length;
+    h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : free ? "No deck rides this line yet. A deck you add gets the next free line." : "No book rides this line yet."}</p>`;
     if (!ml) {
       h += '<button class="btn2 tp-add" type="button">+ Add deck</button>';
     }
   } else {
-    const bs = METRO_BOOKS[li].stations;
-    const nx = metroStopAt(li, ml.at + 1);
+    const nx = ml.les[ml.at];
+    const sts = lineStations(li);
+    const ids = ml.les.map(x => x.sid);
+    // a free line: every station from your first lesson's to your last's, so new ones show in place
+    const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
     h += `<div class="tp-pr"><span class="tp-bar"><i style="width:${(100 * dn / ml.les.length).toFixed(0)}%"></i></span><span>${dn} of ${ml.les.length} stamped</span></div>`
-      + `<button class="btn tp-go" type="button">Depart${nx ? ` · <span lang="zh-TW">${nx.zh}</span> ${nx.code}` : ""}</button>`
-      + '<ol class="tp-ls">' + ml.les.map((x, i) => {
-        const sid = bs[i];
-        if (!sid) {
-          return "";
+      + `<button class="btn tp-go" type="button">Depart · <span lang="zh-TW">${tm.net.st[nx.sid].zh}</span> ${codeOn(tm.net, nx.sid, li)}</button>`
+      + '<ol class="tp-ls">' + rows.map(sid => {
+        const s = tm.net.st[sid];
+        const i = ids.indexOf(sid);
+        const xf = li < METRO_LINES.length ? "" : xferAt(sid, li);
+        if (i < 0) {
+          return `<li class="tp-r nw"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, "other")}`
+            + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${mmEsc(s.en)}</small></span><small>New · no lesson${xf ? " · " + xf : ""}</small></span></button></li>`;
         }
-        const s = METRO_STATIONS[sid];
+        const x = ml.les[i];
         const nxt = i === ml.at && !x.ok;
+        const sub = [l.short + String(x.n).padStart(2, "0"), x.title ? `<span lang="zh-TW">${mmEsc(x.title)}</span>` : "", x.words + " words", xf].filter(Boolean).join(" · ");
         return `<li class="tp-r${x.ok ? " ok" : ""}${nxt ? " nx" : ""}"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, x.ok ? "done" : "todo")}`
-          + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${mmEsc(s.en)}</small></span><small>${l.short}${String(i + 1).padStart(2, "0")} · <span lang="zh-TW">${mmEsc(METRO_BOOKS[li].titles[i] || "")}</span> · ${x.words} words</small></span>`
+          + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${mmEsc(s.en)}</small></span><small>${sub}</small></span>`
           + `${x.ok ? '<span class="tp-s">Stamped</span>' : nxt ? '<span class="tp-s nx">Next</span>' : ""}</button></li>`;
       }).join("") + "</ol>";
   }
@@ -604,23 +743,19 @@ function openLine(li: number) {
   }
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
   // the whole line in view, close enough for its tags
-  const pts = METRO_ROUTES[l.code].flat().map(mmXY);
-  const xs = pts.map(p => p[0]);
-  const ys = pts.map(p => p[1]);
-  const box = $("tmap");
-  const s = Math.min(box.clientWidth / (Math.max(...xs) - Math.min(...xs) + 160), box.clientHeight / (Math.max(...ys) - Math.min(...ys) + 160));
-  viewAt((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2, Math.max(s, .8));
+  const pts = tm.net.routes[li].flat().map(mmXY);
+  const [cx, cy] = midOf(pts);
+  viewAt(cx, cy, Math.max(fitScale(pts), .8));
 }
 
 /** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas
     MT4-Station). pick: the line it was opened from */
 function openStation(sid: string, pick = -1) {
-  const v = METRO_STATIONS[sid];
+  const v = tm.net.st[sid];
   const ls = linesAt(sid);
   const lesOn = (li: number) => {
     const ml = tm.lines.get(li);
-    const i = METRO_BOOKS[li] ? METRO_BOOKS[li].stations.indexOf(sid) : -1;
-    return ml && i >= 0 && i < ml.les.length ? i : -1;
+    return ml ? ml.les.findIndex(x => x.sid === sid) : -1;
   };
   // the line it is a lesson of: the one it was opened from, the one picked, the one you ride, else any of yours
   const order = [pick, tm.selLine, tm.cur, ...ls].filter(li => li >= 0 && ls.includes(li));
@@ -630,18 +765,19 @@ function openStation(sid: string, pick = -1) {
   tm.selSt = sid;
   const pan = $("tpan");
   const tags = ls.map(x => rowTag(sid, x, x === li && ml && i >= 0 ? (ml.les[i].ok ? "done" : "todo") : "other", true)).join("");
+  const xf = ls.map(x => x >= METRO_LINES.length ? xferAt(sid, x) : "").join("");
   let h = `<div class="tp-h"><span class="tp-tags">${tags}</span><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`
     + `<div class="tp-sn"><div class="tp-nm"><b class="tp-zh" lang="zh-TW" style="--sz:${stopSize(v.zh)}">${v.zh}</b><span class="tp-en">${mmEsc(v.en)}</span>`;
   if (ml && i >= 0) {
     const x = ml.les[i];
-    const bk = /^B(\d+)L/.exec(x.g);
-    h += `<span class="tp-no2">${METRO_LINES[li].short}${String(i + 1).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : mmEsc(ml.name)}, lesson ${i + 1}</span></div>`
-      + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${i + 1}站</span></div>`
-      + `<dl class="tp-dl"><div><dt>Lesson</dt><dd lang="zh-TW">${mmEsc(METRO_BOOKS[li].titles[i] || "")}</dd></div><div><dt>Words</dt><dd>${x.words}</dd></div>`
+    const bk = li < METRO_LINES.length ? /^B(\d+)L/.exec(x.g) : null;
+    h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : mmEsc(ml.name)}, lesson ${x.n}${xf ? " · " + xf : ""}</span></div>`
+      + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${x.n}站</span></div>`
+      + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${mmEsc(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
       + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Finish this lesson to stamp it."}</dd></div></dl>`
       + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>';
   } else {
-    h += `</div></div><p class="tp-no">${ls.map(x => METRO_LINES[x].en).join(", ")}. Not a lesson of yours.</p>`;
+    h += `${xf ? `<span class="tp-no2">${xf}</span>` : ""}</div></div><p class="tp-no">${ls.map(x => ALL_LINES[x].en).join(", ")}. ${ml ? "New · no lesson." : "Not a lesson of yours."}</p>`;
   }
   pan.innerHTML = h;
   pan.style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
@@ -677,17 +813,203 @@ async function departFrom(id: string, g: string) {
   start();
 }
 
-/* the map. lines: your books, one per line (the one ridden last when two share it); cur: the line you rode last */
+/* ---------- 全臺: the whole island, your lines in colour and the free ones grey (canvas MT6-Taiwan). Our own simplified
+   outline, in its own units: K per degree of longitude, a little more per degree of latitude ---------- */
+const TW_K = 128;
+const TW_W = 440;
+const TW_H = 530;
+const twP = (p: [number, number]): [number, number] => [(p[0] - 119.95) * TW_K + 20, (25.42 - p[1]) * TW_K * 1.1 + 12];
+/* where each free line's name sits: which point, and which side */
+const TW_LABEL: Record<string, [number, string]> = { A: [-1, "s"], TG: [0, "n"], KR: [0, "w"], KO: [-1, "e"], HSR: [6, "w"] };
+/* the inset of the Taipei Metro in the sea, beside Taipei */
+const TW_IN: [number, number, number] = [292, 36, 136];
+/* the switch's words for each map */
+const NET_SW: Record<string, [string, string]> = { taipei: ["台北", "Taipei"], airport: ["機場", "Airport"], taichung: ["台中", "Taichung"], kaohsiung: ["高雄", "Kaohsiung"], hsr: ["高鐵", "HSR"] };
+
+/** runs f with another map's units on (for the inset) */
+function withNet<T>(net: MetroNet, f: () => T): T {
+  const n0 = tm.net;
+  const g0 = G;
+  tm.net = net;
+  G = geoOf(net);
+  try {
+    return f();
+  }
+  finally {
+    tm.net = n0;
+    G = g0;
+  }
+}
+
+function twSvg() {
+  const o: string[] = [];
+  const pt = (ps: [number, number][]) => ps.map(twP).map(([x, y]) => f1(x) + "," + f1(y)).join(" ");
+  o.push(`<polygon class="tw-land" points="${pt(TW_ISLAND)}"/>`);
+  // the free lines: the ones you ride last, on top, in colour
+  const lis = FREE_LINES.map((_, i) => METRO_LINES.length + i).sort((a, b) => +tm.lines.has(a) - +tm.lines.has(b));
+  for (const li of lis) {
+    const L = FREE_LINES[li - METRO_LINES.length];
+    const on = tm.lines.has(li);
+    const col = on ? lnFill(li) : "var(--twg)";
+    const pts = TW_TRACE[li].map(twP);
+    const d = pts.map(([x, y], i) => (i ? "L" : "M") + f1(x) + "," + f1(y)).join(" ");
+    o.push(`<g data-net="${L.city}" class="tw-l"><path d="${d}" class="mm-hit"/><path d="${d}" class="tw-ln${on ? " on" : ""}${L.code === "HSR" && !on ? " hsr" : ""}" style="stroke:${col}"/>`);
+    for (const [x, y] of pts) {
+      o.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${on ? 3.2 : 2.4}" class="tw-dot" style="stroke:${col}"/>`);
+    }
+    const [k, side] = TW_LABEL[L.code];
+    const [x, y] = pts[(k + pts.length) % pts.length];
+    const [dx, dy, anc] = ({ s: [0, 18, "middle"], n: [0, -9, "middle"], w: [-9, 4, "end"], e: [9, 4, "start"] } as Record<string, [number, number, string]>)[side];
+    o.push(`<text class="tw-lb" x="${f1(x + dx)}" y="${f1(y + dy)}" text-anchor="${anc}" style="fill:${on ? lnText(li) : "var(--mut)"}">${L.zh}</text></g>`);
+  }
+  for (const [zh, en, lon, lat, side] of TW_CITIES) {
+    const [x, y] = twP([lon, lat]);
+    const e = side === "e";
+    o.push(`<text class="tw-ct" x="${f1(e ? x + 9 : x - 9)}" y="${f1(y + 4)}" text-anchor="${e ? "start" : "end"}">${zh}<tspan dx="3">${en}</tspan></text>`);
+  }
+  // Taipei: a star of the six lines, joined to the inset of the real network
+  const [tx, ty] = twP(TW_TAIPEI);
+  const [ix, iy, iw] = TW_IN;
+  o.push(`<path d="M${f1(tx + 8)},${f1(ty - 4)} L${ix},${iy + iw / 2}" class="tw-lead"/>`);
+  o.push('<g data-net="taipei" class="tw-tp">');
+  for (let i = 0; i < METRO_LINES.length; i++) {
+    const a = Math.PI / 6 + i * Math.PI / 3;
+    o.push(`<line x1="${f1(tx - 9 * Math.cos(a))}" y1="${f1(ty - 9 * Math.sin(a))}" x2="${f1(tx + 9 * Math.cos(a))}" y2="${f1(ty + 9 * Math.sin(a))}" style="stroke:${lnFill(i)}"/>`);
+  }
+  o.push(`<circle cx="${f1(tx)}" cy="${f1(ty)}" r="14" class="tw-ring"/><circle cx="${f1(tx)}" cy="${f1(ty)}" r="22" class="mm-tap"/></g>`);
+  const g = geoOf(TAIPEI_NET);
+  const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => TAIPEI_NET.routes[li].map(p => `<path d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
+  o.push(`<g data-net="taipei" class="tw-in"><rect x="${ix}" y="${iy}" width="${iw}" height="${iw + 22}" rx="12"/>`
+    + `<svg x="${ix + 6}" y="${iy + 6}" width="${iw - 12}" height="${iw - 12}" viewBox="0 0 ${f1(g.w)} ${f1(g.h)}" class="tw-mini">${mini}</svg>`
+    + `<text x="${ix + 10}" y="${iy + iw + 12}" class="tw-cap">台北捷運<tspan dx="4">Taipei Metro</tspan></text></g>`);
+  return o.join("");
+}
+
+/** puts a map on show (its view as you left it, else its own start) */
+function setNet(net: MetroNet) {
+  if (tm.view.w) {
+    tm.views.set(tm.tw ? "tw" : tm.net.id, { ...tm.view });
+  }
+  tm.tw = false;
+  tm.net = net;
+  G = geoOf(net);
+  tm.drawn = "";
+  const v = tm.views.get(net.id);
+  tm.view = v ? { ...v } : { x: 0, y: 0, w: 0, h: 0 };
+  paintSwitch();
+  mapLabel();
+}
+
+/** hides the panel without drawing (a switch draws next) */
+function dropPanel() {
+  tm.selLine = -1;
+  tm.selSt = "";
+  $("tpan").classList.add("hid");
+  $("trw").classList.remove("pick");
+}
+
+function showNet(net: MetroNet) {
+  dropPanel();
+  setNet(net);
+  if (tm.view.w) {
+    clampView();
+    drawMap(true);
+  } else {
+    mapHome();
+  }
+}
+
+function showTw() {
+  dropPanel();
+  if (tm.view.w && !tm.tw) {
+    tm.views.set(tm.net.id, { ...tm.view });
+  }
+  tm.tw = true;
+  tm.drawn = "";
+  const v = tm.views.get("tw");
+  tm.view = v ? { ...v } : { x: 0, y: 0, w: 0, h: 0 };
+  paintSwitch();
+  mapLabel();
+  if (tm.view.w) {
+    clampView();
+    drawMap(true);
+  } else {
+    mapHome();
+  }
+}
+
+/** the city a deck of yours rides, or the one on show: the middle choice of the switch */
+function swCity(): MetroNet | null {
+  if (!tm.tw && tm.net !== TAIPEI_NET) {
+    return tm.net;
+  }
+  const li = tm.cur >= METRO_LINES.length ? tm.cur : [...tm.lines.keys()].find(x => x >= METRO_LINES.length);
+  return li === undefined ? null : netOf(li);
+}
+
+/** 台北 / the city / 全臺, over the map; and 全臺's key and its card for adding a deck */
+function paintSwitch() {
+  const box = $("tmap");
+  const sw = box.querySelector<HTMLElement>(".mm-sw");
+  if (!sw) {
+    return;
+  }
+  const city = swCity();
+  const on = tm.tw ? "tw" : tm.net.id;
+  const it = (id: string, zh: string, en: string) => `<button type="button" data-sw="${id}" aria-pressed="${id === on}"><span lang="zh-TW">${zh}</span> ${en}</button>`;
+  sw.innerHTML = it("taipei", ...NET_SW.taipei) + (city ? it(city.id, ...NET_SW[city.id]) : "") + it("tw", "全臺", "Taiwan");
+  sw.querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
+    const id = b.dataset.sw!;
+    if (id === "tw") {
+      if (!tm.tw) {
+        showTw();
+      }
+    } else if (tm.tw || tm.net.id !== id) {
+      showNet(METRO_NETS[id]);
+    }
+  });
+  const nx = allDecks.length ? freeOrder(allDecks, "")[0] : METRO_LINES.length;
+  box.querySelector(".tw-nx")!.textContent = ALL_LINES[nx].zh;
+}
+
+/** what the map shows, for a screen reader */
+function mapLabel() {
+  const box = $("tmap");
+  const svg = box.querySelector("svg");
+  if (!svg) {
+    return;
+  }
+  const lines = [...tm.lines.values()];
+  if (tm.tw) {
+    svg.setAttribute("aria-label", "Map of Taiwan with your lines and the free lines." + (lines.length ? " Your lines: " + lines.map(l => ALL_LINES[l.li].en).join(", ") + "." : ""));
+    return;
+  }
+  const mine = lines.filter(l => tm.net.lis.includes(l.li));
+  const here = hereSt();
+  const ml = tm.lines.get(tm.cur);
+  const where = here && ml ? " You are at station " + (ml.at + 1) + " of " + ml.les.length + ", " + tm.net.st[here].en + ", on the " + ALL_LINES[tm.cur].en + "." : "";
+  svg.setAttribute("aria-label", tm.net.en + " map." + (mine.length ? " Your lines: " + mine.map(l => ALL_LINES[l.li].en + " (" + l.name + ")").join(", ") + "." : "") + where);
+}
+
+/* the map. lines: your decks' lessons by line (one deck per line, the one ridden last when two share it); cur: the line
+   of your next lesson */
 function paintTripMap(lines: MapLine[], cur: number) {
   const box = $("tmap");
   tm.lines = new Map(lines.map(l => [l.li, l]));
   tm.cur = cur;
   if (!box.querySelector("svg")) {
-    box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-ctl">'
+    box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-sw" role="group" aria-label="Map"></div>'
+      + '<div class="mm-key" aria-hidden="true"><span><i></i>Free line for a new deck</span><span><i class="hsr"></i>High speed rail</span></div>'
+      + '<div class="mm-add"><div><b>Add another deck</b><small>Next free line: <span lang="zh-TW" class="tw-nx"></span></small></div><button class="btn" type="button">Import deck</button></div>'
+      + '<div class="mm-ctl">'
       + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
       + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
       + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("target") + "</button></div>";
     mapGestures(box.querySelector("svg")!);
+    box.querySelector<HTMLElement>(".mm-add .btn")!.onclick = () => $("new").click();
+    // the map you ride first
+    tm.net = cur >= 0 ? netOf(cur) : TAIPEI_NET;
+    G = geoOf(tm.net);
     // the box has no size while the tab is hidden, and changes with the window: start the view once it has one
     new ResizeObserver(() => {
       if (!box.clientWidth) {
@@ -705,14 +1027,18 @@ function paintTripMap(lines: MapLine[], cur: number) {
       if (z) {
         zoomBy(z > 0 ? 1.6 : 1 / 1.6);
       } else {
+        // back to the map you ride, at the station you're at
+        const net = tm.cur >= 0 ? netOf(tm.cur) : TAIPEI_NET;
+        if (tm.tw || tm.net !== net) {
+          dropPanel();
+          setNet(net);
+        }
         mapHome();
       }
     });
   }
-  const here = hereSt();
-  const ml = tm.lines.get(cur);
-  const where = here && ml ? " You are at station " + (ml.at + 1) + " of " + ml.les.length + ", " + METRO_STATIONS[here].en + ", on the " + METRO_LINES[cur].en + "." : "";
-  box.querySelector("svg")!.setAttribute("aria-label", "Taipei Metro map." + (lines.length ? " Your lines: " + lines.map(l => METRO_LINES[l.li].en + " (" + l.name + ")").join(", ") + "." : "") + where);
+  paintSwitch();
+  mapLabel();
   requestAnimationFrame(() => {
     drawMap(true);
     if (tm.selLine >= 0 && !$("tpan").classList.contains("hid")) {

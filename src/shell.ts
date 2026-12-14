@@ -137,9 +137,10 @@ async function boot() {
 }
 
 /* ---------- first run: welcome, pick a line, how much a day, the first ticket ---------- */
-/* the six books of A Course in Contemporary Chinese, each a Taipei Metro line (src/metro.ts): zi is the line's Hanzi
-   (紅), c its colour, tx its colour for text on paper, on the text on its colour */
-const OB_LINES = METRO_LINES.map((m, i) => ({
+/* every line, as the screens paint it: the six books of A Course in Contemporary Chinese (Taipei Metro lines), then the
+   free lines for other decks (src/metro.ts). zi is the line's Hanzi (紅, 高鐵), c its colour, tx its colour for text on
+   paper, on the text on its colour */
+const OB_LINES = ALL_LINES.map((m, i) => ({
   zi: m.short,
   zh: m.zh,
   en: m.en,
@@ -147,29 +148,132 @@ const OB_LINES = METRO_LINES.map((m, i) => ({
   tx: "var(--l" + (i + 1) + "-tx)",
   on: m.inkOn ? "var(--on-lt)" : "var(--on-dk)",
 }));
-/* a book's line: ACICC Book N rides line N; any other deck takes the next colour none of your ACICC books uses, then
-   they repeat. LS line@<book> (set when importing, later) wins. */
+const BOOK_LINES = METRO_LINES.length;
+/* a line's Hanzi in its square: two (高鐵) take a smaller size */
+function ziSet(el: Element, li: number) {
+  el.textContent = OB_LINES[li].zi;
+  el.classList.toggle("z2", OB_LINES[li].zi.length > 1);
+}
+const isFree = (li: number) => li >= BOOK_LINES && li < OB_LINES.length;
+/* ACICC Book N rides line N; LS line@<deck> (picked when importing, or on the line page) wins */
 const acicc = (d: Deck) => {
   const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
   return m && +m[1] >= 1 && +m[1] <= METRO_BOOKS.length ? +m[1] - 1 : -1;
 };
 /* each book's line, as Today last worked it out from the whole list (the practice screen rides the same line) */
 const deckLines = new Map<string, number>();
+/* every deck, as Today last read them: a deck's free line depends on the lines the others ride */
+let allDecks: Deck[] = [];
+
+/* ---------- a deck that isn't an ACICC book rides the free lines (MT6-Import, MT12-Overflow): its lessons, in order,
+   become the stations of a free line from its first station on; a longer deck carries on onto the next free line. The
+   list is kept per deck (LS route@<deck>) the first time it is worked out, so a station that opens later, or a change
+   to the data, never moves a lesson or a stamp. ---------- */
+/** one lesson's station: [line index, station id] */
+type Hop = [number, string];
+/** a deck's lesson groups in lesson order */
+const deckGroups = (d: Deck) => [...new Set(d.cards.map(k => k.g).filter(Boolean))].sort();
+function savedRoute(id: string): Hop[] | null {
+  try {
+    const r = JSON.parse(LS.get("route@" + id, "null"));
+    if (Array.isArray(r) && r.every(h => Array.isArray(h) && isFree(h[0]) && typeof h[1] === "string" && netOf(h[0]).st[h[1]])) {
+      return r as Hop[];
+    }
+  }
+  catch (e) {
+    // a broken entry is worked out again
+  }
+  return null;
+}
+/** the free lines other decks ride, so a new deck gets one of its own */
+function linesTaken(ds: Deck[], not: string) {
+  const t = new Set<number>();
+  for (const x of ds) {
+    if (x.id === not || acicc(x) >= 0) {
+      continue;
+    }
+    const r = savedRoute(x.id);
+    (r || []).forEach(h => t.add(h[0]));
+    const own = +LS.get("line@" + x.id, "-1");
+    if (isFree(own)) {
+      t.add(own);
+    }
+  }
+  return t;
+}
+/** the free lines in the order a new deck gets them (north to south, the high speed rail last), the ones free first */
+function freeOrder(ds: Deck[], not: string) {
+  const taken = linesTaken(ds, not);
+  const all = FREE_LINES.map((_, i) => BOOK_LINES + i);
+  return [...all.filter(i => !taken.has(i)), ...all.filter(i => taken.has(i))];
+}
+/** the hops for n lessons from line li on: its stations in order, then the next free lines' */
+function planRoute(n: number, li: number, ds: Deck[], not: string, from: Hop[] = []): Hop[] {
+  const hops = from.slice(0, n);
+  const taken = linesTaken(ds, not);
+  const lines = [li, ...freeOrder(ds, not).filter(x => x !== li && !taken.has(x))];
+  const used = new Set(hops.map(h => h[0] + ":" + h[1]));
+  let k = hops.length ? Math.max(0, lines.indexOf(hops[hops.length - 1][0])) : 0;
+  for (; k < lines.length && hops.length < n; k++) {
+    const sts = lineStations(lines[k]);
+    let i = 0;
+    if (hops.length && hops[hops.length - 1][0] === lines[k]) {
+      i = sts.indexOf(hops[hops.length - 1][1]) + 1;
+    }
+    for (; i < sts.length && hops.length < n; i++) {
+      if (!used.has(lines[k] + ":" + sts[i])) {
+        hops.push([lines[k], sts[i]]);
+      }
+    }
+  }
+  return hops;
+}
+/** a deck's stations, one per lesson in lesson order; null for an ACICC book (its stations are the book's) */
+function deckRoute(d: Deck, ds: Deck[] = allDecks.some(x => x.id === d.id) ? allDecks : [...allDecks, d]): Hop[] | null {
+  if (acicc(d) >= 0) {
+    return null;
+  }
+  const n = deckGroups(d).length;
+  const had = savedRoute(d.id);
+  if (had && had.length >= n) {
+    return had;
+  }
+  const own = +LS.get("line@" + d.id, "-1");
+  const li = had && had.length ? had[0][0] : isFree(own) ? own : freeOrder(ds, d.id)[0];
+  const r = planRoute(n, li, ds, d.id, had || []);
+  if (n) {
+    LS.set("route@" + d.id, JSON.stringify(r));
+  }
+  return r;
+}
+/** a deck's line: an ACICC book's own, or the first free line its lessons ride */
 function lineOf(d: Deck, ds: Deck[]): number {
   const own = +LS.get("line@" + d.id, "-1");
-  if (own >= 0 && own < OB_LINES.length) {
-    return own;
-  }
   const a = acicc(d);
   if (a >= 0) {
-    return a;
+    return own >= 0 && own < BOOK_LINES ? own : a;
   }
-  const used = new Set(ds.map(acicc));
-  const all = OB_LINES.map((_, i) => i);
-  const free = all.filter(i => !used.has(i));
-  const pool = free.length ? free : all;
-  const k = ds.filter(x => acicc(x) < 0).findIndex(x => x.id === d.id);
-  return pool[Math.max(0, k) % pool.length];
+  const r = deckRoute(d, ds);
+  if (r && r.length) {
+    return r[0][0];
+  }
+  return isFree(own) ? own : freeOrder(ds, d.id)[0];
+}
+/** a lesson as a station: an ACICC book's from the book, any other deck's from its route on the free lines */
+function deckStop(d: Deck | null | undefined, g: string | undefined): MetroStop | null {
+  if (!d || acicc(d) >= 0) {
+    return metroStop(g);
+  }
+  if (!g) {
+    return null;
+  }
+  const k = deckGroups(d).indexOf(g);
+  const r = k >= 0 ? deckRoute(d) : null;
+  const h = r && r[k];
+  if (!h) {
+    return null;
+  }
+  return freeStop(h[0], h[1], k + 1);
 }
 const OB_PLANS = [
   { t: "Light", n: 5 },
@@ -200,7 +304,7 @@ function obShow() {
   show_("ob");
   $("obcode").classList.toggle("hid", !(typeof clOn === "function" && clOn()));
   /* each line: its square, name and book, where to start, and its ends with the number of stations (MT9-First-A) */
-  obOpts($("oblines"), "obl", OB_LINES.map((l, i) => {
+  obOpts($("oblines"), "obl", OB_LINES.slice(0, BOOK_LINES).map((l, i) => {
     const b = METRO_BOOKS[i];
     const a = metroStopAt(i, 1);
     return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", x: (a ? a.zh + " → " + a.to.zh + " · " : "") + b.stations.length + " stations", bd: l };

@@ -232,3 +232,42 @@
 .fin-btns{display:flex;gap:10px}
 .done .dock .fin-btns>*{flex:1 0 auto;width:auto;height:54px;padding:0 16px;border-radius:12px;font-size:17px;white-space:nowrap}
 .done .dock .fin-btns>.btn{flex:2;background:var(--ln);color:var(--on-ln)}
+
+/* ---------- Trip map: the switch between the maps, the city maps' changes, and 全臺 (MT6-Taiwan, MT13) ---------- */
+.mm-sw{position:absolute;left:10px;top:10px;display:flex;gap:2px;padding:3px;border-radius:21px;background:var(--rule2);box-shadow:var(--sh)}
+.mm-sw button{min-height:36px;padding:0 12px;border:0;border-radius:18px;background:transparent;color:var(--mut);font:600 14px var(--sans);white-space:nowrap;cursor:pointer}
+.mm-sw button span{font-family:var(--tc);font-weight:700}
+.mm-sw button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.mm-sw button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.mm-key,.mm-add{display:none}
+.tmap[data-mode="tw"] .mm-key{position:absolute;left:10px;top:58px;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--mut);font-size:12px}
+.mm-key span{display:flex;align-items:center;gap:6px}
+.mm-key i{width:18px;height:4px;border-radius:2px;background:var(--twg)}
+.mm-key i.hsr{background:repeating-linear-gradient(90deg,var(--twg) 0 2px,transparent 2px 6px)}
+.tmap[data-mode="tw"] .mm-add{position:absolute;left:10px;right:64px;bottom:10px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
+.mm-add div{flex:1;min-width:0;display:flex;flex-direction:column}
+.mm-add b{font-size:15px}
+.mm-add small{color:var(--mut);font-size:13px}
+.mm-add span{font-family:var(--tc)}
+.mm-add .btn{flex:none}
+.mm-xm rect{stroke:var(--outl)}
+.mm-xm text{font-family:var(--tc);font-weight:900;text-anchor:middle;pointer-events:none}
+.tw-land{fill:var(--land);stroke:var(--land-e);stroke-width:1.5;stroke-linejoin:round}
+.tw-l,.tw-tp,.tw-in{cursor:pointer}
+.tw-ln{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tw-ln.on{stroke-width:6}
+.tw-ln.hsr{stroke-dasharray:1 7}
+.tw-dot{fill:var(--outl);stroke-width:1.6}
+.tw-lb{font:700 11.5px var(--tc);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.tw-ct{fill:var(--mut);font:700 13px var(--tc)}
+.tw-ct tspan,.tw-cap tspan{font:600 10px var(--sans)}
+.tw-tp line{stroke-width:3.2;stroke-linecap:round}
+.tw-ring{fill:none;stroke:var(--ink);stroke-width:1.6}
+.tw-lead{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 4}
+.tw-in rect{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.tw-mini path{fill:none;stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
+.tw-cap{fill:var(--ink);font:700 12px var(--tc)}
+.tp-bd.z2{font-size:15px;letter-spacing:-.04em}
+.tp-xf{font-family:var(--tc);font-weight:700;white-space:nowrap}
+.tp-r.nw .tp-n b{color:var(--mut)}
+.tp-r.nw .tag{opacity:.7}

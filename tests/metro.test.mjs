@@ -13,8 +13,8 @@ before(async () => {
   const js = await readFile(join(DIST, "js", "metro.js"), "utf8");
   const ctx = {};
   vm.createContext(ctx);
-  /* const at the top of a script is not a property of the context, so hand the four tables out at the end */
-  vm.runInContext(js + "\nthis.out = { METRO_LINES, METRO_STATIONS, METRO_ROUTES, METRO_BOOKS };", ctx);
+  /* const at the top of a script is not a property of the context, so hand the tables out at the end */
+  vm.runInContext(js + "\nthis.out = { METRO_LINES, METRO_STATIONS, METRO_ROUTES, METRO_BOOKS, FREE_LINES, ALL_LINES, METRO_NETS, METRO_XFER, TW_TRACE };", ctx);
   /* plain data from this realm, so deepEqual compares values and not where the arrays were made */
   M = JSON.parse(JSON.stringify(ctx.out));
   css = await readFile(join(ROOT, "css", "base.css"), "utf8");
@@ -79,11 +79,11 @@ function block(start) {
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):([^;}]+)/g)].map(m => [m[1], m[2].trim().toLowerCase()]));
 }
 
-test("the line colours in base.css are the metro colours, light and dark, with a white or black outline", () => {
+test("the line colours in base.css are the metro colours (the six and the free lines), light and dark, with a white or black outline", () => {
   const light = block(":root{--paper");
   const dark = block(':root[data-theme="dark"]{');
   const auto = block(':root:not([data-theme="light"]){');
-  M.METRO_LINES.forEach((l, i) => {
+  M.ALL_LINES.forEach((l, i) => {
     const n = "--l" + (i + 1);
     assert.equal(light[n], l.fill.toLowerCase(), n + " light");
     assert.equal(light[n + "-tx"], l.text.toLowerCase(), n + "-tx light");
@@ -108,7 +108,7 @@ function contrast(a, b) {
 }
 
 test("each line's text colour reads on the paper and on cards, and text on each line colour reads too", () => {
-  M.METRO_LINES.forEach(l => {
+  M.ALL_LINES.forEach(l => {
     for (const bg of ["#f6f4ee", "#ffffff"]) {
       assert.ok(contrast(l.text, bg) >= 4.5, l.code + " text on " + bg);
     }
@@ -117,5 +117,58 @@ test("each line's text colour reads on the paper and on cards, and text on each 
     }
     assert.ok(contrast(l.fill, l.inkOn ? "#24231f" : "#ffffff") >= 4.5, l.code + " text on the fill");
     assert.ok(contrast(l.fillDark, "#131412") >= 4.5, l.code + " dark text on the fill");
+  });
+});
+
+/* ---------- the free lines for other decks, and their city maps (phase 5) ---------- */
+test("the free lines come in the order a new deck gets them, each with its own station list", () => {
+  assert.deepEqual(M.FREE_LINES.map(l => l.code), ["A", "TG", "KR", "KO", "HSR"]);
+  assert.deepEqual(M.FREE_LINES.map(l => l.short), ["機", "中", "高紅", "高橘", "高鐵"]);
+  assert.deepEqual(M.FREE_LINES.map(l => l.city), ["airport", "taichung", "kaohsiung", "kaohsiung", "hsr"]);
+  assert.deepEqual(M.FREE_LINES.map(l => l.st.length), [22, 18, 25, 14, 12]);
+  assert.equal(M.ALL_LINES.length, 11);
+  assert.deepEqual(M.ALL_LINES.slice(0, 6).map(l => l.code), M.METRO_LINES.map(l => l.code));
+  for (const l of M.FREE_LINES) {
+    const re = new RegExp(l.re);
+    for (const [code, zh, en] of l.st) {
+      assert.match(code, re, l.code + " " + code);
+      assert.ok(/\p{Script=Han}/u.test(zh) && en, l.code + " " + code + " names");
+    }
+    assert.equal(new Set(l.st.map(x => x[0])).size, l.st.length, l.code + " has no code twice");
+  }
+  assert.deepEqual(M.FREE_LINES[4].st.map(x => x[0]).join(" "), "NAG TPE BAQ TAY HSC MIL TAC CHH YUL CHY TAN ZUY");
+});
+
+test("each city map draws every station of its lines once, in line order, at its own place", () => {
+  M.FREE_LINES.forEach((l, i) => {
+    const li = M.METRO_LINES.length + i;
+    const net = M.METRO_NETS[l.city];
+    assert.ok(net && net.lis.includes(li), l.code + " is on the " + l.city + " map");
+    const path = net.routes[li][0].filter(p => typeof p === "string");
+    assert.deepEqual(path.map(id => net.st[id].codes.find(c => new RegExp(l.re).test(c))), l.st.map(x => x[0]), l.code + " stations in line order");
+  });
+  for (const net of Object.values(M.METRO_NETS)) {
+    if (net.id === "taipei") {
+      continue;
+    }
+    const at = Object.values(net.st).map(s => s.x + "," + s.y);
+    assert.equal(new Set(at).size, at.length, net.id + " has no two stations in one place");
+    assert.ok(Object.values(net.st).every(s => Number.isFinite(s.x) && Number.isFinite(s.y)), net.id + " places");
+  }
+  /* Kaohsiung's two lines change at 美麗島 */
+  const mid = Object.values(M.METRO_NETS.kaohsiung.st).filter(s => s.codes.length > 1);
+  assert.deepEqual(mid.map(s => [s.zh, s.codes]), [["美麗島", ["R10", "O5"]]]);
+});
+
+test("every change mark names a station on its line, and every free line has a course on the island", () => {
+  for (const k of Object.keys(M.METRO_XFER)) {
+    const [code, st] = k.split(":");
+    const l = M.FREE_LINES.find(x => x.code === code);
+    assert.ok(l && l.st.some(x => x[0] === st), k);
+  }
+  M.FREE_LINES.forEach((l, i) => {
+    const t = M.TW_TRACE[M.METRO_LINES.length + i];
+    assert.ok(t && t.length >= 2, l.code + " course");
+    assert.ok(t.every(([lon, lat]) => lon > 119.9 && lon < 122.1 && lat > 21.8 && lat < 25.4), l.code + " course is on Taiwan");
   });
 });

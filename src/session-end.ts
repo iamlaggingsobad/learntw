@@ -63,7 +63,7 @@ async function finishSession(o: SessionResult) {
   const here = ls.find(x => x.id === lid);
   const stn = (g && lessonName(g, d)) || (d ? prettyDeck(d.name) : "");
   /* the station on the map (an ACICC book): the ticket gets the line strip, the code tag and the station's name */
-  const sp = drill ? null : metroStop(g);
+  const sp = drill ? null : deckStop(d, g);
   /* the heading and the ticket */
   const h = $("dm");
   h.textContent = "";
@@ -91,7 +91,7 @@ async function finishSession(o: SessionResult) {
     stub.innerHTML = stopTag(sp, "big" + (arrived ? " ok" : ""));
   } else {
     stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+    ziSet(stub.querySelector(".tix-z")!, li);
     stub.querySelector("b")!.textContent = num ? pad2(num) : drill ? (o.kind === "tone" ? "聲" : "量") : "—";
     stub.querySelector("small")!.textContent = num ? "Lesson " + num : d ? prettyDeck(d.name) : "";
   }
@@ -159,7 +159,7 @@ async function finishSession(o: SessionResult) {
   const nn = !drill && d && prog ? nextNew(d, prog, LS.get("mode", "h")) : null;
   const ng = nn && nn.g !== g ? nn.g : "";
   nx.classList.toggle("hid", !arrived || !ng);
-  const sn = ng ? metroStop(ng) : null;
+  const sn = ng ? deckStop(d, ng) : null;
   if (arrived && ng && sn) {
     // as on the Today sign: the next station's tag, its name, and its number with the lesson's title
     nx.innerHTML = stopTag(sn) + '<div><small><span lang="zh-TW">下一站</span> Next station</small><span class="st-nm fin-nn"></span><small class="fin-nl"></small></div>';
@@ -172,7 +172,7 @@ async function finishSession(o: SessionResult) {
   } else if (arrived && ng) {
     const n2 = lessonNum(ng);
     nx.innerHTML = '<span class="fin-bd"><span lang="zh-TW"></span><b></b></span><div><small>Next station</small><b class="fin-nn"></b></div>';
-    nx.querySelector(".fin-bd span")!.textContent = OB_LINES[li].zi;
+    ziSet(nx.querySelector(".fin-bd span")!, li);
     nx.querySelector(".fin-bd b")!.textContent = n2 ? pad2(n2) : "";
     nx.querySelector(".fin-nn")!.textContent = lessonName(ng, d) || "";
   }
