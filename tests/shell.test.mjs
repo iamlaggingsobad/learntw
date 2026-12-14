@@ -207,7 +207,8 @@ test("computer Today (D2): two columns; Where you are shows your line alone and 
   assert.ok(v2[0] !== v1[0] || v2[1] !== v1[1], "a drag moves it");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "home", "and stays on Today");
   await page.click('#tdmpb [data-z="0"]');
-  await page.locator("#tdmpb .mm-st:has(.mm-pl.here) .mm-tap").click();
+  // the click lands on the station's lifted plate, drawn over its tap area, as a person's would
+  await page.locator("#tdmpb .mm-st:has(.mm-pl.here) .mm-tap").click({ force: true });
   await page.waitForSelector("#tdmpb .wh-c:not(.hid)");
   assert.match(await page.innerText("#tdmpb .wh-c"), /Lesson 1 of \d+ · next/);
   await page.click("#tdmpb .wh-c .lnk");

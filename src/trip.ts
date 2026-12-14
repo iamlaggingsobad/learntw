@@ -830,7 +830,9 @@ function paintWhere() {
   whDraw(true);
 }
 /* here and not in home.js, which loads first: a size change can come before this script has run */
-new ResizeObserver(() => paintWhere()).observe($("tdmpb"));
+/* drawn in the next frame, not inside the observer: a redraw that moves anything on the page then is just another
+   change, not a "ResizeObserver loop" error */
+new ResizeObserver(() => requestAnimationFrame(() => paintWhere())).observe($("tdmpb"));
 
 /* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map */
 function mapGestures(svg: SVGSVGElement) {
@@ -1349,7 +1351,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
     tm.net = cur >= 0 ? netOf(cur) : TAIPEI_NET;
     G = geoOf(tm.net);
     // the box has no size while the tab is hidden, and changes with the window: start the view once it has one
-    new ResizeObserver(() => {
+    // in the next frame, as the Where you are map's
+    new ResizeObserver(() => requestAnimationFrame(() => {
       if (!box.clientWidth) {
         return;
       }
@@ -1359,7 +1362,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
       } else {
         mapHome();
       }
-    }).observe(box);
+    })).observe(box);
     // a font arriving late makes the names wider, so what sits under the buttons changes
     document.fonts.addEventListener("loadingdone", () => fadeUnderCtl());
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {

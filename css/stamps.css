@@ -249,7 +249,10 @@
   .trw.dock .trl.open .trl-info:before{top:-6px;bottom:auto}
   /* a line's panel or a station's card: a sheet over the map in the bar's place */
   .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}
-  .trw.dock.tp-open .trl{display:none}}
+  .trw.dock.tp-open .trl{display:none}
+  /* the screen arrives with a fade, not the usual rise: an element moved by an animation holds its fixed children
+     (the bar, the sheets) to itself instead of the screen, which put the bar a tab bar's height too high */
+  #trip:not(.hid):has(.trw.dock){animation-name:fade}}
 @media (prefers-reduced-motion:reduce){.trw.dock .trl,.trl-up .i{transition:none}}
 #decks.ln-list{background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
 .ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
