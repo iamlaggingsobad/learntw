@@ -235,13 +235,15 @@ const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLoca
 const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
 
 /* one cell of the grid. o: the stamp; li: its line (stations only); got: the days stamps were earned */
-function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number) {
+function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number, next = false) {
   const d = document.createElement("div");
   const own = !!got[o.id] || o.ok;
   const station = li != null && o.id.startsWith("L:");
-  d.className = "bkcell stg" + (own ? "" : " no");
+  // a station on the map goes by its name (淡水), with "Next stop" under the next one and "Lesson N" under the rest
+  const sp = station ? metroStop(o.id.split(":").pop()!) : null;
+  d.className = "bkcell stg" + (own ? "" : " no") + (next ? " nx" : "");
   d.style.setProperty("--i", String(i));
-  const name = station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
+  const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
   const seal = station && own && !!got["M:" + o.id.slice(2)];
   if (own) {
     d.innerHTML = '<span class="bk-st"></span>';
@@ -263,9 +265,12 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet");
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet");
   d.setAttribute("role", "img");
-  d.setAttribute("aria-label", (station ? "Station " + (o.num || i + 1) + ", " : "") + name + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
+  if (sp) {
+    d.querySelector("b")!.lang = "zh-TW";
+  }
+  d.setAttribute("aria-label", (station ? "Station " + (o.num || i + 1) + ", " : "") + (sp ? sp.zh + " " + sp.en : name) + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
   return d;
 }
 
@@ -293,79 +298,134 @@ async function openBook(target?: string | null) {
   const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
   const any = cat.some(own);
   $("bkn").textContent = stations.length ? nSt + " of " + stations.length + " collected" + (nSeal ? " · " + nSeal + " with a 滿分 seal" : "") : cat.filter(own).length + " of " + cat.length + " collected";
-  const tabs = $("bktabs");
+  const list = $("bkl");
+  const head = $("bkhd");
   const box = $("bkb");
   const empty = $("bkx");
-  tabs.textContent = "";
+  list.textContent = "";
   box.textContent = "";
-  [tabs, box, $("bknote")].forEach(el => el.classList.toggle("hid", !any));
   empty.classList.toggle("hid", any);
   if (!any) {
+    [list, head, box, $("bknote")].forEach(el => el.classList.add("hid"));
     paintBookEmpty(ds);
     return;
   }
-  const last = ds.find(d => d.id === LS.get("lastDeck", ""));
-  if (typeof target === "string" && groups.includes(target)) {
-    bkSel = target;
-  } else if (!groups.includes(bkSel)) {
-    bkSel = last && groups.includes(last.name) ? last.name : groups[0];
-  }
+  /* one line's page: its head (back to all lines, the line's square and name, stamps so far) and its stamps, 3 across */
   const paint = (g: string) => {
     bkSel = g;
-    box.textContent = "";
     const d = byName.get(g);
     const li = d ? deckLines.get(d.id) ?? 0 : null;
-    cat.filter(o => o.grp === g).forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i)));
-    [...tabs.children].forEach(t => {
-      const on = (t as HTMLElement).dataset.g === g;
-      t.setAttribute("aria-selected", String(on));
-      (t as HTMLElement).tabIndex = on ? 0 : -1;
-    });
+    const items = cat.filter(o => o.grp === g);
+    const st = items.filter(o => o.id.startsWith("L:"));
+    const n = (st.length ? st : items).filter(own).length;
+    const of = (st.length ? st : items).length;
+    const nx = st.find(o => !own(o));
+    if (li != null) {
+      setLine($("book"), li);
+    }
+    $("bkhd").classList.toggle("ms", li == null);
+    $("bksq").textContent = li != null ? OB_LINES[li].zi : "章";
+    $("bkht").textContent = li != null && d && acicc(d) >= 0 ? OB_LINES[li].zh : d ? prettyDeck(g) : "Milestones";
+    $("bkht").lang = li != null && d && acicc(d) >= 0 ? "zh-TW" : "";
+    $("bkhs").textContent = li != null && d ? OB_LINES[li].en + (acicc(d) >= 0 ? " · Book " + (acicc(d) + 1) : " · " + prettyDeck(g)) : "First ride, streaks and answers";
+    $("bkhn").textContent = n + " of " + of;
+    $("bkhp").style.width = (of ? 100 * n / of : 0) + "%";
+    box.textContent = "";
+    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx)));
     box.setAttribute("aria-label", d ? OB_LINES[li!].en + ", " + prettyDeck(g) : "Milestones");
+    view(true);
   };
-  groups.forEach((g, gi) => {
+  /* all lines: a card per line tinted in its colour, with the latest and next station and a row of its stops */
+  const view = (one: boolean) => {
+    list.classList.toggle("hid", one);
+    [head, box, $("bknote")].forEach(el => el.classList.toggle("hid", !one));
+    if (!one) {
+      bkSel = "";
+    }
+  };
+  groups.forEach(g => {
     const d = byName.get(g);
     const items = cat.filter(o => o.grp === g);
     const st = items.filter(o => o.id.startsWith("L:"));
-    const cnt = st.length ? st.filter(own).length + "/" + st.length : items.filter(own).length + "/" + items.length;
-    const t = document.createElement("button");
-    t.type = "button";
-    t.className = "bkchip";
-    t.dataset.g = g;
-    t.setAttribute("role", "tab");
-    t.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    const all = st.length ? st : items;
+    const n = all.filter(own).length;
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "bkln" + (d ? "" : " ms");
+    c.dataset.g = g;
+    c.innerHTML = '<span class="bk-sq" aria-hidden="true"></span><span class="bk-t"><b></b><small></small></span><span class="bk-n"><b></b>/<span></span></span>' + ic("chev") + (st.length ? '<span class="bk-row" aria-hidden="true"></span>' : "");
+    const t = c.querySelector<HTMLElement>(".bk-t b")!;
+    const sub = c.querySelector(".bk-t small")!;
     if (d) {
       const li = deckLines.get(d.id) ?? 0;
-      t.style.setProperty("--c", OB_LINES[li].c);
-      t.style.setProperty("--on", OB_LINES[li].on);
+      setLine(c, li);
+      c.querySelector(".bk-sq")!.textContent = OB_LINES[li].zi;
       /* an ACICC book is its line; any other deck says its name (two decks can share a colour) */
-      t.querySelector("span")!.textContent = (acicc(d) >= 0 ? OB_LINES[li].zh : prettyDeck(g)) + " " + cnt;
       if (acicc(d) >= 0) {
+        t.textContent = OB_LINES[li].zh + " ";
         t.lang = "zh-TW";
+        const bn = document.createElement("span");
+        bn.textContent = "Book " + (acicc(d) + 1);
+        t.append(bn);
+      } else {
+        t.textContent = prettyDeck(g);
+      }
+      const name = (o: Stamp | undefined) => {
+        const g2 = o ? o.id.split(":").pop()! : "";
+        const sp = metroStop(g2);
+        const e = document.createElement("b");
+        e.textContent = sp ? sp.zh : (lessonName(g2, d) || "").replace(/^Book \d+ · /, "");
+        if (sp) {
+          e.lang = "zh-TW";
+        }
+        return e;
+      };
+      const latest = [...st].reverse().find(own);
+      const nx = st.find(o => !own(o));
+      if (latest && nx) {
+        sub.append("Latest ", name(latest), " · next ", name(nx));
+      } else if (nx) {
+        sub.append("First stop ", name(nx));
+      } else {
+        sub.textContent = "Every station stamped";
+      }
+      const row = c.querySelector(".bk-row");
+      if (row) {
+        st.forEach(o => {
+          const i = document.createElement("i");
+          i.className = own(o) ? "ok" : o === nx ? "nx" : "";
+          row.appendChild(i);
+        });
+        (row as HTMLElement).style.setProperty("--done", String(st.indexOf(latest!) + 1));
+        (row as HTMLElement).style.setProperty("--all", String(st.length));
       }
     } else {
-      t.classList.add("ms");
-      t.querySelector("span")!.textContent = "Milestones " + cnt;
+      c.querySelector(".bk-sq")!.textContent = "章";
+      t.textContent = "Milestones";
+      sub.textContent = "First ride, streaks and answers";
     }
-    t.onclick = () => paint(g);
-    t.onkeydown = e => {
-      const k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (k) {
-        e.preventDefault();
-        const n = tabs.children[(gi + k + groups.length) % groups.length] as HTMLElement;
-        n.click();
-        n.focus();
-      }
+    c.querySelector(".bk-n b")!.textContent = String(n);
+    c.querySelector(".bk-n span")!.textContent = String(all.length);
+    c.setAttribute("aria-label", (t.textContent || "") + ", " + n + " of " + all.length + " stamps");
+    c.onclick = () => {
+      paint(g);
+      $("bkall").focus();
     };
-    tabs.appendChild(t);
+    list.appendChild(c);
   });
-  paint(bkSel);
-  requestAnimationFrame(() => {
-    const on = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (on) {
-      tabs.scrollLeft = Math.max(0, on.offsetLeft - tabs.offsetLeft - 16);
+  $("bkall").onclick = () => {
+    view(false);
+    const last = ds.find(d => d.id === LS.get("lastDeck", ""));
+    if (last) {
+      setLine($("book"), deckLines.get(last.id) ?? 0);
     }
-  });
+    list.querySelector<HTMLElement>(".bkln")?.focus();
+  };
+  if (typeof target === "string" && groups.includes(target)) {
+    paint(target);
+  } else {
+    view(false);
+  }
 }
 
 /* nothing collected yet: an empty slot for station 01, and the way there */
@@ -384,9 +444,10 @@ function paintBookEmpty(ds: Deck[]) {
   const li = deckLines.get(d.id) ?? 0;
   setLine($("book"), li);
   const g = [...new Set(d.cards.map(k => k.g).filter(Boolean))].sort()[0] as string | undefined;
+  const sp = g ? metroStop(g) : null;
   const stn = (g && lessonName(g, d)) || prettyDeck(d.name);
-  p.textContent = "Finish a station to press your first stamp here. Station 01 is " + stn + ".";
-  b.textContent = "Depart for " + stn;
+  p.textContent = "Finish a station to press your first stamp here. Station 01 is " + (sp ? sp.zh + " " + sp.en : stn) + ".";
+  b.textContent = "Depart for " + (sp ? sp.zh : stn);
   b.onclick = async () => {
     await home();
     if (!$("ticket").classList.contains("hid")) {

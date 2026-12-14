@@ -454,7 +454,14 @@ interface DomIds {
   "bb": HTMLElementTagNameMap["button"];
   "stph": HTMLElementTagNameMap["h1"];
   "bkn": HTMLElementTagNameMap["small"];
-  "bktabs": HTMLElementTagNameMap["div"];
+  "bkl": HTMLElementTagNameMap["div"];
+  "bkhd": HTMLElementTagNameMap["div"];
+  "bkall": HTMLElementTagNameMap["button"];
+  "bksq": HTMLElementTagNameMap["span"];
+  "bkht": HTMLElementTagNameMap["h2"];
+  "bkhs": HTMLElementTagNameMap["small"];
+  "bkhn": HTMLElementTagNameMap["b"];
+  "bkhp": HTMLElementTagNameMap["i"];
   "bkb": HTMLElementTagNameMap["div"];
   "bknote": HTMLElementTagNameMap["p"];
   "bkx": HTMLElementTagNameMap["div"];

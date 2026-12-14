@@ -8,18 +8,43 @@
 .scell small{font-size:12px}
 .scell.no b{color:var(--mut);font-weight:500}
 
-/* ---------- Stamps tab 紀念章: a chip per line, the line's stations as a grid of stamps, the empty book ---------- */
+/* ---------- Stamps tab 紀念章: a card per line, the line's stations as a grid of stamps, the empty book ---------- */
 #book{width:100%;max-width:760px;margin:0 auto}
-.bkc{display:flex;gap:8px;overflow-x:auto;margin:6px -16px 0;padding:2px 16px 4px;scrollbar-width:none}
-.bkc::-webkit-scrollbar{display:none}
-.bkchip{--c:var(--ac);--on:var(--on-ln);flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--sh);font:700 15px/1 var(--sans);cursor:pointer;white-space:nowrap}
-.bkchip[lang]{font-family:var(--tc)}
-.bkchip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.bkchip.ms{--c:var(--seal);--on:var(--paper)}
-.bkchip[aria-selected="true"]{background:var(--c);color:var(--on)}
-.bkchip[aria-selected="true"] i{background:var(--on)}
-.bkchip:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.bkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;column-gap:4px;margin-top:14px;padding:18px 8px 14px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
+/* all lines (MT9-Stamps-B): a card per line tinted in its colour with a 6px line bar on the left, the line's square,
+   name, latest and next station, the count and a row of its stops; Milestones last. Tap one for its stamps. */
+.bkl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bkln{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:10px;width:100%;padding:10px 10px 10px 12px;border:1px solid color-mix(in srgb,var(--ln) 45%,var(--card));border-left:6px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--ln) 9%,var(--card));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.bkln.ms{--ln:var(--seal);--on-ln:var(--paper)}
+.bkln:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.bk-sq{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc)}
+.bk-t{display:flex;flex-direction:column;min-width:0}
+.bk-t>b{font:700 16px/1.3 var(--tc)}
+.bk-t>b span{font:400 13px/1 var(--sans);color:var(--mut)}
+.bk-t small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-t small b{font-family:var(--tc);font-weight:700;color:var(--ink)}
+.bk-n{font-size:15px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+.bk-n b{color:var(--ink)}
+.bkln>.i{color:var(--mut)}
+.bk-row{grid-column:1/-1;position:relative;display:flex;justify-content:space-between;align-items:center;gap:2px;height:20px;margin:6px 2px 0}
+.bk-row::before,.bk-row::after{content:"";position:absolute;left:0;top:7px;height:6px;border-radius:3px;background:var(--ln)}
+.bk-row::before{right:0;opacity:.35}
+.bk-row::after{width:max(0px,calc((var(--done) - 1) / (var(--all) - 1) * 100%))}
+.bk-row i{position:relative;z-index:1;flex:0 1 10px;min-width:5px;height:10px;border:2px solid var(--ln);border-radius:50%;background:var(--card);box-sizing:border-box}
+.bk-row i.ok{flex-basis:14px;height:14px;border-color:var(--outl);background:var(--ln)}
+.bk-row i.nx{flex-basis:12px;height:12px;border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ln) 40%,transparent)}
+/* one line (MT9-Stamps-B-Line): back to all lines, the line's square and name, the count and a bar, then its stamps */
+.bkhd{margin-top:8px}
+.bkhd.ms{--ln:var(--seal);--on-ln:var(--paper)}
+.bkhd-r{display:flex;align-items:center;gap:10px}
+.bkhd-r .ib{margin-left:-10px;border-color:transparent;background:none}
+.bkhd .bk-sq{width:34px;height:34px;border-radius:10px;font-size:18px}
+.bkhd h2{margin:0;font:700 18px/1.3 var(--tc)}
+.bkhd .bk-t small{white-space:normal}
+.bkhd-n{flex:none;margin-left:auto;font-size:14px;color:var(--mut)}
+.bkhd-p{height:6px;margin:10px 0 4px;border-radius:3px;background:var(--rule)}
+.bkhd-p i{display:block;height:100%;border-radius:3px;background:var(--ln)}
+.bkcell.nx small{font-weight:700;color:var(--ln-tx)}
+.bkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;column-gap:4px;margin-top:8px;padding:18px 8px 14px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
 .bkcell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
 .bk-st{position:relative;width:96px;height:96px;display:grid;place-items:center}
 .bk-st>svg{width:100%;height:100%}
@@ -40,7 +65,7 @@
   .bkg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1024px){
   .bkg{grid-template-columns:repeat(5,minmax(0,1fr));padding:22px 14px 18px}
-  .bkc{margin:6px 0 0;padding:2px 0 4px;flex-wrap:wrap;overflow:visible}}
+}
 
 /* ---------- Trip tab: the map of the six lines, and the list of your lines ---------- */
 .trh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
