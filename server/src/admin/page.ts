@@ -3,9 +3,10 @@
 
 /* The admin panel's page: plain HTML, CSS and JS, no build step and no outside files (the CSP allows only this site).
    Everything shown is put in with textContent, never as HTML, since nicknames and error messages come from users.
-   Style: the app's (css/base.css tokens, light and dark) with ink (墨) as the admin's line colour; sidebar on PC
-   (1024 px and wider), tab chips on phones (design canvas, boards AD-*). It installs as its own app ("LearnTW Admin":
-   manifest and red 管 icons, see index.ts and icons.ts); it has no service worker, so nothing is kept offline. */
+   Style: the app's (css/base.css tokens, light and dark) with Taipei Metro blue (the BL line) as the admin's colour and a
+   station-sign band over each page; sidebar on PC (1024 px and wider), tab chips on phones (design canvas, boards AD-*
+   and MT15). It installs as its own app ("LearnTW Admin": manifest and blue 管 seal icons, see index.ts and icons.ts);
+   it has no service worker, so nothing is kept offline. */
 
 export const HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -16,7 +17,7 @@ export const HTML = `<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LT Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/admin.css"></head>
-<body><aside id="side"><div class="brand"><span class="zh">學台灣</span> <span class="adm">Admin</span></div>
+<body><aside id="side"><div class="brand"><span class="mk" aria-hidden="true">管</span><span class="zh">LearnTW</span> <span class="adm">admin</span></div>
 <nav id="tabs" aria-label="Admin"></nav><div id="foot" class="foot"></div></aside>
 <div id="col"><header id="top"><h1 id="ttl">Overview</h1><span id="sync" class="pill" hidden></span></header>
 <div id="banner" hidden></div><main id="main">Loading…</main></div><div id="toast" role="status" hidden></div>
@@ -24,9 +25,9 @@ export const HTML = `<!doctype html>
 
 export const CSS = `
 :root{color-scheme:light dark;--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--empty:#8f897d;--l1:#3a7765;
-  --adm:#2e2d2a;--on-adm:#fff;--soft:#e8e6e0;--bad:#b23a2c;--focus:#2747a0}
+  --adm:#0070bd;--on-adm:#fff;--adm-tx:#005fa3;--band:13%;--soft:#e8e6e0;--bad:#b23a2c;--focus:#2747a0}
 @media(prefers-color-scheme:dark){:root{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--empty:#6a6c63;--l1:#6fb39c;
-  --adm:#c9c4b8;--on-adm:#131412;--soft:#2a2c27;--bad:#e0695a;--focus:#7fa8d6}}
+  --adm:#2f8fdb;--on-adm:#131412;--adm-tx:#4da3e8;--band:24%;--soft:#2a2c27;--bad:#e0695a;--focus:#7fa8d6}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 "Source Sans 3","Noto Sans TC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink);
   min-height:100vh;min-height:100dvh}
@@ -35,6 +36,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* shell: phone = brand, chips, page; PC = sidebar + page */
 #side{padding:calc(14px + env(safe-area-inset-top)) 16px 0;position:sticky;top:0;z-index:3;background:var(--paper)}
 .brand{font:900 22px/1.2 "Noto Sans TC",system-ui,sans-serif;padding:0 4px 12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mk{flex:none;width:30px;height:30px;border-radius:7px;background:var(--adm);color:var(--on-adm);font:900 16px/30px "Noto Sans TC",system-ui,sans-serif;text-align:center;transform:rotate(-6deg)}
 .brand .adm{font:600 15px "Source Sans 3",system-ui,sans-serif;color:var(--mut)}
 nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px;margin:0 -16px;padding-left:16px;padding-right:16px}
 nav::-webkit-scrollbar{display:none}
@@ -44,10 +47,12 @@ nav a svg{display:none}
 nav a[aria-current=page]{background:var(--adm);color:var(--on-adm)}
 .foot{display:none}
 #col{padding:6px 16px calc(24px + env(safe-area-inset-bottom));min-width:0}
-#top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px}
+/* the page title sits in a station-sign band: a light tint of the admin blue with a blue rule under it */
+#top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px -16px 14px;padding:12px 16px;
+  background:color-mix(in srgb,var(--adm) var(--band),var(--paper));border-bottom:4px solid var(--adm)}
 h1{margin:0;font-size:24px;font-weight:700}
 h2{font-size:17px;font-weight:700;margin:22px 0 10px}
-.pill{height:30px;padding:0 12px;border-radius:15px;background:var(--soft);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.pill{height:30px;padding:0 12px;border-radius:15px;background:var(--card);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
 .pill::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--l1)}
 .pill.bad{color:var(--bad)}.pill.bad::before{background:var(--bad)}
 @media(min-width:1024px){
@@ -58,11 +63,11 @@ h2{font-size:17px;font-weight:700;margin:22px 0 10px}
   nav a{height:48px;padding:0 14px;border-radius:10px;background:none;font-weight:600;font-size:16px}
   nav a svg{display:block}
   nav a:hover{background:var(--soft)}
-  nav a[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:700}
+  nav a[aria-current=page]{background:color-mix(in srgb,var(--adm) var(--band),var(--card));color:var(--adm-tx);font-weight:700;box-shadow:inset 4px 0 0 var(--adm)}
   .foot{display:block;margin-top:auto;padding:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--mut);overflow-wrap:anywhere}
   .foot b{color:var(--ink)}
   #col{padding:32px 40px 40px}
-  #top{margin:0 0 20px}h1{font-size:30px}
+  #top{margin:-32px -40px 20px;padding:28px 40px 18px}h1{font-size:30px}
   .ph-only{display:none!important}
 }
 @media(max-width:1023.98px){.pc-only{display:none!important}}

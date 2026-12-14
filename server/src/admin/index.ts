@@ -37,7 +37,7 @@ const SECURITY = {
 
 const page = (body: string, type: string) => new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8` } });
 
-/* the admin app's manifest: its own name, id and red 管 icons (scripts/icons.mjs), so it installs apart from LearnTW */
+/* the admin app's manifest: its own name, id and blue 管 seal icons (scripts/icons.mjs), so it installs apart from LearnTW */
 const MANIFEST = JSON.stringify({
   id: "/",
   name: "LearnTW Admin",
@@ -47,7 +47,7 @@ const MANIFEST = JSON.stringify({
   scope: "/",
   display: "standalone",
   background_color: "#f6f4ee",
-  theme_color: "#b23a2c",
+  theme_color: "#0070bd",
   icons: [
     { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
     { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
