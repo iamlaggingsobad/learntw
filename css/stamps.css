@@ -242,7 +242,9 @@
   .trw.dock .trl-up{display:grid;width:36px;height:36px;color:var(--ink)}
   .trw.dock .trl-up .i{width:18px;height:18px;transform:rotate(-90deg);transition:transform .2s}
   .trw.dock .trl-up.dn .i{transform:rotate(90deg)}
-  .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px 14px;overflow:auto;overscroll-behavior:contain}
+  .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px;overflow:auto;overscroll-behavior:contain}
+  /* the gap under the last row sits inside the scroll, so the shut bar holds the list at 0 high and nothing hangs under it over the tabs */
+  .trw.dock .trl-b:after{content:"";display:block;height:14px}
   .trw.dock .trl-info{top:auto;bottom:calc(100% + 2px);right:52px}
   .trw.dock .trl-info:before{top:auto;bottom:-6px}
   .trw.dock .trl.open .trl-info{top:56px;bottom:auto}
