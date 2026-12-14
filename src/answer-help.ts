@@ -80,6 +80,48 @@ function pyDiff(typed: string, correct: string) {
   return out;
 }
 
+/* ---- tone help: when only tones were wrong, each tone's shape and what you typed instead of the syllable chips ---- */
+const TONE_SAY = ["The neutral tone is short and light.", "Tone 1 stays high and level.", "Tone 2 rises, like a question.", "Tone 3 dips low, then rises.", "Tone 4 falls sharply."];
+const TONE_PATH = ["", "M4 8H36", "M4 19L36 5", "M4 8Q14 28 36 6", "M4 4L36 20"];
+/* the syllables of the pinyin answer that only missed their tone, or null when letters were wrong too */
+function toneOnly(): { x: PySylDiff; k: number }[] | null {
+  const pi = ins().find(i => i.dataset.f === "p");
+  if (!pi || !pi.value.trim() || sess.cl || !cur) {
+    return null;
+  }
+  const d = pyDiff(pi.value, cur.c.p).map((x, k) => ({ x, k })).filter(o => o.x.st !== "ok");
+  return d.length && d.every(o => o.x.st === "tone") ? d : null;
+}
+
+/* the character whose tone was wrong ("check the tone on 老"), when there is just one */
+function toneOn() {
+  const d = toneOnly();
+  const zh = [...(cur ? cur.c.h : "")].filter(ch => ZH.test(ch));
+  return d && d.length === 1 && zh.length === pyDiff("", cur!.c.p).length ? zh[d[0].k] || "" : "";
+}
+
+function toneHelp(f: HTMLElement) {
+  const d = toneOnly();
+  if (!d) {
+    return false;
+  }
+  const box = document.createElement("div");
+  box.className = "tonehelp";
+  d.slice(0, 3).forEach(({ x }) => {
+    toneConfAdd(x.ct, x.tt);
+    const ct = x.ct || 0;
+    const row = document.createElement("div");
+    row.className = "th";
+    row.innerHTML = `<svg class="tn${ct || 5}" viewBox="0 0 40 24" aria-hidden="true">` + (ct ? `<path d="${TONE_PATH[ct]}"/>` : '<circle cx="20" cy="13" r="4"/>') + "</svg>";
+    const t = document.createElement("span");
+    t.textContent = (d.length > 1 ? x.s + ": " : "") + TONE_SAY[ct] + " " + (x.tt ? "You typed tone " + x.tt + "." : ct ? "You typed no tone." : "");
+    row.append(t);
+    box.append(row);
+  });
+  f.append(box);
+  return true;
+}
+
 function lcsMask(a: string[], b: string[]) {
   const n = a.length;
   const m = b.length;

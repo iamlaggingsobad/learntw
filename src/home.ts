@@ -395,6 +395,7 @@ async function home(to?: "trip") {
   let ds;
   try {
     ds = await dbAll("decks");
+    ds.forEach(d => deckLines.set(d.id, lineOf(d, ds!)));
   }
   catch (e) {
     $("today").textContent = "Storage isn’t available in this browser, so progress can’t be saved. Try Chrome, Edge or Firefox.";

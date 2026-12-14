@@ -152,6 +152,8 @@ const acicc = (d: Deck) => {
   const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
   return m && +m[1] >= 1 && +m[1] <= 6 ? +m[1] - 1 : -1;
 };
+/* each book's line, as Today last worked it out from the whole list (the practice screen rides the same line) */
+const deckLines = new Map<string, number>();
 function lineOf(d: Deck, ds: Deck[]): number {
   const own = +LS.get("line@" + d.id, "-1");
   if (own >= 0 && own < 6) {

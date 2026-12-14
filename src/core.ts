@@ -28,7 +28,7 @@ const show_ = (id: string) => {
 const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;
 document.querySelectorAll<HTMLElement>("[data-i]").forEach(b => b.insertAdjacentHTML("afterbegin", ic(b.dataset.i!)));
 const setGo = (t: string) => {
-  $("go").innerHTML = "<span>" + t + "</span>" + ic(t === "Next" ? "arrow" : "check");
+  $("go").innerHTML = "<span>" + t + "</span>" + ic(t.startsWith("Next") ? "arrow" : "check");
 };
 const setSkip = (intro: boolean) => {
   const b = $("skip");

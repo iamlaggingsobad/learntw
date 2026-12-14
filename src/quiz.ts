@@ -6,6 +6,16 @@ function onKey(e: KeyboardEvent) {
     play(e.shiftKey ? SLOW : 1);
     return;
   }
+  /* Tab on the last answer box: a hint (then More help); never Show answer, which counts as wrong */
+  if (e.key === "Tab" && !e.shiftKey && !checked && cur && !cur.intro) {
+    const L = ins().filter(i => i.type !== "hidden");
+    const st = helpSteps();
+    if (e.target === L[L.length - 1] && st.length && st[Math.min(help, st.length - 1)] !== "show") {
+      e.preventDefault();
+      helpTap();
+      return;
+    }
+  }
   if (e.key === "Enter" && !e.isComposing) {
     e.preventDefault();
     e.stopPropagation();
@@ -31,6 +41,7 @@ function next() {
     return;
   }
   cur = queue.shift()!;
+  sess.k = (sess.k || 0) + 1;
   shownAt = performance.now();
   checked = false;
   hinted = false;
@@ -174,6 +185,7 @@ function next() {
       (document.activeElement as HTMLElement).blur();
     }
   }
+  paintAsk(pr, flash);
   paintKbTip();
   $("fb").className = "fb hid";
   $("ov").classList.add("hid");
@@ -188,11 +200,66 @@ function next() {
   paintUndo();
   paintBack();
   flashDock();
-  $("pb").style.width = (100 * (1 - (queue.length + 1) / Math.max(total0, queue.length + 1))) + "%";
+  paintRide();
 }
 
+/* the card count: this card's number out of the ride's (a missed card comes back, so the ride can grow) */
 function paintScore() {
-  $("left").textContent = (queue.length + 1) + " left" + (total ? "  ·  " + right + "/" + total : "");
+  const k = sess.k || 1;
+  const n = k + queue.length;
+  $("left").textContent = k + " / " + n;
+  $("left").setAttribute("aria-label", "Card " + k + " of " + n + (total ? ", " + right + " of " + total + " right" : ""));
+  $("left").title = total ? right + " of " + total + " right so far" : "";
+  $("pb").style.width = (100 * (k - 1) / n) + "%";
+}
+
+/* the ride's header: the book's line badge with the station (lesson) number, "Toward" that station, and a track
+   that ends at the station's stamp ring. The screen takes the book's line colour. */
+function paintRide() {
+  if (!cur || !deck) {
+    return;
+  }
+  const li = deckLines.get(deck.id) ?? lineOf(deck, [deck]);
+  setLine($("quiz"), li);
+  const num = lessonNum(cur.c.g);
+  const b = $("qbdg");
+  b.innerHTML = '<span lang="zh-TW"></span><b></b>';
+  b.querySelector("span")!.textContent = OB_LINES[li].zi;
+  b.querySelector("b")!.textContent = num ? pad2(num) : "";
+  b.classList.toggle("nonum", !num);
+  $("qto").textContent = "";
+  const st = document.createElement("b");
+  st.textContent = lessonName(cur.c.g) || prettyDeck(deck.name);
+  $("qto").append(num ? "Toward " : "", st);
+  $("qtz").textContent = num ? zhNum(num) : OB_LINES[li].zi;
+}
+
+/* over the answer box: what to type, for what ("Pinyin for 老師"); under it a tip for typing tones, and on a computer
+   the keys */
+function paintAsk(pr: string, flash: boolean) {
+  const L = [...sess.a];
+  const c = cur!.c;
+  const h = $("qhelp");
+  h.classList.toggle("hid", flash);
+  $("qtip").textContent = L.includes("p") && !sess.cl ? "Add the tone as a number: ma3 becomes mǎ" : "";
+  h.classList.toggle("notip", !$("qtip").textContent);
+  const inp = ins().filter(i => i.type !== "hidden");
+  if (flash || L.length !== 1 || inp.length !== 1) {
+    return;
+  }
+  const what = sess.cl ? "" : pr === "h" ? c.h : pr === "e" ? c.e : pr === "p" ? c.p : "";
+  const l = document.createElement("label");
+  l.className = "qask";
+  l.htmlFor = inp[0].id = "qin";
+  l.textContent = FLD[L[0]] + (what && [...what].length <= 24 ? " for " : "");
+  if (what && [...what].length <= 24) {
+    const w = document.createElement("span");
+    w.lang = pr === "e" ? "en" : "zh-TW";
+    w.textContent = what;
+    l.append(w);
+  }
+  inp[0].placeholder = "";
+  inp[0].before(l);
 }
 
 function finishIntro() {
@@ -318,7 +385,7 @@ function snapCard() {
   const n = st.cloneNode(true) as HTMLElement;
   /* the drawing pad is left out: it's practice, not part of the answer, and its strokes are SVG shapes clipped by
      id (url(#…)). With the ids removed below, the copy would draw them as unclipped blobs. */
-  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,#draw,.hid").forEach(e => e.remove());
+  n.querySelectorAll("#more,#ov,#kbtip,#tk,#hb,#prow,#draw,#qhelp,.hid").forEach(e => e.remove());
   n.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   n.querySelectorAll<HTMLInputElement>("input,button,textarea").forEach(e => {
     e.disabled = true;
@@ -476,6 +543,15 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     openPeek(histNow().length - 1);
   }
+}, true);
+
+/* Esc on a computer: end the ride (asks first, like the back button); it closes an open drawer or Back view first */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.defaultPrevented || $("quiz").classList.contains("hid") || peeking() || !$("set").classList.contains("hid") || !$("dlg").classList.contains("hid")) {
+    return;
+  }
+  e.preventDefault();
+  appBack();
 }, true);
 
 /* the card's tag under the instruction: 新 New for a word you haven't learned yet (it stays "new" for the rest of this session), and its lesson */

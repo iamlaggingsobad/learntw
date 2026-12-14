@@ -169,6 +169,8 @@ interface Sess {
   mk?: string;
   fc?: boolean;
   cl?: boolean;
+  /** cards dealt so far this session (the practice screen's "7 / 17") */
+  k?: number;
   /** cards that count as new this session (s: the session it belongs to) */
   newSet?: Set<number> & { s?: Sess };
 }

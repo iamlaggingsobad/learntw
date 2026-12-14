@@ -1,0 +1,102 @@
+/* The practice screen (UI revamp phase 4): the ride's header, the card, right and wrong states with tone help, and
+   the keys on a computer (Enter checks, Tab gives a hint, Esc ends the ride). */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+async function ride(deck, opts = {}) {
+  const o = await openApp(app, opts);
+  await seed(o.page, { cards: deck, local: { si: "0", aa: "0", ob: "1" } });
+  await startSession(o.page, "p");
+  return o;
+}
+
+test("the header names the line's station and counts the cards; the card asks for the pinyin of the word", async () => {
+  const { page, context, errors } = await ride(cards.slice(0, 3));
+  assert.match(await page.innerText("#qto"), /Toward Lesson 1/);
+  assert.match(await page.innerText("#qbdg"), /柳\s*01/);
+  assert.equal(await page.innerText("#left"), "1 / 3");
+  assert.equal(await page.innerText("#qtz"), "一", "the track ends at the station's ring");
+  const h = await page.evaluate(() => cur.c.h);
+  assert.equal(await page.innerText("label.qask"), "Pinyin for " + h);
+  assert.match(await page.innerText("#qtip"), /tone as a number/);
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector("#qp")).fontFamily), "", "font set");
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("#qp")).fontFamily), /Noto Sans TC/, "the word is in bold sans, not serif");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("right: a quiet line with when the word comes back", async () => {
+  const { page, context, errors } = await ride(cards.slice(0, 1));
+  await page.fill("#ansbox input", await page.evaluate(() => cur.c.p));
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#fb.ok");
+  assert.match(await page.innerText("#fb"), /^Right/);
+  await page.waitForFunction(() => /Next review (in \d+ days|tomorrow)/.test(document.querySelector("#fb").innerText));
+  assert.match(await page.innerText("#go"), /Next word/);
+  assert.ok(await page.isHidden("#qhelp"), "the typing tip goes once answered");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("wrong tone: names the character, shows the answer and how the tone sounds", async () => {
+  /* 陳月美 chén yuè měi: tone 3 on 美 typed as tone 2 */
+  const { page, context, errors } = await ride(cards.slice(0, 1));
+  await page.fill("#ansbox input", "chen2 yue4 mei2");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#fb.bad");
+  const t = await page.innerText("#fb");
+  assert.match(t, /Almost: check the tone on 美/);
+  assert.match(t, /Answer\s+chén yuè měi/);
+  assert.match(t, /Tone 3 dips low, then rises\. You typed tone 2\./);
+  assert.equal(await page.locator("#fb .tonehelp svg.tn3").count(), 1);
+  assert.equal(await page.locator("#fb .diff").count(), 0, "tone help replaces the syllable chips");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("wrong letters: Not quite, the answer, and what was typed per syllable", async () => {
+  const { page, context, errors } = await ride(cards.slice(0, 1));
+  await page.fill("#ansbox input", "xx");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#fb.bad");
+  assert.match(await page.innerText("#fb"), /^Not quite/);
+  assert.equal(await page.locator("#fb .diff").count(), 1);
+  assert.equal(await page.locator("#fb .tonehelp").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("on a computer: answer box, Hint and Check in one row; Tab gives a hint, Esc asks to end the ride", async () => {
+  const { page, context, errors } = await ride(cards.slice(0, 3), { device: "desktop" });
+  const box = async (s) => page.locator(s).boundingBox();
+  const [i, hint, go] = [await box("#ansbox input"), await box("#hint"), await box("#go")];
+  assert.ok(Math.abs(i.y + i.height / 2 - (go.y + go.height / 2)) < 4 && Math.abs(hint.y - go.y) < 4, "one row");
+  assert.ok(hint.x > i.x + i.width && go.x > hint.x, "box, then Hint, then Check");
+  assert.ok(await page.isVisible(".qkeys"), "the keys are listed");
+  await page.focus("#ansbox input");
+  await page.keyboard.press("Tab");
+  assert.match(await page.textContent("#hb"), /Hint/);
+  assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("#ansbox input")), true, "focus stays in the box");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  assert.ok(await page.isHidden("#fb"), "Tab never shows the answer");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#dlg:not(.hid)");
+  assert.match(await page.innerText("#dlg"), /End this session\?/);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#dlg.hid", { state: "attached" });
+  assert.ok(await page.isVisible("#quiz"), "Esc on the question keeps riding");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

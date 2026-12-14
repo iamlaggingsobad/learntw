@@ -210,15 +210,17 @@
 </section>
 
 <section id="quiz" class="scr hid">
-  <div class="top q"><button class="ib" id="quit" type="button" data-i="x" aria-label="End session" title="End session"></button><div class="bar"><i id="pb"></i></div><b id="left"></b><button class="ib hid" id="undo" type="button" data-i="undo" aria-label="Undo last answer" title="Undo last answer (U)"></button><button class="ib setb q" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></div>
+  <div class="top q qtop"><button class="ib" id="quit" type="button" data-i="x" aria-label="End ride" title="End ride (Esc)"></button><div class="qst" id="qst"><span class="qbdg" id="qbdg" aria-hidden="true"></span><span class="qto" id="qto"></span></div>
+    <div class="qtrack" aria-hidden="true"><i class="qt-a"></i><div class="bar"><i id="pb"></i></div><span class="qt-z" id="qtz"></span></div><b id="left"></b><button class="ib hid" id="undo" type="button" data-i="undo" aria-label="Undo last answer" title="Undo last answer (U)"></button><button class="ib setb q" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></div>
   <small id="score"></small>
   <div class="pv c hid" id="qn"></div>
   <div class="stage">
-    <div class="slip"><div class="slip-h"><div class="qh"><div class="lbl" id="ql"></div><div class="qtag" id="qtag"></div></div>
-      <div class="prow hid" id="prow"><button class="round" id="play" type="button" data-i="volume" aria-label="Play audio" title="Play audio (Ctrl+Enter)"></button><button class="round" id="slow" type="button" aria-label="Play slowly" title="Play slowly (Ctrl+Shift+Enter)">½×</button></div></div>
+    <div class="slip"><div class="slip-h"><div class="qh"><div class="lbl" id="ql"></div><div class="qtag" id="qtag"></div></div></div>
       <div class="prompt" id="qp" lang="zh-TW"></div>
+      <div class="prow hid" id="prow"><button class="listen" id="play" type="button" data-i="volume" aria-label="Listen" title="Listen (Ctrl+Enter)"><span>Listen</span></button><button class="listen slow" id="slow" type="button" aria-label="Listen slowly" title="Listen slowly (Ctrl+Shift+Enter)">½×</button></div>
       <div id="qx" class="hid" lang="zh-TW"></div><div id="ip" class="intro info hid" lang="zh-TW"></div></div>
     <div id="ansbox"></div>
+    <div class="qhelp" id="qhelp"><span id="qtip"></span><span class="qkeys"><b>Enter</b> check · <b>Tab</b> hint · <b>Esc</b> end</span></div>
     <div id="hb" class="pv c hid"></div>
     <div id="kbtip" class="kbtip hid"><b>Typing hanzi needs a Chinese keyboard.</b>
       <span>iPhone: Settings › General › Keyboard › Keyboards › Add › Chinese (Traditional) › Pinyin – QWERTY.</span>

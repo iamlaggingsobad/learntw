@@ -204,7 +204,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
       f.appendChild(d);
     });
   }
-  if (!skip && r !== "ok") {
+  if (!skip && r !== "ok" && !toneHelp(f)) {
     diffBlock(f, res);
   }
   document.querySelectorAll<HTMLButtonElement>("#ansbox .pick button").forEach(b => {
@@ -267,12 +267,28 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
     if (q.classList.contains("filled")) {
       f.querySelectorAll(":scope>b,:scope>.al,:scope>.rbm").forEach(e => e.remove());
       f.classList.add("slim");
-      hd.textContent = r === "ok" ? (hinted ? "Correct, with a hint" : "Correct!") : r === "warn" ? "Right letters, tones missing" : skip ? "Here’s the answer" : "Not quite";
-      if (r === "ok" && hinted) {
-        const n = document.createElement("div");
-        n.className = "note";
-        n.textContent = "It will come back tomorrow.";
-        hd.after(n);
+      const on = toneMiss ? toneOn() : "";
+      hd.textContent = r === "ok" ? (hinted ? "Right, with a hint" : "Right") : r === "warn" ? "Almost: add the tones" : skip ? "Here’s the answer" : toneMiss ? "Almost: check the tone" + (on ? " on " + on : "s") : "Not quite";
+      if (r === "ok") {
+        hd.after(nextNote());
+      } else {
+        /* the answer in one line: the card above shows it all too */
+        const an = document.createElement("div");
+        an.className = "fans";
+        const b = document.createElement("b");
+        L.forEach((k, i) => {
+          if (i) {
+            b.append("  ·  ");
+          }
+          if (k === "p") {
+            b.append(pyNode(c.p));
+          } else {
+            b.append(sess.cl && k === "h" ? clozeOf(cur!).ans : c[k as "h" | "e"]);
+          }
+        });
+        b.lang = L.includes("e") ? "" : "zh-TW";
+        an.append("Answer ", b);
+        hd.after(an);
       }
       q.classList.remove("ask-h", "ask-p", "ask-e", "r-ok", "r-bad", "r-warn");
       [...sess.a].forEach(k => q.classList.add("ask-" + k));
@@ -280,7 +296,8 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
     }
   }
   $("kbtip").classList.add("hid");
-  setGo("Next");
+  $("qhelp").classList.add("hid");
+  setGo("Next word");
   $("skip").classList.add("hid");
   paintScore();
   paintMore(true);
@@ -300,6 +317,32 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
       }, 1400);
     }
   }
+}
+
+/* after a right answer: when the card comes back ("Next review in 4 days"), filled in once the answer is saved */
+function nextNote() {
+  const n = document.createElement("div");
+  n.className = "note nxr";
+  const L = lastRec;
+  if (hinted) {
+    n.textContent = "Back tomorrow";
+    return n;
+  }
+  if (sess.cl || !L || !L.first || !L.p) {
+    return n;
+  }
+  const me = cur;
+  L.p.then(() => {
+    const R = getRec(prog!, L.m, me!.i);
+    if (cur === me && checked && R && R.d) {
+      n.textContent = "Next review " + dueIn(R.d);
+    }
+  });
+  return n;
+}
+function dueIn(d: number) {
+  const days = Math.round((d - Date.now()) / 864e5);
+  return days < 1 ? "later today" : days === 1 ? "tomorrow" : "in " + days + " days";
 }
 
 async function override() {

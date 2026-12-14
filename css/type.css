@@ -1,15 +1,15 @@
 /* LearnTW · Typography */
 /* ---- type (style guide): Source Sans 3 for the interface and headings (700), Noto Sans TC 700/900 for bold display
-   hanzi (--tc: station names, the logo, seal text in the preview chip), Source Serif 4 + Noto Serif TC still for the
-   practice card and feedback until that screen is rebuilt ---- */
-:root{--tc:"Noto Sans TC","Han",var(--sans);--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+   hanzi (--tc: station names, the logo, seal text, the practice card's word), Source Serif 4 + Noto Serif TC still for
+   the finish screen until it is rebuilt ---- */
+:root{--tc:"Noto Sans TC","Han",var(--sans);--zh:"Source Sans 3","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 body{font-family:var(--sans);font-size-adjust:.52}
 /* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */
-.prompt,.fb,.fb *,.qex,.intro,.intro *,.done .prompt,.miss .me,.tw-e,.al,.topt{font-family:var(--serif);font-size-adjust:none}
+.done .prompt,.miss .me,.tw-e{font-family:var(--serif);font-size-adjust:none}
 .hd-t b,.hd h1,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,.cal-t,.tw-h,details>summary,.fh b,.pr b,.gh-row .nm b,.empty b{font-weight:700;letter-spacing:0}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-size-adjust:.52}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-family:var(--sans)}
-rt{font-family:var(--serif);font-weight:600}
+rt{font-family:var(--sans);font-weight:700}
 .prompt.small{font-size:30px}
 .fb>div:first-child{font-weight:700}
 .fb b{font-weight:600}
@@ -17,10 +17,7 @@ rt{font-family:var(--serif);font-weight:600}
 .sec-h h2{font-size:18px}
 /* Source Serif 4 has an optical-size axis: browsers pick the chunky small-text cut at 14–18px.
    Use the sharper display cut for headings and big text, and a crisp text cut for the rest. */
-.prompt,.fb,.qex,.intro,.tw-e,.miss .me,.topt,.al{font-optical-sizing:none;font-variation-settings:"opsz" 28}
-.prompt,.fb b,.al,.done .prompt,.fb>div:first-child{font-optical-sizing:none;font-variation-settings:"opsz" 30;letter-spacing:.012em}
-.fb>div:first-child{font-weight:560}
-.fb b{font-weight:480}
-.done .prompt{font-weight:560}
+.tw-e,.miss .me{font-optical-sizing:none;font-variation-settings:"opsz" 28}
+.done .prompt{font-optical-sizing:none;font-variation-settings:"opsz" 30;letter-spacing:.012em;font-weight:560}
 .prac>summary,.opt>summary{font-size:17px}
 .more>summary{font-size:16px}
