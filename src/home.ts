@@ -1030,14 +1030,36 @@ function paintDkTicket() {
   const one = !!lr && lr[0] === lr[1];
   const g = one ? lr![0] : o.length ? curLesson(o) : "";
   const num = lessonNum(g);
-  const stub = $("dkstub");
-  stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-  stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
-  stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
-  stub.querySelector("small")!.textContent = num ? "Lesson " + num : "All words";
   const many = !!lr && !one;
+  // one station on the map: its code tag on the stub, its name, its number and the lesson's title
+  const sp = many ? null : metroStop(g);
+  const stub = $("dkstub");
+  stub.classList.toggle("has-tag", !!sp);
+  if (sp) {
+    stub.innerHTML = stopTag(sp, "big");
+  } else {
+    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
+    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+    stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
+    stub.querySelector("small")!.textContent = num ? "Lesson " + num : "All words";
+  }
   $("dkk").innerHTML = many || one ? 'Your ride <span lang="zh-TW">乘車</span>' : 'Next station <span lang="zh-TW">下一站</span>';
-  $("dkt").textContent = many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
+  const kt = $("dkt");
+  kt.classList.toggle("st-nm", !!sp);
+  if (sp) {
+    stopName(kt, sp, "");
+  } else {
+    kt.textContent = many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
+  }
+  const kl = $("dkl");
+  kl.textContent = "";
+  if (sp) {
+    const t = document.createElement("span");
+    t.lang = "zh-TW";
+    t.textContent = sp.title;
+    kl.append(sp.no + (sp.title ? " · " : ""), t);
+  }
+  kl.classList.toggle("hid", !sp);
   const cap = newCap();
   const left = cap ? Math.max(0, cap - newCount()) : 1e9;
   const nw = $("ln").checked && !sent ? Math.min(+$("nn").value || 0, s.n, left) : 0;

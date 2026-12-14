@@ -339,6 +339,7 @@ interface DomIds {
   "dkstub": HTMLElementTagNameMap["div"];
   "dkk": HTMLElementTagNameMap["span"];
   "dkt": HTMLElementTagNameMap["b"];
+  "dkl": HTMLElementTagNameMap["span"];
   "dks": HTMLElementTagNameMap["span"];
   "dcr": HTMLElementTagNameMap["button"];
   "start": HTMLElementTagNameMap["button"];

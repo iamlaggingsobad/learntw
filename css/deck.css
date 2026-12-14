@@ -128,6 +128,8 @@
 #dk .tix{grid-template-columns:92px minmax(0,1fr)}
 #dkt{font:900 28px/1.15 var(--tc);overflow-wrap:anywhere}
 #dks{color:var(--mut);font-size:15px}
+#dkt.st-nm .st-zh{font:900 calc(28px * var(--sz,1))/1.15 var(--tc)}
+#dkl{display:block}
 #dk .tix-b{flex-direction:row;gap:10px}
 #dk .tix-b .btn2{flex:none;min-height:52px}
 #start{flex:1;height:52px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-size:18px;font-weight:700}

@@ -444,9 +444,14 @@ function paintLessonStrip() {
     b.type = "button";
     b.className = "lm" + (ok ? " ok" : "") + (g === cur ? " cur" : "");
     b.innerHTML = "<i></i><b></b><small></small>";
-    const nm = lessonName(g, deck) || o.label;
-    b.querySelector("b")!.textContent = nm.replace(/^Book \d+ · /, "");
-    b.querySelector("small")!.textContent = pad2(o.num || 0);
+    // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
+    const sp = metroStop(g);
+    const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck) || o.label;
+    b.querySelector("b")!.textContent = sp ? sp.zh : nm.replace(/^Book \d+ · /, "");
+    if (sp) {
+      b.querySelector("b")!.lang = "zh-TW";
+    }
+    b.querySelector("small")!.textContent = sp ? sp.code : pad2(o.num || 0);
     b.setAttribute("aria-label", nm + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
     if (g === cur) {
       b.setAttribute("aria-current", "step");
