@@ -1,12 +1,14 @@
-/* Makes every app icon in icons/ from the logo: the tilted seal with a bold 學 stamped on a six-colour line (the six
-   Taipei Metro lines, R G BL O Y BR), as on the canvas's "Logo C, round 2" board. #logo in index.html is the same seal;
-   its 學 is a path (and 管 below is too), so the icons don't depend on a font.
-   Live icons: paper tile, green seal, paper 學. Dark favicons (a PWA can't swap its installed icon): the dark line
-   colours, lifted green seal, dark 學. Next icons (src/preview.ts): construction-yellow tile, ink seal, yellow 學 and a
-   hazard band along the bottom, so the preview app never looks like the live one. Admin icons (the admin panel's own
-   installable app, server/src/admin/icons.ts): charcoal tile, metro-blue seal, white 管. The admin Worker has no
-   static files, so they are written into that module as base64.
-   Tab favicons (64 px) are the small logo, as in the sidebar: the thick line with the seal and its character on it.
+/* Makes every app icon in icons/ from the logo (N2, picked 2026-12-15): the two S shapes of the Taipei Metro mark drawn as
+   three thin lines each (top edge, middle, bottom edge, meeting at the tips), warm S in brown, red and orange, cool S in
+   yellow, green and blue, with a big upright seal and its 學 over the middle. The header logo (#logo in index.html) is
+   the wider, flatter take (W1) of the same shapes with squared-off ends. Line paths come from the logo concepts page
+   (straight runs and one quadratic per corner; the icons' middle lines are simplified polylines), so no font or
+   browser maths is needed. 學 is the path from #logo, so the icons don't depend on a font.
+   Live icons: paper tile, ink seal, paper 學. Dark favicons (a PWA can't swap its installed icon): dark tile, cream
+   seal, dark 學. Next icons (src/preview.ts): construction-yellow tile, ink seal, yellow 學 and a hazard band along the
+   bottom, so the preview app never looks like the live one. Admin icons (the admin panel's own installable app,
+   server/src/admin/icons.ts): charcoal tile, metro-blue seal, white 管. The admin Worker has no static files, so they
+   are written into that module as base64.
    Run: node scripts/icons.mjs (needs Playwright's Chromium). Then bump LIBS in src/sw.ts.
    node scripts/icons.mjs admin: only the admin icons (no LIBS bump: the app doesn't use them).
    node scripts/icons.mjs svg <dir>: writes each icon as an SVG file instead (no browser), to check or convert. */
@@ -18,10 +20,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PAPER = "#f6f4ee";
 const INK = "#24231f";
 const SIX = ["#e3002c", "#008659", "#0070bd", "#f8b61c", "#ffdb00", "#c48c31"];
-const SIX_DARK = ["#f0324b", "#16a673", "#2f8fdb", "#f8b61c", "#ffdb00", "#d29c45"];
 const HAZ = "#ffd100";
-const LIGHT = { tile: PAPER, seal: "#3a7765", glyph: PAPER, six: SIX };
-const DARK = { tile: "#131412", seal: "#6fb39c", glyph: "#131412", six: SIX_DARK };
+const LIGHT = { tile: PAPER, seal: INK, glyph: PAPER, six: SIX };
+const DARK = { tile: "#131412", seal: "#f3efe4", glyph: "#131412", six: SIX };
 const NEXT = { tile: HAZ, seal: INK, glyph: HAZ, six: SIX, hazard: true };
 const ADMIN = { tile: "#2e2d2a", seal: "#0070bd", glyph: "#fff", six: SIX, zi: "管" };
 const ONLY_ADMIN = process.argv[2] === "admin";
@@ -35,30 +36,24 @@ const GUAN = "M300 32H764V-73H300ZM58 577H941V396H793V470H198V396H58ZM294 439H81
 const zi = (c, k) => c.zi === "管"
   ? `<path fill="${c.glyph}" transform="translate(50 50) scale(${k} -${k}) translate(-497 -384)" d="${GUAN}"/>`
   : `<path fill="${c.glyph}" transform="translate(50 50) scale(${k} -${k}) translate(-498 -378.5)" d="${XUE}"/>`;
-/* six equal stripes across the tile, past its edges so they still reach them when the drawing is scaled */
-const six = (c, y, h) => c.six.map((f, i) => `<rect x="-60" y="${y + h * i}" width="220" height="${h + .05}" fill="${f}"/>`).join("");
-
-/* app icon (100-unit tile): the line through the middle, the big seal turned -6° on it with a thin inner ring */
-const seal = (c) => `<g transform="rotate(-6 50 50)"><rect x="17" y="17" width="66" height="66" rx="12" fill="${c.seal}"/>`
-  + `<rect x="21.5" y="21.5" width="57" height="57" rx="8.5" fill="none" stroke="${c.glyph}" stroke-width="1.2"/>${zi(c, .05)}</g>`;
-/* small logo (#logo-s in index.html): a thicker line, a smaller seal with the character and no ring */
-const small = (c) => six(c, 35, 5) + `<g transform="rotate(-6 50 50)"><rect x="26" y="26" width="48" height="48" rx="9" fill="${c.seal}"/>${zi(c, .036)}</g>`;
+/* the six lines on the 100-unit tile: warm S (brown, red, orange), then cool S (yellow, green, blue) */
+const LINES = ["M1,54.81L9.04,48.29Q12.62,45.39 17.23,45.39L17.23,45.39Q21.84,45.39 25.23,42.26L38.86,29.69Q42.69,26.15 47.9,26.09L76.55,25.75", "M1,54.81 L10.65,51.42 L12.75,50.81 L14.39,50.47 L16.08,50.24 L17.49,50.13 L20.63,50.04 L21.76,49.93 L23.16,49.72 L24.52,49.42 L25.84,49.05 L27.36,48.51 L28.84,47.88 L30.31,47.14 L31.52,46.43 L32.69,45.64 L34.04,44.6 L35.32,43.46 L42.13,36.96 L44.09,35.31 L45.23,34.49 L46.64,33.59 L48.09,32.81 L49.33,32.26 L50.37,31.91 L51.7,31.55 L52.79,31.31 L54.19,31.09 L56.46,30.9 L60.45,30.86 L61.88,30.8 L63.85,30.58 L65.5,30.25 L67.09,29.8 L68.61,29.25 L76.55,25.75", "M1,54.81L29.46,54.81Q34.67,54.81 38.37,51.14L50.2,39.44Q53.91,35.77 59.12,35.77L61.92,35.77Q67.13,35.77 70.7,31.97L76.55,25.75", "M23.45,74.25L31.49,67.73Q35.07,64.83 39.68,64.83L39.68,64.83Q44.29,64.83 47.68,61.7L61.3,49.13Q65.13,45.59 70.34,45.53L99,45.19", "M23.45,74.25 L33.09,70.86 L35.2,70.25 L36.84,69.91 L38.52,69.68 L39.94,69.57 L43.08,69.48 L44.21,69.37 L45.6,69.16 L46.96,68.86 L48.28,68.48 L49.8,67.95 L51.29,67.32 L52.76,66.58 L53.96,65.87 L55.13,65.08 L56.48,64.04 L57.76,62.9 L64.58,56.4 L66.53,54.75 L67.68,53.93 L69.09,53.03 L70.53,52.25 L71.78,51.7 L72.81,51.35 L74.14,50.99 L75.24,50.75 L76.63,50.53 L78.9,50.34 L82.9,50.3 L84.32,50.24 L86.3,50.01 L87.95,49.69 L89.54,49.24 L91.06,48.69 L99,45.19", "M23.45,74.25L51.9,74.25Q57.11,74.25 60.82,70.58L72.65,58.88Q76.35,55.21 81.56,55.21L84.37,55.21Q89.58,55.21 93.15,51.41L99,45.19"];
+const ORDER = [5, 0, 3, 4, 1, 2]; // indexes into SIX (R G BL O Y BR)
+const lines = (c) => LINES.map((d, i) => `<path d="${d}" fill="none" stroke="${c.six[ORDER[i]]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+/* the upright seal, 46 units, with a thin inner ring and its character */
+const seal = (c) => `<rect x="27" y="27" width="46" height="46" rx="9.2" fill="${c.seal}"/>`
+  + `<rect x="30.45" y="30.45" width="39.1" height="39.1" rx="6.44" fill="none" stroke="${c.glyph}" stroke-width="1.61"/>${zi(c, .03312)}`;
 /* scaled about the tile's centre */
 const at = (k, inner) => `<g transform="translate(50 50) scale(${k}) translate(-50 -50)">${inner}</g>`;
 /* Next: a black and yellow hazard band along the bottom, edge to edge */
 const hazard = `<defs><pattern id="hz" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${HAZ}"/><rect width="7" height="14" fill="${INK}"/></pattern></defs>`
   + `<rect x="-10" y="90" width="120" height="20" fill="url(#hz)"/>`;
 
-/* kind: "tile" fills the square (launchers and iOS round it), "round" is a rounded tile (favicons), "small" is the
-   small logo on a clear background (tab favicons), "small-round" the same on a rounded tile */
+/* kind: "tile" fills the square (launchers and iOS round it), "round" is a rounded tile (favicons, also at 64 px) */
 function svgFor(kind, c, k = 1) {
-  if (kind === "small") {
-    return `<g transform="translate(50 50) scale(1.3) translate(-50 -50)">${small(c)}</g>`;
-  }
-  const inner = six(c, 39.8, 3.4) + at(k, seal(c)) + (c.hazard ? hazard : "");
-  const tile = kind === "small-round" ? small(c) : inner;
-  if (kind === "round" || kind === "small-round") {
-    return `<defs><clipPath id="cl"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#cl)"><rect width="100" height="100" fill="${c.tile}"/>${tile}</g>`;
+  const inner = at(k, lines(c) + seal(c)) + (c.hazard ? hazard : "");
+  if (kind === "round") {
+    return `<defs><clipPath id="cl"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#cl)"><rect width="100" height="100" fill="${c.tile}"/>${inner}</g>`;
   }
   return `<rect width="100" height="100" fill="${c.tile}"/>${inner}`;
 }
@@ -67,28 +62,27 @@ function svgFor(kind, c, k = 1) {
 const ICONS = [
   ["icon-192.png", 192, "tile", LIGHT],
   ["icon-512.png", 512, "tile", LIGHT],
-  // maskable: launchers crop to a circle of 80%; the turned seal's corners stay inside it, the line still runs edge to edge
-  ["icon-maskable-512.png", 512, "tile", LIGHT, .84],
+  // maskable: launchers crop to a circle of 80%; at 80% the line tips stay inside it
+  ["icon-maskable-512.png", 512, "tile", LIGHT, .8],
   ["apple-touch-icon.png", 180, "tile", LIGHT],
-  ["favicon-64.png", 64, "small", LIGHT],
+  ["favicon-64.png", 64, "round", LIGHT],
   ["favicon-192.png", 192, "round", LIGHT],
-  ["favicon-64-dark.png", 64, "small", DARK],
+  ["favicon-64-dark.png", 64, "round", DARK],
   ["favicon-192-dark.png", 192, "round", DARK],
   ["next-icon-192.png", 192, "tile", NEXT],
   ["next-icon-512.png", 512, "tile", NEXT],
-  ["next-icon-maskable-512.png", 512, "tile", NEXT, .84],
+  ["next-icon-maskable-512.png", 512, "tile", NEXT, .8],
   ["next-apple-touch-icon.png", 180, "tile", NEXT],
-  // the Next favicons keep the yellow tile, so the preview's tab never looks like the live one's
-  ["next-favicon-64.png", 64, "small-round", NEXT],
+  ["next-favicon-64.png", 64, "round", NEXT],
   ["next-favicon-192.png", 192, "round", NEXT],
 ];
 /* the admin app: name (key in icons.ts), size, kind, colours, scale */
 const ADMIN_ICONS = [
   ["icon192", 192, "tile", ADMIN],
   ["icon512", 512, "tile", ADMIN],
-  ["maskable512", 512, "tile", ADMIN, .84],
+  ["maskable512", 512, "tile", ADMIN, .8],
   ["apple180", 180, "tile", ADMIN],
-  ["favicon64", 64, "small-round", ADMIN],
+  ["favicon64", 64, "round", ADMIN],
 ];
 
 const svgOf = (size, kind, col, k) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${svgFor(kind, col, k)}</svg>`;

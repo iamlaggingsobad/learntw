@@ -10,7 +10,7 @@ interface WorkerGlobalScope {
   addEventListener<K extends keyof ServiceWorkerGlobalScopeEventMap>(type: K, listener: (this: ServiceWorkerGlobalScope, ev: ServiceWorkerGlobalScopeEventMap[K]) => unknown): void;
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
-const LIBS = "learntw-libs-6";
+const LIBS = "learntw-libs-7";
 /* a book's files while it downloads (deck-install.ts), kept across app updates so a download carries on */
 const DL = "learntw-dl-1";
 const FONTS = "learntw-fonts-3";

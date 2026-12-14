@@ -8,8 +8,9 @@
 .hd h1 small{display:block;font-size:12.5px;font-weight:400}
 /* the logo, as on the app icon: the six line colours across and a tilted seal with a bold 學 over them, dark on light
    and light on dark (#logo in index.html, drawn as paths so it needs no font). 5:3, the seal about half its width */
-.seal{display:block;width:76px;height:auto;aspect-ratio:5/3;flex:none}
-.seal.lg{width:170px}
+/* the logo (#logo): the metro mark's two S shapes with the seal on them, 150 by 48 */
+.seal{display:block;width:120px;max-width:100%;height:auto;aspect-ratio:150/48;flex:none}
+.seal.lg{width:240px}
 
 /* ---------- section headings (Trip) ---------- */
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 4px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
@@ -34,7 +35,8 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph>.setb{margin-right:-8px}
 .tdh{gap:8px;margin-bottom:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:2px;border-image:none}
 .tdh-b{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.tdh-lg{display:block;flex:none;width:58px;height:35px;margin-left:-6px}
+/* 35 px tall like the header row; on a narrow phone it gives up width first (the drawing keeps its shape, left-aligned) */
+.tdh-lg{display:block;flex:0 1 109px;width:109px;min-width:76px;height:35px;margin-left:-2px}
 .tdh .tdh-t{flex:none;display:block;font:700 22px/1.2 var(--sans);letter-spacing:-.01em;-webkit-line-clamp:unset;overflow:visible}
 .tdh-d{display:none}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
