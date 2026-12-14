@@ -84,6 +84,7 @@ test("Undo removes the logged answer; once synced, it is marked undone instead",
   assert.equal((await revs(page)).length, 1);
   await page.keyboard.press("u");
   await page.waitForTimeout(350);
+  for (let i = 0; i < 20 && (await revs(page)).length; i++) await page.waitForTimeout(150); // slow WebKit runners
   assert.equal((await revs(page)).length, 0, "never synced: gone");
 
   await answer(page, "wrong");
@@ -95,6 +96,7 @@ test("Undo removes the logged answer; once synced, it is marked undone instead",
   }));
   await page.keyboard.press("u");
   await page.waitForTimeout(350);
+  for (let i = 0; i < 20 && !(await revs(page))[0]?.x; i++) await page.waitForTimeout(150);
   const [r] = await revs(page);
   assert.deepEqual([r.x, r.v, r.q], [1, 1, 1], "kept, marked undone, to sync again");
   assert.equal((await page.evaluate(() => revsQueued())).length, 1);
