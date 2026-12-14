@@ -2,8 +2,8 @@
    addresses, so the page tells them apart by its own address.
    Acceptance checks:
    - At the preview link the tab says "LearnTW Next", a yellow 施工中 (under construction) strip on top shows the version
-     and build and warns that sign-in syncs the real account, a 試營運 Next chip sits by the Today title (and on PC by the
-     logo), and the install manifest, Home Screen name and icons are the "Next" ones.
+     and build and warns that sign-in syncs the real account, a 試營運 Next chip sits by the name in the phone's Today header
+     (on PC by the logo), and the install manifest, Home Screen name and icons are the "Next" ones.
    - At the live address none of that shows: plain "LearnTW", its own manifest and icons, no strip.
    - Settings shows the version with the build it came from. */
 import { test, before, after } from "node:test";
@@ -37,7 +37,7 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.equal(m.title, "LearnTW Next");
   assert.equal(m.iosTitle, "LearnTW Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
-  assert.ok(await page.isVisible(".tdh-t .pvchip"), "a 試營運 Next chip sits by the Today title");
+  assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the name in the Today header");
   assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.ok(await page.isVisible(".tb-brand .pvchip"), "on PC a 試營運 Next chip sits by the logo in the sidebar");

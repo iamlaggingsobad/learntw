@@ -4,7 +4,7 @@
    Preview: named "LearnTW Next" (tab, Home Screen, installed app), its own icons (ink seal on construction yellow with
    a hazard band), a yellow status bar, and a yellow 施工中 ("under construction") strip at the top with a black and
    yellow hazard edge, the version and build. A 試營運 Next chip ("trial run", what Taipei Metro calls a line before it
-   opens) sits by the Today title, and on PC by the logo too; the tab bar gets a hazard edge and the loading screen
+   opens) sits by the name in the phone's Today header, and on PC by the logo; the tab bar gets a hazard edge and the loading screen
    turns yellow (css/base.css, css/shell.css; canvas board MT17). Each address keeps its own books, progress and
    offline copy; sign-in syncs the same account as live, so the strip says so. */
 
@@ -62,7 +62,8 @@ function markPreview() {
   t2.className = "pv2";
   t2.textContent = "The next version, being tested. Syncs your real account.";
   bar.append(t1, t2);
-  /* chips by the Today title and by the logo in the sidebar (PC), where the strip is easy to stop noticing */
+  /* chips by the name in the phone's Today header and by the logo in the PC sidebar, where the strip is easy to stop
+     noticing */
   const chip = (cls: string) => {
     const c = document.createElement("span");
     c.className = "pvchip " + cls;
@@ -72,7 +73,7 @@ function markPreview() {
     return c;
   };
   document.querySelector(".tb-brand b")?.after(chip("pvlogo"));
-  document.querySelector(".tdh-t")?.append(chip("pvtitle"));
+  document.querySelector(".tdh-b>span")?.after(chip("pvtitle"));
   document.body.prepend(bar);
 }
 markPreview();
