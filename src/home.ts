@@ -147,7 +147,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
       }
       for (let d = 1; d <= dim(cal.y, q); d++) {
         const k = dkey(cal.y, q, d);
-        h += '<i class="' + (k === tk ? "td" : "") + '" style="' + shade(info(k).n) + '"></i>';
+        h += '<i class="' + (k === tk ? "now" : "") + '" style="' + shade(info(k).n) + '"></i>';
       }
       mg.innerHTML = h;
       b.append(t, mg);
@@ -198,7 +198,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     const b = document.createElement("button");
     b.type = "button";
     const d = dt.getDate();
-    b.className = "cd" + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === tk ? " td" : "") + (k > tk ? " fut" : "") + (k === cal.sel ? " sel" : "");
+    b.className = "cd" + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === tk ? " now" : "") + (k > tk ? " fut" : "") + (k === cal.sel ? " sel" : "");
     b.textContent = d as unknown as string;
     if (r.n) {
       const a = Math.min(1, .28 + .72 * r.n / g) * (adj ? .45 : 1);
@@ -818,7 +818,7 @@ function renderDeck() {
       const k = d.toLocaleDateString("sv");
       const n = (logM[k] || { n: 0 }).n;
       const a = Math.min(1, .28 + .72 * n / goal);
-      return `<span class="cd${n ? " on" : ""}${i === 13 ? " td" : ""}" title="${k}: ${n} answers" style="${n ? "--o:" + a.toFixed(2) + ";--r:" + (i === 13 ? 0 : (d.getDate() * 37 % 7) - 3) + "deg;" : ""}">${n ? "" : "·"}</span>`;
+      return `<span class="cd${n ? " on" : ""}${i === 13 ? " now" : ""}" title="${k}: ${n} answers" style="${n ? "--o:" + a.toFixed(2) + ";--r:" + (i === 13 ? 0 : (d.getDate() * 37 % 7) - 3) + "deg;" : ""}">${n ? "" : "·"}</span>`;
     }).join("") + `<div class="act-f" style="grid-column:1/-1"><span>${fmt(ds[0])}</span><span>${tot14} answers in 14 days</span><span>Today</span></div>`;
   }
   {

@@ -287,19 +287,19 @@
 @keyframes sll{
   from{opacity:0;transform:translateX(-18px)}}
 .cd{position:relative;isolation:isolate;height:42px;width:100%;min-height:0;padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--tx);font-size:14px;font-weight:500;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-/* a day's ink dab and the today / picked ring share one square in the middle of the cell. The ring used to be the
-   cell's own border, flush with the week strip's clip, and phones cut its bottom edge off (subpixel rounding) */
+/* a day's ink dab and the today / picked ring share one square in the middle of the cell. Today is .now: as .td it
+   also took the Today screen's own .td style (margin-top 6px), sat low in the week strip and lost its bottom edge */
 .cd::before,.cd::after{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:min(var(--sq,32px),80%);aspect-ratio:1;box-sizing:border-box;border-radius:6px;translate:-50% -50%;pointer-events:none}
 .cd:not(.on)::before{display:none}
 /* today's dab isn't tilted (home.ts sets no --r), so it sits square in the ring */
 .cd.on::before{background:var(--ac);opacity:var(--o,.5);transform:rotate(var(--r,0deg))}
 .cd::after{display:none;border:2px solid var(--ac)}
-.cd.td::after,.cd.sel::after{display:block}
+.cd.now::after,.cd.sel::after{display:block}
 .cd.sel::after{border-color:var(--ln-tx)}
 @media (hover:hover){.cd:hover::after{display:block}}
 .cd.z{pointer-events:none;border:0}
 .cd.fut{color:var(--mut);pointer-events:none}
-.cd.td{font-weight:800}
+.cd.now{font-weight:800}
 .cal-h{display:flex;align-items:center;gap:8px;padding:4px 0 2px}
 .cal-n{width:36px;height:36px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
 .cal-t{flex:1;text-align:left;font-size:17px;font-weight:650;border:0;background:none;padding:6px 2px}
@@ -318,7 +318,7 @@
 .cal-m .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .cal-m i{aspect-ratio:1;border-radius:2px;background:color-mix(in srgb,var(--rule) 55%,transparent)}
 .cal-m i.z{background:none}
-.cal-m i.td{outline:1px solid var(--ac)}
+.cal-m i.now{outline:1px solid var(--ac)}
 
 .form{margin-top:6px}
 .fh{display:flex;flex-direction:column;gap:2px;margin:16px 0 8px;padding-top:12px;border-top:1px dashed var(--rule)}

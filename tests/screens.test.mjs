@@ -63,7 +63,7 @@ test("This week: today's mark sits whole inside the week strip, its ring and ink
   const { page, context, errors } = o;
   await settle(page);
   const m = await page.evaluate(() => {
-    const td = document.querySelector("#tdwk .cd.td");
+    const td = document.querySelector("#tdwk .cd.now");
     const c = td.getBoundingClientRect();
     const clip = td.closest(".cal-clip").getBoundingClientRect();
     const ring = getComputedStyle(td, "::after");
