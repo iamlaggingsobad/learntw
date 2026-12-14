@@ -372,8 +372,13 @@ interface DomIds {
   "qst": HTMLElementTagNameMap["div"];
   "qbdg": HTMLElementTagNameMap["span"];
   "qto": HTMLElementTagNameMap["span"];
+  "qtrack": HTMLElementTagNameMap["div"];
+  "qta": HTMLElementTagNameMap["span"];
   "pb": HTMLElementTagNameMap["i"];
+  "qtrain": HTMLElementTagNameMap["span"];
   "qtz": HTMLElementTagNameMap["span"];
+  "qtfn": HTMLElementTagNameMap["span"];
+  "qttn": HTMLElementTagNameMap["span"];
   "left": HTMLElementTagNameMap["b"];
   "undo": HTMLElementTagNameMap["button"];
   "score": HTMLElementTagNameMap["small"];

@@ -300,3 +300,24 @@ function stopSize(zh: string): string {
   const n = [...zh].length;
   return n <= 4 ? "1" : n === 5 ? ".88" : ".76";
 }
+
+/* a station's code tag, as on the map: the line's letters over the number, in a box with the line colour */
+const stopTag = (s: MetroStop, cls = "") => '<span class="tag' + (cls ? " " + cls : "") + '" aria-hidden="true"><i>' + s.head + "</i><b>" + s.num + "</b></span>";
+/* the Chinese name at a size that keeps it on one line (stopSize), with its English beside or under it */
+function stopName(el: Element, s: MetroStop | null, fallback: string) {
+  el.textContent = "";
+  const zh = document.createElement("b");
+  zh.lang = "zh-TW";
+  zh.className = "st-zh";
+  zh.textContent = s ? s.zh : fallback;
+  if (s) {
+    zh.style.setProperty("--sz", stopSize(s.zh));
+  }
+  el.append(zh);
+  if (s) {
+    const en = document.createElement("span");
+    en.className = "st-en";
+    en.textContent = s.en;
+    el.append(" ", en);
+  }
+}

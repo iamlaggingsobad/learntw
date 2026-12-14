@@ -252,27 +252,6 @@ function rideLine(li: number) {
   LS.set("rideln", String(li));
 }
 
-/* a station's code tag, as on the map: the line's letters over the number, in a box with the line colour */
-const stopTag = (s: MetroStop, cls = "") => '<span class="tag' + (cls ? " " + cls : "") + '" aria-hidden="true"><i>' + s.head + "</i><b>" + s.num + "</b></span>";
-/* the Chinese name at a size that keeps it on one line (stopSize), with its English beside or under it */
-function stopName(el: Element, s: MetroStop | null, fallback: string) {
-  el.textContent = "";
-  const zh = document.createElement("b");
-  zh.lang = "zh-TW";
-  zh.className = "st-zh";
-  zh.textContent = s ? s.zh : fallback;
-  if (s) {
-    zh.style.setProperty("--sz", stopSize(s.zh));
-  }
-  el.append(zh);
-  if (s) {
-    const en = document.createElement("span");
-    en.className = "st-en";
-    en.textContent = s.en;
-    el.append(" ", en);
-  }
-}
-
 /* Today's platform sign: the line strip with where the train is going, the next station's tag and name, and the ride's
    minutes as the arrival countdown (canvas MT5-Today-B) */
 function paintSign(li: number, d: Deck, g: string, mins: number) {

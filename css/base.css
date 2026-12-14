@@ -38,6 +38,11 @@
   --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
+/* the sign band behind a screen's header: the line colour at 13% on the paper, 24% in dark mode */
+:root{--bandk:13%}
+:root[data-theme="dark"]{--bandk:24%}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bandk:24%}}
 /* older names used across the style sheets, mapped onto the tokens above (retire them as each screen is rebuilt) */
 :root{--bg:var(--paper);--page:var(--card);--tx:var(--ink);--pencil:var(--empty);--bd:var(--rule);
   --ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--logo);--bad:var(--seal);--warn:var(--gold);

@@ -194,6 +194,7 @@ function next() {
   guideCard();
 }
 
+let goT = 0;
 /* the card count: this card's number out of the ride's (a missed card comes back, so the ride can grow) */
 function paintScore() {
   const k = sess.k || 1;
@@ -201,11 +202,20 @@ function paintScore() {
   $("left").textContent = k + " / " + n;
   $("left").setAttribute("aria-label", "Card " + k + " of " + n + (total ? ", " + right + " of " + total + " right" : ""));
   $("left").title = total ? right + " of " + total + " right so far" : "";
-  $("pb").style.width = (100 * (k - 1) / n) + "%";
+  // the train's car is 52px, so the ride starts with it just out of the station
+  const w = "calc(52px + (100% - 52px) * " + ((k - 1) / n).toFixed(4) + ")";
+  if ($("pb").style.width !== w) {
+    $("pb").style.width = w;
+    const t = $("qtrack");
+    t.classList.add("go");
+    clearTimeout(goT);
+    goT = setTimeout(() => t.classList.remove("go"), 1400);
+  }
 }
 
-/* the ride's header: the book's line badge with the station (lesson) number, "Toward" that station, and a track
-   that ends at the station's stamp ring. The screen takes the book's line colour. */
+/* the ride's header (style guide MT7-Practice-B): "Toward 往" the station, and a track from the last station to it with
+   both code tags and names under the ends; the one-car train sits where the ride is. The screen takes the book's line
+   colour. A deck that isn't an ACICC book (or a lesson past the line's stations) keeps the badge and "Toward Lesson N". */
 function paintRide() {
   if (!cur || !deck) {
     return;
@@ -213,17 +223,62 @@ function paintRide() {
   const li = deckLines.get(deck.id) ?? lineOf(deck, [deck]);
   setLine($("quiz"), li);
   const num = lessonNum(cur.c.g);
+  const s = metroStop(cur.c.g);
+  const from = s && s.n > 1 ? metroStopAt(s.li, s.n - 1) : null;
   const b = $("qbdg");
   b.innerHTML = '<span lang="zh-TW"></span><b></b>';
   b.querySelector("span")!.textContent = OB_LINES[li].zi;
   b.querySelector("b")!.textContent = num ? pad2(num) : "";
   b.classList.toggle("nonum", !num);
-  $("qto").textContent = "";
-  const st = document.createElement("b");
-  st.textContent = lessonName(cur.c.g) || prettyDeck(deck.name);
-  $("qto").append(num ? "Toward " : "", st);
-  $("qtz").textContent = num ? zhNum(num) : OB_LINES[li].zi;
+  b.classList.toggle("hid", !!s);
+  const to = $("qto");
+  to.textContent = "";
+  to.classList.toggle("st-nm", !!s);
+  if (s) {
+    const k = document.createElement("span");
+    k.className = "qto-k";
+    k.innerHTML = 'Toward <span lang="zh-TW">往</span>';
+    const nm = document.createElement("span");
+    stopName(nm, s, "");
+    to.append(k, ...nm.childNodes);
+  } else {
+    const st = document.createElement("b");
+    st.textContent = lessonName(cur.c.g) || prettyDeck(deck.name);
+    to.append(num ? "Toward " : "", st);
+  }
+  // the ends of the track: the last station (or the line's first square) and the one you ride to
+  const a = $("qta");
+  const z = $("qtz");
+  a.className = "qt-a";
+  z.className = "qt-z";
+  if (s) {
+    a.innerHTML = from ? stopTag(from, "ok") : '<span class="lsq" lang="zh-TW"></span>';
+    if (!from) {
+      a.firstElementChild!.textContent = OB_LINES[li].zi;
+    }
+    z.innerHTML = stopTag(s);
+    a.classList.add("on");
+    z.classList.add("on");
+  } else {
+    a.textContent = "";
+    z.textContent = num ? zhNum(num) : OB_LINES[li].zi;
+  }
+  $("qtfn").textContent = s ? (from ? from.zh + " " + from.en : OB_LINES[li].zh) : "";
+  $("qttn").textContent = s ? s.zh + " " + s.en : "";
+  if (!$("qtrain").firstChild) {
+    $("qtrain").innerHTML = TRAIN_SVG;
+  }
 }
+
+/* the train: one car from the side, nose toward the station, windows as one band; three speed lines behind it drift
+   back and fade while it moves (.go, see paintScore), still when waiting, and off with Reduce Motion */
+const TRAIN_SVG = '<svg viewBox="-82 -23 88 24" width="88" height="24" aria-hidden="true">'
+  + '<g class="qt-sp"><rect x="-58" y="-17" width="10" height="2" rx="1"/><rect x="-62" y="-12" width="7" height="2" rx="1"/><rect x="-66" y="-7" width="5" height="2" rx="1"/></g>'
+  + '<rect class="qt-wh" x="-48" y="-2.5" width="8" height="2.5" rx="1.2"/><rect class="qt-wh" x="-14" y="-2.5" width="8" height="2.5" rx="1.2"/>'
+  + '<path class="qt-car" d="M-52,-21 h35 c9,0 15,8 17,17 q.5,3 -2.5,3 h-49 q-1.5,0 -1.5,-1.5 v-17 q0,-1.5 1.5,-1.5 z"/>'
+  + '<g class="qt-on"><rect x="-49" y="-17" width="32" height="6" rx="1.5"/><rect x="-51" y="-7.5" width="44" height="1.6" opacity=".6"/><path d="M-14,-17 h2.5 c3,.6 5.5,3 7,6.5 h-9.5 z"/></g>'
+  + '<g class="qt-ml"><rect x="-41.6" y="-17" width="1.2" height="6"/><rect x="-33.6" y="-17" width="1.2" height="6"/><rect x="-25.6" y="-17" width="1.2" height="6"/></g>'
+  + '<rect class="qt-dr" x="-29" y="-18.5" width="6" height="15" rx="1"/></svg>';
 
 /* over the answer box: what to type, for what ("Pinyin for 老師"); under it a tip for typing tones, and on a computer
    the keys */
