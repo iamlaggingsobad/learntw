@@ -122,7 +122,7 @@ async function finishSession(o: SessionResult) {
     const gt0 = stampsGot();
     nb.textContent = ls.filter(x => stamped(x, gt0)).length + "/" + ls.length;
     st.querySelectorAll("small")[1].innerHTML = '<span lang="zh-TW"></span> stamps';
-    st.querySelector("small span")!.textContent = OB_LINES[li].nm;
+    st.querySelector("small span")!.textContent = OB_LINES[li].zh;
   }
   /* the next station, after an arrival */
   const nx = $("dnext");

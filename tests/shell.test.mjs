@@ -37,7 +37,7 @@ test("someone new gets the first run: welcome, pick a line, how much a day; back
   await page.click("#oblines .ob-o:nth-child(2)");
   await page.click("#ob2n");
   assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "Steady picked");
-  assert.match(await page.textContent("#obtk"), /藤黃 line, Book 2 · 10 new words/);
+  assert.match(await page.textContent("#obtk"), /Songshan-Xindian Line, Book 2 · 10 new words/);
   await page.click("#obplan .ob-o:nth-child(3)");
   assert.match(await page.textContent("#obtk"), /20 new words/);
   await back(page);

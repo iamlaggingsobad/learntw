@@ -32,10 +32,10 @@ test("Trip: the map of the six lines with your stations, and the list of lines",
   assert.equal(await page.isVisible("#tmap svg"), true, "the map shows");
   assert.equal(await page.locator("#tmap polyline").count(), 6, "six lines");
   assert.equal(await page.locator("#tmap .tm-st").count(), 6, "one station per lesson of the book");
-  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /You are at station 2 of 6 on the 柳綠 line/);
+  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /You are at station 2 of 6 on the Tamsui-Xinyi Line/);
   assert.match(await page.textContent("#tmap .tm-pin"), /You are here/);
   const row = page.locator("#decks .deck").first();
-  assert.match(await row.innerText(), /柳綠線/);
+  assert.match(await row.innerText(), /淡水信義線/);
   assert.match(await row.innerText(), /ACICC Book 1 · North/);
   assert.match(await row.innerText(), /1\/6/);
   await row.tap();
@@ -55,7 +55,7 @@ test("Stamps: chips per line, the stations with the 滿分 seal, milestones; eve
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   const chips = page.locator("#bktabs .bkchip");
   assert.equal(await chips.count(), 2, "the line and the milestones");
-  assert.match(await chips.nth(0).innerText(), /柳綠 1\/6/);
+  assert.match(await chips.nth(0).innerText(), /淡水信義線 1\/6/);
   assert.equal(await chips.nth(0).getAttribute("aria-selected"), "true");
   assert.equal(await page.locator("#bkb .bkcell").count(), 7, "6 stations and the whole book");
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);

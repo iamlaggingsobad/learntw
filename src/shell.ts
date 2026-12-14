@@ -137,26 +137,27 @@ async function boot() {
 }
 
 /* ---------- first run: welcome, pick a line, how much a day, the first ticket ---------- */
-/* the six books of A Course in Contemporary Chinese, each a metro line in a traditional colour */
-const OB_LINES = [
-  { zi: "柳", nm: "柳綠", c: "var(--l1)", on: "var(--on-ln)" },
-  { zi: "藤", nm: "藤黃", c: "var(--l2)", on: "var(--on-l2)" },
-  { zi: "朱", nm: "朱砂", c: "var(--l3)", on: "var(--on-ln)" },
-  { zi: "石", nm: "石青", c: "var(--l4)", on: "var(--on-ln)" },
-  { zi: "檀", nm: "紫檀", c: "var(--l5)", on: "var(--on-ln)" },
-  { zi: "墨", nm: "墨", c: "var(--l6)", on: "var(--paper)" },
-];
+/* the six books of A Course in Contemporary Chinese, each a Taipei Metro line (src/metro.ts): zi is the line's Hanzi
+   (紅), c its colour, tx its colour for text on paper, on the text on its colour */
+const OB_LINES = METRO_LINES.map((m, i) => ({
+  zi: m.short,
+  zh: m.zh,
+  en: m.en,
+  c: "var(--l" + (i + 1) + ")",
+  tx: "var(--l" + (i + 1) + "-tx)",
+  on: m.inkOn ? "var(--on-lt)" : "var(--on-dk)",
+}));
 /* a book's line: ACICC Book N rides line N; any other deck takes the next colour none of your ACICC books uses, then
    they repeat. LS line@<book> (set when importing, later) wins. */
 const acicc = (d: Deck) => {
   const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
-  return m && +m[1] >= 1 && +m[1] <= 6 ? +m[1] - 1 : -1;
+  return m && +m[1] >= 1 && +m[1] <= METRO_BOOKS.length ? +m[1] - 1 : -1;
 };
 /* each book's line, as Today last worked it out from the whole list (the practice screen rides the same line) */
 const deckLines = new Map<string, number>();
 function lineOf(d: Deck, ds: Deck[]): number {
   const own = +LS.get("line@" + d.id, "-1");
-  if (own >= 0 && own < 6) {
+  if (own >= 0 && own < OB_LINES.length) {
     return own;
   }
   const a = acicc(d);
@@ -164,8 +165,9 @@ function lineOf(d: Deck, ds: Deck[]): number {
     return a;
   }
   const used = new Set(ds.map(acicc));
-  const free = [0, 1, 2, 3, 4, 5].filter(i => !used.has(i));
-  const pool = free.length ? free : [0, 1, 2, 3, 4, 5];
+  const all = OB_LINES.map((_, i) => i);
+  const free = all.filter(i => !used.has(i));
+  const pool = free.length ? free : all;
   const k = ds.filter(x => acicc(x) < 0).findIndex(x => x.id === d.id);
   return pool[Math.max(0, k) % pool.length];
 }
@@ -190,7 +192,7 @@ function obStep(k: number) {
 function obShow() {
   show_("ob");
   $("obcode").classList.toggle("hid", !(typeof clOn === "function" && clOn()));
-  obOpts($("oblines"), "obl", OB_LINES.map((l, i) => ({ t: l.nm + " line", s: i ? "Book " + (i + 1) + ", after Book " + i : "Book 1, new to Chinese", bd: l })), obLine, i => obLine = i);
+  obOpts($("oblines"), "obl", OB_LINES.map((l, i) => ({ t: l.zh + " " + l.en, s: i ? "Book " + (i + 1) + ", after Book " + i : "Book 1, new to Chinese", bd: l })), obLine, i => obLine = i);
   obOpts($("obplan"), "obp", OB_PLANS.map(p => ({ t: p.t, s: p.n + " new words a day, about " + p.n + " minutes" })), obPlan, i => {
     obPlan = i;
     obTicket();
@@ -241,7 +243,7 @@ function obTicket() {
   t.style.setProperty("--c", l.c);
   t.style.setProperty("--on", l.on);
   t.querySelector(".ob-tl span")!.textContent = l.zi;
-  t.querySelector(".ob-tm span")!.textContent = l.nm + " line, Book " + (obLine + 1) + " · " + p.n + " new words · about " + p.n + " min";
+  t.querySelector(".ob-tm span")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + p.n + " new words · about " + p.n + " min";
 }
 const obDone = () => LS.set("ob", "1");
 $("obgo").onclick = () => obStep(2);

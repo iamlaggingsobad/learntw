@@ -124,7 +124,7 @@
 .lm b{font-size:13px;line-height:1.2;white-space:nowrap}
 .lm small{font-size:12px;font-variant-numeric:tabular-nums}
 .lm:not(.ok):not(.cur) b{color:var(--mut);font-weight:600}
-.lm:focus-visible{outline:3px solid var(--l4);outline-offset:-3px;border-radius:8px}
+.lm:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:8px}
 #dk .tix{grid-template-columns:92px minmax(0,1fr)}
 #dkt{font:900 28px/1.15 var(--tc);overflow-wrap:anywhere}
 #dks{color:var(--mut);font-size:15px}

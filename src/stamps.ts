@@ -321,7 +321,7 @@ async function openBook(target?: string | null) {
       t.setAttribute("aria-selected", String(on));
       (t as HTMLElement).tabIndex = on ? 0 : -1;
     });
-    box.setAttribute("aria-label", d ? OB_LINES[li!].nm + " line, " + prettyDeck(g) : "Milestones");
+    box.setAttribute("aria-label", d ? OB_LINES[li!].en + ", " + prettyDeck(g) : "Milestones");
   };
   groups.forEach((g, gi) => {
     const d = byName.get(g);
@@ -339,7 +339,7 @@ async function openBook(target?: string | null) {
       t.style.setProperty("--c", OB_LINES[li].c);
       t.style.setProperty("--on", OB_LINES[li].on);
       /* an ACICC book is its line; any other deck says its name (two decks can share a colour) */
-      t.querySelector("span")!.textContent = (acicc(d) >= 0 ? OB_LINES[li].nm : prettyDeck(g)) + " " + cnt;
+      t.querySelector("span")!.textContent = (acicc(d) >= 0 ? OB_LINES[li].zh : prettyDeck(g)) + " " + cnt;
       if (acicc(d) >= 0) {
         t.lang = "zh-TW";
       }

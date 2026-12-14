@@ -24,7 +24,7 @@ async function ride(deck, opts = {}) {
 test("the header names the line's station and counts the cards; the card asks for the pinyin of the word", async () => {
   const { page, context, errors } = await ride(cards.slice(0, 3));
   assert.match(await page.innerText("#qto"), /Toward Lesson 1/);
-  assert.match(await page.innerText("#qbdg"), /柳\s*01/);
+  assert.match(await page.innerText("#qbdg"), /紅\s*01/);
   assert.equal(await page.innerText("#left"), "1 / 3");
   assert.equal(await page.innerText("#qtz"), "一", "the track ends at the station's ring");
   const h = await page.evaluate(() => cur.c.h);

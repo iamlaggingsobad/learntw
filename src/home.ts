@@ -241,14 +241,9 @@ const lessonNum = (g: string | undefined) => +((/L(\d+)/i.exec(g || "") || ["", 
 function setLine(el: HTMLElement, li: number) {
   const l = OB_LINES[li];
   el.style.setProperty("--ln", l.c);
-  /* the default text on a line colour is --on-ln itself (white; ink in dark mode): set only the exceptions */
-  if (l.on === "var(--on-ln)") {
-    el.style.removeProperty("--on-ln");
-  } else {
-    el.style.setProperty("--on-ln", l.on);
-  }
+  el.style.setProperty("--on-ln", l.on);
   el.style.setProperty("--ln-soft", "color-mix(in srgb," + l.c + " 14%,var(--card))");
-  el.style.setProperty("--ln-tx", li === 1 ? "var(--l2-tx)" : l.c);
+  el.style.setProperty("--ln-tx", l.tx);
 }
 
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
@@ -259,7 +254,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const l = OB_LINES[li];
   const done = (o: { ok: boolean; id: string }) => stamped(o, got);
   $("tkln").innerHTML = "<b></b><small></small>";
-  $("tkln").querySelector("b")!.textContent = l.nm + " line";
+  $("tkln").querySelector("b")!.textContent = l.zh;
   $("tkln").querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamps" : "");
   $("tkln").title = "Open " + prettyDeck(d.name);
   $("tkln").onclick = () => openDeck(d.id);
@@ -461,14 +456,14 @@ async function home(to?: "trip") {
     bd.textContent = l.zi;
     bd.style.setProperty("--c", l.c);
     bd.style.setProperty("--on", l.on);
-    el.querySelector("b span")!.textContent = l.nm + "線";
+    el.querySelector("b span")!.textContent = l.zh;
     el.querySelector("b small")!.textContent = prettyDeck(d.name) + " · " + lineRegion(li);
     el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
     el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + s.n + " new";
     const nn = el.querySelector<HTMLElement>(".ln-n")!;
     nn.textContent = n0 + "/" + n1;
     nn.classList.toggle("z", !n0);
-    el.setAttribute("aria-label", l.nm + " line, " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
+    el.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
     el.onkeydown = e => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -913,7 +908,6 @@ function lessonSpan(gs: (string | undefined)[], d: Deck) {
 
 /* ---------- the line page: header, station map, ticket, side trips, this week; options in the ⋯ menu; the ride's
    settings in the Change ride sheet ---------- */
-const LN_EN = ["Willow", "Gamboge", "Cinnabar", "Azurite", "Rosewood", "Ink"];
 /* six round buttons, one per line colour, as a radio group */
 function swatches(box: HTMLElement, cur: number, pick: (i: number) => void) {
   box.textContent = "";
@@ -923,7 +917,7 @@ function swatches(box: HTMLElement, cur: number, pick: (i: number) => void) {
     b.className = "sw-c";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(i === cur));
-    b.setAttribute("aria-label", l.nm + " (" + LN_EN[i] + ")");
+    b.setAttribute("aria-label", l.zh + " (" + l.en + ")");
     b.tabIndex = i === cur ? 0 : -1;
     b.style.setProperty("--c", l.c);
     b.style.setProperty("--on", l.on);
@@ -951,8 +945,8 @@ function paintLineHead() {
   const li = dkLine();
   setLine($("dk"), li);
   setLine($("ride"), li);
-  $("dz").textContent = OB_LINES[li].nm + "線";
-  $("de").textContent = LN_EN[li] + " line";
+  $("dz").textContent = OB_LINES[li].zh;
+  $("de").textContent = OB_LINES[li].en;
   $("dt").textContent = prettyDeck(deck.name);
   const ls = lessonStamps(deck, prog!);
   const got = stampsGot();
@@ -1159,7 +1153,7 @@ function impDone(d: Deck, upd: boolean) {
   $("imrt").innerHTML = '<span class="imz" lang="zh-TW"></span>' + '<i></i><span class="d"></span>'.repeat(k);
   $("imrt").querySelector(".imz")!.textContent = OB_LINES[li].zi;
   $("imrt").querySelector(".d")!.classList.add("c");
-  $("imdl").textContent = OB_LINES[li].nm + " line, " + prettyDeck(d.name) + (st ? ": station 01 next" : "");
+  $("imdl").textContent = OB_LINES[li].zh + ", " + prettyDeck(d.name) + (st ? ": station 01 next" : "");
   $("imdone").classList.remove("hid");
   $("imgo").onclick = async () => {
     await openDeck(d.id);

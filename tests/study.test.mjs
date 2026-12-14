@@ -175,7 +175,7 @@ test("Today: the line's route with its stamps, the word of the day, and all done
   });
   assert.equal(await page.isVisible("#ticket"), false, "today's limit is reached and nothing is due: no ticket");
   assert.match(await page.innerText("#today"), /All done for today/);
-  assert.match(await page.innerText("#tkln"), /柳綠 line/);
+  assert.match(await page.innerText("#tkln"), /淡水信義線/);
   assert.match(await page.innerText("#tkln"), /1 of 6 stamps/);
   assert.equal(await page.locator("#tdrl .rs.rs-ok").count(), 1, "Lesson 1 is stamped");
   assert.equal(await page.getAttribute("#tdrl .rs.rs-cur", "aria-current"), "step");

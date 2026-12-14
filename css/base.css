@@ -1,36 +1,45 @@
 /* LearnTW · Colour tokens, base elements, motion */
 /* ============ LearnTW · a trip round Taiwan by metro ============
-   each book is a metro line in a traditional colour, each lesson a station, the next lesson a ticket, a finished lesson
+   each book is a Taipei Metro line in its own colour, each lesson a station, the next lesson a ticket, a finished lesson
    a stamp. Cards (ticket, question card, sheets) are the only boxed surfaces; the rest sits on the paper. */
 /* ---------- tokens: the style guide (design canvas, "Style guide" board). Every colour has a light and dark pair. ----------
    paper = page background, card = cards/sheets, ink = text, empty = not-yet slots and off toggles.
-   --l1..--l6 = the six metro lines (books): 柳綠 藤黃 朱砂 石青 紫檀 墨. Text on a line colour is white, except on 藤黃 (ink).
-   --ln = the line colour of the screen (柳綠 until a screen sets its book's line); it is the only accent.
+   --l1..--l6 = the six Taipei Metro lines (books), src/metro.ts: 紅 R, 綠 G, 藍 BL, 橘 O, 黃 Y, 棕 BR. --lN-tx is the
+   line's colour for text on paper (yellow and orange are too light for text). Text on a line colour is --on-dk (white)
+   on red, green and blue and --on-lt (ink) on orange, yellow and brown; in dark mode both are dark.
+   --outl = the outline round transfer frames, cut-outs and the next-station ring: white in light mode, black in dark.
+   --ln = the line colour of the screen (the app's own green until a screen sets its book's line); it is the only accent.
+   --focus = keyboard focus rings, the same blue on every screen.
    --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
 :root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
-  --l1:#3a7765;--l2:#c99a2e;--l3:#b23a2c;--l4:#2a5d8f;--l5:#6b3a4a;--l6:#2e2d2a;--on-l2:#24231f;--l2-tx:#8a6414;
-  --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--l1);--seal-fg:var(--paper);
-  --ln:var(--l1);--ln-soft:#e3eee8;--on-ln:#fff;
+  --l1:#e3002c;--l2:#008659;--l3:#0070bd;--l4:#f8b61c;--l5:#ffdb00;--l6:#c48c31;
+  --l1-tx:#c8102e;--l2-tx:#007a50;--l3-tx:#005fa3;--l4-tx:#8f5f00;--l5-tx:#7a5e00;--l6-tx:#8a5e10;--on-dk:#fff;--on-lt:#24231f;--outl:#fff;
+  --focus:#2a5d8f;--ink-black:#2e2d2a;
+  --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ln);--seal-fg:var(--paper);
+  --ln:#3a7765;--ln-soft:#e3eee8;--on-ln:#fff;
   --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#736e64;
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
 :root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
-  --l1:#6fb39c;--l2:#d9ad55;--l3:#e0695a;--l4:#7fa8d6;--l5:#c98aa0;--l6:#c9c4b8;--on-l2:#131412;--l2-tx:#d9ad55;
-  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--l1);--seal-fg:var(--paper);
-  --ln:var(--l1);--ln-soft:#1f2d27;--on-ln:#131412;
+  --l1:#f0324b;--l2:#16a673;--l3:#2f8fdb;--l4:#f8b61c;--l5:#ffdb00;--l6:#d29c45;
+  --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
+  --focus:#7fa8d6;--ink-black:#c9c4b8;
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ln);--seal-fg:var(--paper);
+  --ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
-  --l1:#6fb39c;--l2:#d9ad55;--l3:#e0695a;--l4:#7fa8d6;--l5:#c98aa0;--l6:#c9c4b8;--on-l2:#131412;--l2-tx:#d9ad55;
-  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--l1);--seal-fg:var(--paper);
-  --ln:var(--l1);--ln-soft:#1f2d27;--on-ln:#131412;
+  --l1:#f0324b;--l2:#16a673;--l3:#2f8fdb;--l4:#f8b61c;--l5:#ffdb00;--l6:#d29c45;
+  --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
+  --focus:#7fa8d6;--ink-black:#c9c4b8;
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ln);--seal-fg:var(--paper);
+  --ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
 /* older names used across the style sheets, mapped onto the tokens above (retire them as each screen is rebuilt) */
 :root{--bg:var(--paper);--page:var(--card);--tx:var(--ink);--pencil:var(--empty);--bd:var(--rule);
   --ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--ln);--bad:var(--seal);--warn:var(--gold);
-  --indigo:var(--l4);--jade:var(--l1);--ochre:var(--l2-tx);
-  --ink-red:var(--seal);--ink-black:var(--l6);--ink-gold:var(--gold);--ink-indigo:var(--l6);--ink-plum:var(--seal);--ink-ochre:var(--gold);
+  --ink-red:var(--seal);--ink-gold:var(--gold);--ink-indigo:var(--ink-black);--ink-plum:var(--seal);--ink-ochre:var(--gold);
   --ease:cubic-bezier(.2,.75,.2,1)}
 
 /* ---------- base ---------- */

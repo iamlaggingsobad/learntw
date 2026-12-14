@@ -24,7 +24,7 @@ async function line(opts = {}) {
 
 test("the line page: header, stations, ticket with Depart above the side trips on one phone screen", async () => {
   const { page, context, errors } = await line();
-  assert.match(await page.innerText("#dz"), /柳綠線/);
+  assert.match(await page.innerText("#dz"), /淡水信義線/);
   assert.match(await page.innerText("#dsb"), /0 of 6 stamps · 40 words/);
   assert.equal(await page.locator("#lst .lm").count(), 6);
   assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
@@ -102,7 +102,7 @@ test("⋯ menu: line colour, rename, reset, delete and settings; the colour stic
   }
   await page.click("#dcol .sw-c >> nth=3");
   assert.equal(await page.evaluate(() => localStorage.getItem("line@d1")), "3");
-  assert.match(await page.innerText("#dz"), /石青線/);
+  assert.match(await page.innerText("#dz"), /中和新蘆線/);
   await page.keyboard.press("Escape");
   assert.ok(await page.isHidden("#dmenu"));
   assert.deepEqual(errors, []);
@@ -127,7 +127,7 @@ test("import: fields, line name and colour, then the new line", async () => {
   await page.waitForSelector("#imdone:not(.hid)");
   const id = await page.evaluate(async () => (await dbAll("decks"))[0].id);
   assert.equal(await page.evaluate((id) => localStorage.getItem("line@" + id), id), "4");
-  assert.match(await page.innerText("#imdl"), /紫檀 line, My line/);
+  assert.match(await page.innerText("#imdl"), /環狀線, My line/);
   await page.click("#imgo");
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => cur_()), "quiz");

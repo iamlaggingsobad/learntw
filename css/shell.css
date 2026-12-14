@@ -9,7 +9,7 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
 .tb .i{width:24px;height:24px}
 @media (hover:hover){.tb:hover{color:var(--ink)}}
 .tb[aria-current],.tb[aria-current]:hover{color:var(--ln);font-weight:700}
-.tb:focus-visible{outline:3px solid var(--l4);outline-offset:-3px}
+.tb:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 @media (min-width:1024px){
   html.tabs-on body{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
   html.tabs-on #pvbar{grid-column:1/-1}
@@ -100,7 +100,7 @@ html.preview .sp-bar i{background:#f6f4ee}
 #obplan .ob-o{background:var(--card);border:1.5px solid var(--rule);border-radius:12px}
 #obplan .ob-o:has(input:checked){border-color:var(--ln);background:var(--ln-soft)}
 .ob-o input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.ob-o:has(input:focus-visible){outline:3px solid var(--l4);outline-offset:-3px}
+.ob-o:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:-3px}
 .ob-bd{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:var(--c);color:var(--on);font:900 20px/1 var(--tc)}
 .ob-ot{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .ob-ot b{font-size:16.5px;line-height:1.3}

@@ -18,8 +18,8 @@ const TRIP_MAP: { pts: [number, number][]; lab: [number, number, "start" | "midd
 /* where lines meet */
 const TRIP_X: [number, number][] = [[142, 100], [296, 100], [296, 234], [142, 220], [142, 160], [296, 160], [142, 190]];
 const lineRegion = (li: number) => TRIP_MAP[li] ? TRIP_MAP[li].reg : "";
-/* a line's text colour: 藤黃 is too light for text on paper, so it has its own darker one */
-const lnTx = (li: number) => li === 1 ? "var(--l2-tx)" : "var(--l" + (li + 1) + ")";
+/* a line's colour for text on paper (yellow and orange are too light for text) */
+const lnTx = (li: number) => OB_LINES[li].tx;
 
 /* n points spread evenly along a polyline, half a gap in from each end (the ends are interchanges) */
 function alongLine(pts: [number, number][], n: number): [number, number][] {
@@ -75,12 +75,12 @@ function paintTripMap(lines: MapLine[], cur: number) {
     const lx = x - 92 >= 2 ? x - 92 : Math.min(x + 14, 358 - 80);
     s += `<circle cx="${f(x)}" cy="${f(y)}" r="11" style="fill:var(--l${cur + 1})" opacity=".25"/><circle class="tm-here" cx="${f(x)}" cy="${f(y)}" r="6.5" style="stroke:var(--l${cur + 1})"/>`
       + `<g class="tm-pin" transform="translate(${f(lx)} ${f(Math.max(0, y - 12))})"><rect width="78" height="24" rx="12"/><text x="39" y="16.5" text-anchor="middle">You are here</text></g>`;
-    where = " You are at station " + (here.at + 1) + " of " + here.st.length + " on the " + OB_LINES[cur].nm + " line, in the " + lineRegion(cur).toLowerCase() + ".";
+    where = " You are at station " + (here.at + 1) + " of " + here.st.length + " on the " + OB_LINES[cur].en + ", in the " + lineRegion(cur).toLowerCase() + ".";
   }
   TRIP_MAP.forEach((m, li) => {
     const [x, y, a] = m.lab;
-    s += `<text class="tm-lab" x="${x}" y="${y}" text-anchor="${a}" style="fill:${lnTx(li)}"${by.has(li) ? "" : ' opacity=".6"'}>${OB_LINES[li].nm}<tspan class="tm-reg"> ${m.reg}</tspan></text>`;
+    s += `<text class="tm-lab" x="${x}" y="${y}" text-anchor="${a}" style="fill:${lnTx(li)}"${by.has(li) ? "" : ' opacity=".6"'}>${OB_LINES[li].zh}<tspan class="tm-reg"> ${m.reg}</tspan></text>`;
   });
   box.innerHTML = `<svg viewBox="0 0 358 300" role="img">${s}</svg>`;
-  box.querySelector("svg")!.setAttribute("aria-label", "Map of the six lines round Taiwan." + (lines.length ? " Your lines: " + lines.map(l => OB_LINES[l.li].nm + " (" + l.name + ")").join(", ") + "." : "") + where);
+  box.querySelector("svg")!.setAttribute("aria-label", "Map of the six lines round Taiwan." + (lines.length ? " Your lines: " + lines.map(l => OB_LINES[l.li].en + " (" + l.name + ")").join(", ") + "." : "") + where);
 }
