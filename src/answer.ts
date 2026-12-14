@@ -316,6 +316,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
         }
       }, 1400);
     }
+    guideRight();
   }
 }
 

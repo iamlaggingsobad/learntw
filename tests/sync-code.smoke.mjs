@@ -15,7 +15,7 @@ if (!URL_) {
 after(closeBrowser);
 
 const skipNotes = () => {
-  Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v));
+  Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", tipx: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v));
 };
 
 test(`${URL_}: a sync code made on one device opens the same progress on another`, { timeout: 2 * 60_000 }, async () => {

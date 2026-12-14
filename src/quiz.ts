@@ -201,6 +201,7 @@ function next() {
   paintBack();
   flashDock();
   paintRide();
+  guideCard();
 }
 
 /* the card count: this card's number out of the ride's (a missed card comes back, so the ride can grow) */

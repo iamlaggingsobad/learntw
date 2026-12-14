@@ -113,6 +113,7 @@ interface DomIds {
   "sum-py": HTMLElementTagNameMap["small"];
   "sum-card": HTMLElementTagNameMap["small"];
   "sum-snd": HTMLElementTagNameMap["small"];
+  "sum-guide": HTMLElementTagNameMap["small"];
   "sum-sync": HTMLElementTagNameMap["small"];
   "sum-new": HTMLElementTagNameMap["small"];
   "sp-plan": HTMLElementTagNameMap["div"];
@@ -185,7 +186,18 @@ interface DomIds {
   "sp-new": HTMLElementTagNameMap["div"];
   "wnset": HTMLElementTagNameMap["section"];
   "wnl": HTMLElementTagNameMap["div"];
+  "sp-guide": HTMLElementTagNameMap["div"];
+  "gdl": HTMLElementTagNameMap["ol"];
+  "gdgo": HTMLElementTagNameMap["button"];
+  "gdtips": HTMLElementTagNameMap["button"];
+  "sp-g1": HTMLElementTagNameMap["div"];
+  "sp-g2": HTMLElementTagNameMap["div"];
+  "sp-g3": HTMLElementTagNameMap["div"];
+  "sp-g4": HTMLElementTagNameMap["div"];
+  "sp-g5": HTMLElementTagNameMap["div"];
+  "gdsync": HTMLElementTagNameMap["button"];
   "sp-help": HTMLElementTagNameMap["div"];
+  "sum-guide2": HTMLElementTagNameMap["small"];
   "setv": HTMLElementTagNameMap["p"];
   "setupd": HTMLElementTagNameMap["button"];
   "splash": HTMLElementTagNameMap["div"];

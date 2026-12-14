@@ -28,7 +28,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
     device: PHONE,
     init: () => {
       if (!localStorage.getItem("seenV")) {
-        Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
+        Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", tipx: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
       }
     },
   });

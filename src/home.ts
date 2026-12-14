@@ -558,6 +558,9 @@ async function home(to?: "trip") {
     $("ticket").classList.add("hid");
   }
   $("tkn").classList.toggle("hid", !$("tkn").textContent);
+  if (!$("ticket").classList.contains("hid")) {
+    guideTicket();
+  }
   if (!ds.length) {
     (["tdrt", "tdwd", "tdwk", "tdtr"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
@@ -1019,6 +1022,7 @@ function openRide() {
   r.className = "sheet ride";
   document.documentElement.classList.add("noscroll");
   setTimeout(() => $("rdx").focus(), 60);
+  guideModes();
 }
 function closeRide(now?: boolean) {
   const r = $("ride");

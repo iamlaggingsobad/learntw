@@ -6,7 +6,7 @@ const setSnap = () => {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!;
-      if (!/^(cl|gh|lastEdit|nwd|devId|stamps)/.test(k)) {
+      if (!/^(cl|gh|lastEdit|nwd|devId|stamps|tips|gread)/.test(k)) {
         o.push(k + "=" + localStorage.getItem(k));
       }
     }
@@ -20,7 +20,7 @@ let setCloseT = 0;
 
 /* Settings is one sheet of pages: the first page (account, look, goal, sounds, then a row per group) and a page per group.
    openSettings("sync") opens straight at a group's page. */
-type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help";
+type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5";
 let setPg: SetPage = "main";
 
 function setPage(pg: SetPage) {
@@ -36,6 +36,12 @@ function setPage(pg: SetPage) {
   $("setp").dataset.pg = pg;
   if (pg === "main") {
     paintSumm();
+  }
+  if (pg === "guide") {
+    paintGuide();
+  }
+  if (/^g\d$/.test(pg)) {
+    guideOpened(+pg.slice(1));
   }
   if (pg === "sync" && typeof paintAcct === "function") {
     paintAcct();
@@ -58,7 +64,7 @@ function setBack() {
   if (setPg === "main") {
     closeSettings();
   } else {
-    setPage(setPg === "code" ? "sync" : "main");
+    setPage(setPg === "code" ? "sync" : /^g\d$/.test(setPg) ? "guide" : "main");
   }
 }
 
@@ -69,6 +75,11 @@ function paintSumm() {
   $("sum-py").textContent = ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()] + " · tone colours " + (tcMode() === "off" ? "off" : "on");
   $("sum-card").textContent = ($("pk").checked ? "Pick the hanzi" : "Typing") + ($("sx").checked ? " · example sentence shown" : "");
   $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  {
+    const n = gdRead().length;
+    const t = n >= GD.length ? "All five read" : n ? n + " of 5 read" : "Five short reads, about a minute each";
+    $("sum-guide").textContent = $("sum-guide2").textContent = t;
+  }
   $("sum-new").textContent = document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "";
 }
 

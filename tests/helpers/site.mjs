@@ -131,6 +131,12 @@ export async function serveSite({ cloud = { api: "", googleClientId: "" } } = {}
 export async function openSite(site, { device = null, onlyFrom = null, init = null } = {}) {
   const b = await launch();
   const context = await b.newContext({ ...contextOptions(device), serviceWorkers: "allow" });
+  /* beginner tips off, as in openApp */
+  await context.addInitScript(() => {
+    try {
+      if (localStorage.getItem("tipx") == null) localStorage.setItem("tipx", "1");
+    } catch (e) {}
+  });
   if (init) {
     await context.addInitScript(init);
   }

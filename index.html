@@ -63,6 +63,7 @@
       <button class="snr" type="button" data-go="snd"><span class="zi" aria-hidden="true">音</span><span class="snr-t"><b>Sound</b><small id="sum-snd"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     <h3 class="sp-gh">App</h3>
     <nav class="sg sg-nav" aria-label="App">
+      <button class="snr" type="button" data-go="guide"><span class="zi" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="sync"><span class="zi" aria-hidden="true">同</span><span class="snr-t"><b>Sync and backup</b><small id="sum-sync">Account, backup file</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="new"><span class="zi" aria-hidden="true">新</span><span class="snr-t"><b>What’s new</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="help"><span class="zi" aria-hidden="true">助</span><span class="snr-t"><b>Help and about</b><small>Version, updates</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
@@ -144,7 +145,43 @@
     <div class="spg hid" id="sp-new" data-t="What’s new">
     <section class="sg" id="wnset"><div class="wnl" id="wnl"></div></section>
     </div>
-    <div class="spg hid" id="sp-help" data-t="Help and about">
+        <div class="spg hid" id="sp-guide" data-t="Beginner’s guide">
+    <p class="gd-i">Five short reads, about a minute each. Open it any time from Settings.</p>
+    <ol class="sg gd-l" id="gdl" aria-label="Chapters"></ol>
+    <button class="btn gd-go" type="button" id="gdgo"></button>
+    <button class="lnk gd-tp" type="button" id="gdtips">Show the first-ride tips again</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g1" data-t="How a ride works"><p class="gd-of">01 of 05</p>
+    <p class="gd-x">Each book is a metro line in its own colour, and each lesson is a station on it.</p>
+    <ol class="sg gd-s"><li><b>Today shows your ticket:</b> the next station, and how many words are waiting.</li><li><b>Press Depart.</b> Each card is one word: type what it asks for, then press Check.</li><li><b>Reach the end of the ride</b> and the station’s stamp goes on your ticket. A perfect ride also gets the red <span lang="zh-TW">滿分</span> seal.</li><li><b>Your stamps</b> are in Stamps, and every line is on the Trip map.</li></ol>
+    <button class="btn gd-nx" type="button" data-gnext="g2">Next: Typing pinyin and tones</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g2" data-t="Typing pinyin and tones"><p class="gd-of">02 of 05</p>
+    <p class="gd-x">Every syllable has a tone. Type it as a number after the syllable. The colours match the tone colours in the app.</p>
+    <ol class="sg gd-tn" aria-label="The five tones"><li><span class="gt-k">ma<b class="tn1">1</b></span><b class="gt-m tn1" lang="zh-TW">mā</b><span class="gt-d">High and flat</span><svg class="gt-c tn1" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 8H36"/></svg></li><li><span class="gt-k">ma<b class="tn2">2</b></span><b class="gt-m tn2" lang="zh-TW">má</b><span class="gt-d">Rising, like a question</span><svg class="gt-c tn2" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 19L36 5"/></svg></li><li><span class="gt-k">ma<b class="tn3">3</b></span><b class="gt-m tn3" lang="zh-TW">mǎ</b><span class="gt-d">Low, dips down</span><svg class="gt-c tn3" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 8Q14 28 36 6"/></svg></li><li><span class="gt-k">ma<b class="tn4">4</b></span><b class="gt-m tn4" lang="zh-TW">mà</b><span class="gt-d">Falling, short and firm</span><svg class="gt-c tn4" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 4L36 20"/></svg></li><li><span class="gt-k">ma<b class="tn5">5</b></span><b class="gt-m tn5" lang="zh-TW">ma</b><span class="gt-d">Light, no tone (or leave it off)</span><svg class="gt-c tn5" viewBox="0 0 40 24" aria-hidden="true"><circle cx="20" cy="13" r="4"/></svg></li></ol>
+    <section class="sg sgp gd-m"><h3>Two more things</h3><p>Type <b>v</b> for ü: <span lang="zh-TW">女</span> is nv<b class="tn3">3</b>.<br>Spaces are optional: lao3shi1 works too.</p></section>
+    <button class="btn gd-nx" type="button" data-gnext="g3">Next: Why words come back</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g3" data-t="Why words come back"><p class="gd-of">03 of 05</p>
+    <p class="gd-x">LearnTW shows a word again just before you would forget it.</p>
+    <ul class="sg gd-s"><li><b>Right:</b> it comes back later each time: 1 day, 4 days, 2 weeks, and so on.</li><li><b>Missed:</b> it comes back later in the same ride, and sooner after.</li><li><b>Needed a hint:</b> it comes back tomorrow.</li><li><b>Each day,</b> reviews come first, then new words from the next station.</li></ul>
+    <p class="gd-x sm">Change how this works in Settings, Study plan.</p>
+    <button class="btn gd-nx" type="button" data-gnext="g4">Next: Hanzi, pinyin or English</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g4" data-t="Hanzi, pinyin or English"><p class="gd-of">04 of 05</p>
+    <p class="gd-x">You choose what you type for each line, in Change ride on the line’s page.</p>
+    <ul class="sg gd-md"><li><b class="gd-z" lang="zh-TW">字</b><span><b>Hanzi</b>See the pinyin and meaning, type the characters. Needs a Chinese keyboard, or turn on Pick the hanzi.</span></li><li><b class="gd-z" lang="zh-TW">拼</b><span><b>Pinyin</b>See <span lang="zh-TW">老師</span>, type lao3 shi1.</span></li><li><b class="gd-z">A</b><span><b>English</b>See <span lang="zh-TW">老師</span>, type teacher.</span></li></ul>
+    <p class="gd-x sm">Pick more than one to type them together.</p>
+    <button class="btn gd-nx" type="button" data-gnext="g5">Next: Your account</button>
+    </div>
+    <div class="spg hid gd-pg" id="sp-g5" data-t="Your account"><p class="gd-of">05 of 05</p>
+    <p class="gd-x">Your words and progress are kept on this device. To keep them safe, and to use them on another phone or computer:</p>
+    <ul class="sg gd-s"><li><b>Sign in with Google,</b> or</li><li><b>Make a sync code:</b> one code links all your devices, no email needed.</li><li><b>Save a backup file</b> now and then.</li></ul>
+    <button class="ob gd-sy" type="button" id="gdsync">Open Sync and backup</button>
+    <button class="btn gd-nx" type="button" data-gnext="guide">Back to the guide</button>
+    </div>
+<div class="spg hid" id="sp-help" data-t="Help and about">
+    <nav class="sg sg-nav" aria-label="Help"><button class="snr" type="button" data-go="guide"><span class="zi" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide2">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     <div class="sab"><svg class="seal sab-s" aria-hidden="true"><use href="#logo"/></svg><b class="sab-zh" lang="zh-TW">學台灣</b><span class="sab-en">LearnTW</span><p class="sh-v" id="setv"></p>
       <button class="ob" id="setupd" type="button" data-i="reset">Check for updates</button></div>
     </div>
@@ -407,6 +444,7 @@
 <script src="js/changelog.js"></script>
 <script src="js/whats-new.js"></script>
 <script src="js/ios-tip.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/main.js"></script>
 </body></html>

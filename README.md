@@ -80,7 +80,7 @@ css/              styles, loaded in this order
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
   stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
-  overlays.css      stroke order, dialogs, toasts
+  overlays.css      stroke order, dialogs, toasts, Settings pages, beginner tips and guide
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
@@ -111,7 +111,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   draw.ts           "Draw after the answer": the ungraded stroke pad (and its stroke order) under each answer
   navigation.ts     Android / browser back button
   settings.ts       settings toggles, deck actions
-  settings-sheet.ts the Settings sheet: first page (account card, look, goal, sounds) and a page per group (Study plan, Pinyin and tones, Practice card, Sound, Sync and backup, What's new, Help and about)
+  settings-sheet.ts the Settings sheet: first page (account card, look, goal, sounds) and a page per group (Study plan, Pinyin and tones, Practice card, Sound, Sync and backup, What's new, Help and about, Beginner's guide)
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
@@ -122,6 +122,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
   shell.ts          tabs (Today, Trip, Stamps, Settings), banners, loading and error screens, first run
+  guide.ts          beginner's guide: first-ride tips with a spotlight, one-time tips (ticket, Change ride), Settings › Beginner's guide chapters
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -203,6 +204,7 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
+| `tests/guide.test.mjs` | Beginner's guide: the 4 first-ride tips show once, Skip tips turns them all off, the ticket and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
 | `tests/pwa.test.mjs` | The site as CI publishes it, service worker on: installs with no missing file, works offline, an installed copy updates (Update ready, old cache removed, What's new), a deploy missing a file keeps the old version working, sign-in and sync |
 | `tests/errors.test.mjs` | Error reports: sent once and counted, personal data removed (same rules as the server), at most five a visit, other sites' errors ignored |
