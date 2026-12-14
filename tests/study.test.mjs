@@ -209,7 +209,7 @@ test("B15: a session from the Today ticket ends back on Home", async () => {
   assert.equal(await screen(), "quiz");
   await page.evaluate(() => finishSession({ right: 1, total: 1 }));
   await page.waitForTimeout(300);
-  assert.match(await page.innerText("#again"), /Back to home/);
+  assert.equal(await page.innerText("#again"), "Home");
   await page.click("#again");
   await page.waitForTimeout(400);
   assert.equal(await screen(), "home", "Back from a Today session goes Home");
@@ -228,7 +228,7 @@ test("B15: a session from the book ends back on the book", async () => {
   assert.equal(await screen(), "quiz");
   await page.evaluate(() => finishSession({ right: 1, total: 1 }));
   await page.waitForTimeout(300);
-  assert.match(await page.innerText("#again"), /Back to deck/);
+  assert.equal(await page.innerText("#again"), "Back to book");
   await page.click("#again");
   await page.waitForTimeout(400);
   assert.equal(await screen(), "dk", "from the book it stays the book");

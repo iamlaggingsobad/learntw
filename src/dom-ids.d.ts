@@ -363,12 +363,21 @@ interface DomIds {
   "bktabs": HTMLElementTagNameMap["div"];
   "bkb": HTMLElementTagNameMap["div"];
   "done": HTMLElementTagNameMap["section"];
+  "dm": HTMLElementTagNameMap["h1"];
+  "dsub": HTMLElementTagNameMap["p"];
+  "dtix": HTMLElementTagNameMap["div"];
+  "dstub": HTMLElementTagNameMap["div"];
+  "dtk": HTMLElementTagNameMap["div"];
+  "dtt": HTMLElementTagNameMap["div"];
+  "dts": HTMLElementTagNameMap["div"];
   "dstamp": HTMLElementTagNameMap["div"];
-  "dm": HTMLElementTagNameMap["div"];
-  "dsub": HTMLElementTagNameMap["div"];
+  "dstats": HTMLElementTagNameMap["div"];
+  "dnext": HTMLElementTagNameMap["div"];
+  "dback": HTMLElementTagNameMap["div"];
   "dnew": HTMLElementTagNameMap["div"];
   "dmiss": HTMLElementTagNameMap["div"];
   "redo": HTMLElementTagNameMap["button"];
-  "nxt": HTMLElementTagNameMap["button"];
   "again": HTMLElementTagNameMap["button"];
+  "nxt": HTMLElementTagNameMap["button"];
+  "dgo": HTMLElementTagNameMap["button"];
 }

@@ -12,25 +12,152 @@ interface SessionResult {
   title?: string;
 }
 
+/* the stamp moment: the stamp comes down onto the ticket, lands (sound, a buzz, the ticket gives a little), then the
+   滿分 seal on a perfect ride. Reduced motion: the stamps fade in, nothing moves. Times in seconds from the screen
+   opening; HIT is when the stamp touches the paper (40% into the press animation). */
+const FIN = { at: .25, hit: .25, seal: .62 };
+
+/** the words of this ride that come back tomorrow (their next review falls before the end of tomorrow) */
+function backTomorrow(): Card[] {
+  if (!deck || !prog) {
+    return [];
+  }
+  const now = Date.now();
+  const end = sod() + 2 * DAY;
+  const m = sess.mk || sess.a;
+  const out: Card[] = [];
+  for (const i of seen) {
+    const r = typeof i === "number" ? getRec(prog, m, i) : null;
+    if (r && r.d > now && r.d <= end && deck.cards[i]) {
+      out.push(deck.cards[i]);
+    }
+  }
+  return out;
+}
+
 async function finishSession(o: SessionResult) {
   show_("done");
   const tot = o.total || 0;
-  /* the tone and measure word drills pick from choices: no "Practise again" (that types the words), no Perfect stamp */
+  /* the tone and measure word drills pick from choices: no "Practise again" (that types the words), no 滿分 seal */
   const drill = o.kind === "tone" || o.kind === "mw";
   const r = tot ? o.right / tot : 1;
-  const big = r >= .9 ? "優" : r >= .7 ? "好" : "加油";
-  const word = r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going";
+  const perfect = !drill && tot >= 5 && o.right === tot;
+  if (tot >= 10 && o.right === tot && !drill) {
+    award("perfect");
+  }
+  if (o.kind === "tone" && tot && o.right === tot) {
+    award("tone");
+  }
+  /* which station: the lesson of the ride's last card; arrived when its lesson stamp is new this ride */
+  const d = deck;
+  const g = (!drill && cur && cur.c.g) || "";
+  const num = lessonNum(g);
+  const li = d ? (deckLines.get(d.id) ?? lineOf(d, [d])) : 0;
+  setLine($("done"), li);
+  const nw = await checkStamps();
+  const lid = d && g ? "L:" + d.name + ":" + g : "";
+  const arrived = !!lid && nw.some(x => x.id === lid);
+  const ls = d && prog ? lessonStamps(d, prog) : [];
+  const here = ls.find(x => x.id === lid);
+  const stn = (g && lessonName(g, d)) || (d ? prettyDeck(d.name) : "");
+  /* the heading and the ticket */
+  const h = $("dm");
+  h.textContent = "";
+  const zh = document.createElement("span");
+  zh.lang = "zh-TW";
+  zh.className = "zh";
+  const big = arrived ? "到站" : r >= .9 ? "優" : r >= .7 ? "好" : "加油";
+  zh.textContent = big;
+  h.append(zh, " " + (arrived ? "You made it" : drill ? (o.title || "Drill done") : r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going"));
+  $("dsub").textContent = drill ? (tot ? o.right + " of " + tot + " right first try" : "")
+    : arrived ? (perfect ? "Every word right. Ticket stamped, plus the 滿分 seal." : "Your ticket got its stamp.")
+    : perfect ? "Every word right: the 滿分 seal." : "Ride done. " + (num ? "Keep riding to stamp " + stn + "." : "");
+  const stub = $("dstub");
+  stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
+  stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+  stub.querySelector("b")!.textContent = num ? pad2(num) : drill ? (o.kind === "tone" ? "聲" : "量") : "—";
+  stub.querySelector("small")!.textContent = num ? "Lesson " + num : d ? prettyDeck(d.name) : "";
+  $("dtk").innerHTML = arrived ? 'Arrived <span lang="zh-TW">到站</span>' : drill ? 'Side trip <span lang="zh-TW">支線</span>' : 'Toward <span lang="zh-TW">往</span>';
+  $("dtt").textContent = drill ? (o.kind === "tone" ? "Tone drill" : "Measure words") : stn;
+  $("dts").textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + " done" : "Station done")
+    : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
+  /* the stamp: the station's ring stamp in the line's colour on arrival (until it has a drawing), else the day's
+     ride stamp in ink; the 滿分 seal on top on a perfect ride */
   const ds = $("dstamp");
-  ds.innerHTML = stampSVG({ shape: "square", ink: r >= .7 ? "red" : "black", big, rot: -5 });
-  (ds.firstChild as SVGSVGElement).classList.add("press");
-  buzz(r >= .7 ? [14, 40, 22] : 10);
+  ds.className = "dstamp" + (arrived ? " arr" : "");
+  ds.innerHTML = arrived
+    ? stampSVG({ shape: "circle", ink: "var(--ln)", big: num ? (num <= 10 ? "第" + zhNum(num) + "站" : zhNum(num) + "站") : "到站", label: stn, date: fmtD(today()), rot: -8 })
+    : stampSVG({ shape: "circle", ink: "var(--ink)", big: "乘", label: "LearnTW", date: fmtD(today()), rot: -6 });
+  if (perfect) {
+    const sl = document.createElement("span");
+    sl.className = "fin-seal";
+    sl.setAttribute("role", "img");
+    sl.setAttribute("aria-label", "滿分, every word right");
+    sl.innerHTML = '<span lang="zh-TW">滿</span><span lang="zh-TW">分</span>';
+    ds.appendChild(sl);
+  }
+  ds.setAttribute("role", "img");
+  ds.setAttribute("aria-label", arrived ? "Stamp: " + stn : "Ride stamp, " + fmtD(today()));
+  const tix = $("dtix");
+  tix.classList.remove("thud");
+  void tix.offsetWidth;
+  tix.classList.add("thud");
   if (r >= .7) {
     sfx("done");
   }
-  sfx("stamp", .27);
-  $("dm").style.whiteSpace = "";
-  $("dm").textContent = word;
-  $("dsub").textContent = (o.title ? o.title + "\n" : "") + (tot ? o.right + " of " + tot + " right first try" : "");
+  sfx("press", FIN.at + FIN.hit);
+  setTimeout(() => buzz(arrived ? [22, 40, 14] : 14), (FIN.at + FIN.hit) * 1000);
+  if (perfect) {
+    sfx("seal", FIN.seal + FIN.hit * .8);
+    setTimeout(() => buzz(12), (FIN.seal + FIN.hit * .8) * 1000);
+  }
+  /* right, and the line's stamps so far */
+  const st = $("dstats");
+  st.innerHTML = '<div class="fin-n"><b></b><small>right</small></div>' + (ls.length ? '<div class="fin-n"><b></b><small></small></div>' : "");
+  st.querySelector("b")!.textContent = tot ? o.right + "/" + tot : "—";
+  if (ls.length) {
+    const nb = st.querySelectorAll("b")[1];
+    nb.textContent = ls.filter(x => x.ok).length + "/" + ls.length;
+    st.querySelectorAll("small")[1].innerHTML = '<span lang="zh-TW"></span> stamps';
+    st.querySelector("small span")!.textContent = OB_LINES[li].nm;
+  }
+  /* the next station, after an arrival */
+  const nx = $("dnext");
+  const nn = !drill && d && prog ? nextNew(d, prog, LS.get("mode", "h")) : null;
+  const ng = nn && nn.g !== g ? nn.g : "";
+  nx.classList.toggle("hid", !arrived || !ng);
+  if (arrived && ng) {
+    const n2 = lessonNum(ng);
+    nx.innerHTML = '<span class="fin-bd"><span lang="zh-TW"></span><b></b></span><div><small>Next station</small><b class="fin-nn"></b></div>';
+    nx.querySelector(".fin-bd span")!.textContent = OB_LINES[li].zi;
+    nx.querySelector(".fin-bd b")!.textContent = n2 ? pad2(n2) : "";
+    nx.querySelector(".fin-nn")!.textContent = lessonName(ng, d) || "";
+  }
+  /* the words that come back tomorrow */
+  const bk = drill ? [] : backTomorrow();
+  const bt = $("dback");
+  bt.classList.toggle("hid", !bk.length);
+  bt.textContent = "";
+  if (bk.length) {
+    const t = document.createElement("b");
+    t.textContent = bk.length === 1 ? "This one comes back tomorrow" : "These " + bk.length + " come back tomorrow";
+    const w = document.createElement("div");
+    w.className = "fin-w";
+    bk.slice(0, 12).forEach(c => {
+      const s = document.createElement("span");
+      s.lang = "zh-TW";
+      s.textContent = c.h;
+      s.title = [c.p, c.e].filter(Boolean).join(" · ");
+      w.appendChild(s);
+    });
+    if (bk.length > 12) {
+      const s = document.createElement("span");
+      s.className = "more";
+      s.textContent = "+" + (bk.length - 12);
+      w.appendChild(s);
+    }
+    bt.append(t, w);
+  }
   const ms = $("dmiss");
   ms.textContent = "";
   const mm = o.missed || [];
@@ -90,33 +217,41 @@ async function finishSession(o: SessionResult) {
     next();
   };
   {
-    $("again").innerHTML = ic("back") + (fromHome ? "Back to home" : "Back to deck");
+    $("again").textContent = fromHome ? "Home" : "Back to book";
     const nb = $("nxt");
     nb.classList.toggle("hid", !chain.length);
-    nb.innerHTML = ic("arrow") + "<span>Next deck (" + chain.length + " left)</span>";
+    nb.innerHTML = ic("arrow") + "<span>Next book (" + chain.length + " left)</span>";
+    /* Next station: Today works out the next ride; ride it when there is one, else stay on Today */
+    const go = $("dgo");
+    go.classList.toggle("hid", drill || !!chain.length);
+    go.onclick = async () => {
+      if (!fromHome) {
+        start();
+        return;
+      }
+      fromHome = false;
+      await home();
+      if (!$("ticket").classList.contains("hid")) {
+        $("allbtn").click();
+      }
+    };
   }
-  if (tot >= 10 && o.right === tot && !drill) {
-    award("perfect");
-  }
-  if (o.kind === "tone" && tot && o.right === tot) {
-    award("tone");
-  }
-  const nw = await checkStamps();
   const dn = $("dnew");
   dn.textContent = "";
-  const all = [...nw];
-  const g = stampsGot();
+  /* other new stamps (milestones, a whole book); the station's own is the big one on the ticket */
+  const all = nw.filter(x => x.id !== lid);
+  const gt = stampsGot();
   if (all.length) {
-    buzz([18, 70, 26]);
+    const t0 = perfect ? FIN.seal + .5 : FIN.at + .6;
     all.slice(0, 6).forEach((x, k) => {
-      const c = stampCell({ ...x, ok: true, date: g[x.id] || today() });
+      const c = stampCell({ ...x, ok: true, date: gt[x.id] || today() });
       c.querySelector("small")!.textContent = "New stamp!";
       (c.firstChild as SVGSVGElement).classList.add("press");
-      (c.firstChild as SVGSVGElement).style.animationDelay = (0.35 + k * .28) + "s";
+      (c.firstChild as SVGSVGElement).style.animationDelay = (t0 + k * .28) + "s";
       dn.appendChild(c);
-      sfx("stamp", .35 + k * .28 + .27);
+      sfx("press", t0 + k * .28 + .27);
     });
-    sfx("bell", .35 + Math.min(all.length, 6) * .28 + .25);
+    sfx("bell", t0 + Math.min(all.length, 6) * .28 + .25);
     if (all.length > 6) {
       const m = document.createElement("div");
       m.className = "scell";

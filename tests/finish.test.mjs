@@ -1,0 +1,104 @@
+/* The finish screen: the ticket gets its stamp, the 滿分 seal on a perfect ride, the words that come back tomorrow,
+   and the stamp sounds (recorded, cached with the icons). */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+/* a ride on Lesson 1; arrive: every word of the lesson learned (its stamp is earned now); back: how many of them come
+   back tomorrow (the rest in 4 days) */
+async function ride({ arrive = true, right = 7, total = 7, back = 3, reducedMotion } = {}) {
+  const o = await openApp(app, { reducedMotion });
+  await seed(o.page, { cards, local: { si: "0", aa: "0", ob: "1" } });
+  await startSession(o.page, "p");
+  await o.page.evaluate(async ([arrive, right, total, back]) => {
+    const g = cur.c.g;
+    const m = sess.mk || sess.a;
+    prog.m = prog.m || {};
+    prog.m[m] = prog.m[m] || {};
+    seen = new Set();
+    let k = 0;
+    deck.cards.forEach((c, i) => {
+      if (c.g === g) {
+        prog.m[m][i] = { b: arrive || k % 2 ? 2 : 0, d: Date.now() + (k < back ? 1.2 : 4) * 86400000, s: 1, r: 1, w: 0 };
+        seen.add(i);
+        k++;
+      }
+    });
+    await dbPut("prog", prog);
+    fromHome = true;
+    await finishSession({ right, total, missed: [] });
+  }, [arrive, right, total, back]);
+  await o.page.waitForTimeout(200);
+  return o;
+}
+
+test("arriving: the ticket is stamped, 滿分 on a perfect ride, the next station and tomorrow's words", async () => {
+  const { page, errors } = await ride();
+  assert.match(await page.innerText("#dm"), /到站 You made it/);
+  assert.match(await page.innerText("#dtk"), /Arrived/);
+  assert.equal(await page.innerText("#dtt"), "Lesson 1");
+  assert.equal(await page.getAttribute("#dstamp", "aria-label"), "Stamp: Lesson 1");
+  assert.equal(await page.locator("#dstamp .fin-seal").count(), 1, "滿分 seal");
+  assert.match(await page.innerText("#dnext"), /Next station\s+Lesson 2/);
+  assert.match(await page.innerText("#dback"), /These 3 come back tomorrow/);
+  assert.equal(await page.locator("#dback .fin-w span").count(), 3);
+  assert.match(await page.innerText("#dstats"), /7\/7\s+right/);
+  assert.equal(await page.locator("#dnew .scell").count(), 0, "the station's stamp isn't repeated below");
+  assert.equal(await page.isVisible("#dgo"), true);
+  assert.equal(await page.innerText("#again"), "Home");
+  assert.deepEqual(errors, []);
+});
+
+test("a ride that doesn't reach the station: the day's ride stamp, no seal when a word was missed", async () => {
+  const { page, errors } = await ride({ arrive: false, right: 5, back: 1 });
+  assert.match(await page.innerText("#dtk"), /Toward/);
+  assert.match(await page.innerText("#dts"), /of 7 words learned/);
+  assert.match(await page.getAttribute("#dstamp", "aria-label"), /^Ride stamp/);
+  assert.equal(await page.locator("#dstamp .fin-seal").count(), 0);
+  assert.equal(await page.isVisible("#dnext"), false);
+  assert.match(await page.innerText("#dback"), /This one comes back tomorrow/);
+  assert.deepEqual(errors, []);
+});
+
+test("nothing due tomorrow: no line for it; reduced motion: the stamps fade in, nothing moves", async () => {
+  const { page, errors } = await ride({ back: 0, reducedMotion: "reduce" });
+  assert.equal(await page.isVisible("#dback"), false);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#dstamp svg")).animationName), "fade");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#dtix")).animationName), "none");
+  assert.deepEqual(errors, []);
+});
+
+test("drills get no 滿分 seal and no Next station", async () => {
+  const { page, errors } = await ride();
+  await page.evaluate(() => finishSession({ right: 6, total: 6, kind: "mw", title: "Measure words" }));
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator("#dstamp .fin-seal").count(), 0);
+  assert.equal(await page.isVisible("#dgo"), false);
+  assert.match(await page.innerText("#dsub"), /6 of 6 right/);
+  assert.deepEqual(errors, []);
+});
+
+test("the stamp sounds load (recorded, CC0) and the press plays without errors", async () => {
+  const { page, errors } = await ride();
+  const r = await page.evaluate(async () => Promise.all(["sounds/stamp.mp3", "sounds/seal.mp3"].map(async (u) => {
+    const x = await fetch(u);
+    return x.ok && (await x.arrayBuffer()).byteLength > 1000;
+  })));
+  assert.deepEqual(r, [true, true]);
+  await page.evaluate(() => {
+    sfx("press");
+    sfx("seal", 0.2);
+  });
+  await page.waitForTimeout(300);
+  assert.deepEqual(errors, []);
+});

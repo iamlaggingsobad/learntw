@@ -6,7 +6,7 @@
    - dist/js/changelog.js (the app's What's new) is made from CHANGELOG.md (scripts/changelog.mjs).
    - dist/sw.js gets its lists filled in from what was built, so the service worker never caches a file that isn't
      published (v1.4.0) and never misses one: VERSION from app-version in index.html, CORE from the styles and
-     scripts index.html loads (and data/), STATIC from icons/ and vendor/.
+     scripts index.html loads (and data/), STATIC from icons/, vendor/ and sounds/.
    - Everything else the page needs is copied as it is. decks/ (200 MB) only with --decks: CI's publish step uses it;
      the tests serve decks/ straight from the repo. Cloudflare refuses files over 25 MiB and every book is bigger, so
      each book is cut into parts of DECK_PART bytes (Book1.apkg.1, .2, …), and decks/index.json says how many
@@ -39,7 +39,7 @@ export function buildId() {
 }
 /* the largest part of a book: under Cloudflare's 25 MiB limit for one file, with room to spare */
 export const DECK_PART = 20 * 1024 * 1024;
-const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data"];
+const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data", "sounds"];
 
 const files = async (dir) => (await readdir(join(ROOT, dir), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
 const exists = (p) => stat(p).then((s) => s.isFile(), () => false);
@@ -161,7 +161,7 @@ export async function build({ decks = false, out = DIST } = {}) {
 
   const data = (await files("data")).map((f) => "data/" + f);
   const core = ["./", "index.html", "manifest.json", ...styles, ...scripts, ...data];
-  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f)];
+  const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f), ...(await files("sounds")).map((f) => "sounds/" + f)];
   const sw = strip(fillSw(await readFile(join(ROOT, "src", "sw.ts"), "utf8"), { VERSION: "learntw-" + version, CORE: core, STATIC: libs }), "src/sw.ts");
   await writeFile(join(out, "sw.js"), sw);
 

@@ -1,6 +1,9 @@
-/* LearnTW · Sound effects, synthesised with Web Audio (no audio files: nothing to download, works offline).
+/* LearnTW · Sound effects, mostly synthesised with Web Audio (nothing to download, works offline).
    One vocabulary: wood and paper. A right answer is a rubber stamp landing, a wrong one a soft wooden tap,
-   a new stamp in the book gets a small temple-bell chime. Everything stays quiet and sits under the word audio. */
+   a new stamp in the book gets a small temple-bell chime. Everything stays quiet and sits under the word audio.
+   The stamp moment (the ticket stamped, the 滿分 seal) uses two short recorded wood knocks from Kenney's Impact
+   Sounds (CC0, sounds/; see THIRD_PARTY_NOTICES.md), cached with the icons; until they load, the synthesised stamp
+   plays instead. */
 const SFX = (() => {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
@@ -29,7 +32,37 @@ const SFX = (() => {
       d[i] = Math.random() * 2 - 1;
     }
     noise = n;
+    for (const k in SAMPLES) {
+      load(k);
+    }
     return ctx;
+  }
+  /* recorded sounds: name -> file, and the decoded audio once it has loaded */
+  const SAMPLES: Record<string, string> = { press: "sounds/stamp.mp3", seal: "sounds/seal.mp3" };
+  const buf: Record<string, AudioBuffer> = {};
+  function load(k: string): void {
+    fetch(SAMPLES[k]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
+      .then(a => new Promise<AudioBuffer>((ok, bad) => ctx!.decodeAudioData(a, ok, bad)))
+      .then(b => {
+        buf[k] = b;
+      })
+      .catch(() => {
+      });
+  }
+  function sample(k: string, t: number, gain: number, rate?: number): boolean {
+    const b = buf[k];
+    if (!b) {
+      return false;
+    }
+    const s = ctx!.createBufferSource();
+    const g = ctx!.createGain();
+    s.buffer = b;
+    s.playbackRate.value = rate || 1;
+    g.gain.value = gain;
+    s.connect(g);
+    g.connect(out!);
+    s.start(t);
+    return true;
   }
   /* browsers only allow sound after a tap: unlock on the first one */
   const unlock = () => {
@@ -78,7 +111,7 @@ const SFX = (() => {
     s.start(t, Math.random() * .3);
     s.stop(t + (a || .003) + dec + .05);
   }
-  const SOUNDS = {
+  const SOUNDS: Record<string, (t: number) => void> = {
     /* rubber stamp hitting paper: a soft body thump, the paper's slap, a tiny rattle of the handle */
     stamp(t: number) {
       tone(t, 150, "sine", .55, .16, 58);
@@ -111,6 +144,20 @@ const SFX = (() => {
     bell(t: number) {
       [[880, .12, 1.4], [1320, .05, .9], [2210, .035, .6], [2970, .02, .4]].forEach(([f, p, d]) => tone(t, f, "sine", p, d, 0, .003));
     },
+    /* the ticket stamped at the end of a ride: a wooden stamp coming down hard, with the paper's slap */
+    press(t: number) {
+      if (!sample("press", t, .16)) {
+        SOUNDS.stamp(t);
+        return;
+      }
+      hiss(t + .002, "lowpass", 1200, .7, .06, .05);
+    },
+    /* the 滿分 seal: a smaller, brighter knock */
+    seal(t: number) {
+      if (!sample("seal", t, .11, 1.18)) {
+        SOUNDS.stamp(t);
+      }
+    },
     /* session finished: three rising pentatonic notes, then the stamp */
     done(t: number) {
       [523.25, 659.25, 783.99].forEach((f, i) => {
@@ -120,7 +167,7 @@ const SFX = (() => {
     },
   };
   /* loudness of each sound, balanced on a phone speaker */
-  const MIX: Record<string, number> = { stamp: 4.5, wrong: 2.7, warn: 7, deal: 12, tick: 9, bell: 4.2, done: 3 };
+  const MIX: Record<string, number> = { stamp: 4.5, press: 4.5, seal: 4.5, wrong: 2.7, warn: 7, deal: 12, tick: 9, bell: 4.2, done: 3 };
   function play(name: string, delay?: number): void {
     if (!on() || !SOUNDS[name as keyof typeof SOUNDS]) {
       return;
@@ -138,7 +185,7 @@ const SFX = (() => {
     SOUNDS[name as keyof typeof SOUNDS](c.currentTime + .01 + (delay || 0));
   }
   return { play, preview: () => {
-      play("stamp");
+      play("press");
       play("bell", .35);
     } };
 })();

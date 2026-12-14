@@ -1,7 +1,7 @@
 /* LearnTW service worker: keeps the app working offline.
    VERSION, CORE and STATIC are filled in by the build (scripts/build.mjs) from what it built: VERSION from app-version
    in index.html, so a new version is a new cache; CORE and STATIC from the files themselves, so no file is ever missing.
-   Bump LIBS only when a library in vendor/ or an icon changes: those are kept across app updates, so a release
+   Bump LIBS only when a library in vendor/, an icon or a sound in sounds/ changes: those are kept across app updates, so a release
    doesn't download them again. Bump FONTS only when fonts/ changes (after `npm run fonts`). */
 /* TypeScript's lib types `self` as any kind of worker; this file only ever runs as a service worker */
 interface WorkerGlobalScope {
@@ -10,11 +10,11 @@ interface WorkerGlobalScope {
   addEventListener<K extends keyof ServiceWorkerGlobalScopeEventMap>(type: K, listener: (this: ServiceWorkerGlobalScope, ev: ServiceWorkerGlobalScopeEventMap[K]) => unknown): void;
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
-const LIBS = "learntw-libs-4";
+const LIBS = "learntw-libs-5";
 const FONTS = "learntw-fonts-3";
 /* the app itself (index.html, its styles and scripts, data/): cached on install */
 declare const CORE: string[];
-/* icons, and the import and stroke-order libraries (so adding a deck works offline): cached on install, kept in LIBS */
+/* icons, the stamp sounds, and the import and stroke-order libraries (so adding a deck works offline): cached on install, kept in LIBS */
 declare const STATIC: string[];
 /* the fonts (self-hosted in fonts/): the style sheet and the Latin slices are cached on install, kept in FONTS. Hanzi
    slices are cached as they are used: all of them would be several MB, and a phone only needs the ones its decks use. */

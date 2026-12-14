@@ -107,16 +107,28 @@ input[type=text].ans.r-bad,input[type=text].ans.r-warn{animation:shake .36s ease
 input[type=text].ans.r-ok{animation:pop .3s ease-out}
 .pick button.ok,.topt.ok{animation:pop .32s ease-out}
 .pick button.bad,.topt.bad{animation:shake .36s ease-out}
-.done>*{animation:rise .45s var(--ease) both}
-.done>#dm{animation-delay:.32s}
-.done>#dsub{animation-delay:.4s}
-.done>#dnew{animation-delay:.5s}
-.done>#dmiss{animation-delay:.6s}
-.done>.dock{animation-delay:.68s}
-.done>.dstamp{animation:none}
+/* the finish screen: the ticket arrives, the stamp comes down on it (a 620 ms press: lifted and tilted, it lands at 40%,
+   squashes, settles), the ticket gives a little at the hit, then the 滿分 seal; the rest rises after. Times match FIN in
+   src/session-end.ts. Reduced motion: the stamps fade in, nothing moves. */
+@keyframes press{
+  0%{transform:translate(18px,-46px) scale(1.55) rotate(-10deg);opacity:0;filter:drop-shadow(0 18px 10px rgba(0,0,0,.18))}
+  25%{opacity:1}
+  40%{transform:none;filter:none}
+  52%{transform:scale(.95)}
+  70%{transform:scale(1.02)}
+  100%{transform:none;opacity:1}}
+@keyframes give{
+  0%,100%{transform:none}
+  40%{transform:translateY(3px) scale(.994)}}
+.done .fin-h,.done #dtix{animation:rise .35s var(--ease) both}
+.done #dtix.thud{animation:rise .35s var(--ease) both,give .32s .5s ease-out both}
+.done .dstamp>svg{animation:press .62s .25s cubic-bezier(.3,.6,.4,1) both;transform-origin:50% 55%}
+.done .fin-seal{animation:press .5s .62s cubic-bezier(.3,.6,.4,1) both}
+.done>:is(#dstats,#dnext,#dback,#dnew,#dmiss,.dock){animation:rise .4s var(--ease) both;animation-delay:.75s}
 .bktabs button{transition:background .2s,color .2s,border-color .2s}
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{transition:none!important;animation:none!important}}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .done .dstamp>svg,.done .fin-seal{animation:fade .3s .15s both!important}}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 /* preview copy of the site (src/preview.ts): an ink 試營運 strip on top, under the status bar, with a hatched lower edge.
    Ink in light and dark, never a line colour, so it never looks like part of a line. */
