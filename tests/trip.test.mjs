@@ -101,8 +101,9 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await pan.locator(".tp-r button").nth(2).tap();
   assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
   assert.equal(await listFonts(), fonts0, "and with a station open");
-  assert.equal(await page.locator("#tmap .mm-pl").count(), 1, "one plate on the map: the station picked");
-  assert.equal(await page.locator("#tmap .mm-pl.here").count(), 0, "not a second one where you are");
+  assert.equal(await page.locator("#tmap .mm-pl").count(), 2, "two plates: the station picked and where you are");
+  assert.equal(await page.locator('#tmap .mm-st[data-st="beitou"] .mm-pl:not(.here)').count(), 1, "the picked one in its own look");
+  assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "and one, in the line's colour, where you are");
   /* the picked station's tag is lifted onto its plate, which hugs it: no ring or oval round it */
   const fit = await page.evaluate(() => {
     const pl = document.querySelector("#tmap .mm-pl .mm-pl-b").getBoundingClientRect();

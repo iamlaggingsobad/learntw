@@ -405,10 +405,10 @@ function mapSvg(mode: MMMode) {
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
     o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(16 * Math.max(1, fz * .8))}" class="mm-tap"/>`);
-    /* one highlight: the station picked, else the one you're at. Its marker lifts onto a plate that hugs its shape
-       (both tags of a change), white or black when picked, the line's colour where you are (picked or not); a soft glow round the
+    /* the station you're at and the one picked each get one highlight: the marker lifts onto a plate that hugs its
+       shape (both tags of a change), white or black when picked, the line's colour where you are; a soft glow round the
        plate and a paper edge keep it apart from a line of the same colour */
-    const lit = sid === tm.selSt || (sid === here && !tm.selSt);
+    const lit = sid === tm.selSt || sid === here;
     if (lit) {
       const col = sid === here ? lnFill(tm.cur) : "var(--ink)";
       const g = MM_GAP * fz;
