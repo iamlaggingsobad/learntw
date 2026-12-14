@@ -88,6 +88,9 @@
 .mm-end rect{stroke:var(--outl)}
 .mm-end text{font-family:var(--tc);font-weight:900;text-anchor:middle}
 .mm-st{cursor:pointer}
+/* a name under the map's buttons fades (fadeUnderCtl) */
+.mm-st .mm-z,.mm-st .mm-e{transition:opacity .15s}
+.mm-st.mm-under .mm-z,.mm-st.mm-under .mm-e{opacity:.12}
 .mm-tap{fill:transparent}
 .mm-tg,.mm-tn{font-family:var(--sans);text-anchor:middle;pointer-events:none}
 .mm-tg{font-weight:700}

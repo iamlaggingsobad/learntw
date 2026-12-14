@@ -487,6 +487,28 @@ function drawMap(force = false) {
   }
   const v = tm.view;
   svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
+  fadeUnderCtl();
+}
+
+let mmFadeQ = 0;
+
+/** a station name under the map's buttons fades, so neither the name nor the buttons are a jumble to read; a pan
+    brings it back. Checked once a frame however often the view moves. */
+function fadeUnderCtl() {
+  cancelAnimationFrame(mmFadeQ);
+  mmFadeQ = requestAnimationFrame(() => {
+    const box = $("tmap");
+    const keep = [...box.querySelectorAll<HTMLElement>(".mm-ctl, .mm-sw")].map(e => e.getBoundingClientRect());
+    if (!box.clientWidth || keep.some(k => !k.width)) {
+      // hidden: nothing has a place to compare yet, and the next draw checks again
+      return;
+    }
+    const over = (r: DOMRect) => keep.some(k => r.right > k.left - 4 && r.left < k.right + 4 && r.bottom > k.top - 4 && r.top < k.bottom + 4);
+    for (const g of box.querySelectorAll<SVGGElement>(".mm-st")) {
+      const ts = [...g.querySelectorAll<SVGTextElement>(".mm-z, .mm-e")];
+      g.classList.toggle("mm-under", ts.some(t => over(t.getBoundingClientRect())));
+    }
+  });
 }
 
 /** keeps the view on the map, between the whole map and close in, and the box's shape */
