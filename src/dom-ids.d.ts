@@ -47,7 +47,6 @@ interface DomIds {
   "i-stamp": SVGElementTagNameMap["symbol"];
   "i-wifi-off": SVGElementTagNameMap["symbol"];
   "logo": SVGElementTagNameMap["symbol"];
-  "logo-s": SVGElementTagNameMap["symbol"];
   "cdlg": HTMLElementTagNameMap["div"];
   "cdlgt": HTMLElementTagNameMap["b"];
   "cdlgb": HTMLElementTagNameMap["p"];
@@ -236,14 +235,16 @@ interface DomIds {
   "tkln": HTMLElementTagNameMap["button"];
   "ticket": HTMLElementTagNameMap["div"];
   "tksg": HTMLElementTagNameMap["div"];
-  "tkstub": HTMLElementTagNameMap["div"];
+  "tkfr": HTMLElementTagNameMap["div"];
   "tkk": HTMLElementTagNameMap["span"];
   "tkt": HTMLElementTagNameMap["b"];
   "tken": HTMLElementTagNameMap["span"];
+  "tklw": HTMLElementTagNameMap["div"];
+  "tklk": HTMLElementTagNameMap["small"];
   "tkl": HTMLElementTagNameMap["span"];
   "tks": HTMLElementTagNameMap["span"];
   "tkn": HTMLElementTagNameMap["small"];
-  "tkm": HTMLElementTagNameMap["div"];
+  "tkm": HTMLElementTagNameMap["span"];
   "allbtn": HTMLElementTagNameMap["button"];
   "tkbk": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];

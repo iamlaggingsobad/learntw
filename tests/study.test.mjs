@@ -140,7 +140,12 @@ test("a finished lesson moves the Today ticket on to the next lesson", async () 
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
   assert.match(await page.innerText("#tkt"), /^紅樹林$/);
-  assert.match(await page.innerText("#tks"), /^7 new words · about 7 min$/);
+  assert.match(await page.innerText("#tks"), /^7 new words$/);
+  assert.equal(await page.textContent("#tkm"), "7min", "the minutes on the stub");
+  /* the ticket runs from the station before (淡水, lesson 1) to the next (紅樹林); its stub carries the QR code */
+  assert.match(await page.innerText("#tkfr"), /淡水/);
+  assert.match(await page.innerText("#tklk"), /紅02/i);
+  assert.equal(await page.locator("#ticket .tk-qr").count(), 1);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => localStorage.getItem("lr_d1")), "B1L02|B1L02");
@@ -160,7 +165,9 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
 test("the Today ticket names the book and lesson its reviews come from, and what comes next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
   assert.equal(await page.innerText("#tkt"), "Lesson 1");
-  assert.match(await page.innerText("#tks"), /^7 to review · about 2 min$/);
+  assert.equal(await page.innerText("#tks"), "7 to review");
+  assert.equal(await page.textContent("#tkm"), "2min");
+  assert.ok(await page.locator("#ticket.no-from").count(), "a review has no From");
   assert.equal(await page.getAttribute("#tks", "title"), "ACICC Book 1, Lesson 1");
   assert.equal(await page.innerText("#tkn"), "Then new words: Lesson 2");
   assert.deepEqual(errors, []);

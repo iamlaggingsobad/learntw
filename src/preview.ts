@@ -117,7 +117,7 @@ function markPreview() {
   };
   document.querySelector(".tb-brand b")?.after(chip("pvlogo"));
   /* under "LearnTW" in the Today header, so it doesn't push the buttons on the right */
-  document.querySelector(".tdh-b>span")?.append(chip("pvtitle"));
+  document.querySelector(".tdh-n")?.append(chip("pvtitle"));
   document.body.prepend(bar);
 }
 markPreview();

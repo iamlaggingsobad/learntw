@@ -29,7 +29,7 @@
   --bt:#3a7765;--on-bt:#fff;
   /* stamp ink for the two yellow lines, deeper on white paper; --lm-t is what a landmark drawing's light fill mixes with */
   --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
-  --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--logo);--seal-fg:var(--paper);
+  --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#3a7765;--ln:#3a7765;--ln-soft:#e3eee8;--on-ln:#fff;--ln-tx:#3a7765;
   --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#736e64;
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
@@ -41,7 +41,7 @@
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
-  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--logo);--seal-fg:var(--paper);
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
@@ -54,7 +54,7 @@
   --l1-tx:#ff5468;--l2-tx:#2bb583;--l3-tx:#4da3e8;--l4-tx:#f8b61c;--l5-tx:#ffdb00;--l6-tx:#e0b060;--on-dk:#131412;--on-lt:#131412;--outl:#000;
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
-  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--logo);--seal-fg:var(--paper);
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
   --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
@@ -183,8 +183,8 @@ html:not(.preview) #pvbar,.pvchip{display:none}
 html.preview .pvchip{display:inline-flex;align-self:center;align-items:center;height:22px;padding:0 8px;margin-left:8px;border-radius:11px;background:#24231f;color:#ffd100;font-size:12px;line-height:1;vertical-align:middle;letter-spacing:0;white-space:nowrap}
 html.preview .pvchip.pvlogo{display:none}
 /* phone Today header: the chip sits under "LearnTW", clear of the buttons on the right */
-html.preview .tdh-b>span{display:inline-flex;flex-direction:column;align-items:flex-start;gap:5px}
-html.preview .tdh-b>span .pvchip{margin-left:0;align-self:flex-start}
+@media (max-width:1023px){html.preview .tdh-n{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px}
+html.preview .tdh-n .pvchip{margin-left:0;align-self:flex-start}}
 @media (min-width:1024px){#pvbar{padding-bottom:16px}#pvbar .pvw{display:inline}#pvbar .pv2{display:none}html.preview .pvchip.pvlogo{display:inline-flex}}
 html.preview .app{min-height:calc(100dvh - 52px - env(safe-area-inset-top))}
 html.preview .hd{padding-top:14px}

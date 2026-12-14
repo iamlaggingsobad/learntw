@@ -37,12 +37,12 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.equal(m.title, "LearnTW Next");
   assert.equal(m.iosTitle, "LearnTW Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
-  assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the name in the Today header");
+  assert.ok(await page.isVisible(".tdh-n .pvchip"), "on a phone a 試營運 Next chip sits by the name in the Today header");
   /* under "LearnTW", not beside it, where it ran into the streak on a phone */
   const [nm, ch] = await page.evaluate(() => {
     const g = document.createRange();
-    g.selectNodeContents(document.querySelector(".tdh-b>span").firstChild);
-    return [g.getBoundingClientRect(), document.querySelector(".tdh-b .pvchip").getBoundingClientRect()].map((r) => ({ top: r.top, bottom: r.bottom }));
+    g.selectNodeContents(document.querySelector(".tdh-n").firstChild);
+    return [g.getBoundingClientRect(), document.querySelector(".tdh-n .pvchip").getBoundingClientRect()].map((r) => ({ top: r.top, bottom: r.bottom }));
   });
   assert.ok(ch.top >= nm.bottom - 1, "the chip sits under LearnTW");
   assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");

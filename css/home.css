@@ -6,9 +6,10 @@
 .hd-t small{font-size:12.5px;margin-top:3px}
 .hd h1{flex:1;min-width:0;font-size:20px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hd h1 small{display:block;font-size:12.5px;font-weight:400}
-/* the logo: a tilted green seal with a bold 學 (#logo in index.html, drawn as a path so it needs no font) */
-.seal{display:block;width:46px;height:46px;flex:none}
-.seal.lg{width:104px;height:104px}
+/* the logo, as on the app icon: the six line colours across and a tilted seal with a bold 學 over them, dark on light
+   and light on dark (#logo in index.html, drawn as paths so it needs no font). 5:3, the seal about half its width */
+.seal{display:block;width:76px;height:auto;aspect-ratio:5/3;flex:none}
+.seal.lg{width:170px}
 
 /* ---------- section headings (Trip) ---------- */
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 4px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
@@ -18,28 +19,33 @@
 /* ---------- Today: the header (the name and streak on a phone; "Today" on a computer, the brand is in the sidebar) */
 #home{--ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ln-tx:var(--ln)}
 #home .lnk{color:var(--ln-tx)}
-.tdh{gap:10px;margin-bottom:8px;padding-bottom:14px}
-.tdh-b{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.tdh-b b{font:900 22px/1.2 var(--tc)}
-.tdh-b>span{font:600 15px/1 var(--sans);color:var(--mut)}
+/* a phone: the logo and the name on one row with the streak, words today and light/dark (canvas Today C); no band
+   behind it, the line you ride underlines it instead */
+.tdh{gap:8px;margin-bottom:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:2px;border-image:none}
+.tdh-b{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tdh-lg{display:block;flex:none;width:58px;height:35px;margin-left:-6px}
+.tdh .tdh-t{flex:none;display:block;font:700 22px/1.2 var(--sans);letter-spacing:-.01em;-webkit-line-clamp:unset;overflow:visible}
+.tdh-d{display:none}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
 /* the version chip shows only when an update is ready (the version itself is in Settings, Help and about) */
 .tdh-b .ver:not(.upd){display:none}
-.tdh .tdh-t{display:none}
-.tdh-s{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:14.5px;color:var(--mut)}
-.tdg{display:flex;align-items:center;gap:7px;min-height:24px;padding:0;border:0;background:none;color:var(--mut);font:500 13.5px/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
+.tdh-s{flex:none;display:flex;flex-direction:row;align-items:center;gap:12px;font-size:14px;color:var(--mut)}
+.tdh-k{display:flex;align-items:center;gap:3px;color:var(--ink);font:700 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.tdh-k:empty{display:none}
+.tdh-k .i{width:16px;height:16px;color:var(--gold)}
+.tdg{display:flex;align-items:center;gap:6px;min-height:36px;padding:0;border:0;background:none;color:var(--mut);font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 .tdg b{color:var(--ink);font-weight:700}
-.tdg .gl{width:56px;height:5px;background:var(--rule);border-radius:3px;overflow:hidden}
+.tdg .gl{width:38px;height:5px;background:var(--rule);border-radius:3px;overflow:hidden}
 .tdg .gl i{display:block;height:100%;background:var(--ln);border-radius:3px;transition:width .25s var(--ease)}
 .tdg-w{display:none}
-.tdg .mini-st{width:20px;height:20px;font-size:11px;margin-right:2px}
-.tdh .ib{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
+.tdg .mini-st{width:18px;height:18px;font-size:10px;margin-right:2px}
+.tdh .ib{width:40px;height:40px;margin-right:-8px;border-color:transparent;background:none;color:var(--mut)}
 .mini-st{position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:24px;margin-right:6px;color:var(--ink-red);font-size:13px;font-weight:700;line-height:1;transform:rotate(-6deg)}
 .mini-st::before{content:"";position:absolute;inset:0;border:2px solid currentColor;border-radius:4px;filter:url(#ink)}
 
 /* ---------- Today: one column on a phone; on a computer the ticket on top, side trips, this week and the word of
    the day on the left, the route on the right ---------- */
-.td{display:flex;flex-direction:column;gap:14px;width:100%;max-width:600px;margin:6px auto 0}
+.td{display:flex;flex-direction:column;gap:12px;width:100%;max-width:600px;margin:0 auto}
 .tcard{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:14px 16px}
 .tc-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tc-h h2{font-size:17px}
@@ -66,33 +72,60 @@
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ln)}
 
-/* Today's ticket is a platform sign (canvas MT5-Today-B): the line strip with where the train goes, the next station's
-   code tag, its name and the ride's minutes as the arrival countdown, then Depart under the sign. The card is drawn by
-   ::before behind the first two rows, so the buttons sit below it. */
-#ticket.sign{grid-template-columns:auto minmax(0,1fr) auto;row-gap:0;column-gap:0}
-#ticket.sign::before{content:"";grid-row:1/3;grid-column:1/-1;background:var(--card);border-radius:14px;box-shadow:var(--sh)}
-.sg-ln{grid-row:1;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:8px 14px;background:var(--ln);color:var(--on-ln);border-radius:14px 14px 0 0;font-size:14px;font-weight:700}
-.sg-ln b{font:900 15px/1.3 var(--tc)}
-.sg-ln span{opacity:.92}
-.sg-ln [lang]{font-family:var(--tc)}
-#ticket.sign .tix-l{grid-row:2;grid-column:1;align-self:start;padding:16px 0 14px 14px;background:none;color:var(--ln-tx);border-radius:0}
-#ticket.sign .tix-l::before,#ticket.sign .tix-l::after{display:none}
-#ticket.sign .tix-l:not(.has-tag) .tix-z{display:grid;place-items:center;width:46px;height:46px;border-radius:9px;background:var(--ln);color:var(--on-ln);font:900 24px/1 var(--tc)}
-#ticket.sign .tix-m{grid-row:2;grid-column:2;padding:14px 12px 14px;background:none;border:0;border-radius:0;box-shadow:none;gap:2px}
-#ticket.sign .tix-k{font-size:13px;font-weight:700;color:var(--ln-tx)}
-.sg-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
-#ticket.sign #tkt{font:900 calc(34px * var(--sz,1))/1.12 var(--tc);white-space:nowrap}
-#ticket.sign #tkt:not([lang]){font-size:26px;white-space:normal}
-.sg-en{font-size:17px;font-weight:600;color:var(--mut)}
 .sg-ls{font-size:14px;color:var(--mut)}
 .sg-ls span{color:var(--ink);font-family:var(--tc)}
-#ticket.sign #tks{font-size:14px}
-.sg-min{grid-row:2;grid-column:3;align-self:start;margin:16px 14px 0 0;padding-left:12px;border-left:1px solid var(--rule);text-align:center;display:flex;flex-direction:column}
-.sg-min:empty{display:none}
-.sg-min b{font-size:34px;font-weight:700;line-height:1;color:var(--ln-tx);font-variant-numeric:tabular-nums}
-.sg-min small{font-size:13px}
-#ticket.sign .tix-b{grid-row:3;grid-column:1/-1;margin-top:12px}
-#ticket.sign>*{position:relative}
+
+/* Today's ride ticket (canvas Today C): the line and where it's headed on a band; from the last station to the next;
+   the lesson and its words; a stub past the perforation with the code and the minutes; Depart under it like the gate */
+.tk{position:relative;border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh);overflow:hidden;animation:rise .42s var(--ease) both}
+.tk-t{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 12px;background:var(--ln);color:var(--on-ln);font-size:12.5px;white-space:nowrap}
+.tk-t .td-sq{width:18px;height:18px;border-radius:5px;background:var(--on-ln);color:var(--ln);font-size:10px}
+.tk-t b{font:700 13px/1 var(--tc)}
+.tk-t [lang]{font-family:var(--tc)}
+.tk-to2{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.tk-kd{margin-left:auto;letter-spacing:.04em;opacity:.92}
+.tk-m{display:flex}
+.tk-a{flex:1;min-width:0;padding:10px 12px 10px 14px}
+.tk-fr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:6px}
+.tk-ar{align-self:center;width:20px;height:20px;margin-top:12px;color:var(--mut)}
+.no-from .tk-fr{grid-template-columns:minmax(0,1fr)}
+.no-from .tk-from,.no-from .tk-ar{display:none}
+.tk-to{min-width:0;text-align:right}
+.no-from .tk-to{text-align:left}
+.tk-k{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.tk-k [lang]{font-family:var(--tc);letter-spacing:0}
+.tk-to .tk-k{color:var(--ln-tx);font-weight:700}
+.tk-from b,#tkt{display:block;font:700 calc(26px * var(--sz,1))/1.15 var(--tc);white-space:nowrap}
+#tkt{color:var(--ln-tx)}
+#tkt:not([lang]){font-size:22px;white-space:normal;overflow-wrap:anywhere}
+.tk-e{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.tk-to .tk-e{justify-content:flex-end}
+.no-from .tk-to .tk-e{justify-content:flex-start}
+.tk-e:empty{display:none}
+.tk-e .tag{width:auto;min-width:0;height:17px;padding:0 4px;border-width:1.5px;border-radius:4px;display:inline-flex;gap:1px;background:none}
+.tk-e .tag i,.tk-e .tag b{font-size:10.5px;font-weight:700}
+.tk-from .tag{--ln:var(--empty) !important;--ln-tx:var(--mut) !important}
+.tk-fd{display:flex;gap:14px;margin-top:9px;padding-top:8px;border-top:1px solid var(--rule)}
+.tk-fd>div{min-width:0}
+.tk-ls{flex:1}
+.tk-fd small{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.tk-fd span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tkl{font-family:var(--tc)}
+#tks{color:var(--ink);font-size:13px}
+#tkn{display:block;margin-top:6px;color:var(--mut);font-size:12.5px;line-height:1.35}
+#tkn.hid{display:none}
+.tk-s{position:relative;flex:none;width:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0;border-left:2px dashed var(--rule)}
+.tk-s::before,.tk-s::after{content:"";position:absolute;left:-10px;width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box}
+.tk-s::before{top:-10px}
+.tk-s::after{bottom:-10px}
+/* the code on the stub: a real QR code, on white so a phone can read it in dark mode too */
+.tk-qr{display:block;width:64px;height:64px}
+.tk-min{display:flex;align-items:baseline;gap:2px}
+.tk-min b{font:700 20px/1 var(--sans);font-variant-numeric:tabular-nums}
+.tk-min small{font-size:11px;font-weight:600;color:var(--mut)}
+.tk-b{display:flex}
+#ticket #allbtn{flex:1;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
+#ticket #tkbk{border:0;border-radius:0;background:var(--bt);color:var(--on-bt);border-left:1px solid color-mix(in srgb,var(--on-bt) 35%,transparent)}
 
 /* a station's code tag, as on the map and the official signs: the line's letters over the number */
 .tag{flex:none;display:inline-grid;grid-template-rows:1fr 1.2fr;place-items:center;width:34px;height:40px;padding:2px 0;border:2px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ln-tx);font-family:var(--sans);line-height:1;box-sizing:border-box}
@@ -111,7 +144,6 @@
 .z2{letter-spacing:-.04em}
 .tix-l .tix-z.z2{font-size:13px}
 .qbdg.nonum span.z2{font-size:10px}
-#ticket.sign .tix-l:not(.has-tag) .tix-z.z2{font-size:15px}
 .ln-bd.z2{font-size:11px}
 .bk-sq.z2{font-size:10.5px}
 .bkhd .bk-sq.z2{font-size:12px}
@@ -125,42 +157,52 @@
 /* the route: the line's stations, the done ones stamped */
 .td-rt{background:none;box-shadow:none;padding:0 4px}
 /* the line you ride, under the header: its square, its name in the line colour, the book and its stamps (canvas MT5-Today-B) */
-.td-ln{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:40px;min-width:0;margin:-6px 0 4px;padding:0 4px;border:0;background:none;color:var(--ink);text-align:left;font-size:15px;cursor:pointer}
-.td-sq{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--ln);color:var(--on-ln);font:900 11px/1 var(--tc)}
-.td-ln b{font:700 15px/1.2 var(--tc);color:var(--ln-tx)}
-.td-ln small{font-size:15px;color:var(--mut)}
+.td-ln{display:flex;align-items:center;gap:7px;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
+.td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
+.td-ln b{font:700 13px/1.2 var(--tc);color:var(--ln-tx)}
+.td-ln small{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
 .td-ln:hover b{text-decoration:underline}
 /* Coming up's header: the title and Open line, the link in the line colour */
-.td-rt .tc-h .lnk{color:var(--ln-tx);font-size:15px;font-weight:700;text-decoration:none}
-.rt{list-style:none;margin:4px 0 0;padding:0}
-.rs{position:relative;display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;align-items:center;min-height:66px}
-.rs::after{content:"";position:absolute;left:13px;top:calc(50% + 8px);height:calc(100% - 16px);width:4px;background:var(--rule);border-radius:2px}
-.rs.rs-ok::after{background:var(--ln)}
+.td-rt .tc-h .lnk{color:var(--ln-tx);font-size:13px;font-weight:700;text-decoration:none}
+.td-rt .tc-h h2,.td-wk .tc-h h2{font-size:16px}
+.rt{list-style:none;margin:2px -8px 0;padding:0}
+.rs{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 38px;align-items:center;column-gap:10px;min-height:54px;padding:0 8px;border-radius:12px}
+/* the line runs through the middle of the codes, from each one down to the next */
+.rs::after{content:"";position:absolute;left:21px;top:50%;height:100%;width:4px;background:var(--ln);border-radius:2px}
 .rs:last-child::after,.rs:nth-child(5)::after{display:none}
-.rs-d{position:relative;z-index:1;width:16px;height:16px;margin-left:7px;border-radius:50%;border:3px solid var(--rule);background:var(--paper);box-sizing:border-box}
-.rs.rs-ok .rs-d{background:var(--ln);border-color:var(--ln)}
-.rs.rs-cur .rs-d{width:22px;height:22px;margin-left:4px;border:5px solid var(--ln)}
-.rs-n{font-size:15px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
-.rs.rs-ok .rs-n,.rs.rs-cur .rs-n{color:var(--ln-tx)}
+.rs>.tag,.rs-n{position:relative;z-index:1;justify-self:center}
+.rs .tag{width:auto;min-width:24px;height:28px;padding:1px 2px;border-width:2px;border-radius:6px;background:var(--paper)}
+.rs .tag i{font-size:8.5px}
+.rs .tag b{font-size:12px}
+.rs .tag.solo b{font-size:11px}
+.rs .tag.ok{background:var(--ln)}
+.rs.rs-fut .tag{border-color:var(--empty);color:var(--mut)}
+.rs-n{display:grid;place-items:center;min-width:24px;height:28px;border:2px solid var(--ln);border-radius:6px;background:var(--paper);font-size:12px;font-weight:700;color:var(--ln-tx);font-variant-numeric:tabular-nums}
+.rs.rs-ok .rs-n{background:var(--ln);color:var(--on-ln)}
+.rs.rs-fut .rs-n{border-color:var(--empty);color:var(--mut)}
+/* the next station: its row tinted, its code lifted onto the line's colour with a soft glow, as on the map */
+.rs.rs-cur{background:var(--ln-soft)}
+.rs.rs-cur .tag,.rs.rs-cur .rs-n{background:var(--ln-soft);transform:scale(1.08);box-shadow:0 0 0 1.5px var(--ln-soft),0 0 0 3.5px var(--ln),0 0 0 5.5px color-mix(in srgb,var(--ln) 24%,transparent),0 0 0 7.5px color-mix(in srgb,var(--ln) 13%,transparent),0 0 0 9.5px color-mix(in srgb,var(--ln) 6%,transparent)}
+.rs.rs-cur .st-zh{color:var(--ln-tx)}
 .rs-t{min-width:0;display:flex;flex-direction:column}
-.rs-t b{font:700 19px/1.25 var(--tc)}
-.rs.rs-fut .rs-t b,.rs.rs-fut .st-zh{color:var(--mut)}
-.rs .tag{justify-self:start}
-.rs .tag+.rs-t{padding-left:10px}
-.rs-t small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs svg{width:54px;height:54px}
-.rs-r{width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--empty)}
-.rs.rs-cur .rs-r{border:2px dashed var(--ln)}
-.rs-nx{display:none}
+.rs .st-nm .st-zh{font-size:calc(16px * var(--sz,1))}
+.rs .st-en{font-size:12.5px}
+.rs.rs-fut .rs-t b,.rs.rs-fut .st-zh{color:var(--ink)}
+.rs-t small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs svg{width:38px;height:38px}
+.rs-r{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px dashed var(--empty);opacity:.8;box-sizing:border-box}
+.rs.rs-cur .rs-r{border-color:var(--ln-tx);opacity:1}
+.rs-nx{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ln-tx);letter-spacing:.02em}
 .rs:nth-child(n+6){display:none}
 
 /* the word of the day */
-.td-wd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"h p a" "h e a";align-items:center;column-gap:14px;row-gap:1px}
+.td-wd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"h p a" "h e a";align-items:center;column-gap:12px;row-gap:0;padding:10px 12px 10px 14px;border:1px solid var(--rule);box-shadow:none}
 .wd-k{display:none;grid-area:k}
-.wd-h{grid-area:h;font:900 28px/1.1 var(--tc)}
-.wd-p{grid-area:p;font-size:16px;font-weight:600}
-.wd-e{grid-area:e;font-size:14px;color:var(--mut)}
-.wd-a{grid-area:a;width:44px;height:44px;border:0;border-radius:50%;background:var(--ln-soft);color:var(--ln-tx)}
+.wd-h{grid-area:h;font:700 24px/1.1 var(--tc)}
+.wd-p{grid-area:p;font-size:15px;font-weight:600}
+.wd-e{grid-area:e;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-k2{color:var(--ln-tx);font-weight:600}
+.wd-a{grid-area:a;width:40px;height:40px;border:0;border-radius:50%;background:var(--ln-soft);color:var(--ln-tx)}
 
 /* this week: four numbers, then the week (it opens out to the whole calendar) */
 .td-ws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 10px}
@@ -192,9 +234,10 @@
 
 @media (min-width:1024px){
   .tdh{padding-top:max(26px,env(safe-area-inset-top))}
-  .tdh-b{display:none}
-  .tdh .tdh-t{display:block;flex:1;font-size:32px;line-height:1.2}
-  .tdh-s{flex-direction:row;align-items:center;gap:14px}
+  .tdh-lg,.tdh-n{display:none}
+  .tdh-d{display:inline}
+  .tdh .tdh-t{font-size:32px;line-height:1.2}
+  .tdh-s{gap:14px}
   .tdg{font-size:15px;gap:12px}
   .tdg .gl{width:120px;height:8px;border-radius:4px}
   .tdg-w{display:inline}
@@ -203,21 +246,17 @@
      are on the map on the right; side trips and the week under both. The row of Coming up takes what the map leaves. */
   .td{display:grid;grid-template-columns:520px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto auto;grid-template-areas:"ln ln" "tix mp" "today mp" "wd mp" "rt mp" "tr tr" "wk wk";gap:14px 28px;margin-top:14px;align-items:start}
   .td-ln{grid-area:ln}
-  .tix{grid-area:tix;grid-template-columns:142px minmax(0,1fr) auto}
+  .tk{grid-area:tix}
+  /* the line page's ticket keeps its wide layout */
+  .tix{grid-template-columns:142px minmax(0,1fr) auto}
   .tix-l b{font-size:56px}
   .tix-z{font-size:26px}
   .tix-l small{font-size:13px}
   .tix-m{padding:24px 26px;border-radius:0;box-shadow:none}
-  #tkt{font-size:50px}
-  /* the sign is the phone's, with Depart under it */
-  #ticket.sign{box-shadow:none}
-  #ticket.sign .tix-b{padding:0;background:none;border-radius:0;min-width:0}
-  /* a computer has room for Change ride beside Depart (the phone keeps it on the line page) */
-  #ticket.sign .tix-b{flex-direction:row}
-  #ticket.sign #allbtn{flex:1}
-  #tkbk{display:flex;min-height:48px}
   .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
   .tix{box-shadow:var(--sh);border-radius:14px}
+  /* a computer has room for Change ride beside Depart (the phone keeps it on the line page) */
+  #tkbk{display:flex;min-height:46px}
   #today{grid-area:today}
   .td-tr{display:block;grid-area:tr}
   .td-rt{grid-area:rt}
@@ -228,7 +267,6 @@
   .td-mpb svg{display:block;width:100%;height:100%}
   .rs:nth-child(n+6){display:grid}
   .rs:nth-child(5):not(:last-child)::after{display:block}
-  .rs-nx{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--ln-tx)}
   .td-wk{grid-area:wk;align-self:stretch}
   .td-ws{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
   .ws b{font-size:24px}
