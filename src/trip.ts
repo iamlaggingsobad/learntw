@@ -602,6 +602,8 @@ function paintWhere() {
   box.innerHTML = '<svg role="img" aria-label="The map round the station you\'re at"><g class="mm-g">' + mapSvg(modeAt(1)) + "</g></svg>";
   box.querySelector("svg")!.setAttribute("viewBox", [x - w / 2, y - h / 2, w, h].map(f1).join(" "));
 }
+/* here and not in home.js, which loads first: a size change can come before this script has run */
+new ResizeObserver(() => paintWhere()).observe($("tdmpb"));
 
 /* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map */
 function mapGestures(svg: SVGSVGElement) {

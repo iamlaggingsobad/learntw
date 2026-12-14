@@ -300,8 +300,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   }
 }
 
-/* Where you are (a computer's Today): drawn again when its box changes size; it and its link open Trip */
-new ResizeObserver(() => paintWhere()).observe($("tdmpb"));
+/* Where you are (a computer's Today): it and its link open Trip. trip.js, loaded after this, redraws it when its box changes size */
 $("tdmpb").onclick = $("tdmpo").onclick = () => trip();
 
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
@@ -674,7 +673,10 @@ async function home(to?: "trip") {
   await stampsReady;
   paintRoute(rideD, P.get(rideD.id)!, rideG, li);
   $("tdmp").classList.remove("hid");
-  paintWhere();
+  /* trip.js may not have run yet on the first paint: its size watcher draws the map then */
+  if (typeof paintWhere === "function") {
+    paintWhere();
+  }
   if ($("ticket").classList.contains("hid")) {
     /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
     const ls = lessonStamps(rideD, P.get(rideD.id)!);
