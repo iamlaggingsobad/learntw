@@ -137,6 +137,8 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
   });
   await page.goto(at || app.url);
   await page.waitForFunction(() => typeof home === "function");
+  /* and the first screen is drawn (Today, or the first run): otherwise it can replace a screen the test opened */
+  await page.waitForFunction(() => typeof appReady === "undefined" || appReady);
   return { page, context, errors };
 }
 
