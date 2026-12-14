@@ -329,7 +329,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : (next && !station ? "Next · " : "") + (o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : (next && !station ? "Next · " : "") + (o.hint || (o.prog && (o.prog.l || next) ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
   d.setAttribute("role", "img");
   if (sp) {
     d.querySelector("b")!.lang = "zh-TW";
@@ -390,9 +390,9 @@ async function openBook(target?: string | null) {
     const n = (st.length ? st : items).filter(own).length;
     const of = (st.length ? st : items).length;
     const nx = st.find(o => !own(o));
-    // milestones: the one you're closest to, by how far along it is
+    // milestones: the one you're closest to, by how far along it is; with none started, the first still to earn
     const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
-    const mnx = st.length ? undefined : items.filter(o => !own(o) && near(o) > 0).sort((a, b) => near(b) - near(a))[0];
+    const mnx = st.length ? undefined : items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0];
     if (li != null) {
       setLine($("book"), li);
     }

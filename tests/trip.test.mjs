@@ -27,7 +27,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
   const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone());
   await page.evaluate(() => trip());
-  await page.waitForTimeout(400);
+  // the map draws once it has its size, a frame or two later on a slow phone
+  await page.waitForSelector("#tmap[data-mode]");
   assert.equal(await page.innerText("#trc"), "1 of 6 stamps");
   assert.equal(await page.isVisible("#tmap svg"), true, "the map shows");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "it opens close in, with station tags");
@@ -163,7 +164,8 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.equal(await page.locator("#bkb .bkcell.no svg.st").count(), 0, "no pencil stamps");
   assert.equal(await page.locator("#bkb .bkcell.mnx").count(), 1, "one next milestone");
   assert.match(await page.locator("#bkb .bkcell.mnx small").innerText(), /^Next · \d+ of \d+/);
-  assert.ok(await page.locator("#bkb .bkcell.no .ms-arc").count() >= 1, "progress shows");
+  const started = await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones" && !o.ok && !stampsGot()[o.id] && o.prog && o.prog.l > 0).length);
+  assert.equal(await page.locator("#bkb .bkcell.no .ms-arc").count(), started, "an arc on each one started");
   assert.deepEqual(errors, []);
   await context.close();
 });

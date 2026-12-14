@@ -68,6 +68,9 @@ test("More books: each book as the line it opens, as a list or as tiles (kept)",
   assert.match(await row.locator(".due").textContent(), /^\d+ MB · Songshan-Xindian Line$/);
   assert.equal(await row.locator("button").getAttribute("aria-label"), "Install ACICC Book 2");
   assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), false, "a list at first");
+  // the list sits on the Trip page
+  await page.evaluate(() => trip());
+  await listed(page);
   await page.click('#ghnew .gh-vw [data-v="tiles"]');
   assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true);
   assert.equal(await page.evaluate(() => localStorage.getItem("ghView")), "tiles");
