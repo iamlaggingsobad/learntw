@@ -116,9 +116,10 @@ async function finishSession(o: SessionResult) {
   /* the stamp: the station's landmark stamp in the line's colour on arrival (its 第N站 ring stamp while it has no drawing), else the day's
      ride stamp in ink; the 滿分 seal on top on a perfect ride */
   const ds = $("dstamp");
+  const stInk = sp && sp.li < METRO_LINES.length ? "var(--l" + (sp.li + 1) + "-st, var(--l" + (sp.li + 1) + "))" : "var(--ln)";
   ds.className = "dstamp" + (arrived ? " arr" : "");
   ds.innerHTML = arrived
-    ? lmStamp(sp, "var(--ln)", stationBig(num || 0), -8) || stampSVG({ shape: "circle", ink: "var(--ln)", big: stationBig(num || 0), label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 })
+    ? lmStamp(sp, stInk, stationBig(num || 0), -8) || stampSVG({ shape: "circle", ink: stInk, big: stationBig(num || 0), label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 })
     : stampSVG({ shape: "circle", ink: "var(--ink)", big: "乘", label: "LearnTW", date: fmtD(today()), rot: -6 });
   if (perfect) {
     const sl = document.createElement("span");

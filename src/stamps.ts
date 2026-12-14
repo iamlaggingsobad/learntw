@@ -287,7 +287,8 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   if (own) {
     d.innerHTML = '<span class="bk-st"></span>';
     const st = d.firstElementChild as HTMLElement;
-    const ink = "var(--l" + (li! + 1) + ")";
+    // the line's stamp ink: its colour, a deeper shade for the two yellow lines on white paper (--l4-st, --l5-st)
+    const ink = "var(--l" + (li! + 1) + "-st, var(--l" + (li! + 1) + "))";
     st.innerHTML = station
       ? lmStamp(sp, ink, stationBig(o.num || 0), o.rot) || stampSVG({ shape: "circle", ink, big: stationBig(o.num || 0), label: name, rot: o.rot })
       : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
