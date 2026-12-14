@@ -44,7 +44,7 @@ test("a station tap rides only that station; a second tap goes back to all", asy
   await page.click("#lst .lm >> nth=2");
   await page.waitForTimeout(200);
   assert.deepEqual(await page.evaluate(() => lr), ["B1L03", "B1L03"]);
-  assert.match(await page.innerText("#dkt"), /竹圍/, "Book 1 lesson 3 is 竹圍");
+  assert.match(await page.innerText("#dkt"), /北投/, "Book 1 lesson 3 is 北投");
   assert.match(await page.innerText("#dkk"), /Your ride/);
   await page.click("#lst .lm.cur");
   await page.waitForTimeout(200);

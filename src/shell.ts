@@ -271,11 +271,8 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
 /* the line picked tints the first run, and the button boards it */
 function obBoard() {
   setLine($("ob"), obLine);
-  $("ob2n").textContent = "";
-  const z = document.createElement("span");
-  z.lang = "zh-TW";
-  z.textContent = OB_LINES[obLine].zh;
-  $("ob2n").append("Board ", z);
+  // one text node: a span would be its own flex item in the button and break the line
+  $("ob2n").textContent = "Board " + OB_LINES[obLine].zh;
 }
 /* where you get on (MT9-First-Start): the first station, or a later one when you already know some lessons */
 function obOn() {
@@ -329,11 +326,7 @@ function obOnTags() {
     r.querySelector(".ob-tg")!.textContent = k + 2 < obFrom ? "Skipped" : k + 2 === obFrom ? "Start here" : "";
   });
   const sp = metroStopAt(obLine, obFrom)!;
-  $("obonn").textContent = "";
-  const z = document.createElement("span");
-  z.lang = "zh-TW";
-  z.textContent = sp.zh;
-  $("obonn").append("Get on at ", z);
+  $("obonn").textContent = "Get on at " + sp.zh;
 }
 /* the first ticket: the station you get on at, on the line picked, at the pace picked */
 function obTicket() {

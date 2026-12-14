@@ -267,15 +267,8 @@ async function finishSession(o: SessionResult) {
     /* Next station: Today works out the next ride; ride it when there is one, else stay on Today */
     const go = $("dgo");
     go.classList.toggle("hid", drill || !!chain.length);
-    go.textContent = "";
-    if (arrived && sn) {
-      const z = document.createElement("span");
-      z.lang = "zh-TW";
-      z.textContent = sn.zh;
-      go.append("Ride to ", z);
-    } else {
-      go.textContent = "Next station";
-    }
+    // one text node: a span would be its own flex item in the button and break the line
+    go.textContent = arrived && sn ? "Ride to " + sn.zh : "Next station";
     go.onclick = async () => {
       if (!fromHome) {
         start();

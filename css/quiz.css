@@ -385,11 +385,17 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 #quiz .prompt ruby{padding:0 .04em}
 /* short phones (an iPhone 13 in Safari): tighter, so the answer box stays above the buttons with More help open (B12) */
 @media (max-width:1023px) and (max-height:760px){
-  #quiz .top.qtop{padding-top:max(8px,env(safe-area-inset-top));gap:8px}
-  .qtrack{margin-top:16px}
+  /* the ride's header in less room: no names under the track (the station is named above it), smaller tags and train */
+  #quiz .top.qtop{gap:6px;margin-bottom:4px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}
+  .qtrack{margin-top:6px}
+  .qt-n{display:none}
+  .qtrack .tag{width:24px;height:26px}
+  .qtrack .tag i{font-size:8.5px}
+  .qtrack .tag b{font-size:12px}
+  .qtrack .lsq{width:26px;height:26px;font-size:14px}
   #quiz .stage{gap:10px;padding-top:2px}
   #quiz .slip{min-height:0;gap:6px;padding:12px 14px 16px}
-  #quiz .prompt{font-size:60px}
+  #quiz .prompt{font-size:56px}
   #quiz .prompt.small{font-size:26px}
   .qask{margin-bottom:4px;font-size:15px}
   #quiz input[type=text].ans{height:52px}
