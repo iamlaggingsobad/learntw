@@ -115,7 +115,7 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);
   assert.equal(await page.locator("#bkb .bkcell").first().locator(".bk-seal").count(), 1, "滿分 seal on station 1");
   assert.match(await page.locator("#bkb .bkcell").first().innerText(), /淡水\s+Dec 1 · 滿分/);
-  assert.match(await page.locator("#bkb .bkcell:nth-child(2)").innerText(), /02\s+紅樹林\s+Next stop/);
+  assert.match(await page.locator("#bkb .bkcell:nth-child(2)").innerText(), /R27\s+紅樹林\s+Next stop/);
   /* every stamp the catalog says is earned shows earned in its group */
   const want = await page.evaluate(async () => {
     const g = stampsGot();

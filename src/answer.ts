@@ -468,6 +468,12 @@ const act = () => {
   if (checked) {
     return next();
   }
+  /* a tap meant for "Next word" can land just after the auto-advance: don't grade the new card's empty box */
+  const E = ins();
+  if (performance.now() - shownAt < 700 && E.length && E.every(i => !i.value.trim())) {
+    E[0].focus();
+    return;
+  }
   if (cur!.intro) {
     return introCheck();
   }

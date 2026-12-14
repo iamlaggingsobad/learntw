@@ -48,7 +48,9 @@
 .bkcell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
 .bk-st{position:relative;width:96px;height:96px;display:grid;place-items:center}
 .bk-st>svg{width:100%;height:100%}
-.bk-slot{width:96px;height:96px;display:grid;place-items:center;border:2px dashed var(--empty);border-radius:16px;color:var(--mut);font:700 13px/1 var(--sans);font-variant-numeric:tabular-nums}
+/* a station not stamped yet: a dashed ring with its code, the next stop's in the line colour (canvas MT9 stamps B, line) */
+.bk-slot{width:88px;height:88px;margin:4px;display:grid;place-items:center;border:2px dashed var(--empty);border-radius:50%;color:var(--empty);font:700 18px/1 var(--sans);font-variant-numeric:tabular-nums}
+.bkcell.nx .bk-slot{border:3px dashed var(--ln);color:var(--ln-tx)}
 .bkcell b{max-width:100%;font:700 14px/1.25 var(--tc);overflow-wrap:anywhere}
 .bkcell.no b{color:var(--mut);font-weight:500}
 .bkcell small{min-height:15px;color:var(--mut);font-size:12px;line-height:1.25}

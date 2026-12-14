@@ -27,7 +27,9 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
   .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
   html.preview .tb-brand>span:not(.pvchip){display:none}
-  .tb-brand .pvchip{margin-left:2px}}
+  /* the 試營運 Next chip doesn't fit beside the logo in the 232px sidebar: it takes its own row under it */
+  html.preview .tb-brand{flex-wrap:wrap;row-gap:10px}
+  html.preview .tb-brand .pvchip{margin-left:0}}
 
 /* the Trip tab's header */
 .hd-t h1{font-size:24px;line-height:1.2}
@@ -116,6 +118,8 @@ html.preview .sp-bar i{background:#24231f}
 .ob-o:has(input:checked) .ob-ck{background:var(--ln);border-color:var(--ln);color:var(--on-ln)}
 .ob-n{font-size:14px;color:var(--mut);margin:14px 2px 0}
 .ob-ot b span{font:400 13.5px/1 var(--sans);color:var(--mut)}
+/* a line's name is display hanzi (canvas MT9 first run A) */
+.ob-ot b[lang]{font-family:var(--tc)}
 .ob-ot .ob-x{color:var(--mut);font-size:13px}
 #oblines .ob-o:has(input:checked){background:var(--ln-soft)}
 /* where you get on: the line picked, then the first station or a later one (skipped ones say so) */
@@ -138,7 +142,7 @@ html.preview .sp-bar i{background:#24231f}
 .ob-tl small{color:inherit;font-size:12px;font-weight:700}
 .ob-tm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:16px}
 .ob-tm b{font:800 26px/1.2 var(--sans)}
-.ob-tm span{color:var(--mut);font-size:14px}
+.ob-tm>span:last-child{color:var(--mut);font-size:14px}
 .cr-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .cr-ring{width:116px;height:116px;margin-bottom:18px;border-radius:50%;border:3px dashed var(--seal);display:grid;place-items:center;color:var(--seal);font:900 46px/1 var(--tc);transform:rotate(-6deg)}
 .cr-b h1{font-size:26px}

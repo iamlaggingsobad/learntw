@@ -269,7 +269,7 @@ function stampCell(o: Stamp, big?: boolean) {
 /* ---------- the Stamps tab 紀念章: a chip per line, its stations as a grid of stamps, then the milestones ----------
    A station's stamp is its landmark drawing in the line's colour (the 第N站 ring stamp while it has none), with the
    red 滿分 seal when a ride on it got every word right (stamp id "M:<book>:<lesson>"). A station not stamped yet is a
-   dashed slot with its number. Nothing earned at all: the empty book, with a way to the first station. */
+   dashed ring with its station code (R15). Nothing earned at all: the empty book, with a way to the first station. */
 const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
 const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
 
@@ -298,7 +298,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   } else {
     d.innerHTML = station ? '<span class="bk-slot" aria-hidden="true"></span>' : '<span class="bk-st"></span>';
     if (station) {
-      d.firstElementChild!.textContent = pad2(o.num || i + 1);
+      d.firstElementChild!.textContent = sp ? sp.code : pad2(o.num || i + 1);
     } else {
       d.firstElementChild!.innerHTML = stampSVG({ ...o, label: "", empty: true, date: "" });
     }
