@@ -75,7 +75,7 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await page.waitForTimeout(100);
   assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · ACICC Book 1/);
   assert.match(await pan.innerText(), /1 of 6 stamped/);
-  assert.match(await pan.locator(".tp-go").innerText(), /Depart · 紅樹林 R27/);
+  assert.match(await pan.locator(".tp-go").innerText(), /Depart ·\s+紅樹林\s+R27/);
   assert.equal(await pan.locator(".tp-r").count(), 6, "one row per lesson");
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
