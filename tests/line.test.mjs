@@ -1,0 +1,136 @@
+/* The line page (UI revamp phase 6): a book as a metro line with its station map and ticket, the Change ride sheet
+   with every ride option, the ⋯ menu with line colour and book options, and importing a deck as a new line. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+async function line(opts = {}) {
+  const o = await openApp(app, { device: "android", ...opts });
+  await seed(o.page, { cards, local: { si: "0", ob: "1" } });
+  await o.page.evaluate(() => openDeck("d1"));
+  await o.page.waitForTimeout(400);
+  return o;
+}
+
+test("the line page: header, stations, ticket with Depart above the side trips on one phone screen", async () => {
+  const { page, context, errors } = await line();
+  assert.match(await page.innerText("#dz"), /柳綠線/);
+  assert.match(await page.innerText("#dsb"), /0 of 6 stamps · 40 words/);
+  assert.equal(await page.locator("#lst .lm").count(), 6);
+  assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
+  assert.match(await page.innerText("#dkt"), /Lesson 1/);
+  assert.match(await page.innerText("#dks"), /10 new · about \d+ min/);
+  const dep = await page.locator("#start").boundingBox();
+  assert.ok(dep.y + dep.height <= page.viewportSize().height - 80, "Depart fits above the tab bar");
+  const trips = await page.locator(".ltr").boundingBox();
+  assert.ok(trips.y > dep.y, "side trips come after the ticket");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a station tap rides only that station; a second tap goes back to all", async () => {
+  const { page, context, errors } = await line();
+  await page.click("#lst .lm >> nth=2");
+  await page.waitForTimeout(200);
+  assert.deepEqual(await page.evaluate(() => lr), ["B1L03", "B1L03"]);
+  assert.match(await page.innerText("#dkt"), /Lesson 3/);
+  assert.match(await page.innerText("#dkk"), /Your ride/);
+  await page.click("#lst .lm.cur");
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => lr), null);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Change ride holds every ride option; Escape and back close it; Depart starts the ride", async () => {
+  const { page, context, errors } = await line();
+  await page.click("#dcr");
+  await page.waitForTimeout(400);
+  for (const id of ["#m_h", "#m_p", "#m_e"]) {
+    assert.ok(await page.locator("#seg label:has(" + id + ")").isVisible(), id);
+  }
+  for (const id of ["#lf", "#lt", "#lq1", "#lqa", "#nm", "#np", "#nnm", "#nnp", "#rdgo", "#rdrst"]) {
+    assert.ok(await page.isVisible(id), id + " in the sheet");
+  }
+  await page.click("#rdlen button[data-n='40']");
+  assert.equal(await page.evaluate(() => $("n").value), "40");
+  assert.equal(await page.evaluate(() => localStorage.getItem("n@d1")), "40");
+  await page.click("#seg label:has(#m_p)");
+  assert.equal(await page.evaluate(() => modeKey()), "hp");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  assert.ok(await page.isHidden("#ride"));
+  await page.click("#dcr");
+  await page.waitForTimeout(400);
+  await page.click("#rdrst");
+  assert.equal(await page.evaluate(() => modeKey()), "h");
+  assert.equal(await page.evaluate(() => $("n").value), "20");
+  await page.click("#rdgo");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => cur_()), "quiz");
+  assert.ok(await page.isHidden("#ride"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Today's Change ride opens the line page with the sheet", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.click("#tkbk");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => cur_()), "dk");
+  assert.ok(await page.isVisible("#ride"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("⋯ menu: line colour, rename, reset, delete and settings; the colour sticks", async () => {
+  const { page, context, errors } = await line();
+  await page.click("#dmo");
+  for (const id of ["#ren", "#reset", "#del"]) {
+    assert.ok(await page.isVisible(id), id);
+  }
+  await page.click("#dcol .sw-c >> nth=3");
+  assert.equal(await page.evaluate(() => localStorage.getItem("line@d1")), "3");
+  assert.match(await page.innerText("#dz"), /石青線/);
+  await page.keyboard.press("Escape");
+  assert.ok(await page.isHidden("#dmenu"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("import: fields, line name and colour, then the new line", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await page.evaluate(() => {
+    localStorage.setItem("ob", "1");
+    $("new").click();
+  });
+  const tsv = cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n");
+  await page.setInputFiles("#file", { name: "Mine.tsv", mimeType: "text/tab-separated-values", buffer: Buffer.from(tsv) });
+  await page.waitForTimeout(400);
+  assert.ok(await page.isHidden("#impk"), "the file picker steps aside");
+  assert.match(await page.innerText("#imc"), /12 words, \d stations?/);
+  assert.equal(await page.innerText("#save"), "Import 12 words");
+  await page.fill("#dn", "My line");
+  await page.click("#imcol .sw-c >> nth=4");
+  await page.click("#save");
+  await page.waitForSelector("#imdone:not(.hid)");
+  const id = await page.evaluate(async () => (await dbAll("decks"))[0].id);
+  assert.equal(await page.evaluate((id) => localStorage.getItem("line@" + id), id), "4");
+  assert.match(await page.innerText("#imdl"), /紫檀 line, My line/);
+  await page.click("#imgo");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => cur_()), "quiz");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

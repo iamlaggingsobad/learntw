@@ -477,6 +477,9 @@ const act = () => {
 $("new").onclick = () => {
   $("msg").textContent = "";
   $("map").classList.add("hid");
+  $("impk").classList.remove("hid");
+  $("imdone").classList.add("hid");
+  $("imp").removeAttribute("style");
   $("file").value = "";
   zipRef = null;
   media = {};

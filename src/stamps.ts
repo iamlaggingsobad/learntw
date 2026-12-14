@@ -328,31 +328,56 @@ $("bb").onclick = () => {
     home();
   }
 };
-$("lst").onclick = () => openBook(deck && deck.name);
-
+/* the line's stations in a row: stamped ones filled, the next (or the one picked) ringed. Tap one to ride only it,
+   tap it again for all of them. */
 function paintLessonStrip() {
   const el = $("lst");
+  el.textContent = "";
   if (!deck) {
-    el.innerHTML = "";
     return;
   }
   const ls = lessonStamps(deck, prog!);
   const got = stampsGot();
-  if (!ls.length) {
-    el.innerHTML = "";
-    el.classList.add("hid");
-    return;
+  const gOf = (o: { id: string }) => o.id.split(":").pop()!;
+  const one = !!lr && lr[0] === lr[1];
+  let cur = one ? lr![0] : "";
+  if (!cur) {
+    const nx = ls.find(o => !(o.ok && got[o.id]));
+    cur = nx ? gOf(nx) : "";
   }
-  el.classList.remove("hid");
-  const n = ls.filter(o => o.ok && got[o.id]).length;
-  el.innerHTML = `<div class="lst-h"><b>Lesson stamps</b><span>${n} of ${ls.length}</span></div><div class="lst-g">` + ls.map(o => o.ok && got[o.id] ? stampSVG({ shape: "circle", ink: "black", rot: hashRot(o.id), big: zhNum(o.num) }).replace('<svg ', '<svg role="img" aria-label="' + escH(o.label) + ' stamped" ') : `<span class="lslot" title="${escH(o.label)}: ${o.prog.l} of ${o.prog.n} learned">${o.num}</span>`).join("") + "</div>";
-  el.querySelectorAll<HTMLElement | SVGSVGElement>(".lst-g>*").forEach((c, i) => {
-    if (c.tagName === "svg") {
-      c.classList.add("press");
-      c.style.animationDelay = (i * .035) + "s";
-    } else {
-      c.classList.add("stg");
-      c.style.setProperty("--i", i);
+  let curEl: HTMLElement | null = null;
+  ls.forEach(o => {
+    const g = gOf(o);
+    const ok = o.ok && !!got[o.id];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "lm" + (ok ? " ok" : "") + (g === cur ? " cur" : "");
+    b.innerHTML = "<i></i><b></b><small></small>";
+    const nm = lessonName(g, deck) || o.label;
+    b.querySelector("b")!.textContent = nm.replace(/^Book \d+ · /, "");
+    b.querySelector("small")!.textContent = pad2(o.num || 0);
+    b.setAttribute("aria-label", nm + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
+    if (g === cur) {
+      b.setAttribute("aria-current", "step");
+      curEl = b;
+    }
+    b.onclick = () => {
+      if (!$("lf").querySelector('option[value="' + CSS.escape(g) + '"]')) {
+        return;
+      }
+      if (one && g === cur) {
+        $("lqa").click();
+      } else {
+        pickLesson(g);
+      }
+      sfx("tick");
+    };
+    el.appendChild(b);
+  });
+  requestAnimationFrame(() => {
+    const c = curEl as HTMLElement | null;
+    if (c) {
+      el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
     }
   });
 }

@@ -31,6 +31,14 @@ async function appBack() {
     closeSettings();
     return true;
   }
+  if (rideOpen()) {
+    closeRide();
+    return true;
+  }
+  if (!$("dmenu").classList.contains("hid")) {
+    dmenu(false);
+    return true;
+  }
   if ($("more").open) {
     $("more").open = false;
     return true;

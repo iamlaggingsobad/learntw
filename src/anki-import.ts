@@ -177,6 +177,9 @@ $("file").onchange = async (e: Event | { target: { files: File[] } }) => {
     $("dn").value = f.name.replace(/\.[^.]+$/, "");
     $("msg").textContent = "Loaded “" + f.name + "”.";
     $("map").classList.remove("hid");
+    if (!$("imp").classList.contains("hid")) {
+      await imPrep();
+    }
     fillFields();
   }
   catch (err: any) {
@@ -228,6 +231,7 @@ function preview(): void {
   const g = groups[$("grp").value as unknown as number];
   const na = g.rows.filter(r => (r.audio || []).some(n => n in media)).length;
   $("pv").textContent = "Audio found for " + na + " of " + g.rows.length + " notes" + (zipRef && !Object.keys(media).length ? " (no media in this file)" : "") + ".\nPreview:\n" + g.rows.slice(0, 3).map(r => [r[$("fh").value as unknown as number], r[$("fp").value as unknown as number], r[$("fe").value as unknown as number]].join("  |  ")).join("\n");
+  imCount();
 }
 $("grp").onchange = fillFields;
 (["fh", "fp", "fe"] as const).forEach(i => $(i).onchange = preview);
@@ -351,7 +355,7 @@ $("save").onclick = async () => {
     $("ibar").classList.add("hid");
     /* from Add a deck: back to the list of books; a book installed from a list stays where it was */
     if (!$("imp").classList.contains("hid")) {
-      trip();
+      impDone(nd, upd);
     } else {
       redraw();
     }
