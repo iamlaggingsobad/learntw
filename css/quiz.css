@@ -375,6 +375,8 @@ html[data-py=b] .prompt .rb{line-height:1.2}
   #quiz .prompt.small{font-size:36px}
   #quiz #ansbox{order:3;grid-column:1}
   #quiz .dock{order:3;grid-column:2;align-self:end;position:static;padding:0;background:none}
+  /* the 48px pills sit centred on the 56px answer box beside them */
+  #quiz .dock{margin-bottom:4px}
   #quiz .dock .btn{flex:none;min-width:160px}
   #quiz .dock .ib.lab{box-shadow:none}
   #quiz .help{min-width:110px}

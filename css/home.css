@@ -212,6 +212,10 @@
   /* the sign is the phone's, with Depart under it */
   #ticket.sign{box-shadow:none}
   #ticket.sign .tix-b{padding:0;background:none;border-radius:0;min-width:0}
+  /* a computer has room for Change ride beside Depart (the phone keeps it on the line page) */
+  #ticket.sign .tix-b{flex-direction:row}
+  #ticket.sign #allbtn{flex:1}
+  #tkbk{display:flex;min-height:48px}
   .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
   .tix{box-shadow:var(--sh);border-radius:14px}
   #today{grid-area:today}
