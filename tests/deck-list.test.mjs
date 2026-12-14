@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { serveApp, openApp, closeBrowser, fixture, seed, ROOT } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, ROOT, openLines } from "./helpers/app.mjs";
 import { deckIndex } from "../scripts/deck-index.mjs";
 
 let app, cards;
@@ -71,6 +71,7 @@ test("More books: each book as the line it opens, as a list or as tiles (kept)",
   // the list sits on the Trip page
   await page.evaluate(() => trip());
   await listed(page);
+  await openLines(page);
   await page.click('#ghnew .gh-vw [data-v="tiles"]');
   assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true);
   assert.equal(await page.evaluate(() => localStorage.getItem("ghView")), "tiles");

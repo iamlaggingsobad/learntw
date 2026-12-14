@@ -12,7 +12,7 @@ interface DomIds {
   "i-upload": SVGElementTagNameMap["symbol"];
   "i-flame": SVGElementTagNameMap["symbol"];
   "i-pen": SVGElementTagNameMap["symbol"];
-  "i-target": SVGElementTagNameMap["symbol"];
+  "i-pin": SVGElementTagNameMap["symbol"];
   "i-headphones": SVGElementTagNameMap["symbol"];
   "i-volume": SVGElementTagNameMap["symbol"];
   "i-check": SVGElementTagNameMap["symbol"];
@@ -248,9 +248,6 @@ interface DomIds {
   "allbtn": HTMLElementTagNameMap["button"];
   "tkbk": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];
-  "tdtr": HTMLElementTagNameMap["section"];
-  "tdtrh": HTMLElementTagNameMap["h2"];
-  "tdtrg": HTMLElementTagNameMap["div"];
   "tdrt": HTMLElementTagNameMap["section"];
   "tdrth": HTMLElementTagNameMap["h2"];
   "tdall": HTMLElementTagNameMap["button"];
@@ -265,6 +262,9 @@ interface DomIds {
   "calt": HTMLElementTagNameMap["button"];
   "tdws": HTMLElementTagNameMap["div"];
   "hm": HTMLElementTagNameMap["div"];
+  "tdtr": HTMLElementTagNameMap["section"];
+  "tdtrh": HTMLElementTagNameMap["h2"];
+  "tdtrg": HTMLElementTagNameMap["div"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
   "trc": HTMLElementTagNameMap["span"];
@@ -272,7 +272,16 @@ interface DomIds {
   "trw": HTMLElementTagNameMap["div"];
   "tmap": HTMLElementTagNameMap["figure"];
   "tpan": HTMLElementTagNameMap["div"];
+  "trl": HTMLElementTagNameMap["div"];
+  "trltg": HTMLElementTagNameMap["button"];
+  "trlsq": HTMLElementTagNameMap["span"];
+  "trldue": HTMLElementTagNameMap["span"];
   "new": HTMLElementTagNameMap["button"];
+  "trli": HTMLElementTagNameMap["button"];
+  "trlup": HTMLElementTagNameMap["button"];
+  "trlinfo": HTMLElementTagNameMap["div"];
+  "trlnx": HTMLElementTagNameMap["span"];
+  "trlb": HTMLElementTagNameMap["div"];
   "decks": HTMLElementTagNameMap["div"];
   "ghnew": HTMLElementTagNameMap["div"];
   "ob": HTMLElementTagNameMap["section"];
@@ -310,6 +319,9 @@ interface DomIds {
   "imp": HTMLElementTagNameMap["section"];
   "ib": HTMLElementTagNameMap["button"];
   "impk": HTMLElementTagNameMap["div"];
+  "imfr": HTMLElementTagNameMap["div"];
+  "imfrz": HTMLElementTagNameMap["span"];
+  "imfrs": HTMLElementTagNameMap["small"];
   "file": HTMLElementTagNameMap["input"];
   "ghbox": HTMLElementTagNameMap["div"];
   "ghd": HTMLElementTagNameMap["select"];

@@ -1,7 +1,7 @@
 /* LearnTW · The Trip tab's map: the Taipei Metro, with your books riding its lines (plan/design/METRO-THEME.md,
    canvas MT3 and MT4; ported from plan/design/gen/metro/metro_svg.py). Other decks ride the free lines, each drawn on
    its own city map the same way (MT13), and 全臺 shows the whole island with every line (MT6-Taiwan). A switch over
-   the map (台北 / the city / 全臺) moves between them, and zooming out past a whole map goes to 全臺.
+   the map (全臺 / 台北 / the city) moves between them; zooming out stops at the whole map (全臺 only from the switch).
 
    - Lines run on 45° and 90° only, with rounded bends; a station sitting on a bend keeps a sharp joint so its marker
      sits on the line. Each line ends in a square with its Hanzi, like the station maps.
@@ -319,8 +319,9 @@ function hereSt() {
   return ml && ml.les.length && tm.net.lis.includes(tm.cur) ? ml.les[ml.at]?.sid || "" : "";
 }
 
-/** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart) */
-function mapSvg(mode: MMMode) {
+/** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart). only: draw that line
+    alone, with its stations (Where you are on Today) */
+function mapSvg(mode: MMMode, only = -1) {
   const fz = MM_FZ[mode];
   const sel = tm.selLine;
   const dim = sel >= 0;
@@ -328,6 +329,7 @@ function mapSvg(mode: MMMode) {
   const lessonSt = new Set<string>();
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
+  const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
   const tagged = (sid: string) => mode === "tag" && (!dim || onSel(sid));
   const ext: Record<string, [number, number]> = {};
   const net = tm.net;
@@ -343,6 +345,9 @@ function mapSvg(mode: MMMode) {
   const o: string[] = [];
   const ends: [number, number, number, number, number][] = [];
   net.lis.forEach(li => {
+    if (only >= 0 && li !== only) {
+      return;
+    }
     const l = ALL_LINES[li];
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
@@ -377,7 +382,7 @@ function mapSvg(mode: MMMode) {
       + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
   // which stations are named: with a line picked, its stations; otherwise all, or right out your lessons and changes
-  const which = Object.keys(net.st).filter(sid => dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || linesAt(sid).length > 1);
+  const which = Object.keys(net.st).filter(sid => keep(sid) && (dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || linesAt(sid).length > 1));
   const en = mode === "tag";
   const avoid = ends.map(e => [e[3] - 13 * fz, e[4] - 13 * fz, 26 * fz, 26 * fz] as [number, number, number, number]);
   /* changes to other systems on a city map: a small square with the other line's Hanzi beside the station */
@@ -386,7 +391,7 @@ function mapSvg(mode: MMMode) {
     const v = net.st[sid];
     const li = linesAt(sid)[0];
     const t = li >= METRO_LINES.length ? METRO_XFER[ALL_LINES[li].code + ":" + v.codes[0]] : "";
-    if (!t) {
+    if (!t || !keep(sid)) {
       continue;
     }
     const path = lineStations(li);
@@ -399,9 +404,12 @@ function mapSvg(mode: MMMode) {
   }
   const ms = 18 * fz;
   marks.forEach(([x, y]) => avoid.push([x - ms / 2 - 2, y - ms / 2 - 2, ms + 4, ms + 4]));
-  const sides = placeLabels(which, en, fz, ext, avoid, net.id + "|" + mode + "|" + sel + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
+  const sides = placeLabels(which, en, fz, ext, avoid, net.id + "|" + mode + "|" + sel + "|" + only + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
   const named = new Set(which);
   for (const sid of Object.keys(net.st)) {
+    if (!keep(sid)) {
+      continue;
+    }
     const v = net.st[sid];
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
@@ -582,11 +590,6 @@ function zoomBy(k: number, px?: number, py?: number) {
   const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
   const ax = v.x + v.w * fx;
   const ay = v.y + v.h * fy;
-  if (!tm.tw && k < 1 && v.w >= maxW() - 1) {
-    // out past the whole map: all of Taiwan
-    showTw();
-    return;
-  }
   const w = v.w / k;
   const h = v.h / k;
   tm.view = { x: ax - w * fx, y: ay - h * fy, w, h };
@@ -634,19 +637,197 @@ function mapHome() {
   viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)));
 }
 
-/* Today on a computer: the map round the station you're at, to look at (canvas MT5-PC-Today); a tap opens Trip */
-function paintWhere() {
+/* Today on a computer: Where you are (canvas MT5-PC-Today D2). The line you ride alone, so it is light to draw, to drag,
+   zoom (wheel, + and −) and tap: a station shows its name and lesson, with Open in Trip; the pin goes back to where you
+   are. Its own view, apart from Trip's map. */
+const wh = { li: -1, net: TAIPEI_NET, g: G, view: { x: 0, y: 0, w: 0, h: 0 }, sel: "", drawn: "" };
+
+/** runs f with Where you are's map in place of Trip's (the drawing reads tm.net, G and what is picked) */
+function onWh<T>(f: () => T): T {
+  const [n, g, sl, ss] = [tm.net, G, tm.selLine, tm.selSt];
+  tm.net = wh.net;
+  G = wh.g;
+  tm.selLine = -1;
+  tm.selSt = wh.sel;
+  try {
+    return f();
+  } finally {
+    [tm.net, G, tm.selLine, tm.selSt] = [n, g, sl, ss];
+  }
+}
+
+/** the line's stations (SVG units), for the view's widest and its start */
+const whPts = () => onWh(() => wh.net.routes[wh.li].flat().map(mmXY));
+
+function whClamp() {
   const box = $("tdmpb");
-  const w = box.clientWidth;
-  const h = box.clientHeight;
-  if (!w || !h || tm.tw || !tm.lines.size) {
-    box.textContent = "";
+  const bw = box.clientWidth || 400;
+  const bh = box.clientHeight || 280;
+  const pts = whPts();
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs) - 120, Math.max(...xs) + 120, Math.min(...ys) - 120, Math.max(...ys) + 120];
+  const v = wh.view;
+  const w = Math.min(Math.max(x1 - x0, (y1 - y0) * bw / bh), Math.max(bw / 2.6, v.w));
+  const cx = v.x + v.w / 2;
+  const cy = v.y + v.h / 2;
+  v.w = w;
+  v.h = w * bh / bw;
+  v.x = Math.min(Math.max(cx - v.w / 2, x0 - v.w / 3), x1 - v.w * 2 / 3);
+  v.y = Math.min(Math.max(cy - v.h / 2, y0 - v.h / 3), y1 - v.h * 2 / 3);
+}
+
+/** back to the station you're at, between it and the whole line (the line's middle before its first lesson) */
+function whHome() {
+  const box = $("tdmpb");
+  const bw = box.clientWidth || 400;
+  const bh = box.clientHeight || 280;
+  const pts = whPts();
+  const [mx, my] = midOf(pts);
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  const fit = Math.min(bw / (Math.max(...xs) - Math.min(...xs) + 160), bh / (Math.max(...ys) - Math.min(...ys) + 160));
+  const sid = tm.cur === wh.li ? onWh(hereSt) : "";
+  const s = sid ? Math.max(fit, .9) : fit;
+  const [x, y] = sid ? onWh(() => mmXY(sid)) : [mx, my];
+  wh.view = { x: x - bw / s / 2, y: y - bh / s / 2, w: bw / s, h: bh / s };
+  whClamp();
+}
+
+function whDraw(force = false) {
+  const svg = $("tdmpb").querySelector("svg");
+  if (!svg || !wh.view.w) {
     return;
   }
-  const sid = hereSt() || (tm.net.st["taipeimain"] ? "taipeimain" : "");
-  const [x, y] = sid ? mmXY(sid) : midOf(Object.keys(tm.net.st).map(mmXY));
-  box.innerHTML = '<svg role="img" aria-label="The map round the station you\'re at"><g class="mm-g">' + mapSvg(modeAt(1)) + "</g></svg>";
-  box.querySelector("svg")!.setAttribute("viewBox", [x - w / 2, y - h / 2, w, h].map(f1).join(" "));
+  const mode = modeAt($("tdmpb").clientWidth / wh.view.w);
+  const key = wh.li + "|" + mode + "|" + wh.sel + "|" + tm.cur;
+  if (force || key !== wh.drawn) {
+    svg.querySelector(".mm-g")!.innerHTML = onWh(() => mapSvg(mode, wh.li));
+    wh.drawn = key;
+  }
+  const v = wh.view;
+  svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
+}
+
+function whZoom(k: number, px?: number, py?: number) {
+  const box = $("tdmpb");
+  const v = wh.view;
+  const fx = (px ?? box.clientWidth / 2) / box.clientWidth;
+  const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
+  const ax = v.x + v.w * fx;
+  const ay = v.y + v.h * fy;
+  wh.view = { x: ax - v.w / k * fx, y: ay - v.h / k * fy, w: v.w / k, h: v.h / k };
+  whClamp();
+  whDraw();
+}
+
+/** a tapped station: its names and lesson, and Open in Trip; none puts the card away */
+function whPick(sid: string) {
+  wh.sel = sid;
+  const c = $("tdmpb").querySelector<HTMLElement>(".wh-c")!;
+  c.classList.toggle("hid", !sid);
+  whDraw();
+  if (!sid) {
+    return;
+  }
+  const v = wh.net.st[sid];
+  const ml = tm.lines.get(wh.li);
+  const i = ml ? ml.les.findIndex(x => x.sid === sid) : -1;
+  const st = !ml || i < 0 ? "No lesson here" : "Lesson " + (i + 1) + " of " + ml.les.length + (ml.les[i].ok ? " · stamped" : i === ml.at ? " · next" : "");
+  c.innerHTML = `<div><b lang="zh-TW">${mmEsc(v.zh)}</b><span>${mmEsc(v.en)}</span><small>${st}</small></div>`
+    + `<button class="lnk" type="button">Open in Trip</button><button class="ib" type="button" aria-label="Close" title="Close">${ic("x")}</button>`;
+  const li = wh.li;
+  c.querySelector<HTMLElement>(".lnk")!.onclick = () => trip().then(() => {
+    if (tm.tw || tm.net !== netOf(li)) {
+      dropPanel();
+      setNet(netOf(li));
+    }
+    openStation(sid, li);
+  });
+  c.querySelector<HTMLElement>(".ib")!.onclick = () => whPick("");
+}
+
+function whGestures(svg: SVGSVGElement) {
+  let last: { x: number; y: number } | null = null;
+  let down: { x: number; y: number; moved: boolean } | null = null;
+  svg.addEventListener("pointerdown", e => {
+    svg.setPointerCapture(e.pointerId);
+    last = { x: e.clientX, y: e.clientY };
+    down = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!last || !down) {
+      return;
+    }
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+      down.moved = true;
+    }
+    if (down.moved) {
+      const r = svg.getBoundingClientRect();
+      wh.view.x -= (e.clientX - last.x) * wh.view.w / r.width;
+      wh.view.y -= (e.clientY - last.y) * wh.view.h / r.height;
+      whClamp();
+      whDraw();
+    }
+    last = { x: e.clientX, y: e.clientY };
+  });
+  const up = (e: PointerEvent) => {
+    if (e.type === "pointerup" && down && !down.moved) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const st = el ? el.closest<SVGElement>("[data-st]") : null;
+      whPick(st ? st.dataset.st! : "");
+    }
+    last = down = null;
+  };
+  svg.addEventListener("pointerup", up);
+  svg.addEventListener("pointercancel", up);
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    whZoom(Math.exp(-e.deltaY * (e.deltaMode ? 40 : 1) / 400), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+}
+
+function paintWhere() {
+  const box = $("tdmpb");
+  const li = tm.lines.has(tm.cur) ? tm.cur : [...tm.lines.keys()][0] ?? -1;
+  if (!box.clientWidth || !box.clientHeight || li < 0) {
+    if (li < 0) {
+      box.textContent = "";
+      wh.li = -1;
+    }
+    return;
+  }
+  if (!box.querySelector("svg")) {
+    box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="wh-c hid"></div>'
+      + '<div class="mm-ctl"><div class="mm-zm">'
+      + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
+      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
+      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("pin") + "</button></div></div>";
+    whGestures(box.querySelector("svg")!);
+    box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
+      const z = +b.dataset.z!;
+      if (z) {
+        whZoom(z > 0 ? 1.6 : 1 / 1.6);
+      } else {
+        whHome();
+        whDraw();
+      }
+    });
+    wh.li = -1;
+  }
+  if (li !== wh.li || !wh.view.w) {
+    wh.li = li;
+    wh.net = netOf(li);
+    wh.g = geoOf(wh.net);
+    wh.sel = "";
+    box.querySelector(".wh-c")!.classList.add("hid");
+    whHome();
+  } else {
+    whClamp();
+  }
+  box.querySelector("svg")!.setAttribute("aria-label", "Map of the " + ALL_LINES[li].en + (tm.cur === li ? ", round the station you're at" : "") + ". Drag to move, scroll to zoom, tap a station for its lesson.");
+  whDraw(true);
 }
 /* here and not in home.js, which loads first: a size change can come before this script has run */
 new ResizeObserver(() => paintWhere()).observe($("tdmpb"));
@@ -1013,7 +1194,7 @@ function swCity(): MetroNet | null {
   return li === undefined ? null : netOf(li);
 }
 
-/** 台北 / the city / 全臺, over the map; and 全臺's key and its card for adding a deck */
+/** 全臺 / 台北 / the city, over the map; and 全臺's key and its card for adding a deck */
 function paintSwitch() {
   const box = $("tmap");
   const sw = box.querySelector<HTMLElement>(".mm-sw");
@@ -1023,7 +1204,8 @@ function paintSwitch() {
   const city = swCity();
   const on = tm.tw ? "tw" : tm.net.id;
   const it = (id: string, zh: string, en: string) => `<button type="button" data-sw="${id}" aria-pressed="${id === on}"><span lang="zh-TW">${zh}</span> ${en}</button>`;
-  sw.innerHTML = it("taipei", ...NET_SW.taipei) + (city ? it(city.id, ...NET_SW[city.id]) : "") + it("tw", "全臺", "Taiwan");
+  // 全臺 first: the biggest map, and the only way to it (zooming out stops at the city's whole map)
+  sw.innerHTML = it("tw", "全臺", "Taiwan") + it("taipei", ...NET_SW.taipei) + (city ? it(city.id, ...NET_SW[city.id]) : "");
   sw.querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
     const id = b.dataset.sw!;
     if (id === "tw") {
@@ -1034,8 +1216,101 @@ function paintSwitch() {
       showNet(METRO_NETS[id]);
     }
   });
-  const nx = allDecks.length ? freeOrder(allDecks, "")[0] : METRO_LINES.length;
-  box.querySelector(".tw-nx")!.textContent = ALL_LINES[nx].zh;
+  paintFreeLine();
+}
+
+/** the line a deck you add from a file rides next (and the one after it): in the ⓘ by Add deck, with the map's key,
+    and at the top of Add a deck. It used to be a card over the map of Taiwan */
+function paintFreeLine() {
+  const taken = linesTaken(allDecks, "");
+  const [nx, then] = freeOrder(allDecks, "");
+  const two = then != null && !taken.has(then) && !taken.has(nx);
+  document.querySelectorAll(".tw-nx").forEach(e => e.textContent = ALL_LINES[nx].zh);
+  $("trlnx").textContent = "A deck you add from a file rides the " + ALL_LINES[nx].en + " next" + (two ? ", then the " + ALL_LINES[then].en : "") + ".";
+  const z = $("imfrz");
+  ziSet(z, nx);
+  z.style.setProperty("--c", lnFill(nx));
+  z.style.setProperty("--ct", lnText(nx));
+  $("imfrs").textContent = "A deck you import rides the " + ALL_LINES[nx].en + " next. The Taipei Metro books keep their own lines.";
+}
+
+/* your lines on a phone with a map (Trip A): a bar docked over the tabs, the map filling the screen above it. Tap it
+   (or pull it up) to open it into a sheet over the map; it stays as you left it while the app is open. On a computer
+   the list sits beside the map, always open */
+let trlO = false;
+const trlDock = () => $("trw").classList.contains("dock") && !matchMedia("(min-width:1024px)").matches;
+function trlSync() {
+  const open = !trlDock() || trlO;
+  $("trl").classList.toggle("open", open);
+  $("trltg").setAttribute("aria-expanded", String(open));
+  $("trlup").classList.toggle("dn", open);
+  // shut, its rows can't be reached with Tab or a screen reader
+  $("trlb").inert = !open;
+  trlFit();
+}
+function trlSet(open: boolean) {
+  trlO = open;
+  trlSync();
+  if (!open) {
+    trlInfo(false);
+  }
+}
+/* the map's top and the tab bar's height, so the map fills what's between them */
+function trlFit() {
+  if (!trlDock() || $("trip").classList.contains("hid")) {
+    return;
+  }
+  const r = $("tmap").getBoundingClientRect();
+  const tabs = document.querySelector<HTMLElement>(".tabs");
+  const st = $("trip").style;
+  st.setProperty("--mt", Math.round(r.top + scrollY) + "px");
+  st.setProperty("--tabh", (tabs && tabs.offsetHeight) + "px");
+}
+function trlInfo(on: boolean) {
+  $("trlinfo").classList.toggle("hid", !on);
+  $("trli").setAttribute("aria-expanded", String(on));
+}
+{
+  /* a pull ends in a click on the bar too: that click is the pull's, not a tap */
+  let pulled = false;
+  const tap = () => {
+    if (pulled) {
+      pulled = false;
+    } else if (trlDock()) {
+      trlSet(!trlO);
+    }
+  };
+  $("trltg").onclick = tap;
+  $("trlup").onclick = tap;
+  $("trli").onclick = e => {
+    e.stopPropagation();
+    paintFreeLine();
+    trlInfo($("trlinfo").classList.contains("hid"));
+  };
+  document.addEventListener("click", e => {
+    if (!$("trlinfo").classList.contains("hid") && !(e.target as Element).closest("#trlinfo")) {
+      trlInfo(false);
+    }
+  });
+  /* pull the bar up to open it, down to shut it */
+  const h = document.querySelector<HTMLElement>(".trl-h")!;
+  let y0 = -1;
+  h.addEventListener("pointerdown", e => {
+    y0 = trlDock() && !(e.target as Element).closest("#new, #trli") ? e.clientY : -1;
+  });
+  h.addEventListener("pointerup", e => {
+    if (y0 < 0) {
+      return;
+    }
+    const dy = e.clientY - y0;
+    y0 = -1;
+    if (Math.abs(dy) > 30) {
+      pulled = true;
+      setTimeout(() => pulled = false, 400);
+      trlSet(dy < 0);
+    }
+  });
+  addEventListener("resize", trlSync);
 }
 
 /** what the map shows, for a screen reader */
@@ -1065,14 +1340,11 @@ function paintTripMap(lines: MapLine[], cur: number) {
   tm.cur = cur;
   if (!box.querySelector("svg")) {
     box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-sw" role="group" aria-label="Map"></div>'
-      + '<div class="mm-key" aria-hidden="true"><span><i></i>Free line for a new deck</span><span><i class="hsr"></i>High speed rail</span></div>'
-      + '<div class="mm-add"><div><b>Add another deck</b><small>Next free line: <span lang="zh-TW" class="tw-nx"></span></small></div><button class="btn" type="button">Import deck</button></div>'
       + '<div class="mm-ctl"><div class="mm-zm">'
       + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
       + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
-      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("target") + "</button></div></div>";
+      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("pin") + "</button></div></div>";
     mapGestures(box.querySelector("svg")!);
-    box.querySelector<HTMLElement>(".mm-add .btn")!.onclick = () => $("new").click();
     // the map you ride first
     tm.net = cur >= 0 ? netOf(cur) : TAIPEI_NET;
     G = geoOf(tm.net);

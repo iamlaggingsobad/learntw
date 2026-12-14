@@ -23,14 +23,15 @@
   --l1-tx:#c8102e;--l2-tx:#007a50;--l3-tx:#005fa3;--l4-tx:#8f5f00;--l5-tx:#7a5e00;--l6-tx:#8a5e10;--on-dk:#fff;--on-lt:#24231f;--outl:#fff;
   --focus:#2a5d8f;--ink-black:#2e2d2a;
   /* a filled button keeps its line's light colour and text in dark mode too (canvas MT5 Today dark, MT7 finish dark):
-     --bt is the button fill, --on-bt its text; never redefined for dark */
+     --bt is the button fill, --on-bt its text; a line never redefines it for dark. Before any book the app is ink (C2):
+     near-black on light, paper-white on dark, its buttons too */
   --l1-bt:#e3002c;--l2-bt:#008659;--l3-bt:#0070bd;--l4-bt:#f8b61c;--l5-bt:#ffdb00;--l6-bt:#c48c31;
   --l7-bt:#8246af;--l8-bt:#8ec31f;--l9-bt:#e20b65;--l10-bt:#fabf00;--l11-bt:#e46c15;--on-bt-dk:#fff;--on-bt-lt:#24231f;
-  --bt:#3a7765;--on-bt:#fff;
+  --bt:#24231f;--on-bt:#fff;
   /* stamp ink for the two yellow lines, deeper on white paper; --lm-t is what a landmark drawing's light fill mixes with */
   --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--ink);--seal-fg:var(--paper);
-  --logo:#3a7765;--ln:#3a7765;--ln-soft:#e3eee8;--on-ln:#fff;--ln-tx:#3a7765;
+  --logo:#3a7765;--ln:#24231f;--ln-soft:#ebe8e0;--on-ln:#fff;--ln-tx:#24231f;
   --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#736e64;
   --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
 :root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
@@ -42,7 +43,7 @@
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
-  --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
+  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--bt:#ece9e1;--on-bt:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
 @media (prefers-color-scheme:dark){
@@ -55,7 +56,7 @@
   --focus:#7fa8d6;--ink-black:#c9c4b8;
   --l4-st:var(--l4);--l5-st:var(--l5);--lm-t:#a3a097;
   --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--ink);--seal-fg:var(--paper);
-  --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
+  --logo:#6fb39c;--ln:#ece9e1;--ln-soft:#2a2c27;--on-ln:#131412;--ln-tx:#ece9e1;--bt:#ece9e1;--on-bt:#131412;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
 /* the sign band behind a screen's header (.hd, the practice header): the line colour at 13% on the paper, 24% in dark
@@ -183,8 +184,8 @@ html:not(.preview) #pvbar,.pvchip{display:none}
 html.preview .pvchip{display:inline-flex;align-self:center;align-items:center;height:22px;padding:0 8px;margin-left:8px;border-radius:11px;background:#24231f;color:#ffd100;font-size:12px;line-height:1;vertical-align:middle;letter-spacing:0;white-space:nowrap}
 html.preview .pvchip.pvlogo{display:none}
 /* phone Today header: the chip sits under "LearnTW", clear of the buttons on the right */
-@media (max-width:1023px){html.preview .tdh-n{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px}
-html.preview .tdh-n .pvchip{margin-left:0;align-self:flex-start}}
+html.preview .tdh-b .pvchip{margin-left:4px}
+@media (min-width:1024px){html.preview .tdh-b .pvchip{display:none}}
 @media (min-width:1024px){#pvbar{padding-bottom:16px}#pvbar .pvw{display:inline}#pvbar .pv2{display:none}html.preview .pvchip.pvlogo{display:inline-flex}}
 html.preview .app{min-height:calc(100dvh - 52px - env(safe-area-inset-top))}
 html.preview .hd{padding-top:14px}

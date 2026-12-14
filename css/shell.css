@@ -16,21 +16,35 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   html.tabs-on body{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
   html.tabs-on #pvbar{grid-column:1/-1}
   html.tabs-on .tabs{position:sticky;top:0;grid-column:1;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:22px 12px;border-top:0;border-right:1px solid var(--rule)}
-  html.tabs-on .app{grid-column:2;width:100%;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-  .tb-brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 9px;padding:2px 10px 20px}
-  /* the logo on its own row (the drawing sits left in it), 學台灣 and LearnTW under it */
-  .tb-brand .logo-s{display:block;flex:0 0 100%;width:100%;height:36px}
-  .tb-brand b{font:900 21px/1 var(--tc);white-space:nowrap}
-  .tb-brand span{font:600 13px/1 var(--sans);color:var(--mut)}
+  /* D2: one content width on every screen, 1040px, and the same 60px header row with a hairline under it */
+  html.tabs-on .app{grid-column:2;width:100%;max-width:1104px;padding:0 32px max(16px,env(safe-area-inset-bottom))}
+  .hd.ph{min-height:60px;padding:0;margin:0 0 16px}
+  .ph h1{font-size:24px}
+  .ph h1 .tzh{font-size:15px;margin-left:4px}
+  /* the sidebar's name (S2): the logo centred and large, then a station sign, 學台灣 and LearnTW on ink with the six
+     lines' colours along its foot */
+  .tb-brand{display:block;padding:4px 0 18px}
+  .tb-brand .logo-s{display:block;width:196px;height:63px;margin:0 auto 12px}
+  .tb-pl{display:block;border-radius:10px;overflow:hidden;background:#24231f;color:#f6f4ee}
+  :root[data-theme="dark"] .tb-pl{background:#232521;box-shadow:inset 0 0 0 1px var(--rule)}
+  .tb-pm{display:flex;align-items:baseline;justify-content:space-between;padding:10px 12px 9px}
+  .tb-brand b{font:900 22px/1 var(--tc);letter-spacing:.06em;white-space:nowrap}
+  .tb-pm span{font:700 13px/1 var(--sans);color:#c9c5ba}
+  .tb-six{display:flex;height:5px}
+  .tb-six i{flex:1}
+  .tb-six i:nth-child(1){background:var(--l6)}
+  .tb-six i:nth-child(2){background:var(--l1)}
+  .tb-six i:nth-child(3){background:var(--l4)}
+  .tb-six i:nth-child(4){background:var(--l5)}
+  .tb-six i:nth-child(5){background:var(--l2)}
+  .tb-six i:nth-child(6){background:var(--l3)}
   .tb{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;font-size:15.5px}
   .tb .i{width:20px;height:20px;padding:0;border-radius:0}
   .tb[aria-current] .i{background:none}
   .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
-  html.preview .tb-brand>span:not(.pvchip){display:none}
-  /* the 試營運 Next chip doesn't fit beside the logo in the 232px sidebar: it takes its own row under it */
-  html.preview .tb-brand{flex-wrap:wrap;row-gap:10px}
-  html.preview .tb-brand .pvchip{margin-left:0}}
+  /* the 試營運 Next chip under the sign */
+  html.preview .tb-brand .pvchip{display:flex;width:max-content;margin:10px auto 0}}
 
 /* the Trip tab's header */
 .hd-t h1{font-size:24px;line-height:1.2}

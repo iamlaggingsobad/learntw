@@ -11,7 +11,7 @@
    - No page errors, and no console errors while online. */
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { closeBrowser, PHONE } from "./helpers/app.mjs";
+import { closeBrowser, PHONE, openLines } from "./helpers/app.mjs";
 import { openSite } from "./helpers/site.mjs";
 
 const URL_ = process.env.SITE_URL;
@@ -45,7 +45,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   const row = page.locator(`#ghnew .gh-row[data-n="${BOOK}"]`);
   await row.locator("button").click({ timeout: 30_000 });
   /* when it's in, the row leaves More books and the book is under Your books */
-  await page.waitForSelector("#decks .deck", { timeout: 4 * 60_000 }).catch(async (e) => {
+  await page.waitForSelector("#decks .deck", { state: "attached", timeout: 4 * 60_000 }).catch(async (e) => {
     /* where it stopped: the book's row under More books, which screen is up, and any errors */
     const where = await page.evaluate(() => JSON.stringify({
       row: document.querySelector("#ghnew .gh-row")?.textContent,
@@ -62,6 +62,8 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   await page.evaluate((id) => localStorage.setItem("mode@" + id, "p"), id);
   /* the home screen redraws once more after an install: let it settle before tapping the book */
   await page.waitForTimeout(1500);
+  /* with a book, Your lines sits shut in a bar over the map */
+  await openLines(page);
   await page.click("#decks .deck");
   await page.waitForSelector("#start", { state: "visible" });
   await page.click("#start");
@@ -84,7 +86,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
   await page.click("#tbtrip");
-  await page.waitForSelector("#decks .deck");
+  await openLines(page);
   /* offline, only page errors count: a font slice that was never used can't load (by design) */
   assert.deepEqual(errors.filter((e) => !/Failed to load|Load failed|Cannot load|woff2/.test(e)), []);
   await context.close();

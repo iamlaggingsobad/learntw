@@ -196,6 +196,13 @@
 
 .im-h{margin-top:8px;font-size:26px}
 .im-p{margin:4px 0 14px;color:var(--mut)}
+/* Add a deck: the line a deck you import rides next, as its badge in a dashed outline (a line not opened yet) */
+.frl{display:flex;align-items:center;gap:12px;margin:4px 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
+.frl-sq{flex:none;display:grid;place-items:center;width:36px;height:36px;border:2px dashed var(--c);border-radius:9px;color:var(--ct,var(--c));font:900 14px/1 var(--tc)}
+.frl-sq.z2{font-size:10px}
+.frl b{display:block;font:700 15px/1.25 var(--sans)}
+.frl b span{font-family:var(--tc);font-weight:900}
+.frl small{display:block;margin-top:2px;color:var(--mut);font-size:13px;line-height:1.35}
 #imp .drop{border-color:var(--ln);border-radius:14px;background:var(--card)}
 .im-f{margin:16px 2px 0;font-size:13.5px;color:var(--mut)}
 .imsum{display:flex;align-items:center;gap:12px;margin-top:12px;border:0;border-radius:14px;background:var(--card)}

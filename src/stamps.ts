@@ -500,11 +500,12 @@ async function openBook(target?: string | null) {
     };
     list.appendChild(c);
   });
-  /* the latest three stamps you earned, any line or milestone, newest first (compact S2) */
+  /* the latest stamps you earned, any line or milestone, newest first: three on a phone (compact S2), four as rows beside
+     the lines on a computer (D2) */
   const rg = $("bkrg");
   rg.textContent = "";
   const day = (o: Stamp) => got[o.id] || o.date || "";
-  cat.filter(own).filter(o => day(o)).sort((a, b) => day(b).localeCompare(day(a))).slice(0, 3).forEach((o, i) => {
+  cat.filter(own).filter(o => day(o)).sort((a, b) => day(b).localeCompare(day(a))).slice(0, 4).forEach((o, i) => {
     const d = o.id.startsWith("L:") ? byName.get(o.grp!) : undefined;
     rg.appendChild(bkCell(o, d ? deckLines.get(d.id) ?? 0 : null, got, i, false, d));
   });

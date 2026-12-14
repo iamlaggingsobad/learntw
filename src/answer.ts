@@ -496,5 +496,6 @@ $("new").onclick = () => {
   media = {};
   lastFile = null;
   ghListDecks();
+  paintFreeLine();
   show_("imp");
 };

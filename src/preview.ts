@@ -115,9 +115,9 @@ function markPreview() {
     c.title = "Trial run: the next version, not the live app";
     return c;
   };
-  document.querySelector(".tb-brand b")?.after(chip("pvlogo"));
-  /* under "LearnTW" in the Today header, so it doesn't push the buttons on the right */
-  document.querySelector(".tdh-n")?.append(chip("pvtitle"));
+  document.querySelector(".tb-brand")?.append(chip("pvlogo"));
+  /* beside the logo and its LearnTW | 學台灣 line in the Today header */
+  document.querySelector(".tdh-t")?.after(chip("pvtitle"));
   document.body.prepend(bar);
 }
 markPreview();

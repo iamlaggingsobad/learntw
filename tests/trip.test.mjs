@@ -45,10 +45,30 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   });
   assert.deepEqual(wrong, [], "names under the buttons fade, the rest don't");
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 6, Hongshulin, on the Tamsui-Xinyi Line\./);
+  /* Trip A: the map runs from the header down to Your lines, shut in a bar over the tabs with your lines' squares */
+  const box = (s) => page.locator(s).boundingBox();
+  const [mp, dk, tb] = [await box("#tmap"), await box("#trl"), await box("#tabs")];
+  assert.ok(Math.abs(mp.y + mp.height - dk.y) <= 2, `the map ends at the bar (${mp.y + mp.height} vs ${dk.y})`);
+  assert.ok(Math.abs(dk.y + dk.height - tb.y) <= 2, `the bar sits on the tabs (${dk.y + dk.height} vs ${tb.y})`);
+  assert.ok(mp.height > 500, "the map takes most of the screen");
+  assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false");
+  assert.deepEqual(await page.locator("#trlsq .ln-bd").allInnerTexts(), ["紅"]);
+  assert.ok(await page.evaluate(() => $("trlb").getBoundingClientRect().height < 2 && $("trlb").inert), "the list waits in the bar");
+  await page.tap("#trltg");
+  await page.waitForTimeout(400);
+  assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "true", "a tap opens it");
   const row = page.locator("#decks .deck").first();
   assert.match(await row.innerText(), /淡水信義線/);
   assert.match(await row.innerText(), /淡水信義線\s*Book 1/);
   assert.match(await row.innerText(), /1\/6/);
+  /* pulling the bar down shuts it, and the pull doesn't count as a tap that opens it again */
+  const h = await box("#trltg");
+  await page.mouse.move(h.x + 20, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 20, h.y + h.height / 2 + 90, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false", "pulled down: shut");
   /* zooming out swaps tags for round markers, then names only your stations and changes */
   await page.tap("#tmap .mm-ctl [data-z='-1']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
@@ -56,6 +76,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "far");
   await page.tap("#tmap .mm-ctl [data-z='0']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
+  await page.tap("#trlup");
+  await page.waitForTimeout(400);
   await row.tap();
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
@@ -220,7 +242,7 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await page.waitForTimeout(500);
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /^Taoyuan Airport MRT map\. Your lines: Taoyuan Airport MRT \(My words\)\./);
   assert.equal(await page.locator("#tmap .mm-st").count(), 22, "the airport line's stations");
-  assert.deepEqual(await page.locator("#tmap .mm-sw button").allInnerTexts(), ["台北 Taipei", "機場 Airport", "全臺 Taiwan"]);
+  assert.deepEqual(await page.locator("#tmap .mm-sw button").allInnerTexts(), ["全臺 Taiwan", "台北 Taipei", "機場 Airport"]);
   assert.equal(await page.getAttribute("#tmap .mm-sw [data-sw='airport']", "aria-pressed"), "true");
   assert.ok(await page.locator("#tmap .mm-xm").count() >= 2, "changes to the Taipei Metro and the high speed rail");
   /* the line's panel: its lessons, and the new station between them */
@@ -234,12 +256,20 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await page.waitForTimeout(200);
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tw");
   assert.equal(await page.locator("#tmap .tw-l").count(), 5);
-  assert.ok(await page.isVisible("#tmap .mm-add"), "add another deck");
-  assert.match(await page.innerText("#tmap .mm-add"), /Next free line: 台中捷運綠線/);
+  assert.equal(await page.locator("#tmap .mm-add, #tmap .mm-key").count(), 0, "nothing over the island: Add deck and the key are in the bar");
+  /* the ⓘ by Add deck: the next free line and the map's key; Add a deck names it too */
+  await page.tap("#trli");
+  assert.ok(await page.isVisible("#trlinfo"));
+  assert.match(await page.innerText("#trlinfo"), /Next free line: 台中捷運綠線[\s\S]*Taichung Green Line next[\s\S]*Free line for a new deck[\s\S]*High speed rail/);
+  await page.tap("#tmap .mm-sw [data-sw='tw']");
+  assert.equal(await page.isVisible("#trlinfo"), false, "a tap anywhere else shuts it");
   await page.locator("#tmap .tw-in rect").tap({ force: true });
   await page.waitForTimeout(200);
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /^Taipei Metro map\./);
   assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tw");
+  await page.tap("#new");
+  assert.equal(await page.isVisible("#imp"), true, "Add deck opens Add a deck");
+  assert.match(await page.innerText("#imfr"), /Next free line: 台中捷運綠線\s*A deck you import rides the Taichung Green Line next/);
   assert.deepEqual(errors, []);
   await context.close();
 });

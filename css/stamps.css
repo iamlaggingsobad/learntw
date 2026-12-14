@@ -44,6 +44,22 @@
 .bkr .bk-seal{width:22px;height:22px;right:-6px;top:-4px;font-size:8.5px}
 .bkr .bkcell b{margin-top:4px;font-size:13px;line-height:1.3}
 .bkr .bkcell small{min-height:0}
+/* a phone shows three; the fourth is for a computer's list */
+.bkr .bkcell:nth-child(4){display:none}
+@media (min-width:1024px){
+  /* D2: the lines' cards on a 600px left, the latest stamps as rows on the right; one line's stamps take the whole width */
+  #book{max-width:none;display:grid;grid-template-columns:600px minmax(0,1fr);column-gap:32px;align-content:start;align-items:start}
+  #book>*{grid-column:1/-1}
+  #book>.bkl{grid-column:1;grid-row:2}
+  #book>.bkr{grid-column:2;grid-row:2}
+  .bkr h2{margin:4px 0 8px}
+  .bkr-g{display:flex;flex-direction:column;gap:0;border:1px solid var(--rule);border-radius:14px;background:var(--card);overflow:hidden}
+  .bkr .bkcell,.bkr .bkcell:nth-child(4){display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"s b" "s m";align-items:center;column-gap:12px;padding:10px 14px;border:0;border-radius:0;background:none;text-align:left}
+  .bkr .bkcell+.bkcell{border-top:1px solid var(--rule)}
+  .bkr .bkcell>:first-child{grid-area:s;width:44px;height:44px}
+  .bkr .bkcell b{grid-area:b;margin:0;font-size:14px}
+  .bkr .bkcell small{grid-area:m;font-size:12px}
+  .bkr .bk-seal{width:18px;height:18px;font-size:7px}}
 /* one line (MT9-Stamps-B-Line): back to all lines, the line's square and name, the count and a bar, then its stamps */
 .bkhd{margin-top:8px}
 .bkhd.ms{--ln:var(--seal);--on-ln:var(--paper)}
@@ -88,7 +104,8 @@
 @media (min-width:560px){
   .bkg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1024px){
-  .bkg{grid-template-columns:repeat(5,minmax(0,1fr));padding:22px 14px 18px}
+  /* D2: six across the 1040px width */
+  .bkg{grid-template-columns:repeat(6,minmax(0,1fr));padding:22px 14px 18px}
 }
 
 /* ---------- Trip tab: the map of the six lines, and the list of your lines ---------- */
@@ -182,10 +199,58 @@
 /* your lines (compact T1): one card, 56px rows split by a rule: the 26px square, the line and its book, a 4px bar,
    what's due today, the count and a chevron. The tpan opens under the map */
 .tpan{margin-top:12px}
-#trip .sec-h{margin:14px 0 6px;padding:0;border:0;align-items:baseline}
-#trip .sec-h h2{display:block;font:700 16px/1 var(--sans)}
-#trip .sec-h .zi{display:inline;width:auto;height:auto;margin-right:5px;border:0;font:700 13px/1 var(--tc);color:var(--mut)}
-#trip .sec-h .lnk{min-height:0;padding:0;font:600 13px/1 var(--sans);color:var(--ln-tx)}
+/* your lines' bar: the title (a button that opens the docked sheet on a phone), Add deck, the ⓘ for the next free line
+   and the map's key, and on a phone the chevron */
+.trl{position:relative}
+.trl-h{display:flex;align-items:center;gap:8px;margin:14px 0 6px}
+.trl-t{flex:1;min-width:0;margin:0;font:inherit}
+.trl-tg{display:flex;align-items:center;gap:8px;min-height:36px;max-width:100%;padding:0;border:0;background:none;color:var(--ink);font:700 16px/1 var(--sans);text-align:left;white-space:nowrap;cursor:default}
+.trl-tg .zi{display:inline;width:auto;height:auto;margin-right:-3px;border:0;font:700 13px/1 var(--tc);color:var(--mut)}
+.trl-sq,.trl-due,.trl-up{display:none}
+.trl-add{flex:none;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border:0;border-radius:16px;background:var(--ln-soft);color:var(--ln-tx);font:700 13px/1 var(--sans);white-space:nowrap}
+.trl-add .i{width:15px;height:15px}
+.trl-i,.trl-up{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut)}
+.trl-i .i{width:18px;height:18px}
+.trl-i[aria-expanded="true"]{color:var(--ink)}
+.trl-tg:focus-visible,.trl-add:focus-visible,.trl-i:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* the next free line and the key, an ink note under the ⓘ */
+.trl-info{position:absolute;z-index:6;right:0;top:46px;width:min(260px,calc(100vw - 32px));display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--paper);font:13px/1.35 var(--sans);box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+.trl-info.hid{display:none}
+.trl-info:before{content:"";position:absolute;top:-6px;right:12px;width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
+.trl-info b{font:700 14px/1.3 var(--sans)}
+.trl-info b span{font-family:var(--tc);font-weight:900}
+.trl-info .kl{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;opacity:.85}
+.trl-info .kl i{width:22px;height:4px;border-radius:2px;background:var(--twg)}
+.trl-info .kl i.hsr{background:repeating-linear-gradient(90deg,var(--twg) 0 2px,transparent 2px 6px)}
+@media (max-width:1023.98px){
+  /* phone Trip A: with a map, the map fills the screen from the header to the docked bar; the bar sits over the tabs
+     and opens into a sheet over the map. --mt (the map's top) and --tabh (the tabs) come from trip.ts */
+  .trw.dock .tmap{height:calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 62px);min-height:240px;margin:-12px -16px 0;border:0;border-radius:0}
+  .trw.dock .trl{position:fixed;z-index:15;left:0;right:0;bottom:var(--tabh,64px);display:flex;flex-direction:column;max-height:62px;background:var(--paper);border-top:1px solid var(--rule);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35);transition:max-height .28s cubic-bezier(.2,.8,.2,1)}
+  .trw.dock .trl.open{max-height:max(62px,min(56dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)))}
+  .trw.dock .trl:before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
+  .trw.dock .trl-h{flex:none;height:62px;margin:0;padding:8px 10px 0 16px;touch-action:none}
+  .trw.dock .trl-tg{cursor:pointer}
+  .trw.dock .trl-tg .trl-sq{display:flex;gap:4px;margin-left:4px}
+  .trw.dock .trl-sq .ln-bd{width:20px;height:20px;border-radius:6px;font-size:11px}
+  .trw.dock .trl-sq .ln-bd.z2{font-size:8px}
+  /* three squares at most, so the bar fits a small phone; the title clips before Add deck does */
+  .trw.dock .trl-sq .ln-bd:nth-child(n+4){display:none}
+  .trw.dock .trl-tg{overflow:hidden}
+  .trw.dock .trl-due{display:inline;font:600 12.5px/1 var(--sans);color:var(--ln-tx)}
+  .trw.dock .trl.open .trl-sq,.trw.dock .trl.open .trl-due{display:none}
+  .trw.dock .trl-up{display:grid;width:36px;height:36px;color:var(--ink)}
+  .trw.dock .trl-up .i{width:18px;height:18px;transform:rotate(-90deg);transition:transform .2s}
+  .trw.dock .trl-up.dn .i{transform:rotate(90deg)}
+  .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px 14px;overflow:auto;overscroll-behavior:contain}
+  .trw.dock .trl-info{top:auto;bottom:calc(100% + 2px);right:52px}
+  .trw.dock .trl-info:before{top:auto;bottom:-6px}
+  .trw.dock .trl.open .trl-info{top:56px;bottom:auto}
+  .trw.dock .trl.open .trl-info:before{top:-6px;bottom:auto}
+  /* a line's panel or a station's card: a sheet over the map in the bar's place */
+  .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}
+  .trw.dock.tp-open .trl{display:none}}
+@media (prefers-reduced-motion:reduce){.trw.dock .trl,.trl-up .i{transition:none}}
 #decks.ln-list{background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
 .ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .ln-list .deck:last-child{border-bottom:0}
@@ -202,10 +267,11 @@
 .ln-n{flex:none;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .ln-n span{color:var(--mut);font-weight:600}
 @media (min-width:1024px){
-  .trw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+  /* D2: a 600 by 700 map on the left (shorter in a short window), your lines and Coming soon on the right */
+  .trw{display:grid;grid-template-columns:600px minmax(0,1fr);gap:32px;align-items:start}
   .trw{grid-template-rows:auto 1fr}
-  .tmap{grid-column:1;grid-row:1 / span 2;position:sticky;top:20px;height:calc(100vh - 140px);margin:12px 0 0}
-  .tpan{grid-column:2;grid-row:1;margin-top:12px;max-height:calc(100vh - 140px);overflow:auto}
+  .tmap{grid-column:1;grid-row:1 / span 2;position:sticky;top:16px;height:min(700px,calc(100vh - 110px));margin:0}
+  .tpan{grid-column:2;grid-row:1;max-height:min(700px,calc(100vh - 110px));overflow:auto}
   .trl{grid-column:2;grid-row:1 / span 2}
   .trw.tp-open .trl{display:none}
   .trw:has(.tmap.hid){grid-template-columns:minmax(0,1fr)}
@@ -285,17 +351,6 @@
 .mm-sw button span{font-family:var(--tc);font-weight:700;margin-right:3px}
 .mm-sw button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .mm-sw button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
-.mm-key,.mm-add{display:none}
-.tmap[data-mode="tw"] .mm-key{position:absolute;left:10px;top:46px;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--mut);font-size:12px}
-.mm-key span{display:flex;align-items:center;gap:6px}
-.mm-key i{width:18px;height:4px;border-radius:2px;background:var(--twg)}
-.mm-key i.hsr{background:repeating-linear-gradient(90deg,var(--twg) 0 2px,transparent 2px 6px)}
-.tmap[data-mode="tw"] .mm-add{position:absolute;left:10px;right:64px;bottom:10px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--card)}
-.mm-add div{flex:1;min-width:0;display:flex;flex-direction:column}
-.mm-add b{font-size:15px}
-.mm-add small{color:var(--mut);font-size:13px}
-.mm-add span{font-family:var(--tc)}
-.mm-add .btn{flex:none}
 .mm-xm rect{stroke:var(--outl)}
 .mm-xm text{font-family:var(--tc);font-weight:900;text-anchor:middle;pointer-events:none}
 .tw-land{fill:var(--land);stroke:var(--land-e);stroke-width:1.5;stroke-linejoin:round}

@@ -48,6 +48,9 @@ html.noscroll,html.noscroll body{overflow:hidden}
   from{transform:translateX(100%)}}
 .sheet.out{animation:fade .22s ease-in reverse both}
 .sheet.out .sh-p{animation:shup .24s ease-in reverse both}
+/* pulled down to close (dragClose): the panel already slides out from under the finger */
+.sheet.out.drag .sh-p{animation:none}
+@media (max-width:899px){.sh-h{touch-action:none;cursor:grab}}
 @media (min-width:900px){
   .sheet{justify-content:flex-end;align-items:stretch}
   .sh-p{max-width:440px;max-height:none;height:100%;border-radius:0;border:0;border-left:1px solid var(--rule);animation-name:shin}

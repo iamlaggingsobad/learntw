@@ -5,7 +5,7 @@
    word drill, Settings. The clock and Math.random are fixed so the same screen always looks the same. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, startSession, PHONE } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession, PHONE, openLines } from "./helpers/app.mjs";
 import { matchScreen } from "./helpers/screens.mjs";
 
 let app, cards;
@@ -49,6 +49,8 @@ test("home: the book, its counts and Start", async () => {
   await matchScreen(page, "home");
   /* acceptance: the installed book is listed under Trip, with what's due or new */
   await page.click("#tbtrip");
+  await settle(page);
+  await openLines(page);
   await settle(page);
   assert.match(await visibleText(page, "#decks"), /Book 1|ACICC/);
   await matchScreen(page, "trip");

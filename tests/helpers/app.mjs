@@ -169,6 +169,16 @@ export async function seed(page, { cards, name = "ACICC_Book1", prog = null, log
   await page.waitForTimeout(300);
 }
 
+/** Trip on a phone with a book: Your lines sits shut in a bar over the map (Trip A). Opens it so a line's row can be
+    tapped; does nothing where it's already open (no map yet, or a computer) */
+export async function openLines(page) {
+  await page.waitForSelector("#decks .deck", { state: "attached" });
+  if ((await page.evaluate(() => document.querySelector("#trltg")?.getAttribute("aria-expanded"))) === "false") {
+    await page.click("#trltg");
+    await page.waitForFunction(() => document.querySelector("#trlb").getBoundingClientRect().height > 40 && !document.querySelector("#trlb").inert);
+  }
+}
+
 /** Opens the seeded book and starts a session in the given quiz mode ("h" hanzi, "p" pinyin, "e" English). */
 export async function startSession(page, mode = "h") {
   await page.evaluate((m) => localStorage.setItem("mode@d1", m), mode);

@@ -154,3 +154,58 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
     catch (e) {
     }
   } };
+
+/* a bottom sheet on a phone closes by pulling its top bar down, as well as by its ×: the panel follows the finger,
+   and letting go past 80px (or after a quick flick down) closes it; less springs it back. Wide screens (the sheet
+   comes in from the right) and the bar's buttons are left alone. */
+function dragClose(sheet: HTMLElement, close: () => void) {
+  const p = sheet.querySelector<HTMLElement>(".sh-p")!;
+  const bar = p.querySelector<HTMLElement>(".sh-h")!;
+  let y0 = 0, dy = 0, t0 = 0, id = -1;
+  const reset = () => {
+    p.style.transition = "";
+    p.style.transform = "";
+  };
+  bar.addEventListener("pointerdown", e => {
+    if (matchMedia("(min-width:900px)").matches || (e.target as Element).closest("button,a,input") || e.button > 0) {
+      return;
+    }
+    id = e.pointerId;
+    y0 = e.clientY;
+    dy = 0;
+    t0 = performance.now();
+    p.style.transition = "none";
+    bar.setPointerCapture(id);
+  });
+  bar.addEventListener("pointermove", e => {
+    if (e.pointerId !== id) {
+      return;
+    }
+    dy = Math.max(0, e.clientY - y0);
+    p.style.transform = dy ? `translateY(${dy}px)` : "";
+  });
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== id) {
+      return;
+    }
+    id = -1;
+    const fast = dy > 24 && dy / Math.max(1, performance.now() - t0) > 0.6;
+    if (e.type === "pointerup" && (dy > 80 || fast)) {
+      /* slide the rest of the way down from where the finger left it, then close without the usual slide */
+      p.style.transition = "transform .2s ease-in";
+      p.style.transform = "translateY(100%)";
+      sheet.classList.add("drag");
+      close();
+      setTimeout(() => {
+        sheet.classList.remove("drag");
+        reset();
+      }, 320);
+      return;
+    }
+    p.style.transition = "transform .22s var(--ease)";
+    p.style.transform = "";
+    setTimeout(reset, 240);
+  };
+  bar.addEventListener("pointerup", end);
+  bar.addEventListener("pointercancel", end);
+}

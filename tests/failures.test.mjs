@@ -3,7 +3,7 @@
    keeps working on the device, says what happened in plain words, throws no errors, and catches up afterwards. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed, startSession, sleep } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, startSession, sleep, openLines } from "./helpers/app.mjs";
 import { startApi } from "./helpers/api.mjs";
 
 let app, api, cards;
@@ -161,6 +161,7 @@ for (const [what, fake, says] of [
     });
     await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
     await page.evaluate(() => trip());
+    await openLines(page);
     await page.waitForSelector("#ghnew .gh-row button");
     await page.click("#ghnew .gh-row button");
     await page.waitForFunction(() => /Couldn’t install/.test(($("bm") || {}).textContent || ""), null, { timeout: 10000 });
@@ -186,10 +187,12 @@ test("a slow list of books doesn't hold up the home screen", async () => {
   });
   await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
   await page.evaluate(() => trip());
+  await openLines(page);
   assert.ok(await page.isVisible("#decks .deck"), "your books show at once");
   await answerOne(page);
   assert.equal(await answered(page), 1);
   await page.evaluate(() => trip());
+  await openLines(page);
   await page.waitForSelector("#ghnew .gh-row", { timeout: 10000 });
   assert.deepEqual(errors, []);
   await context.close();

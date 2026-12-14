@@ -106,3 +106,31 @@ test("PC and dark: the code page sits in a centred column", async () => {
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("phone: Settings closes by pulling its top bar down; a short pull springs back", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(450);
+  const h = await page.locator("#sett").boundingBox();
+  const pull = async (dy) => {
+    await page.mouse.move(h.x + 4, h.y + h.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse.move(h.x + 4, h.y + h.height / 2 + (dy * i) / 6);
+      await page.waitForTimeout(30);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(450);
+  };
+  await pull(30);
+  assert.equal(await page.isVisible("#set"), true, "a short pull springs back");
+  assert.equal(await page.evaluate(() => $("setp").style.transform), "", "back in place");
+  await pull(160);
+  assert.equal(await page.isVisible("#set"), false, "a long pull closes it");
+  await page.evaluate(() => openSettings());
+  await page.waitForTimeout(450);
+  assert.equal(await page.evaluate(() => $("setp").style.transform), "", "it opens in place again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -305,8 +305,8 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   }
 }
 
-/* Where you are (a computer's Today): it and its link open Trip. trip.js, loaded after this, redraws it when its box changes size */
-$("tdmpb").onclick = $("tdmpo").onclick = () => trip();
+/* Where you are (a computer's Today): its link opens Trip; the map itself moves and zooms (trip.ts). trip.js, loaded after this, redraws it when its box changes size */
+$("tdmpo").onclick = () => trip();
 
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
 function paintRoute(d: Deck, p: Prog, g: string, li: number) {
@@ -589,6 +589,23 @@ async function home(to?: "trip") {
   $("decks").classList.toggle("ln-list", ds.length > 0);
   $("trc").innerHTML = stTot ? "<b>" + stGot + "</b> of " + stTot + " stamps" : "";
   $("tmap").classList.toggle("hid", !ds.length);
+  /* the docked bar over the map (phone Trip A): your lines' squares and what's due, so it says enough shut */
+  $("trw").classList.toggle("dock", ds.length > 0);
+  {
+    const sq = $("trlsq");
+    sq.innerHTML = "";
+    [...new Set(ds.map(d => deckLines.get(d.id) ?? 0))].slice(0, 6).forEach(li => {
+      const b = document.createElement("span");
+      b.className = "ln-bd";
+      ziSet(b, li);
+      b.style.setProperty("--c", OB_LINES[li].c);
+      b.style.setProperty("--on", OB_LINES[li].on);
+      sq.appendChild(b);
+    });
+    const due = dueList.reduce((a, x) => a + x.due, 0);
+    $("trldue").textContent = due ? due + " due" : "";
+  }
+  trlSync();
   if (ds.length) {
     const lastD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
     paintTripMap([...mapL.values()], lastD.id === lastId && nextLine >= 0 ? nextLine : deckLines.get(lastD.id) ?? 0);
@@ -663,7 +680,7 @@ async function home(to?: "trip") {
     LS.set("rideln", "");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
-    $("today").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
+    $("today").innerHTML = `<div class="empty"><span class="emp-ic" aria-hidden="true"><img src="icons/favicon-192.png" alt=""><img src="icons/favicon-192-dark.png" alt=""></span><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
     $("emptt")!.onclick = () => trip();
     return;
   }
@@ -1189,6 +1206,7 @@ function closeRide(now?: boolean) {
 const rideOpen = () => !$("ride").classList.contains("hid");
 $("dcr").onclick = () => openRide();
 $("rdx").onclick = () => closeRide();
+dragClose($("ride"), () => closeRide());
 $("ride").addEventListener("click", e => {
   if ((e.target as Element).id === "ride") {
     closeRide();

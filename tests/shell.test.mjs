@@ -2,7 +2,7 @@
    someone new, banners, the loading screen and the error screen. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+import { serveApp, openApp, closeBrowser, fixture, seed, openLines } from "./helpers/app.mjs";
 
 let app, cards;
 before(async () => {
@@ -111,6 +111,7 @@ test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to
   await page.tap("#tbtrip");
   assert.equal(await scr(page), "trip");
   assert.equal(await current(page), "trip");
+  await openLines(page);
   await page.tap("#decks .deck");
   assert.equal(await scr(page), "dk");
   assert.equal(await current(page), "trip", "a book's page belongs to Trip");
@@ -178,6 +179,41 @@ test("error screen: Reload and Back to Today", async () => {
   await page.click("#crh");
   await page.waitForTimeout(300);
   assert.equal(await scr(page), "home");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("computer Today (D2): two columns; Where you are shows your line alone and moves, zooms and opens a station in place", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.waitForSelector("#tdmpb svg .mm-st");
+  const a = await page.locator(".td-a").boundingBox();
+  const b = await page.locator(".td-b").boundingBox();
+  assert.equal(Math.round(a.width), 560, "a 560px left column");
+  assert.ok(b.x >= a.x + a.width + 24 && Math.abs(b.y - a.y) < 2, "the map, the week and side trips beside it");
+  const lines = await page.evaluate(() => [...new Set([...document.querySelectorAll("#tdmpb [data-line]")].map((e) => e.dataset.line))]);
+  assert.equal(lines.length, 1, "only the line you ride: " + lines);
+  const vb = () => page.evaluate(() => $("tdmpb").querySelector("svg").getAttribute("viewBox").split(" ").map(Number));
+  const v0 = await vb();
+  await page.click('#tdmpb [data-z="1"]');
+  const v1 = await vb();
+  assert.ok(v1[2] < v0[2], "+ zooms in: " + v0 + " → " + v1);
+  const box = await page.locator("#tdmpb").boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 90, { steps: 5 });
+  await page.mouse.up();
+  const v2 = await vb();
+  assert.ok(v2[0] !== v1[0] || v2[1] !== v1[1], "a drag moves it");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "home", "and stays on Today");
+  await page.click('#tdmpb [data-z="0"]');
+  await page.locator("#tdmpb .mm-st:has(.mm-pl.here) .mm-tap").click();
+  await page.waitForSelector("#tdmpb .wh-c:not(.hid)");
+  assert.match(await page.innerText("#tdmpb .wh-c"), /Lesson 1 of \d+ · next/);
+  await page.click("#tdmpb .wh-c .lnk");
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.scr), "trip", "Open in Trip");
+  assert.ok(await page.isVisible("#tpan"), "with the station's card open");
   assert.deepEqual(errors, []);
   await context.close();
 });
