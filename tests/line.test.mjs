@@ -110,6 +110,29 @@ test("⋯ menu: line colour, rename, reset, delete and settings; the colour stic
   await context.close();
 });
 
+test("import: a file of your own named like a book still rides a free line (the Taipei Metro is the app's own books')", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await page.evaluate(() => {
+    localStorage.setItem("ob", "1");
+    $("new").click();
+  });
+  const tsv = cards.slice(0, 12).map((c) => [c.h, c.p, c.e, c.g + "-I-01"].join("\t")).join("\n");
+  await page.setInputFiles("#file", { name: "ACICC_Book1.tsv", mimeType: "text/tab-separated-values", buffer: Buffer.from(tsv) });
+  await page.waitForTimeout(400);
+  await page.fill("#dn", "ACICC Book 1");
+  await page.waitForTimeout(100);
+  assert.ok(await page.isVisible("#impick"), "the free line picker");
+  assert.ok(await page.isHidden("#imcol"), "no Taipei colours");
+  await page.click("#save");
+  await page.waitForSelector("#imdone:not(.hid)");
+  const d = await page.evaluate(async () => (await dbAll("decks"))[0]);
+  assert.equal(d.pre, false, "marked as your own");
+  assert.ok(+(await page.evaluate((id) => localStorage.getItem("line@" + id), d.id)) >= 6, "a line outside the Taipei Metro");
+  assert.equal(await page.evaluate((d) => acicc(d), d), -1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("import: fields, a free line picked (lessons shown as its stations), then the new line", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await page.evaluate(() => {

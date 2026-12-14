@@ -83,6 +83,7 @@
 .mm-case{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .mm-glow{fill:none;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
 .mm-ln{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.mm-ln.mm-off{stroke-dasharray:2 14}
 .mm-end{cursor:pointer}
 .mm-end path{fill:none;stroke-width:7}
 .mm-end rect{stroke:var(--outl)}

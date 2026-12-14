@@ -334,7 +334,8 @@ $("save").onclick = async () => {
       }
     }
     /* src: the name sync knows this deck by; it stays the same when the deck is renamed or updated */
-    const nd: Deck = { id, name: upd ? old!.name : nm, src: (upd && (old!.src || old!.name)) || nm, cards };
+    /* pre: installed from More books (ghInstall runs this same import) or a file of your own; an update keeps it */
+    const nd: Deck = { id, name: upd ? old!.name : nm, src: (upd && (old!.src || old!.name)) || nm, cards, pre: upd && old!.pre !== undefined ? old!.pre : ghInst };
     /* the people's names and any labels the file didn't have (offline: added later, when the app starts) */
     const meta = await deckMetaGet();
     if (meta) {

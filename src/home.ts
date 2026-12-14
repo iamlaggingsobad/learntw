@@ -1227,8 +1227,9 @@ let imTouched = false;
 let imDs: Deck[] = [];
 let imLessons = 0;
 let imAll = false;
-/* an ACICC book keeps its book's line, and its colour can be picked; any other deck rides a free line (MT6-Import) */
-const imFree = () => acicc({ name: $("dn").value, src: $("dn").value } as Deck) < 0;
+/* an ACICC book from More books keeps its book's line, and its colour can be picked; a file you import yourself rides a
+   free line whatever it's called (the Taipei Metro is the app's own books') (MT6-Import) */
+const imFree = () => !ghInst || acicc({ name: $("dn").value, src: $("dn").value } as Deck) < 0;
 function paintImCol() {
   const free = imFree();
   $("imcol").classList.toggle("hid", free);
@@ -1375,7 +1376,7 @@ function imCount() {
 }
 $("dn").addEventListener("input", () => {
   imCount();
-  // naming it an ACICC book (or not) switches between the book's colours and the free lines
+  // only a More books install takes a book's colours; anything else stays on the free lines
   if (imFree() !== !$("impick").classList.contains("hid")) {
     paintImCol();
   }

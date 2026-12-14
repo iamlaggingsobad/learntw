@@ -155,8 +155,12 @@ function ziSet(el: Element, li: number) {
   el.classList.toggle("z2", OB_LINES[li].zi.length > 1);
 }
 const isFree = (li: number) => li >= BOOK_LINES && li < OB_LINES.length;
-/* ACICC Book N rides line N; LS line@<deck> (picked when importing, or on the line page) wins */
+/* ACICC Book N, as installed from More books, rides line N; LS line@<deck> (picked when importing, or on the line page) wins */
 const acicc = (d: Deck) => {
+  // a file you imported yourself never takes a book's Taipei line, whatever it's called
+  if (d.pre === false) {
+    return -1;
+  }
   const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
   return m && +m[1] >= 1 && +m[1] <= METRO_BOOKS.length ? +m[1] - 1 : -1;
 };

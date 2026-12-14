@@ -62,6 +62,9 @@ interface Deck {
   id: string;
   name: string;
   src?: string;
+  /** true: installed from the app's own books (More books), false: a file you imported. Only the app's own ACICC
+      books ride the Taipei Metro; a deck from before this was kept has neither and goes by its name */
+  pre?: boolean;
   cards: Card[];
   /** which version of data/deck-meta.json was applied (word-info.ts) */
   mv?: number;

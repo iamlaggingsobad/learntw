@@ -357,7 +357,8 @@ function mapSvg(mode: MMMode) {
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }
-      o.push(`<path d="${d}" class="mm-ln" style="stroke:${col}" opacity="${op}"/>`);
+      // right out, a line you don't ride yet is a faint dotted trace, there but behind yours
+      o.push(`<path d="${d}" class="mm-ln${!on && mode === "far" ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
     });
     const p = net.routes[li][0];
     for (const [e, q] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {
@@ -371,7 +372,7 @@ function mapSvg(mode: MMMode) {
   for (const [li, ex, ey, bx, by] of ends) {
     const on = tm.lines.has(li);
     const col = on ? lnFill(li) : "var(--rule)";
-    o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
+    o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : !on && mode === "far" ? .45 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
       + `<rect x="${f1(bx - hs)}" y="${f1(by - hs)}" width="${f1(2 * hs)}" height="${f1(2 * hs)}" rx="${f1(4 * fz)}" style="fill:${col};stroke-width:${f1(1.6 * fz)}"/>`
       + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }

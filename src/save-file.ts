@@ -4,6 +4,8 @@
 interface BackupDeck {
   name: string;
   src?: string;
+  /** a deck you imported yourself (so a restore keeps it off the Taipei Metro) */
+  own?: boolean;
   n?: number;
   cards?: { h: string; p: string; e: string; x?: string; g?: string }[];
   c?: Record<string, Partial<Rec>>;
@@ -57,7 +59,7 @@ async function buildExport() {
         u[kk(k)] = p.u![i];
       }
     }
-    out.decks.push({ name: d.name, src: d.src || "", n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
+    out.decks.push({ name: d.name, src: d.src || "", ...(d.pre === false ? { own: true } : {}), n: d.cards.length, cards: d.cards.map(k => ({ h: k.h, p: k.p, e: k.e, x: k.x || "", g: k.g || "" })), c, m, u });
   }
   return out;
 }
@@ -361,7 +363,7 @@ async function importProgress(o: BackupFile) {
         skipped.push(x.name);
         continue;
       }
-      d = { id: "d" + Date.now() + created, name: x.name, src: typeof x.src === "string" && x.src ? x.src : x.name, cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: lessonOf(k.g), a: "" })) };
+      d = { id: "d" + Date.now() + created, name: x.name, src: typeof x.src === "string" && x.src ? x.src : x.name, ...(x.own === true ? { pre: false } : {}), cards: x.cards.map(k => ({ h: String(k.h || ""), p: String(k.p || ""), e: String(k.e || ""), x: String(k.x || ""), g: lessonOf(k.g), a: "" })) };
       await dbPut("decks", d);
       ds.push(d);
       created++;
