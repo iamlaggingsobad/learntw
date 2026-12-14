@@ -46,6 +46,43 @@ interface StampPre {
   P?: Map<string, Prog>;
 }
 
+/* the stamp grain (canvas MT18, C "very subtle"): sixty tiny holes in the ink, as if the paper took the ink unevenly.
+   The holes are a mask, so whatever is under the stamp shows through. The same stamp always gets the same holes. */
+function grainSeed(t: string) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) {
+    h ^= t.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+/** the holes as circles in a box of size `box`: inside a circle of r 47/96 of it (round), or 3/96 in from its edges */
+function grainDots(seed: string, box: number, round: boolean) {
+  let a = grainSeed(seed);
+  const rnd = () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const k = box / 96;
+  let o = "";
+  let n = 0;
+  while (n < 60) {
+    const x = rnd() * 96;
+    const y = rnd() * 96;
+    const r = .35 + rnd() * .45;
+    if (round ? Math.hypot(x - 48, y - 48) >= 47 : (x < 3 || x > 93 || y < 3 || y > 93)) {
+      continue;
+    }
+    o += `<circle cx="${(x * k).toFixed(1)}" cy="${(y * k).toFixed(1)}" r="${(r * k).toFixed(2)}"/>`;
+    n++;
+  }
+  return o;
+}
+/** a mask with the grain's holes, for an SVG of size `box`; use it as mask="url(#id)" */
+const grainMask = (id: string, seed: string, box: number, round: boolean) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${box}" height="${box}"><rect width="${box}" height="${box}" fill="#fff"/><g fill="#000">${grainDots(seed, box, round)}</g></mask>`;
+
 function stampSVG(s: StampLook) {
   const id = "st" + (++stSeq);
   const col = s.empty ? "var(--pencil)" : (INK[s.ink as keyof typeof INK] || s.ink);
@@ -79,8 +116,10 @@ function stampSVG(s: StampLook) {
   }
   if (s.empty) {
     sh = sh.replace(/stroke-width="[\d.]+"/g, 'stroke-width="1.6"');
+    return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50)"><g stroke="${col}" opacity=".9">${sh}</g></g><text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text></svg>`;
   }
-  return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${s.rot || 0} 50 50)"><g stroke="${col}" ${s.empty ? 'opacity=".9"' : 'filter="url(#ink)"'}>${sh}</g>${s.empty ? "" : `<g filter="url(#inkt)">${tx}</g>`}</g>${s.empty ? `<text x="50" y="50" font-size="${Math.min(fs, 26)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--pencil)" opacity=".55">${escH(big)}</text>` : ""}</svg>`;
+  const gm = grainMask(id + "g", (s.shape || "") + big + (s.label || "") + (s.date || ""), 100, s.shape !== "square" && !!s.shape);
+  return `<svg class="st" viewBox="0 0 100 100" aria-hidden="true"><defs>${gm}</defs><g transform="rotate(${s.rot || 0} 50 50)"><g mask="url(#${id}g)" opacity=".94"><g stroke="${col}" filter="url(#ink)">${sh}</g><g filter="url(#inkt)">${tx}</g></g></g></svg>`;
 }
 /** a station counts as stamped once earned, and stays stamped (the Stamps tab, Trip, Today, the line page and the finish
     screen all count the same way): its words are learned now, or its stamp was given before */
@@ -228,7 +267,7 @@ function stampCell(o: Stamp, big?: boolean) {
 }
 
 /* ---------- the Stamps tab 紀念章: a chip per line, its stations as a grid of stamps, then the milestones ----------
-   A station's stamp is its ring stamp in the line's colour (a drawing replaces it once the station has one), with the
+   A station's stamp is its landmark drawing in the line's colour (the 第N站 ring stamp while it has none), with the
    red 滿分 seal when a ride on it got every word right (stamp id "M:<book>:<lesson>"). A station not stamped yet is a
    dashed slot with its number. Nothing earned at all: the empty book, with a way to the first station. */
 const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
@@ -248,8 +287,9 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   if (own) {
     d.innerHTML = '<span class="bk-st"></span>';
     const st = d.firstElementChild as HTMLElement;
+    const ink = "var(--l" + (li! + 1) + ")";
     st.innerHTML = station
-      ? stampSVG({ shape: "circle", ink: "var(--l" + (li! + 1) + ")", big: stationBig(o.num || 0), label: name, rot: o.rot })
+      ? lmStamp(sp, ink, stationBig(o.num || 0), o.rot) || stampSVG({ shape: "circle", ink, big: stationBig(o.num || 0), label: name, rot: o.rot })
       : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
     if (seal) {
       st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
