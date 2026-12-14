@@ -33,6 +33,7 @@ learntw-backup-key*
 # Test output; screenshot baselines are kept only for CI's system (tests/screenshots/linux-*)
 test-results/
 .test-times/
+.pw-image/
 tests/screenshots/win32-*/
 tests/screenshots/darwin-*/
 

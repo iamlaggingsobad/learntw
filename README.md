@@ -226,7 +226,10 @@ GitHub runs all of them on every push (`.github/workflows/test.yml`); results sh
 The app tests are split over several machines per browser, picked each run from how long each file took last time
 (`scripts/test-shards.mjs`), so a run takes about as long as the slowest file plus setup. No setting to keep up: new
 files are timed on their first run. Every browser test runs in Playwright's own image, browsers ready
-(`scripts/in-browsers.mjs`, the version from `package.json`), so no machine waits on installing them.
+(`scripts/in-browsers.mjs`, the version from `package.json`, kept in GitHub's cache), so no machine waits on
+installing them. A test file that fails runs once more (`scripts/test-ci.mjs`); if it passes then, the run passes
+with a "Flaky test" warning naming it. A draft pull request runs the app tests in Chromium only; marking it ready
+runs WebKit (iPhone) too, and it merges only after both pass. A change to READMEs only starts no run.
 When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
 preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
 then makes that same version live. See the comments at

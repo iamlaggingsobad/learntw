@@ -15,10 +15,27 @@
 # first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
 name: CI
 
+# A change to the notes only (READMEs, the private plan and Claude's notes) starts no run: nothing in the app changed.
+# Icons, CHANGELOG.md, PRIVACY.md and THIRD_PARTY_NOTICES.md are part of the site, so they still run everything.
+# A draft pull request (still changing) runs the app tests in Chromium only; marking it "Ready for review" runs them in
+# WebKit (iPhone) too, and every push to a ready one and to main runs both. A pull request merges only after both pass.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - README.md
+      - server/README.md
+      - CLAUDE.md
+      - plan/**
+      - .claude/**
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - README.md
+      - server/README.md
+      - CLAUDE.md
+      - plan/**
+      - .claude/**
 
 # one run per branch at a time; a newer push to the same branch replaces a run that hasn't finished
 concurrency:
@@ -72,7 +89,26 @@ jobs:
           key: test-times-${{ github.run_id }}
           restore-keys: test-times-
       - id: plan
-        run: node scripts/test-shards.mjs plan .test-times/times.json
+        # a draft pull request: Chromium only (see the top)
+        run: node scripts/test-shards.mjs plan .test-times/times.json ${{ github.event.pull_request.draft && 'chromium' || '' }}
+      # Playwright's image, packed into the cache once per Playwright version, so the test machines restore it from
+      # GitHub instead of all downloading it from Microsoft at once (slow, and some gave up). Once it is there, this
+      # only checks that it is.
+      - id: pwkey
+        run: echo "key=$(node scripts/in-browsers.mjs --key)" >> "$GITHUB_OUTPUT"
+      - id: pw
+        uses: actions/cache/restore@v6
+        with:
+          path: .pw-image
+          key: ${{ steps.pwkey.outputs.key }}
+          lookup-only: true
+      - if: steps.pw.outputs.cache-hit != 'true'
+        run: node scripts/in-browsers.mjs --save
+      - if: steps.pw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .pw-image
+          key: ${{ steps.pwkey.outputs.key }}
 
   # The app's tests, in Chromium (Android, Windows) and in WebKit (Safari's engine: every browser on an iPhone uses it,
   # and most users are on iPhones), each split over the machines the plan job picked. All run side by side.
@@ -98,6 +134,7 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
+      - uses: ./.github/actions/browsers
       # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
       - if: strategy.job-index == 0
         run: npm run typecheck
@@ -324,7 +361,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        # a draft pull request: Chromium only (see the top)
+        browser: ${{ fromJSON(github.event.pull_request.draft && '["chromium"]' || '["chromium", "webkit"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -334,6 +372,7 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
+      - uses: ./.github/actions/browsers
       - name: Test the preview link
         env:
           BROWSER: ${{ matrix.browser }}
@@ -396,6 +435,7 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
+      - uses: ./.github/actions/browsers
       - name: Make a code, enter it on a second device, delete the account
         env:
           SITE_URL: https://learntw.iamlaggingsobad.workers.dev/

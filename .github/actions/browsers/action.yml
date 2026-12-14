@@ -1,0 +1,14 @@
+# Playwright's image (both browsers, every library they need) from this repo's cache, for scripts/in-browsers.mjs.
+# The plan job keeps it there; a machine that finds no copy downloads it instead. Needs checkout and setup-node first.
+name: Playwright's browsers
+description: Restores the packed Playwright image from the cache
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: echo "key=$(node scripts/in-browsers.mjs --key)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@v6
+      with:
+        path: .pw-image
+        key: ${{ steps.key.outputs.key }}

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { image } from "../scripts/in-browsers.mjs";
+import { next, MAX_RETRIES } from "../scripts/test-ci.mjs";
 import { longestFirst, plan, matrix, merge, testFiles, MAX_MACHINES, DEFAULT_MACHINES, SEED } from "../scripts/test-shards.mjs";
 
 const files = (n) => Array.from({ length: n }, (_, i) => `tests/f${String(i).padStart(2, "0")}.test.mjs`);
@@ -66,4 +67,23 @@ test("CI runs the app tests on the planned machines, and nothing is published un
 test("the browsers' image is the Playwright the tests use", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(image(), "mcr.microsoft.com/playwright:v" + pkg.devDependencies.playwright + "-resolute");
+});
+
+test("a draft pull request's plan has Chromium machines only", async () => {
+  const fs = files(6);
+  const t = Object.fromEntries(fs.map((f) => [f, 10]));
+  const all = matrix(fs, { chromium: t, webkit: t });
+  const draft = matrix(fs, { chromium: t, webkit: t }, ["chromium"]);
+  assert.ok(all.some((e) => e.browser === "webkit"));
+  assert.ok(draft.length > 0 && draft.every((e) => e.browser === "chromium"));
+  const ci = await readFile(new URL("../.github/workflows/test.yml", import.meta.url), "utf8");
+  assert.match(ci, /types: \[opened, synchronize, reopened, ready_for_review\]/, "marking a pull request ready runs both browsers");
+  assert.match(ci, /test-shards\.mjs plan \S+ \$\{\{ github\.event\.pull_request\.draft && 'chromium' \|\| '' \}\}/);
+});
+
+test("a test file that fails runs once more; more than a few failing is a real break", () => {
+  assert.equal(next(0, []), "pass");
+  assert.equal(next(1, ["tests/a.test.mjs"]), "retry");
+  assert.equal(next(1, files(MAX_RETRIES + 1)), "fail");
+  assert.equal(next(1, []), "fail", "a run that broke without a failing file");
 });

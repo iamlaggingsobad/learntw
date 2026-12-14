@@ -4,7 +4,8 @@
    Every CI run writes how long each file took (scripts/test-times.mjs). This script keeps those times and, before the
    next run, uses them to make the split:
 
-   node scripts/test-shards.mjs plan  <times.json>         prints the GitHub matrix: one entry per machine and browser
+   node scripts/test-shards.mjs plan  <times.json> [browsers]   prints the GitHub matrix: one entry per machine and
+                                                                browser; browsers "chromium" for only that one
    node scripts/test-shards.mjs merge <times.json> <dir>   adds a run's times to it: every .json under <dir> whose path
                                                            names the browser (CI: <dir>/test-times-webkit-2/times.json)
 
@@ -85,9 +86,9 @@ export function plan(files, known = {}, max = MAX_MACHINES) {
 }
 
 /** the GitHub Actions matrix (include list) for every browser */
-export function matrix(files, times) {
+export function matrix(files, times, browsers = Object.keys(BROWSERS)) {
   const out = [];
-  for (const [browser, label] of Object.entries(BROWSERS)) {
+  for (const [browser, label] of Object.entries(BROWSERS).filter(([b]) => browsers.includes(b))) {
     const { guessed, shards } = plan(files, times[browser]);
     shards.forEach((s, i) => {
       out.push({ browser, name: `${label} ${i + 1}/${shards.length}`, files: s.files.join(" "), secs: guessed ? 0 : Math.round(s.secs) });
@@ -135,10 +136,11 @@ async function readRuns(dir) {
 }
 
 async function main([cmd, timesPath, dir]) {
+  // plan's third word: only these browsers, "chromium" or "chromium,webkit" (empty: all)
   const files = await testFiles();
   const times = await readJson(timesPath, null) ?? await readJson(SEED, {});
   if (cmd === "plan") {
-    const m = matrix(files, times);
+    const m = matrix(files, times, dir ? dir.split(",") : undefined);
     const json = JSON.stringify(m);
     console.log(m.map((e) => `${e.name}: ~${e.secs || "?"}s, ${e.files.split(" ").length} files`).join("\n"));
     if (process.env.GITHUB_OUTPUT) {
@@ -157,7 +159,7 @@ async function main([cmd, timesPath, dir]) {
     console.log(Object.entries(merged).map(([b, t]) => `${b}: ${Object.keys(t).length} files`).join(", "));
     return;
   }
-  throw new Error("usage: node scripts/test-shards.mjs plan <times.json> | merge <times.json> <dir>");
+  throw new Error("usage: node scripts/test-shards.mjs plan <times.json> [browsers] | merge <times.json> <dir>");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
