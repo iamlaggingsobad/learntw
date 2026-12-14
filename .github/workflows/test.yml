@@ -1,5 +1,6 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
-# by side: in Chromium (Android, Windows) and in WebKit (iPhone).
+# by side: in Chromium (Android, Windows) and in WebKit (iPhone), each split over several machines by how long each file
+# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file.
 # On a push to main that passes, it then:
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - on a release (that new tag) only: deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret
@@ -48,9 +49,43 @@ jobs:
       # the admin panel Worker (wrangler.admin.toml), checked the same way
       - run: npx wrangler deploy --dry-run --config wrangler.admin.toml --outdir dist-admin
 
-  app:
-    name: App (browser)
+  # Splits the app's test files between machines by how long each took last time, so that they all finish together and
+  # the run is as short as it can be (scripts/test-shards.mjs says how). The times come from the last run (a cache),
+  # else from tests/test-times.json.
+  plan:
+    name: Split the app tests
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # the newest saved times: the key never matches, so the restore takes the latest "test-times-" one
+      - uses: actions/cache/restore@v6
+        with:
+          path: .test-times
+          key: test-times-${{ github.run_id }}
+          restore-keys: test-times-
+      - id: plan
+        run: node scripts/test-shards.mjs plan .test-times/times.json
+
+  # The app's tests, in Chromium (Android, Windows) and in WebKit (Safari's engine: every browser on an iPhone uses it,
+  # and most users are on iPhones), each split over the machines the plan job picked. All run side by side.
+  app:
+    name: App (${{ matrix.name }})
+    needs: [plan]
+    runs-on: ubuntu-latest
+    strategy:
+      # one failing machine doesn't stop the others, so a run shows every failure
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,24 +95,38 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
-      # the app's types, and the account API's types it shares with the server (shared/api.ts)
-      - run: npm run typecheck
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - run: npm test
+      # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
+      - if: strategy.job-index == 0
+        run: npm run typecheck
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      # only this machine's files, with the usual output, and each file's time in test-results/times.json
+      - run: |
+          mkdir -p test-results
+          npm run test:ci -- ${{ matrix.files }}
       # the key screens as pictures (and any differences), for the post-release check
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: screenshots-chromium
+          name: screenshots-${{ matrix.browser }}-${{ strategy.job-index }}
           path: test-results/screenshots/
           retention-days: 30
           if-no-files-found: ignore
+      # how long each file took, for the next run's split
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-times-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: test-results/times.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  # the same tests in WebKit, Safari's engine: every browser on an iPhone uses it, and most users are on iPhones.
-  # Runs beside the Chromium job, so CI takes no longer.
-  webkit:
-    name: App (WebKit, iPhone)
+  # Saves this run's file times (averaged with the last ones) for the next run's split. Runs even when a test failed:
+  # the times are still right.
+  times:
+    name: Save the test times
+    needs: [app]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -86,25 +135,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Install test tools
-        run: npm install --no-audit --no-fund
-      - name: Install WebKit
-        run: npx playwright install --with-deps webkit
-      - run: npm test
-        env:
-          BROWSER: webkit
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: actions/cache/restore@v6
         with:
-          name: screenshots-webkit
-          path: test-results/screenshots/
-          retention-days: 30
-          if-no-files-found: ignore
+          path: .test-times
+          key: test-times-${{ github.run_id }}
+          restore-keys: test-times-
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: test-times-*
+          path: test-results/times
+      - run: node scripts/test-shards.mjs merge .test-times/times.json test-results/times
+      - uses: actions/cache/save@v6
+        with:
+          path: .test-times
+          key: test-times-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Only on a release (a new app-version): pushes in between update the preview only, and the API moves with the site.
   api:
     name: Deploy API
-    needs: [server, app, webkit, tag]
+    needs: [server, app, tag]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tag.outputs.new == 'true'
     runs-on: ubuntu-latest
     defaults:
@@ -152,7 +201,7 @@ jobs:
 
   tag:
     name: Tag the release
-    needs: [server, app, webkit]
+    needs: [server, app]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -192,7 +241,7 @@ jobs:
   # Skipped with a note without the token (and on pull requests from forks, which get no secrets).
   preview:
     name: Preview site (Cloudflare)
-    needs: [server, app, webkit]
+    needs: [server, app]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:

@@ -189,12 +189,13 @@ npm run test:server         # the account server
 Screenshot tests compare each key screen with the last good picture in `tests/screenshots/<system>-<browser>/`. Fonts
 draw a little differently on each system, so only CI's (`linux-*`) are kept in git; a missing one is saved on the
 first run. After a change to a screen on purpose, run with `UPDATE_SCREENSHOTS=1`, or take CI's new pictures from the
-run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and any difference image also land in
+run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test machine; the screenshot tests run on one). Every picture and any difference image also land in
 `test-results/screenshots/`.
 
 | File | What it checks |
 |---|---|
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
+| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
@@ -222,6 +223,9 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
+The app tests are split over several machines per browser, picked each run from how long each file took last time
+(`scripts/test-shards.mjs`), so a run takes about as long as the slowest file plus setup. No setting to keep up: new
+files are timed on their first run.
 When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
 preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
 then makes that same version live. See the comments at
