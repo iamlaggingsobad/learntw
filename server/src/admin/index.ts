@@ -2,6 +2,8 @@
    Cloudflare Access (see access.ts and plan/OPERATIONS.md). Not linked from the app.
 
    Pages:  GET /  (the panel), /admin.js, /admin.css
+   App:    GET /manifest.webmanifest, /icons/*.png  (installable as "LearnTW Admin"; behind Access like everything else,
+           so the page links the manifest with crossorigin="use-credentials")
    API:    GET  /api/overview | /api/users?q= | /api/errors | /api/fails | /api/usage | /api/junk | /api/log
            GET  /api/users/:id/email      the full email (logged)
            GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
@@ -16,6 +18,7 @@ import { Env, HttpError, json, rateLimit, withHeaders } from "../http";
 import { AccessEnv, requireAdmin } from "./access";
 import * as api from "./api";
 import { CSS, HTML, JS } from "./page";
+import * as icons from "./icons";
 
 export interface AdminEnv extends Env, AccessEnv {
   ADMIN_LIMIT?: RateLimit;
@@ -25,7 +28,7 @@ export interface AdminEnv extends Env, AccessEnv {
 }
 
 const SECURITY = {
-  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
@@ -33,6 +36,32 @@ const SECURITY = {
 };
 
 const page = (body: string, type: string) => new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8` } });
+
+/* the admin app's manifest: its own name, id and red 管 icons (scripts/icons.mjs), so it installs apart from LearnTW */
+const MANIFEST = JSON.stringify({
+  id: "/",
+  name: "LearnTW Admin",
+  short_name: "LT Admin",
+  description: "LearnTW admin panel",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#f6f4ee",
+  theme_color: "#b23a2c",
+  icons: [
+    { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+});
+const ICON_FILES: Record<string, string> = {
+  "/icons/icon-192.png": icons.icon192,
+  "/icons/icon-512.png": icons.icon512,
+  "/icons/icon-maskable-512.png": icons.maskable512,
+  "/icons/apple-touch-icon.png": icons.apple180,
+  "/icons/favicon-64.png": icons.favicon64,
+};
+const png = (b64: string) => new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "image/png" } });
 
 async function route(req: Request, env: AdminEnv): Promise<Response> {
   const url = new URL(req.url);
@@ -44,6 +73,8 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (path === "/") return page(HTML, "text/html");
     if (path === "/admin.js") return page(JS, "text/javascript");
     if (path === "/admin.css") return page(CSS, "text/css");
+    if (path === "/manifest.webmanifest") return page(MANIFEST, "application/manifest+json");
+    if (ICON_FILES[path]) return png(ICON_FILES[path]);
     if (path === "/api/me") return json({ admin, actions: env.ADMIN_ACTIONS === "on", graceDays: api.DELETE_GRACE_DAYS });
     if (path === "/api/overview") return api.overview(env);
     if (path === "/api/users") return api.users(url, env);

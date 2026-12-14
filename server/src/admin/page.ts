@@ -1,35 +1,112 @@
 /* The admin panel's page: plain HTML, CSS and JS, no build step and no outside files (the CSP allows only this site).
    Everything shown is put in with textContent, never as HTML, since nicknames and error messages come from users. */
 
+/* The admin panel's page: plain HTML, CSS and JS, no build step and no outside files (the CSP allows only this site).
+   Everything shown is put in with textContent, never as HTML, since nicknames and error messages come from users.
+   Style: the app's (css/base.css tokens, light and dark) with ink (墨) as the admin's line colour; sidebar on PC
+   (1024 px and wider), tab chips on phones (design canvas, boards AD-*). It installs as its own app ("LearnTW Admin":
+   manifest and red 管 icons, see index.ts and icons.ts); it has no service worker, so nothing is kept offline. */
+
 export const HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>LearnTW admin</title><link rel="stylesheet" href="/admin.css"></head>
-<body><header><b>LearnTW admin</b><nav id="tabs"></nav><span id="who"></span></header>
-<div id="banner" hidden></div><main id="main">Loading…</main><div id="toast" hidden></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>LearnTW admin</title>
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#131412" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LT Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/admin.css"></head>
+<body><aside id="side"><div class="brand"><span class="zh">學台灣</span> <span class="adm">Admin</span></div>
+<nav id="tabs" aria-label="Admin"></nav><div id="foot" class="foot"></div></aside>
+<div id="col"><header id="top"><h1 id="ttl">Overview</h1><span id="sync" class="pill" hidden></span></header>
+<div id="banner" hidden></div><main id="main">Loading…</main></div><div id="toast" role="status" hidden></div>
 <script src="/admin.js"></script></body></html>`;
 
 export const CSS = `
-:root{color-scheme:light dark;--bg:#f6f3ee;--fg:#1d1b18;--mut:#6b655c;--line:#d8d1c4;--acc:#2f6f5e;--bad:#a8322d;--card:#fffdf9}
-@media(prefers-color-scheme:dark){:root{--bg:#141210;--fg:#ece6dc;--mut:#9d968b;--line:#3a352f;--acc:#6cbca4;--bad:#e2706a;--card:#1d1a17}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
-nav{display:flex;gap:4px;flex-wrap:wrap}nav button{background:none;border:0;padding:6px 10px;border-radius:6px;color:var(--fg);cursor:pointer;font:inherit}
-nav button.on{background:var(--acc);color:var(--bg)}#who{margin-left:auto;color:var(--mut);font-size:12px}
-main{padding:16px;max-width:1200px}h2{font-size:16px;margin:20px 0 8px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}
-table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mut);font-weight:600}
-td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.bad{color:var(--bad)}
-.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;border:1px solid var(--line);margin-right:3px}
-.tag.bad{border-color:var(--bad)}button.act,a.act{font:inherit;font-size:12px;padding:3px 8px;margin:2px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-a.act{display:inline-block;text-decoration:none}button.act.bad{color:var(--bad);border-color:var(--bad)}button.act:disabled{opacity:.4;cursor:default}
-input[type=search]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);width:280px;max-width:100%}
-.bar{height:8px;background:var(--acc);border-radius:4px;min-width:1px}.barbg{background:var(--line);border-radius:4px;width:160px}
-#banner{background:var(--bad);color:#fff;padding:8px 16px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;max-width:90vw}
+:root{color-scheme:light dark;--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--empty:#8f897d;--l1:#3a7765;
+  --adm:#2e2d2a;--on-adm:#fff;--soft:#e8e6e0;--bad:#b23a2c;--focus:#2747a0}
+@media(prefers-color-scheme:dark){:root{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--empty:#6a6c63;--l1:#6fb39c;
+  --adm:#c9c4b8;--on-adm:#131412;--soft:#2a2c27;--bad:#e0695a;--focus:#7fa8d6}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Source Sans 3","Noto Sans TC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink);
+  min-height:100vh;min-height:100dvh}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* shell: phone = brand, chips, page; PC = sidebar + page */
+#side{padding:calc(14px + env(safe-area-inset-top)) 16px 0;position:sticky;top:0;z-index:3;background:var(--paper)}
+.brand{font:900 22px/1.2 "Noto Sans TC",system-ui,sans-serif;padding:0 4px 12px}
+.brand .adm{font:600 15px "Source Sans 3",system-ui,sans-serif;color:var(--mut)}
+nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px;margin:0 -16px;padding-left:16px;padding-right:16px}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;border-radius:20px;background:var(--card);color:var(--ink);
+  text-decoration:none;font-weight:700;font-size:15px}
+nav a svg{display:none}
+nav a[aria-current=page]{background:var(--adm);color:var(--on-adm)}
+.foot{display:none}
+#col{padding:6px 16px calc(24px + env(safe-area-inset-bottom));min-width:0}
+#top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px}
+h1{margin:0;font-size:24px;font-weight:700}
+h2{font-size:17px;font-weight:700;margin:22px 0 10px}
+.pill{height:30px;padding:0 12px;border-radius:15px;background:var(--soft);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--l1)}
+.pill.bad{color:var(--bad)}.pill.bad::before{background:var(--bad)}
+@media(min-width:1024px){
+  body{display:grid;grid-template-columns:248px minmax(0,1fr)}
+  #side{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:24px 16px;background:var(--card);border-right:1px solid var(--rule)}
+  .brand{font-size:24px;padding:0 10px 22px}
+  nav{flex-direction:column;gap:4px;margin:0;padding:0;overflow:visible}
+  nav a{height:48px;padding:0 14px;border-radius:10px;background:none;font-weight:600;font-size:16px}
+  nav a svg{display:block}
+  nav a:hover{background:var(--soft)}
+  nav a[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:700}
+  .foot{display:block;margin-top:auto;padding:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+  .foot b{color:var(--ink)}
+  #col{padding:32px 40px 40px}
+  #top{margin:0 0 20px}h1{font-size:30px}
+  .ph-only{display:none!important}
+}
+@media(max-width:1023.98px){.pc-only{display:none!important}}
+main{max-width:1200px}
+.mut{color:var(--mut)}.bad{color:var(--bad)}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+.tile{background:var(--card);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}.tile span{color:var(--mut);font-size:14px}
+.tile.warn{box-shadow:inset 4px 0 0 var(--bad)}.tile.warn b{color:var(--bad)}
+.ovrow{display:grid;gap:16px;margin-top:16px}
+@media(min-width:1024px){.ovrow{grid-template-columns:minmax(0,1fr) 360px}}
+.card h3{font-size:17px;margin:0 0 10px}
+.chart{display:block;width:100%;height:140px}
+.chart rect{fill:var(--empty)}.chart rect.now{fill:var(--adm)}
+.chartx{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.sync{display:flex;flex-direction:column;gap:10px}.sync p{margin:0;color:var(--mut)}
+.errlink{display:flex;align-items:center;gap:12px;margin-top:12px;color:inherit;text-decoration:none;min-height:56px}
+.errlink div{flex:1}.errlink b{display:block}
+.wrap{overflow-x:auto;background:var(--card);border-radius:14px;padding:4px 6px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;vertical-align:top}
+tr+tr td,tr+tr th{border-top:1px solid var(--rule)}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap;padding-top:8px;padding-bottom:6px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td.mono{font-family:ui-monospace,monospace;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--soft);margin:0 4px 2px 0}
+.tag.bad{background:none;box-shadow:inset 0 0 0 1px var(--bad)}
+button.act,a.act{font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:6px 12px;margin:2px;border-radius:10px;border:1px solid var(--rule);
+  background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;vertical-align:middle}
+button.act.main{background:var(--adm);color:var(--on-adm);border-color:var(--adm)}
+button.act.bad{color:var(--bad);border:2px solid var(--bad);background:transparent}
+button.act:disabled{opacity:.4;cursor:default}
+.sync button.act{min-height:48px;justify-content:center;font-size:16px;font-weight:700;border-radius:12px;margin:auto 0 0}
+@media(pointer:coarse){button.act,a.act{min-height:44px}}
+input[type=search]{font:inherit;font-size:16px;height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);
+  width:340px;max-width:100%}
+.bar{height:8px;background:var(--adm);border-radius:4px;min-width:1px}.barbg{background:var(--soft);border-radius:4px;width:160px}
+#banner{background:var(--bad);color:#fff;padding:10px 14px;border-radius:12px;margin:0 0 14px;font-weight:600}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 16px;border-radius:12px;max-width:90vw;font-weight:600;z-index:5}
 pre{white-space:pre-wrap;font-size:12px;margin:4px 0 0;color:var(--mut)}details summary{cursor:pointer}
-.code{font:600 20px ui-monospace,monospace;letter-spacing:1px;padding:12px;background:var(--card);border:2px solid var(--acc);border-radius:8px;display:inline-block;user-select:all}
-.wrap{overflow-x:auto}
+.code{font:700 22px ui-monospace,monospace;letter-spacing:1px;padding:14px 18px;background:var(--card);border:2px solid var(--adm);border-radius:12px;display:inline-block;user-select:all}
+ol{padding-left:20px}li{margin:4px 0}
 `;
 
 export const JS = `"use strict";
@@ -61,34 +138,82 @@ const main = (...kids) => $("main").replaceChildren(...kids);
 const fail = (e) => main(h("p", { cls: "bad" }, String(e.message || e)));
 
 const TABS = { overview: "Overview", users: "Users", recover: "Recover code", usage: "Usage", health: "Health", junk: "Junk", log: "Audit log" };
+/* sidebar icons (24-unit, stroked), as on the AD boards */
+const ICONS = {
+  overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  users: "M5 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7",
+  recover: "M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h3v2h2.1",
+  usage: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  health: "M3 12h4l3-8 4 16 3-8h4",
+  junk: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4h8v2",
+  log: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
+};
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v); return el; }
+function icon(d) { const s = svg("svg", { class: "i", viewBox: "0 0 24 24", "aria-hidden": "true" }); s.append(svg("path", { d })); return s; }
 function tabs(cur) {
-  $("tabs").replaceChildren(...Object.entries(TABS).map(([k, v]) => h("button", { cls: k === cur ? "on" : "", onclick: () => (location.hash = k) }, v)));
+  $("tabs").replaceChildren(...Object.entries(TABS).map(([k, v]) => h("a", { href: "#" + k, "aria-current": k === cur ? "page" : null }, icon(ICONS[k]), v)));
+  const on = $("tabs").querySelector("[aria-current]");
+  if (on && on.scrollIntoView && innerWidth < 1024) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+/* the "Sync running / paused" pill in the page header */
+function syncPill(paused) {
+  const p = $("sync");
+  p.textContent = paused ? "Sync paused" : innerWidth < 1024 ? "Sync on" : "Sync running";
+  p.className = "pill" + (paused ? " bad" : "");
+  p.hidden = false;
 }
 async function show() {
-  const t = (location.hash.slice(1) || "overview").split("?")[0];
+  let t = (location.hash.slice(1) || "overview").split("?")[0];
+  if (!VIEWS[t]) t = "overview";
   tabs(t);
+  $("ttl").textContent = TABS[t];
+  document.title = TABS[t] + " · LearnTW admin";
   main("Loading…");
-  try { await (VIEWS[t] || VIEWS.overview)(); } catch (e) { fail(e); }
+  try { await VIEWS[t](); } catch (e) { fail(e); }
 }
-
-const tile = (n, label, cls) => h("div", { cls: "tile" }, h("b", { cls }, n), h("span", {}, label));
+const tile = (n, label, warn) => h("div", { cls: "tile" + (warn ? " warn" : "") }, h("b", {}, n), h("span", {}, label));
 const table = (heads, rows) => h("div", { cls: "wrap" }, h("table", {}, h("tr", {}, heads.map((x) => h("th", {}, x))), rows));
+/* answers per day, last 30 days (days without answers are 0): bars, today in ink */
+function chart(perDay) {
+  const by = new Map(perDay.map((d) => [d.day, d.answers]));
+  const days = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); days.push([d, by.get(d) || 0]); }
+  const max = Math.max(1, ...days.map((d) => d[1]));
+  const W = 680, H = 140, w = W / 30;
+  const s = svg("svg", { class: "chart", viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", role: "img",
+    "aria-label": "Answers per day, last 30 days: today " + days[29][1] + ", most in a day " + max });
+  days.forEach(([, n], i) => { const bh = Math.max(n ? 2 : 0, (H * n) / max); s.append(svg("rect", { x: (i * w + 2).toFixed(1), y: (H - bh).toFixed(1), width: (w - 4).toFixed(1), height: bh.toFixed(1), rx: 2, class: i === 29 ? "now" : "" })); });
+  const md = (d) => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return h("div", {}, s, h("div", { cls: "chartx" }, h("span", {}, md(days[0][0])), h("span", {}, "Today " + fmtN(days[29][1]))));
+}
 const bar = (v, max) => h("div", { cls: "barbg" }, h("div", { cls: "bar", style: "width:" + Math.round((100 * v) / (max || 1)) + "%" }));
 
 const VIEWS = {
   async overview() {
-    const o = await api("/api/overview");
+    const [o, u, e] = await Promise.all([api("/api/overview"), api("/api/usage").catch(() => null), api("/api/errors").catch(() => null)]);
+    syncPill(o.syncPaused);
     const pct = o.dbBytes ? ((100 * o.dbBytes) / o.dbFreeBytes).toFixed(2) + "% of free 5 GB" : "size shows once deployed";
+    const errs = e ? e.errors.slice(0, 3) : [];
     main(
       h("div", { cls: "tiles" },
         tile(fmtN(o.users), "accounts"), tile(fmtN(o.google), "with Google"), tile(fmtN(o.code), "with sync code"),
-        tile(fmtN(o.activeWeek), "active this week"), tile(fmtN(o.blocked), "blocked", o.blocked ? "bad" : ""),
-        tile(fmtN(o.deleted), "deleted, wipe pending"), tile(fmtN(o.errorsWeek), "app errors this week (" + fmtN(o.errorTimesWeek) + " times)", o.errorsWeek ? "bad" : ""),
-        tile(fmtN(o.failsWeek), "failed syncs this week", o.failsWeek ? "bad" : ""), tile(fmtB(o.dbBytes), "database, " + pct)),
-      h("h2", {}, "Sync"),
-      h("p", {}, o.syncPaused ? h("b", { cls: "bad" }, "Sync is PAUSED: apps can pull but not push. ") : "Sync is running. ",
-        h("button", { cls: "act" + (o.syncPaused ? "" : " bad"), disabled: !ME.actions, onclick: () => pauseSync(!o.syncPaused) }, o.syncPaused ? "Resume sync" : "Pause sync")),
-      h("p", { cls: "mut" }, "Pause during risky database work. Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."),
+        tile(fmtN(o.activeWeek), "active this week"), tile(fmtN(o.blocked), "blocked", o.blocked),
+        tile(fmtN(o.deleted), "deleted, wipe pending"), tile(fmtN(o.errorsWeek), "app errors this week (" + fmtN(o.errorTimesWeek) + " times)", o.errorsWeek),
+        tile(fmtN(o.failsWeek), "failed syncs this week", o.failsWeek), tile(fmtB(o.dbBytes), "database, " + pct)),
+      h("div", { cls: "ovrow" },
+        h("section", { cls: "card" }, h("h3", {}, "Answers per day"), u ? chart(u.perDay) : h("p", { cls: "mut" }, "Couldn't load usage.")),
+        h("section", { cls: "card sync" }, h("h3", {}, "Sync"),
+          h("p", {}, o.syncPaused ? h("b", { cls: "bad" }, "Paused: apps can pull but not push. ") : "Running. ", "Pause during risky database work: apps can still pull, but not push."),
+          h("button", { cls: "act" + (o.syncPaused ? " main" : " bad"), disabled: !ME.actions, onclick: () => pauseSync(!o.syncPaused) }, o.syncPaused ? "Resume sync" : "Pause sync"),
+          h("p", { cls: "mut" }, "Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."))),
+      h("section", { cls: "pc-only" }, h("h2", {}, "Newest app errors"),
+        errs.length ? table(["Last seen", "Times", "Version", "Error"], errs.map((x) => h("tr", {}, h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.version), h("td", { cls: "mono" }, x.message))))
+          : h("p", { cls: "mut" }, e ? "None." : "Couldn't load errors.")),
+      h("a", { cls: "card errlink ph-only", href: "#health" },
+        h("div", {}, h("b", { cls: o.errorsWeek ? "bad" : "" }, o.errorsWeek ? fmtN(o.errorsWeek) + (o.errorsWeek === 1 ? " new app error" : " new app errors") : "No new app errors"),
+          h("span", { cls: "mut" }, errs.length ? "Newest " + ago(errs[0].last_seen) + ", v" + errs[0].version : "This week")),
+        icon("m9 18 6-6-6-6")),
     );
   },
   async users() {
@@ -246,14 +371,16 @@ async function act(u, what, ask) {
 
 async function pauseSync(on) {
   if (!confirm(on ? "Pause sync? Apps can still pull, but pushes are refused until you resume." : "Resume sync?")) return;
-  try { await api("/api/flags", { syncPaused: on }); show(); } catch (e) { toast(e.message); }
+  try { await api("/api/flags", { syncPaused: on }); syncPill(on); show(); } catch (e) { toast(e.message); }
 }
 
 (async () => {
   try {
     ME = await api("/api/me");
-    $("who").textContent = ME.admin;
+    $("foot").replaceChildren("Signed in through Cloudflare Access as ", h("b", {}, ME.admin), h("br"),
+      ME.actions ? h("b", {}, "Actions on") : h("b", { cls: "bad" }, "Read-only"), " · every change is logged");
     if (!ME.actions) { $("banner").textContent = "Read-only: actions are switched off (ADMIN_ACTIONS in wrangler.admin.toml)."; $("banner").hidden = false; }
+    if ((location.hash.slice(1) || "overview").split("?")[0] !== "overview") api("/api/overview").then((o) => syncPill(o.syncPaused), () => {});
   } catch (e) { return fail(e); }
   addEventListener("hashchange", show);
   show();

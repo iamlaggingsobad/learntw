@@ -120,6 +120,26 @@ test("page is served with a strict CSP; the page itself needs Access too", async
   assert.equal((await adm("GET", "/", undefined, { token: null })).status, 401);
 });
 
+test("installable admin app: manifest and icons, behind Access too", async () => {
+  const r = await adm("GET", "/");
+  assert.match(r.text, /<link rel="manifest" href="\/manifest.webmanifest" crossorigin="use-credentials">/);
+  assert.match(r.headers.get("Content-Security-Policy") ?? "", /manifest-src 'self'/);
+  const m = await adm("GET", "/manifest.webmanifest");
+  assert.equal(m.status, 200);
+  assert.match(m.headers.get("Content-Type") ?? "", /application\/manifest\+json/);
+  const man = JSON.parse(m.text);
+  assert.equal(man.name, "LearnTW Admin");
+  assert.equal(man.display, "standalone");
+  for (const ic of [...man.icons.map((i: { src: string }) => i.src), "/icons/apple-touch-icon.png", "/icons/favicon-64.png"]) {
+    const res = await adm("GET", ic);
+    assert.equal(res.status, 200, ic);
+    assert.equal(res.headers.get("Content-Type"), "image/png", ic);
+  }
+  assert.equal((await adm("GET", "/manifest.webmanifest", undefined, { token: null })).status, 401);
+  assert.equal((await adm("GET", "/icons/icon-192.png", undefined, { token: null })).status, 401);
+  assert.equal((await adm("GET", "/icons/nope.png")).status, 404);
+});
+
 test("users list masks emails; showing one is logged", async () => {
   await google("alice");
   const r = await adm("GET", "/api/users?q=alice");
