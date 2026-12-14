@@ -12,6 +12,7 @@
    --ln = the line colour: the whole app takes the line you ride (set on <html> from the book you ride, see setLine), and
    a book's own screens take that book's line. --ln-tx is its colour for text. Before any book it is the app's green.
    --logo = the app's own green: the logo seal and right answers keep it whatever line you ride.
+   --bt = a filled button: the line's light colour in both modes, with --on-bt for its text.
    --focus = keyboard focus rings, the same blue on every screen.
    --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
 :root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
@@ -21,6 +22,11 @@
   --land:#ece7da;--land-e:#d6d1c4;--twg:#ada694;
   --l1-tx:#c8102e;--l2-tx:#007a50;--l3-tx:#005fa3;--l4-tx:#8f5f00;--l5-tx:#7a5e00;--l6-tx:#8a5e10;--on-dk:#fff;--on-lt:#24231f;--outl:#fff;
   --focus:#2a5d8f;--ink-black:#2e2d2a;
+  /* a filled button keeps its line's light colour and text in dark mode too (canvas MT5 Today dark, MT7 finish dark):
+     --bt is the button fill, --on-bt its text; never redefined for dark */
+  --l1-bt:#e3002c;--l2-bt:#008659;--l3-bt:#0070bd;--l4-bt:#f8b61c;--l5-bt:#ffdb00;--l6-bt:#c48c31;
+  --l7-bt:#8246af;--l8-bt:#8ec31f;--l9-bt:#e20b65;--l10-bt:#fabf00;--l11-bt:#e46c15;--on-bt-dk:#fff;--on-bt-lt:#24231f;
+  --bt:#3a7765;--on-bt:#fff;
   /* stamp ink for the two yellow lines, deeper on white paper; --lm-t is what a landmark drawing's light fill mixes with */
   --l4-st:#e39b00;--l5-st:#d9b100;--lm-t:var(--card);
   --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--logo);--seal-fg:var(--paper);

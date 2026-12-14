@@ -307,7 +307,7 @@ function obShow() {
   obOpts($("oblines"), "obl", OB_LINES.slice(0, BOOK_LINES).map((l, i) => {
     const b = METRO_BOOKS[i];
     const a = metroStopAt(i, 1);
-    return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", x: (a ? a.zh + " → " + a.to.zh + " · " : "") + b.stations.length + " stations", bd: l };
+    return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", hi: !i, x: (a ? a.zh + " → " + a.to.zh + " · " : "") + b.stations.length + " stations", bd: l };
   }), obLine, i => {
     obLine = i;
     obFrom = 1;
@@ -332,13 +332,15 @@ function obBack(): boolean {
   }
   return false;
 }
-/* a list of choices as radio buttons: a whole row is the target, the check shows the choice */
-function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string; s: string; x?: string; lang?: boolean; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
+/* a list of choices as radio buttons: a whole row is the target, the radio dot shows the choice (canvas MT9 first run A);
+   a station row has the line running down behind its tag instead (MT9 first run, start) */
+function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string; s: string; hi?: boolean; x?: string; lang?: boolean; st?: MetroStop; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
   box.textContent = "";
   items.forEach((o, i) => {
     const l = document.createElement("label");
     l.className = "ob-o";
-    l.innerHTML = (o.bd ? '<span class="ob-bd" aria-hidden="true"></span>' : "") + '<span class="ob-ot"><b></b><small></small></span><input type="radio"><span class="ob-ck" aria-hidden="true">' + ic("check") + "</span>";
+    const lead = o.st ? '<span class="ob-rl" aria-hidden="true"></span>' + stopTag(o.st) : o.bd ? '<span class="ob-bd" aria-hidden="true"></span>' : "";
+    l.innerHTML = lead + '<span class="ob-ot"><b></b><small></small></span><input type="radio">' + (o.st ? "" : '<span class="ob-ck" aria-hidden="true"></span>');
     if (o.bd) {
       const bd = l.querySelector<HTMLElement>(".ob-bd")!;
       bd.textContent = o.bd.zi;
@@ -357,6 +359,9 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
       t.lang = "zh-TW";
     }
     l.querySelector("small")!.textContent = o.s;
+    if (o.hi) {
+      l.querySelector("small")!.className = "ob-hi";
+    }
     if (o.x) {
       const x = document.createElement("small");
       x.className = "ob-x";
@@ -412,7 +417,7 @@ function obOnList() {
     const n = METRO_BOOKS[li].stations.length;
     obOpts(box, "obs", Array.from({ length: n - 1 }, (_, k) => {
       const sp = metroStopAt(li, k + 2)!;
-      return { t: sp.zh, lang: true, s: sp.en + " · Lesson " + (k + 2) };
+      return { t: sp.zh, lang: true, st: sp, s: sp.en + " · Lesson " + (k + 2) };
     }), obFrom - 2, i => {
       obFrom = i + 2;
       obOnTags();
@@ -428,6 +433,7 @@ function obOnList() {
 function obOnTags() {
   [...$("obons").children].forEach((r, k) => {
     r.querySelector(".ob-tg")!.textContent = k + 2 < obFrom ? "Skipped" : k + 2 === obFrom ? "Start here" : "";
+    r.classList.toggle("sk", k + 2 < obFrom);
   });
   const sp = metroStopAt(obLine, obFrom)!;
   $("obonn").textContent = "Get on at " + sp.zh;

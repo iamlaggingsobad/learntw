@@ -99,7 +99,7 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
-  assert.equal(await page.innerText("#bkn"), "1 of 6 collected · 1 with a 滿分 seal");
+  assert.equal(await page.innerText("#bkn"), "1 of 74 collected · 1 with a 滿分 seal");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   const lines = page.locator("#bkl .bkln");
   assert.equal(await lines.count(), 2, "the line and the milestones");

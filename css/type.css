@@ -2,7 +2,7 @@
 /* ---- type (style guide): Source Sans 3 for the interface and headings (700), Noto Sans TC 700/900 for bold display
    hanzi (--tc: station names, the logo, seal text, the practice card's word), Source Serif 4 + Noto Serif TC still for
    the stats' tricky-words list (the finish screen's missed words follow canvas MT7: sans) ---- */
-:root{--tc:"Noto Sans TC","Han",var(--sans);--zh:"Source Sans 3","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+:root{--tc:"Noto Sans TC","Han",var(--sans);--ui:"Source Sans 3","Noto Sans TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--zh:"Source Sans 3","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;--serif:"Source Serif 4","Noto Serif TC","Han",Georgia,"Times New Roman",serif;--sans:"Source Sans 3","Noto Serif TC","Han","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 body{font-family:var(--sans);font-size-adjust:.52}
 /* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */
 .done .prompt,.tw-e{font-family:var(--serif);font-size-adjust:none}

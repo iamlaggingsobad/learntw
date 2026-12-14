@@ -132,7 +132,7 @@
 #dkl{display:block}
 #dk .tix-b{flex-direction:row;gap:10px}
 #dk .tix-b .btn2{flex:none;min-height:52px}
-#start{flex:1;height:52px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-size:18px;font-weight:700}
+#start{flex:1;height:48px;border-radius:24px;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
 #mcap{margin:-4px 2px 0;font-size:13.5px}
 .ltr h2{font-size:19px}
 .ltr h2 small{display:block;font-size:14px;font-weight:400;color:var(--mut)}
@@ -171,7 +171,7 @@
 .rd-r b{font-size:15.5px}
 .rd-r .step{width:150px;border:0;background:none}
 .rd-r .step .ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--ln-soft);color:var(--ln-tx)}
-.rdgo{margin-top:6px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-weight:700}
+.rdgo{margin-top:6px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
 @media (min-width:1024px){
   .lnh{margin:18px 0 0;padding:14px 18px 22px 26px;border-radius:16px}
   .lnb{max-width:none}
@@ -210,7 +210,7 @@
 .imf .fl>span small{display:block;font-weight:400;font-size:12px}
 .imln{display:flex;flex-direction:column;gap:12px;border:0;border-radius:14px;background:var(--card)}
 .imln input{height:46px}
-#save{width:100%;margin-top:18px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-weight:700}
+#save{width:100%;margin-top:18px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
 .imdone{display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 4px 12px;text-align:center}
 .imdone h2{font-size:26px}
 .imdone p{margin:0;color:var(--mut);max-width:360px}
@@ -220,7 +220,7 @@
 .imrt i:first-of-type{background:var(--ln)}
 .imrt span.d{width:16px;height:16px;flex:none;border-radius:50%;border:3px solid var(--empty);background:var(--paper)}
 .imrt span.d.c{width:22px;height:22px;border:6px solid var(--ln)}
-.imdone .btn{width:100%;margin-top:22px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-weight:700}
+.imdone .btn{width:100%;margin-top:22px}
 .imdone .lnk{min-height:44px;font-weight:700;color:var(--ln-tx)}
 .dmenu .swr{gap:8px}
 /* the free-line picker (MT6-Import): one row per line, the picked one ringed in its colour */

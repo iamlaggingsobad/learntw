@@ -468,6 +468,8 @@ function mapSvg(mode: MMMode) {
 
 /* screen px per SVG unit decides the mode */
 const mmScale = () => $("tmap").clientWidth / tm.view.w;
+/** px down the map's right side that the zoom buttons take */
+const MM_CTL = 64;
 const modeAt = (s: number): MMMode => s >= .8 ? "tag" : s >= .4 ? "mini" : "far";
 
 /** sets the view, and draws the map again only when the mode or what is picked changed (or force) */
@@ -520,7 +522,8 @@ function viewAt(x: number, y: number, s: number) {
   }
   const bw = box.clientWidth || 360;
   const bh = box.clientHeight || 400;
-  tm.view = { x: x - bw / s / 2, y: y - bh / s / 2, w: bw / s, h: bh / s };
+  /* the point sits in the middle of the map left of the zoom buttons, so they don't cover it or its name */
+  tm.view = { x: x - (bw - MM_CTL) / s / 2, y: y - bh / s / 2, w: bw / s, h: bh / s };
   clampView();
   drawMap();
 }
@@ -550,7 +553,7 @@ function fitScale(pts: [number, number][], pad = 160) {
   const box = $("tmap");
   const xs = pts.map(p => p[0]);
   const ys = pts.map(p => p[1]);
-  return Math.min((box.clientWidth || 360) / (Math.max(...xs) - Math.min(...xs) + pad), (box.clientHeight || 400) / (Math.max(...ys) - Math.min(...ys) + pad));
+  return Math.min(((box.clientWidth || 360) - MM_CTL) / (Math.max(...xs) - Math.min(...xs) + pad), (box.clientHeight || 400) / (Math.max(...ys) - Math.min(...ys) + pad));
 }
 const midOf = (pts: [number, number][]): [number, number] => {
   const xs = pts.map(p => p[0]);
@@ -583,6 +586,21 @@ function mapHome() {
   const [hx, hy] = mmXY(sid);
   const [mx, my] = midOf(all);
   viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)));
+}
+
+/* Today on a computer: the map round the station you're at, to look at (canvas MT5-PC-Today); a tap opens Trip */
+function paintWhere() {
+  const box = $("tdmpb");
+  const w = box.clientWidth;
+  const h = box.clientHeight;
+  if (!w || !h || tm.tw || !tm.lines.size) {
+    box.textContent = "";
+    return;
+  }
+  const sid = hereSt() || (tm.net.st["taipeimain"] ? "taipeimain" : "");
+  const [x, y] = sid ? mmXY(sid) : midOf(Object.keys(tm.net.st).map(mmXY));
+  box.innerHTML = '<svg role="img" aria-label="The map round the station you\'re at"><g class="mm-g">' + mapSvg(modeAt(1)) + "</g></svg>";
+  box.querySelector("svg")!.setAttribute("viewBox", [x - w / 2, y - h / 2, w, h].map(f1).join(" "));
 }
 
 /* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map */
@@ -1001,9 +1019,9 @@ function paintTripMap(lines: MapLine[], cur: number) {
     box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-sw" role="group" aria-label="Map"></div>'
       + '<div class="mm-key" aria-hidden="true"><span><i></i>Free line for a new deck</span><span><i class="hsr"></i>High speed rail</span></div>'
       + '<div class="mm-add"><div><b>Add another deck</b><small>Next free line: <span lang="zh-TW" class="tw-nx"></span></small></div><button class="btn" type="button">Import deck</button></div>'
-      + '<div class="mm-ctl">'
+      + '<div class="mm-ctl"><div class="mm-zm">'
       + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
-      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
+      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button></div>"
       + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("target") + "</button></div>";
     mapGestures(box.querySelector("svg")!);
     box.querySelector<HTMLElement>(".mm-add .btn")!.onclick = () => $("new").click();

@@ -354,9 +354,9 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 #quiz .dock{padding-top:12px}
 /* scrolled into view after a miss: clear of the sticky buttons on a phone */
 #fb{scroll-margin-bottom:96px}
-#quiz .dock .btn{height:54px;border-radius:12px;font:700 17px/1 var(--sans)}
+#quiz .dock .btn{height:48px;border-radius:24px}
 #quiz .dock .btn .i{display:none}
-#quiz .dock .ib.lab{height:54px;border:0;border-radius:12px;background:var(--card);box-shadow:var(--sh);font:700 16px/1 var(--sans)}
+#quiz .dock .ib.lab{height:48px;border:1px solid var(--rule);border-radius:24px;background:var(--card);box-shadow:none;font:700 16px/1 var(--ui)}
 #quiz .help{min-width:120px}
 #quiz .help .i{display:none}
 #quiz .help .dots i.on{background:var(--ln);border-color:var(--ln)}

@@ -128,13 +128,17 @@ function nameAnswerOk(v: string, c: Card): boolean {
 
 /* data/deck-meta.json (made by scripts/deck-meta.mjs from decks/): ps maps "hanzi|pinyin" (or "hanzi|pinyin|meaning",
    where one word has two parts of speech) to its label; nm lists people's names as "hanzi|pinyin|meaning".
+   xq lists the words (same key) whose example sentence is a question that the book ends with 。.
    META_V must match its v: a book whose mv is lower gets the labels again. */
-const META_V = 1;
-/** data/deck-meta.json, read: v its version, ps word types, nm the people's names */
+const META_V = 2;
+/* a full stop at the end, maybe after a question mark (？。); the same rule as QEND in scripts/deck-meta.mjs */
+const QEND = /(\s*)(?:[？?]\s*)?[。.]\s*$/;
+/** data/deck-meta.json, read: v its version, ps word types, nm the people's names, xq example questions */
 interface DeckMeta {
   v: number;
   ps: Record<string, unknown>;
   nm: Set<string>;
+  xq: Set<string>;
 }
 let metaP: Promise<DeckMeta | null> | null = null;
 
@@ -144,7 +148,7 @@ function deckMetaGet(): Promise<DeckMeta | null> {
       throw new Error("HTTP " + r.status);
     }
     return r.json();
-  }).then((m): DeckMeta => ({ v: +m.v || 0, ps: m.ps && typeof m.ps === "object" ? m.ps : {}, nm: new Set(Array.isArray(m.nm) ? m.nm : []) })).catch(() => {
+  }).then((m): DeckMeta => ({ v: +m.v || 0, ps: m.ps && typeof m.ps === "object" ? m.ps : {}, nm: new Set(Array.isArray(m.nm) ? m.nm : []), xq: new Set(Array.isArray(m.xq) ? m.xq : []) })).catch(() => {
     /* offline before the app was cached: try again next time */
     metaP = null;
     return null;
@@ -163,6 +167,13 @@ function deckMetaApply(d: Deck, m: DeckMeta): void {
     }
     if (m.nm.has(kk(k))) {
       k.nm = 1;
+    }
+    /* only while the sentence still ends the book's way, so a sentence the learner edited is left alone */
+    if (m.xq.has(kk(k)) && k.x && QEND.test(k.x)) {
+      k.x = k.x.replace(QEND, "$1？");
+      if (k.xp && QEND.test(k.xp)) {
+        k.xp = k.xp.replace(QEND, "$1？");
+      }
     }
   }
   d.mv = m.v;

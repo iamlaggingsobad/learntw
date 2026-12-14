@@ -230,6 +230,7 @@ interface DomIds {
   "iota": HTMLElementTagNameMap["div"];
   "iotin": HTMLElementTagNameMap["button"];
   "td": HTMLElementTagNameMap["div"];
+  "tkln": HTMLElementTagNameMap["button"];
   "ticket": HTMLElementTagNameMap["div"];
   "tksg": HTMLElementTagNameMap["div"];
   "tkstub": HTMLElementTagNameMap["div"];
@@ -247,10 +248,14 @@ interface DomIds {
   "tdtrh": HTMLElementTagNameMap["h2"];
   "tdtrg": HTMLElementTagNameMap["div"];
   "tdrt": HTMLElementTagNameMap["section"];
-  "tkln": HTMLElementTagNameMap["button"];
+  "tdrth": HTMLElementTagNameMap["h2"];
   "tdall": HTMLElementTagNameMap["button"];
   "tdrl": HTMLElementTagNameMap["ol"];
   "tdwd": HTMLElementTagNameMap["section"];
+  "tdmp": HTMLElementTagNameMap["section"];
+  "tdmph": HTMLElementTagNameMap["h2"];
+  "tdmpo": HTMLElementTagNameMap["button"];
+  "tdmpb": HTMLElementTagNameMap["div"];
   "tdwk": HTMLElementTagNameMap["section"];
   "calh": HTMLElementTagNameMap["h2"];
   "calt": HTMLElementTagNameMap["button"];

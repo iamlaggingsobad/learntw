@@ -62,7 +62,7 @@
 .bkx-s{display:grid;place-items:center;width:130px;height:130px;border:2.5px dashed var(--empty);border-radius:20px;color:var(--empty);font:900 30px/1 var(--tc);rotate:-4deg}
 .bkx h2{margin:20px 0 0;font-size:26px;font-weight:700}
 .bkx p{margin:8px 0 0;max-width:340px;color:var(--mut);font-size:17px;line-height:1.4}
-.bkx .btn{align-self:stretch;max-width:420px;width:100%;margin:22px auto 0;height:54px;border-radius:12px;background:var(--ln);color:var(--on-ln);font-size:18px}
+.bkx .btn{align-self:stretch;max-width:420px;width:100%;margin:22px auto 0}
 @media (min-width:560px){
   .bkg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1024px){
@@ -101,6 +101,9 @@
 .mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
 .mm-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
 .mm-ctl .ib{background:var(--card);box-shadow:var(--sh)}
+/* zoom in and out as one tall card, as on the board, so the pair takes less of the map */
+.mm-zm{display:flex;flex-direction:column;background:var(--card);border-radius:22px;box-shadow:var(--sh)}
+.mm-zm .ib{background:none;box-shadow:none}
 /* a line's panel and a station's card: under the map on a phone, beside it on a PC */
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 .tp-h{display:flex;align-items:center;gap:12px}
@@ -114,7 +117,7 @@
 .tp-pr{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--mut);font-size:14px}
 .tp-bar{flex:1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
 .tp-bar i{display:block;height:100%;background:var(--ln)}
-.tpan .tp-go{width:100%;margin-top:12px;background:var(--ln);color:var(--on-ln)}
+.tpan .tp-go{width:100%;margin-top:12px}
 .tp-ls{list-style:none;margin:10px 0 0;padding:0}
 .tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
@@ -232,8 +235,8 @@
 .done .dock .btn{flex:none;width:100%}
 .done .dock .btn.alt{height:48px;font-size:16px}
 .fin-btns{display:flex;gap:10px}
-.done .dock .fin-btns>*{flex:1 0 auto;width:auto;height:54px;padding:0 16px;border-radius:12px;font-size:17px;white-space:nowrap}
-.done .dock .fin-btns>.btn{flex:2;background:var(--ln);color:var(--on-ln)}
+.done .dock .fin-btns>*{flex:1 0 auto;width:auto;height:48px;padding:0 16px;border-radius:24px;font-size:16px;white-space:nowrap}
+.done .dock .fin-btns>.btn{flex:2}
 
 /* ---------- Trip map: the switch between the maps, the city maps' changes, and 全臺 (MT6-Taiwan, MT13) ---------- */
 .mm-sw{position:absolute;left:10px;top:10px;display:flex;gap:2px;padding:3px;border-radius:21px;background:var(--rule2);box-shadow:var(--sh)}

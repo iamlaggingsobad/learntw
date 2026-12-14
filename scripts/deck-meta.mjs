@@ -19,7 +19,7 @@ const JSZip = await lib("jszip.min.js");
 const { decompress } = await lib("fzstd.js");
 
 /* Raise when the output changes in a way installed books should pick up (the app re-applies a newer version). */
-const VERSION = 1;
+const VERSION = 2;
 
 /* People's names, checked by hand: the book's characters and real or famous people (and the pandas). Places,
    countries, languages, brands, festivals and surnames (林, 黃) are everyday words, so they are left out. */
@@ -33,6 +33,11 @@ const PEOPLE = `
   羅斯．帕克斯 黑幼龍 卡內基 威廉．詹姆士 艾森豪 甜甜 美香 圓仔 武則天 天武天皇 宋美齡 尼克森 周恩來 玲玲 興興
   永永 迎新 亞力山大 盧希鵬 朱永光 李光耀
 `.trim().split(/\s+/);
+
+/* a full stop at the end, maybe after a question mark (？。); the same rule as QEND in src/word-info.ts */
+const QEND = /(\s*)(?:[？?]\s*)?[。.]\s*$/;
+/* translated as a question but a suggestion in Chinese (不妨 "might as well"), so it keeps its 。 */
+const NOT_ASKS = ["天氣這麼好，我們不妨去公園散步。"];
 
 /* the same cleaning as strip() in js/core.js (these decks hold no HTML entities apart from a bare "&") */
 const ENT = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
@@ -61,7 +66,8 @@ async function notes(file) {
       if (at("POS") < 0 || parts.length !== fields.length) {
         continue;
       }
-      out.push({ h: strip(parts[at("Chinese")]), p: strip(parts[at("Pinyin")]), e: strip(parts[at("Meaning")]), pos: strip(parts[at("POS")]), tags: String(n.tags).trim().split(/\s+/) });
+      const f = k => at(k) < 0 ? "" : strip(parts[at(k)]);
+      out.push({ h: f("Chinese"), p: f("Pinyin"), e: f("Meaning"), pos: f("POS"), x: f("Example sentence chinese"), xe: f("Example sentence translation"), xp: f("Example sentence pinyin"), tags: String(n.tags).trim().split(/\s+/) });
     }
     db.close();
     return out;
@@ -74,10 +80,18 @@ const books = (await readdir(join(ROOT, "decks"))).filter(f => /\.apkg$/i.test(f
 const byHP = new Map();
 const people = new Set();
 const seenPeople = new Set();
+/* example sentences that are questions in English but end in 。 in Chinese: the app puts a ？ there */
+const asks = new Set();
 for (const b of books) {
   for (const n of await notes(join(ROOT, "decks", b))) {
     if (!n.h) {
       continue;
+    }
+    if (/\?\s*$/.test(n.xe) && QEND.test(n.x) && !NOT_ASKS.includes(n.x)) {
+      asks.add(n.h + "|" + n.p + "|" + n.e);
+      if (process.env.SHOW) {
+        console.log(n.x, "|", n.xp, "|", n.xe);
+      }
     }
     const ps = n.pos || (n.tags.includes("Name") ? "Name" : "");
     const hp = n.h + "|" + n.p;
@@ -110,6 +124,6 @@ const missing = PEOPLE.filter(h => !seenPeople.has(h));
 if (missing.length) {
   throw new Error("Not found among the Name-tagged words: " + missing.join(" "));
 }
-const out = { v: VERSION, ps, nm: [...people].sort() };
+const out = { v: VERSION, ps, nm: [...people].sort(), xq: [...asks].sort() };
 await writeFile(join(ROOT, "data", "deck-meta.json"), JSON.stringify(out) + "\n");
-console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, from ${books.length} books`);
+console.log(`data/deck-meta.json: ${Object.keys(ps).length} words with a part of speech (${split} split by meaning), ${people.size} people, ${asks.size} example questions, from ${books.length} books`);

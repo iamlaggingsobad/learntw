@@ -244,6 +244,8 @@ function setLine(el: HTMLElement, li: number) {
   el.style.setProperty("--on-ln", l.on);
   el.style.setProperty("--ln-soft", "color-mix(in srgb," + l.c + " 14%,var(--card))");
   el.style.setProperty("--ln-tx", l.tx);
+  el.style.setProperty("--bt", "var(--l" + (li + 1) + "-bt)");
+  el.style.setProperty("--on-bt", ALL_LINES[li].inkOn ? "var(--on-bt-lt)" : "var(--on-bt-dk)");
 }
 
 /* the whole app takes the colour of the line you ride; kept so the next start paints it before the first frame (index.html) */
@@ -298,6 +300,10 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   }
 }
 
+/* Where you are (a computer's Today): drawn again when its box changes size; it and its link open Trip */
+new ResizeObserver(() => paintWhere()).observe($("tdmpb"));
+$("tdmpb").onclick = $("tdmpo").onclick = () => trip();
+
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
 function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const box = $("tdrt");
@@ -305,11 +311,16 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const got = stampsGot();
   const l = OB_LINES[li];
   const done = (o: { ok: boolean; id: string }) => stamped(o, got);
-  $("tkln").innerHTML = "<b></b><small></small>";
-  $("tkln").querySelector("b")!.textContent = l.zh;
-  $("tkln").querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamps" : "");
-  $("tkln").title = "Open " + prettyDeck(d.name);
-  $("tkln").onclick = () => openDeck(d.id);
+  /* the line you ride, under Today's header (canvas MT5-Today-B): its square, name, book and stamps; a tap opens it */
+  const ln = $("tkln");
+  ln.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><small></small>';
+  ln.querySelector(".td-sq")!.textContent = l.zi;
+  ln.querySelector("b")!.textContent = l.zh;
+  ln.querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamped" : "");
+  ln.title = "Open " + prettyDeck(d.name);
+  ln.onclick = () => openDeck(d.id);
+  ln.classList.remove("hid");
+  $("tdall").onclick = () => openDeck(d.id);
   const rl = $("tdrl");
   rl.textContent = "";
   box.classList.remove("hid");
@@ -632,9 +643,9 @@ async function home(to?: "trip") {
     guideTicket();
   }
   if (!ds.length) {
-    (["tdrt", "tdwd", "tdwk", "tdtr"] as const).forEach(id => $(id).classList.add("hid"));
+    (["tkln", "tdrt", "tdwd", "tdwk", "tdtr", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
-    ["--ln", "--ln-tx", "--on-ln", "--ln-soft"].forEach(k => document.documentElement.style.removeProperty(k));
+    ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
@@ -647,6 +658,9 @@ async function home(to?: "trip") {
   rideLine(li);
   {
     paintSign(li, rideD, rideG, mins);
+    /* the button names the station the ride goes to (canvas MT5 Today): one text node, so it stays one line in the flex button */
+    const sp = deckStop(rideD, rideG);
+    b.textContent = sp ? "Depart · " + sp.zh : "Depart";
     /* Change ride: the line's page with its Change ride sheet open */
     $("tkbk").onclick = async () => {
       await openDeck(rideD.id);
@@ -659,6 +673,8 @@ async function home(to?: "trip") {
   paintTrips(rideD);
   await stampsReady;
   paintRoute(rideD, P.get(rideD.id)!, rideG, li);
+  $("tdmp").classList.remove("hid");
+  paintWhere();
   if ($("ticket").classList.contains("hid")) {
     /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
     const ls = lessonStamps(rideD, P.get(rideD.id)!);

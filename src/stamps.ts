@@ -338,7 +338,13 @@ async function openBook(target?: string | null) {
   const nSt = stations.filter(own).length;
   const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
   const any = cat.some(own);
-  $("bkn").textContent = stations.length ? nSt + " of " + stations.length + " collected" + (nSeal ? " · " + nSeal + " with a 滿分 seal" : "") : cat.filter(own).length + " of " + cat.length + " collected";
+  /* out of every station of the six books, installed or not, and the stations of your own decks (canvas MT9 stamps B) */
+  const own_ = stations.filter(o => {
+    const d = byName.get(o.grp!);
+    return !d || acicc(d) < 0;
+  }).length;
+  const total = METRO_BOOKS.reduce((a, b) => a + b.stations.length, 0) + own_;
+  $("bkn").textContent = stations.length ? nSt + " of " + total + " collected" + (nSeal ? " · " + nSeal + " with a 滿分 seal" : "") : cat.filter(own).length + " of " + cat.length + " collected";
   const list = $("bkl");
   const head = $("bkhd");
   const box = $("bkb");
