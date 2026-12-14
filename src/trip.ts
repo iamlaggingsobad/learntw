@@ -1064,6 +1064,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
         mapHome();
       }
     }).observe(box);
+    // a font arriving late makes the names wider, so what sits under the buttons changes
+    document.fonts.addEventListener("loadingdone", () => fadeUnderCtl());
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {

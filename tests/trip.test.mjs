@@ -34,7 +34,10 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.locator("#tmap .mm-st").count(), await page.evaluate(() => Object.keys(METRO_STATIONS).length), "every station");
   assert.equal(await page.locator("#tmap .mm-ring.here").count(), 1, "the station you're at is ringed");
   // a name faded exactly when it sits under the map's buttons
-  const wrong = await page.evaluate(() => {
+  const wrong = await page.evaluate(async () => {
+    // once the fonts are in and the map has had its frame to check
+    await document.fonts.ready;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const keep = [...document.querySelectorAll("#tmap .mm-ctl, #tmap .mm-sw")].map(e => e.getBoundingClientRect());
     const over = (r) => keep.some(k => r.right > k.left - 4 && r.left < k.right + 4 && r.bottom > k.top - 4 && r.top < k.bottom + 4);
     return [...document.querySelectorAll("#tmap .mm-st")].filter(g => [...g.querySelectorAll(".mm-z, .mm-e")].some(t => over(t.getBoundingClientRect())) !== g.classList.contains("mm-under")).map(g => g.dataset.st);

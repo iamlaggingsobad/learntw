@@ -27,9 +27,11 @@ async function ride({ arrive = true, right = 7, total = 7, back = 3, reducedMoti
     prog.m[m] = prog.m[m] || {};
     seen = new Set();
     let k = 0;
+    // tomorrow at noon: "now + 1.2 days" falls the day after tomorrow once it's past about 7 pm
+    const noon1 = new Date(new Date().setHours(36, 0, 0, 0)).getTime();
     deck.cards.forEach((c, i) => {
       if (c.g === g) {
-        prog.m[m][i] = { b: arrive || k % 2 ? 2 : 0, d: Date.now() + (k < back ? 1.2 : 4) * 86400000, s: 1, r: 1, w: 0 };
+        prog.m[m][i] = { b: arrive || k % 2 ? 2 : 0, d: k < back ? noon1 : Date.now() + 4 * 86400000, s: 1, r: 1, w: 0 };
         seen.add(i);
         k++;
       }
