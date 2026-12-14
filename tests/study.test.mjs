@@ -139,7 +139,7 @@ test("flashcards: flip, rate, and Again brings the card back", async () => {
 test("a finished lesson moves the Today ticket on to the next lesson", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
-  assert.match(await page.innerText("#tkt"), /^Lesson 2$/);
+  assert.match(await page.innerText("#tkt"), /^紅樹林$/);
   assert.match(await page.innerText("#tks"), /^7 new words · about 7 min$/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
@@ -179,7 +179,7 @@ test("Today: the line's route with its stamps, the word of the day, and all done
   assert.match(await page.innerText("#tkln"), /1 of 6 stamps/);
   assert.equal(await page.locator("#tdrl .rs.rs-ok").count(), 1, "Lesson 1 is stamped");
   assert.equal(await page.getAttribute("#tdrl .rs.rs-cur", "aria-current"), "step");
-  assert.match(await page.innerText("#tdrl .rs-cur"), /Lesson 2/);
+  assert.match(await page.innerText("#tdrl .rs-cur"), /紅樹林/);
   assert.ok((await page.innerText("#tdwd .wd-h")).length > 0, "a word of the day");
   await page.click("#tdx");
   await page.waitForTimeout(600);

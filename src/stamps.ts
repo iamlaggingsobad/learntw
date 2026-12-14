@@ -146,7 +146,7 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
     const ln = +(/L(\d+)/.exec(g) || [0, 0])[1];
     const bk = (/^B(\d+)/.exec(g) || [0, ""])[1];
     const x = gs[g];
-    return { id: "L:" + d.name + ":" + g, shape: "oval", ink: "indigo", big: zhNum(ln) + "課", label: (books.size > 1 ? "Book " + bk + " · " : "") + "Lesson " + ln, ok: x.n > 0 && x.l >= x.n, prog: x, num: ln };
+    return { id: "L:" + d.name + ":" + g, shape: "oval", ink: "indigo", big: zhNum(ln) + "課", label: (books.size > 1 ? "Book " + bk + " · " : "") + "Lesson " + ln, ok: x.n > 0 && x.l >= x.n, prog: x, num: ln, g };
   });
 }
 

@@ -231,11 +231,15 @@ interface DomIds {
   "iotin": HTMLElementTagNameMap["button"];
   "td": HTMLElementTagNameMap["div"];
   "ticket": HTMLElementTagNameMap["div"];
+  "tksg": HTMLElementTagNameMap["div"];
   "tkstub": HTMLElementTagNameMap["div"];
   "tkk": HTMLElementTagNameMap["span"];
   "tkt": HTMLElementTagNameMap["b"];
+  "tken": HTMLElementTagNameMap["span"];
+  "tkl": HTMLElementTagNameMap["span"];
   "tks": HTMLElementTagNameMap["span"];
   "tkn": HTMLElementTagNameMap["small"];
+  "tkm": HTMLElementTagNameMap["div"];
   "allbtn": HTMLElementTagNameMap["button"];
   "tkbk": HTMLElementTagNameMap["button"];
   "today": HTMLElementTagNameMap["div"];

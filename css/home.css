@@ -66,6 +66,47 @@
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ln)}
 
+/* Today's ticket is a platform sign (canvas MT5-Today-B): the line strip with where the train goes, the next station's
+   code tag, its name and the ride's minutes as the arrival countdown, then Depart under the sign. The card is drawn by
+   ::before behind the first two rows, so the buttons sit below it. */
+#ticket.sign{grid-template-columns:auto minmax(0,1fr) auto;row-gap:0;column-gap:0}
+#ticket.sign::before{content:"";grid-row:1/3;grid-column:1/-1;background:var(--card);border-radius:14px;box-shadow:var(--sh)}
+.sg-ln{grid-row:1;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:8px 14px;background:var(--ln);color:var(--on-ln);border-radius:14px 14px 0 0;font-size:14px;font-weight:700}
+.sg-ln b{font:900 15px/1.3 var(--tc)}
+.sg-ln span{opacity:.92}
+.sg-ln [lang]{font-family:var(--tc)}
+#ticket.sign .tix-l{grid-row:2;grid-column:1;align-self:start;padding:16px 0 14px 14px;background:none;color:var(--ln-tx);border-radius:0}
+#ticket.sign .tix-l::before,#ticket.sign .tix-l::after{display:none}
+#ticket.sign .tix-l:not(.has-tag) .tix-z{display:grid;place-items:center;width:46px;height:46px;border-radius:9px;background:var(--ln);color:var(--on-ln);font:900 24px/1 var(--tc)}
+#ticket.sign .tix-m{grid-row:2;grid-column:2;padding:14px 12px 14px;background:none;border:0;border-radius:0;box-shadow:none;gap:2px}
+#ticket.sign .tix-k{font-size:13px;font-weight:700;color:var(--ln-tx)}
+.sg-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+#ticket.sign #tkt{font:900 calc(34px * var(--sz,1))/1.12 var(--tc);white-space:nowrap}
+#ticket.sign #tkt:not([lang]){font-size:26px;white-space:normal}
+.sg-en{font-size:17px;font-weight:600;color:var(--mut)}
+.sg-ls{font-size:14px;color:var(--mut)}
+.sg-ls span{color:var(--ink);font-family:var(--tc)}
+#ticket.sign #tks{font-size:14px}
+.sg-min{grid-row:2;grid-column:3;align-self:start;margin:16px 14px 0 0;padding-left:12px;border-left:1px solid var(--rule);text-align:center;display:flex;flex-direction:column}
+.sg-min:empty{display:none}
+.sg-min b{font-size:34px;font-weight:700;line-height:1;color:var(--ln-tx);font-variant-numeric:tabular-nums}
+.sg-min small{font-size:13px}
+#ticket.sign .tix-b{grid-row:3;grid-column:1/-1;margin-top:12px}
+#ticket.sign>*{position:relative}
+
+/* a station's code tag, as on the map and the official signs: the line's letters over the number */
+.tag{flex:none;display:inline-grid;grid-template-rows:1fr 1.2fr;place-items:center;width:34px;height:40px;padding:2px 0;border:2px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ln-tx);font-family:var(--sans);line-height:1;box-sizing:border-box}
+.tag i{font-style:normal;font-size:12px;font-weight:700}
+.tag b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.tag.big{width:46px;height:54px;border-width:2.5px;border-radius:10px}
+.tag.big i{font-size:15px}
+.tag.big b{font-size:22px}
+.tag.ok{background:var(--ln);border-color:var(--ln);color:var(--on-ln)}
+/* station names: the Chinese never wraps (a long one is shrunk by --sz, see stopSize), the English moves under it */
+.st-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;min-width:0}
+.st-nm .st-zh{font:700 calc(19px * var(--sz,1))/1.25 var(--tc);white-space:nowrap}
+.st-en{font-size:13px;color:var(--mut)}
+
 /* the route: the line's stations, the done ones stamped */
 .td-rt{background:none;box-shadow:none;padding:0 4px}
 .td-ln{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;min-height:40px;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
@@ -84,7 +125,9 @@
 .rs.rs-ok .rs-n,.rs.rs-cur .rs-n{color:var(--ln-tx)}
 .rs-t{min-width:0;display:flex;flex-direction:column}
 .rs-t b{font:700 19px/1.25 var(--tc)}
-.rs.rs-fut .rs-t b{color:var(--mut)}
+.rs.rs-fut .rs-t b,.rs.rs-fut .st-zh{color:var(--mut)}
+.rs .tag{justify-self:start}
+.rs .tag+.rs-t{padding-left:10px}
 .rs-t small{font-size:13px}
 .rs svg{width:54px;height:54px}
 .rs-r{width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--empty)}
@@ -141,6 +184,15 @@
   .tix-l small{font-size:13px}
   .tix-m{padding:24px 26px;border-radius:0;box-shadow:none}
   #tkt{font-size:50px}
+  #ticket.sign{grid-template-columns:auto minmax(0,1fr) auto 280px;box-shadow:none}
+  #ticket.sign::before{grid-row:1/3}
+  #ticket.sign .tix-l{padding:22px 0 20px 24px}
+  #ticket.sign .tix-m{padding:20px 18px}
+  #ticket.sign #tkt{font-size:calc(48px * var(--sz,1))}
+  .sg-ln{padding:10px 24px;font-size:15px}
+  .sg-min{margin-top:22px}
+  .sg-min b{font-size:44px}
+  #ticket.sign .tix-b{grid-row:2;grid-column:4;margin:0;padding:0 24px 0 0;background:none;border-radius:0;min-width:0}
   .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
   .tix{box-shadow:var(--sh);border-radius:14px}
   #allbtn{height:54px}
@@ -154,6 +206,8 @@
   .td-rt .rs-n{display:none}
   .td-rt .rs-t{flex-direction:row;align-items:baseline;gap:6px}
   .td-rt .rs-t b{font-size:16px}
+  .td-rt .rs-t .st-zh{font-size:calc(16px * var(--sz,1))}
+  .td-rt .rs .tag{display:none}
   .td-rt .rs-t small{font-size:12.5px}
   .td-rt .rs svg{width:40px;height:40px}
   .td-rt .rs-r{display:none}

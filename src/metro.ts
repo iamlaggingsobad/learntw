@@ -235,3 +235,68 @@ const METRO_BOOKS: MetroBook[] = [
     titles: ["職校教育", "科技與生活", "舞蹈藝術", "做人心法", "國際語言", "貓熊角色", "感情世界", "奧運黑洞", "鄉關何處", "智慧與能力"],
   },
 ];
+
+/** a lesson as a station: what the ticket, the route, the practice header and the stamps show */
+interface MetroStop {
+  /** station id in METRO_STATIONS */
+  id: string;
+  zh: string;
+  en: string;
+  /** the station's real code on this line: R15 */
+  code: string;
+  /** the code split for the tag: R over 15 */
+  head: string;
+  num: string;
+  /** the app's own number: 紅05 (line Hanzi and the lesson number) */
+  no: string;
+  /** the lesson's title, 歡迎你來臺灣！ */
+  title: string;
+  /** the station at the end of the line in the direction you ride */
+  to: MetroStation;
+  /** the book's line, 0-5 */
+  li: number;
+  /** lesson number, 1-based */
+  n: number;
+}
+
+/** "B1L05" (a lesson group of an ACICC book) → its station, or null for other decks and lessons past the line */
+function metroStop(g: string | undefined): MetroStop | null {
+  const m = /^B(\d+)L(\d+)/i.exec(g || "");
+  if (!m) {
+    return null;
+  }
+  return metroStopAt(+m[1] - 1, +m[2]);
+}
+
+function metroStopAt(li: number, n: number): MetroStop | null {
+  const b = METRO_BOOKS[li];
+  const id = b ? b.stations[n - 1] : undefined;
+  if (!b || !id) {
+    return null;
+  }
+  const l = METRO_LINES[li];
+  const s = METRO_STATIONS[id];
+  // the code on this line: "BL15", not the "BR10" of the same station; R must not match "BR"
+  const code = s.codes.find(c => new RegExp("^" + l.code + "\\d").test(c)) || s.codes[0];
+  return {
+    id,
+    zh: s.zh,
+    en: s.en,
+    code,
+    head: l.code,
+    num: code.slice(l.code.length),
+    no: l.short + String(n).padStart(2, "0"),
+    title: b.titles[n - 1] || "",
+    to: METRO_STATIONS[b.stations[b.stations.length - 1]],
+    li,
+    n,
+  };
+}
+
+/** how big a station's Chinese name may be, as a factor for --sz: it never breaks over two lines (no 忠孝復 / 興), so
+    long names shrink a step instead (5 characters: 88%, 6 or more: 76%); the English goes on its own line when it
+    doesn't fit beside */
+function stopSize(zh: string): string {
+  const n = [...zh].length;
+  return n <= 4 ? "1" : n === 5 ? ".88" : ".76";
+}

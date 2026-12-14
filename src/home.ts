@@ -252,6 +252,73 @@ function rideLine(li: number) {
   LS.set("rideln", String(li));
 }
 
+/* a station's code tag, as on the map: the line's letters over the number, in a box with the line colour */
+const stopTag = (s: MetroStop, cls = "") => '<span class="tag' + (cls ? " " + cls : "") + '" aria-hidden="true"><i>' + s.head + "</i><b>" + s.num + "</b></span>";
+/* the Chinese name at a size that keeps it on one line (stopSize), with its English beside or under it */
+function stopName(el: Element, s: MetroStop | null, fallback: string) {
+  el.textContent = "";
+  const zh = document.createElement("b");
+  zh.lang = "zh-TW";
+  zh.className = "st-zh";
+  zh.textContent = s ? s.zh : fallback;
+  if (s) {
+    zh.style.setProperty("--sz", stopSize(s.zh));
+  }
+  el.append(zh);
+  if (s) {
+    const en = document.createElement("span");
+    en.className = "st-en";
+    en.textContent = s.en;
+    el.append(" ", en);
+  }
+}
+
+/* Today's platform sign: the line strip with where the train is going, the next station's tag and name, and the ride's
+   minutes as the arrival countdown (canvas MT5-Today-B) */
+function paintSign(li: number, d: Deck, g: string, mins: number) {
+  const l = OB_LINES[li];
+  const s = metroStop(g);
+  const review = /複習/.test($("tkk").textContent || "");
+  const sg = $("tksg");
+  sg.textContent = "";
+  const ln = document.createElement("b");
+  ln.lang = "zh-TW";
+  ln.textContent = l.zh;
+  const to = document.createElement("span");
+  if (s) {
+    to.innerHTML = '<span lang="zh-TW"></span> · To ';
+    to.firstElementChild!.textContent = "往 " + s.to.zh;
+    to.append(s.to.en.split("/")[0]);
+  } else {
+    to.textContent = prettyDeck(d.name);
+  }
+  sg.append(ln, to);
+  const stub = $("tkstub");
+  stub.className = "tix-l" + (s && !review ? " has-tag" : "");
+  if (s && !review) {
+    stub.innerHTML = stopTag(s, "big");
+  } else {
+    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span>';
+    stub.firstElementChild!.textContent = l.zi;
+  }
+  $("tken").textContent = s && !review ? s.en : "";
+  $("tkt").style.setProperty("--sz", s && !review ? stopSize(s.zh) : "1");
+  $("tkt").lang = s && !review ? "zh-TW" : "";
+  const tl = $("tkl");
+  tl.textContent = "";
+  if (s && !review) {
+    const t = document.createElement("span");
+    t.lang = "zh-TW";
+    t.textContent = s.title;
+    tl.append(s.no + " · ", t);
+  }
+  tl.classList.toggle("hid", !tl.textContent);
+  $("tkm").innerHTML = mins ? "<b></b><small>min</small>" : "";
+  if (mins) {
+    $("tkm").querySelector("b")!.textContent = String(mins);
+  }
+}
+
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
 function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const box = $("tdrt");
@@ -279,17 +346,22 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   if (ci < 0) {
     ci = ls.length - 1;
   }
-  const st = Math.max(0, Math.min(ci - 1, ls.length - 8));
-  ls.slice(st, st + 8).forEach((o, j) => {
+  /* coming up: the last station stamped, the next one and two more (canvas MT5-Today-B) */
+  const st = Math.max(0, Math.min(ci - 1, ls.length - 4));
+  ls.slice(st, st + 4).forEach((o, j) => {
     const i = st + j;
     const ok = done(o);
+    const s = metroStop(o.g);
     const li_ = document.createElement("li");
     li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "rs-cur" : "rs-fut");
-    li_.innerHTML = '<span class="rs-d" aria-hidden="true"></span><span class="rs-n"></span><span class="rs-t"><b></b><small></small></span>'
+    li_.innerHTML = '<span class="rs-d" aria-hidden="true"></span>' + (s ? stopTag(s, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="rs-t"><span class="st-nm"></span><small></small></span>'
       + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true"></span>' + (i === ci ? '<em class="rs-nx">Next</em>' : ""));
-    li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
-    li_.querySelector("b")!.textContent = "Lesson " + (o.num || i + 1);
-    li_.querySelector("small")!.textContent = ok ? "Stamped" : o.prog ? o.prog.l + " of " + o.prog.n + " learned" : "";
+    if (!s) {
+      li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
+    }
+    stopName(li_.querySelector(".st-nm")!, s, "Lesson " + (o.num || i + 1));
+    const sub = ok ? "Stamped" : o.prog ? o.prog.l + " of " + o.prog.n + " learned" : "";
+    li_.querySelector("small")!.textContent = s ? s.no + " · " + s.title + (sub ? " · " + sub : "") : sub;
     if (i === ci) {
       li_.setAttribute("aria-current", "step");
     }
@@ -508,6 +580,7 @@ async function home(to?: "trip") {
   const last = ds.find(d => d.id === LS.get("lastDeck", "") && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
   let rideD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
   let rideG = "";
+  let mins = 0;
   chain = [];
   $("today").textContent = "";
   $("tkn").textContent = "";
@@ -523,9 +596,10 @@ async function home(to?: "trip") {
       const lsn = lessonSpan(dueGroups(d, P.get(d.id)!, mk), d);
       return prettyDeck(d.name) + (lsn ? ", " + lsn : "");
     });
-    $("tkk").innerHTML = 'Review <span lang="zh-TW">複習</span>';
+    $("tkk").innerHTML = '<span lang="zh-TW">複習</span> Review';
     $("tkt").textContent = dueList.length > 1 ? "Reviews" : lessonSpan(gs, first) || prettyDeck(first.name);
-    $("tks").textContent = N + " to review · about " + rideMin(N, 0) + " min";
+    mins = rideMin(N, 0);
+    $("tks").textContent = N + " to review · about " + mins + " min";
     $("tkn").textContent = (dueList.length > 1 ? "From " + where.join("; ") + ". " : "") + (last && leftNew > 0 ? "Then new words: " + (last.id === first.id ? "" : prettyDeck(last.name) + ", ") + (lessonName(nextNew(last, P.get(last.id)!, mk)?.g, last) || "next lesson") : "");
     $("tks").title = where.join("; ");
     b.onclick = () => {
@@ -537,9 +611,10 @@ async function home(to?: "trip") {
     rideD = last;
     rideG = (nx && nx.g) || "";
     const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, newInRide(last, P.get(last.id)!, mk));
-    $("tkk").innerHTML = 'Next station <span lang="zh-TW">下一站</span>';
-    $("tkt").textContent = lessonName(rideG, last) || prettyDeck(last.name);
-    $("tks").textContent = k + " new word" + (k === 1 ? "" : "s") + " · about " + rideMin(0, k) + " min";
+    $("tkk").innerHTML = '<span lang="zh-TW">下一站</span> Next station';
+    $("tkt").textContent = metroStop(rideG)?.zh || lessonName(rideG, last) || prettyDeck(last.name);
+    mins = rideMin(0, k);
+    $("tks").textContent = k + " new word" + (k === 1 ? "" : "s") + " · about " + mins + " min";
     $("tks").title = prettyDeck(last.name);
     b.onclick = async () => {
       const n = nextNew(last, P.get(last.id)!, mk);
@@ -573,12 +648,7 @@ async function home(to?: "trip") {
   setLine($("home"), li);
   rideLine(li);
   {
-    const num = lessonNum(rideG);
-    const stub = $("tkstub");
-    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
-    stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
-    stub.querySelector("small")!.textContent = num ? "Lesson " + num : prettyDeck(rideD.name);
+    paintSign(li, rideD, rideG, mins);
     /* Change ride: the line's page with its Change ride sheet open */
     $("tkbk").onclick = async () => {
       await openDeck(rideD.id);
