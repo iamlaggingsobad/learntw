@@ -130,10 +130,15 @@
 </section>
 
 <section id="trip" class="scr hid" aria-labelledby="tript">
-  <header class="hd"><div class="hd-t"><h1 id="tript">Trip <span class="tzh" lang="zh-TW">旅程</span></h1><small>Each book is a line. Pick one to ride.</small></div></header>
+  <header class="hd trh"><h1 id="tript">Trip <span class="tzh" lang="zh-TW">旅程</span></h1><span class="trc" id="trc"></span></header>
   <div class="pv" id="bm"></div>
-  <div class="sec-h"><h2><span class="zi">書</span>Your books</h2><button class="lnk" id="new" type="button">+ Add deck</button></div>
-  <div id="decks"></div><div id="ghnew" class="hid"></div>
+  <div class="trw">
+    <figure class="tmap hid" id="tmap"></figure>
+    <div class="trl">
+      <div class="sec-h"><h2><span class="zi">線</span>Your lines</h2><button class="lnk" id="new" type="button">+ Add deck</button></div>
+      <div id="decks"></div><div id="ghnew" class="hid"></div>
+    </div>
+  </div>
 </section>
 
 <section id="ob" class="scr hid">
@@ -304,11 +309,12 @@
   <div class="dock"><button class="btn hid" id="mwnext" type="button">Next</button></div>
 </section>
 
-<section id="book" class="scr hid">
-  <header class="hd"><button class="ib" id="bb" type="button" data-i="back" aria-label="Back"></button><h1>Stamp book<small>集章冊</small></h1><button class="ib setb" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></header>
-  <p class="bkintro" id="bkn"></p>
-  <div class="bktabs" id="bktabs" role="tablist"></div>
-  <div id="bkb"></div>
+<section id="book" class="scr hid" aria-labelledby="stph">
+  <header class="hd"><button class="ib" id="bb" type="button" data-i="back" aria-label="Back"></button><div class="hd-t"><h1 id="stph">Stamps <span class="tzh" lang="zh-TW">紀念章</span></h1><small id="bkn"></small></div><button class="ib setb" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></header>
+  <div class="bkc" id="bktabs" role="tablist" aria-label="Lines"></div>
+  <div class="bkg" id="bkb" role="tabpanel"></div>
+  <p class="bknote" id="bknote">Get every word right on a station to add the red <span lang="zh-TW">滿分</span> seal.</p>
+  <div class="bkx hid" id="bkx"></div>
 </section>
 
 <section id="done" class="scr done hid"><header class="fin-h"><h1 id="dm"></h1><p id="dsub" class="dsub"></p></header>
@@ -332,6 +338,7 @@
 <script src="js/home.js"></script>
 <script src="js/dialog.js"></script>
 <script src="js/stamps.js"></script>
+<script src="js/trip.js"></script>
 <script src="js/session-end.js"></script>
 <script src="js/answer-help.js"></script>
 <script src="js/session.js"></script>

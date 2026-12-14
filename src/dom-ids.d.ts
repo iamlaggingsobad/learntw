@@ -209,7 +209,9 @@ interface DomIds {
   "hm": HTMLElementTagNameMap["div"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
+  "trc": HTMLElementTagNameMap["span"];
   "bm": HTMLElementTagNameMap["div"];
+  "tmap": HTMLElementTagNameMap["figure"];
   "new": HTMLElementTagNameMap["button"];
   "decks": HTMLElementTagNameMap["div"];
   "ghnew": HTMLElementTagNameMap["div"];
@@ -395,9 +397,12 @@ interface DomIds {
   "mwnext": HTMLElementTagNameMap["button"];
   "book": HTMLElementTagNameMap["section"];
   "bb": HTMLElementTagNameMap["button"];
-  "bkn": HTMLElementTagNameMap["p"];
+  "stph": HTMLElementTagNameMap["h1"];
+  "bkn": HTMLElementTagNameMap["small"];
   "bktabs": HTMLElementTagNameMap["div"];
   "bkb": HTMLElementTagNameMap["div"];
+  "bknote": HTMLElementTagNameMap["p"];
+  "bkx": HTMLElementTagNameMap["div"];
   "done": HTMLElementTagNameMap["section"];
   "dm": HTMLElementTagNameMap["h1"];
   "dsub": HTMLElementTagNameMap["p"];

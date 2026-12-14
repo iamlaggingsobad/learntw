@@ -54,6 +54,10 @@ async function finishSession(o: SessionResult) {
   const num = lessonNum(g);
   const li = d ? (deckLines.get(d.id) ?? lineOf(d, [d])) : 0;
   setLine($("done"), li);
+  /* a perfect ride on a station: its stamp in the Stamps tab carries the 滿分 seal */
+  if (perfect && d && g) {
+    award("M:" + d.name + ":" + g);
+  }
   const nw = await checkStamps();
   const lid = d && g ? "L:" + d.name + ":" + g : "";
   const arrived = !!lid && nw.some(x => x.id === lid);
@@ -255,7 +259,7 @@ async function finishSession(o: SessionResult) {
     if (all.length > 6) {
       const m = document.createElement("div");
       m.className = "scell";
-      m.textContent = "+" + (all.length - 6) + " more in your stamp book";
+      m.textContent = "+" + (all.length - 6) + " more in Stamps";
       dn.appendChild(m);
     }
   }

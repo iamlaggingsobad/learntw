@@ -25,7 +25,7 @@ installs as an app on iPhone, Android and PC)
 - **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
 - **Offline first:** everything runs and saves on the device; the six books install from the site.
 - **Optional sync:** sign in with Google, or use a sync code (no account anywhere else needed), to keep progress on all your devices, or move it with a backup file.
-- **Stamp book:** a stamp for each finished lesson, a streak, a calendar, light and dark themes.
+- **Trip and Stamps:** a metro map of your lines; a stamp for each finished station (with a 滿分 seal on a perfect ride), milestones, a streak, a calendar, light and dark themes.
 - **Private:** no ads, no tracking; see [PRIVACY.md](PRIVACY.md).
 
 ## Tech stack
@@ -79,7 +79,7 @@ css/              styles, loaded in this order
   forms.css         switches, steppers, chips
   deck.css          deck screen, statistics panels, import screen
   quiz.css          question card, answers, pinyin over hanzi, tone drill
-  stamps.css        stamps, stamp book, end-of-session screen
+  stamps.css        stamps, Stamps tab, Trip map, end-of-session screen
   overlays.css      stroke order, dialogs, toasts
   shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
@@ -98,7 +98,8 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   word-info.ts      word types (part of speech) and their legend, the People's names setting
   home.ts           Today and Trip (the books), calendar, deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
-  stamps.ts         stamps and the stamp book
+  stamps.ts         stamps and the Stamps tab
+  trip.ts           the Trip tab's map of the six lines
   session-end.ts    end-of-session screen
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples

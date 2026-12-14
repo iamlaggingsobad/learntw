@@ -1,4 +1,4 @@
-/* LearnTW · Stamps and the stamp book */
+/* LearnTW · Stamps and the Stamps tab */
 
 /* ================= stamps 集章 ================= */
 const INK = { red: "var(--ink-red)", indigo: "var(--ink-black)", jade: "var(--ink-black)", plum: "var(--ink-red)", ochre: "var(--ink-gold)", black: "var(--ink-black)", gold: "var(--ink-gold)" };
@@ -224,84 +224,172 @@ function stampCell(o: Stamp, big?: boolean) {
   return d;
 }
 
-function slotCell(o: Stamp, i: number) {
+/* ---------- the Stamps tab 紀念章: a chip per line, its stations as a grid of stamps, then the milestones ----------
+   A station's stamp is its ring stamp in the line's colour (a drawing replaces it once the station has one), with the
+   red 滿分 seal when a ride on it got every word right (stamp id "M:<book>:<lesson>"). A station not stamped yet is a
+   dashed slot with its number. Nothing earned at all: the empty book, with a way to the first station. */
+const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
+const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
+
+/* one cell of the grid. o: the stamp; li: its line (stations only); got: the days stamps were earned */
+function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number) {
   const d = document.createElement("div");
-  d.className = "slot stg" + (o.ok ? "" : " no");
-  d.style.setProperty("--i", i || 0);
-  let h = 0;
-  for (const ch of o.id) {
-    h = (h * 33 + ch.charCodeAt(0)) | 0;
+  const own = !!got[o.id] || o.ok;
+  const station = li != null && o.id.startsWith("L:");
+  d.className = "bkcell stg" + (own ? "" : " no");
+  d.style.setProperty("--i", String(i));
+  const name = station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
+  const seal = station && own && !!got["M:" + o.id.slice(2)];
+  if (own) {
+    d.innerHTML = '<span class="bk-st"></span>';
+    const st = d.firstElementChild as HTMLElement;
+    st.innerHTML = station
+      ? stampSVG({ shape: "circle", ink: "var(--l" + (li! + 1) + ")", big: stationBig(o.num || 0), label: name, rot: o.rot })
+      : stampSVG({ ...o, label: "", date: o.shape === "circle" ? fmtD(got[o.id] || o.date) : "" });
+    if (seal) {
+      st.insertAdjacentHTML("beforeend", '<span class="bk-seal" aria-hidden="true"><span lang="zh-TW">滿</span><span lang="zh-TW">分</span></span>');
+    }
+  } else {
+    d.innerHTML = station ? '<span class="bk-slot" aria-hidden="true"></span>' : '<span class="bk-st"></span>';
+    if (station) {
+      d.firstElementChild!.textContent = pad2(o.num || i + 1);
+    } else {
+      d.firstElementChild!.innerHTML = stampSVG({ ...o, label: "", empty: true, date: "" });
+    }
   }
-  h = Math.abs(h);
-  const dx = o.ok ? h % 11 - 5 : 0;
-  const dy = o.ok ? (h >> 4) % 11 - 5 : 0;
-  d.innerHTML = `<div class="slot-in"><div style="transform:translate(${dx}px,${dy}px)">${stampSVG({ ...o, label: "", empty: !o.ok, date: o.ok && o.shape === "circle" ? fmtD(o.date) : "" })}</div></div><b></b><small></small>`;
-  d.querySelector("b")!.textContent = o.label;
-  d.querySelector("small")!.textContent = o.ok ? (o.date ? fmtD(o.date) : "") : o.hint || (o.prog ? (o.prog.l + " / " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned")) : "Not yet");
+  d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
+  d.querySelector("b")!.textContent = name;
+  const day = got[o.id] || o.date;
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet");
+  d.setAttribute("role", "img");
+  d.setAttribute("aria-label", (station ? "Station " + (o.num || i + 1) + ", " : "") + name + (own ? ": stamped " + fmtShort(day) + (seal ? ", with the 滿分 seal" : "") : ": not yet" + (o.prog && o.prog.l ? ", " + o.prog.l + " of " + o.prog.n : "")));
   return d;
 }
-let bookFrom = "home";
 
-/* target: the page to open at (a book's name) */
+let bookFrom = "home";
+let bkSel = "";
+
+/* target: the line to open at (a book's name) */
 async function openBook(target?: string | null) {
   bookFrom = $("dk").classList.contains("hid") ? "home" : "dk";
   show_("book");
-  /* a tab of its own: the back arrow only when it was opened from a book's page */
+  /* a tab of its own: the back arrow only when it was opened from a line's page */
   $("bb").classList.toggle("hid", bookFrom !== "dk");
-  const cat = await stampCatalog();
-  const n = cat.filter(o => o.ok).length;
-  const box = $("bkb");
+  const ds = await dbAll("decks");
+  ds.forEach(d => deckLines.has(d.id) || deckLines.set(d.id, lineOf(d, ds)));
+  const cat = await stampCatalog({ m: await logs(), ds });
+  const got = stampsGot();
+  const own = (o: Stamp) => !!got[o.id] || o.ok;
+  const byName = new Map(ds.map(d => [d.name, d]));
+  /* the groups: each book's stations (and its whole-book stamp), in the order of the lines; milestones last */
+  const groups = [...new Set(cat.map(o => o.grp!))].filter(g => g !== "Milestones" && byName.has(g))
+    .sort((a, b) => (deckLines.get(byName.get(a)!.id) ?? 0) - (deckLines.get(byName.get(b)!.id) ?? 0) || a.localeCompare(b));
+  groups.push("Milestones");
+  const stations = cat.filter(o => o.id.startsWith("L:"));
+  const nSt = stations.filter(own).length;
+  const nSeal = stations.filter(o => own(o) && got["M:" + o.id.slice(2)]).length;
+  const any = cat.some(own);
+  $("bkn").textContent = stations.length ? nSt + " of " + stations.length + " collected" + (nSeal ? " · " + nSeal + " with a 滿分 seal" : "") : cat.filter(own).length + " of " + cat.length + " collected";
   const tabs = $("bktabs");
-  $("bkn").textContent = n + " of " + cat.length + " stamps collected. Learn a lesson, keep a streak or reach a milestone to earn the next one.";
-  box.textContent = "";
+  const box = $("bkb");
+  const empty = $("bkx");
   tabs.textContent = "";
-  const groups = [...new Set(cat.map(o => o.grp))];
-  const pages: HTMLElement[] = [];
-  groups.forEach((g, gi) => {
-    const items = cat.filter(o => o.grp === g);
-    const pg = document.createElement("article");
-    pg.className = "page";
-    pg.innerHTML = `<header><h2></h2><span class="cnt">${items.filter(o => o.ok).length} of ${items.length}</span></header><div class="sgrid"></div><footer>— ${gi + 1} —</footer>`;
-    pg.querySelector("h2")!.textContent = prettyDeck(g!);
-    const gr = pg.querySelector(".sgrid")!;
-    items.forEach((o, i) => {
-      const c = slotCell(o, i);
-      if (o.ok) {
-        const st = c.querySelector("svg")!;
-        st.classList.add("press");
-        st.style.animationDelay = (.15 + i * .04) + "s";
-      }
-      gr.appendChild(c);
+  box.textContent = "";
+  [tabs, box, $("bknote")].forEach(el => el.classList.toggle("hid", !any));
+  empty.classList.toggle("hid", any);
+  if (!any) {
+    paintBookEmpty(ds);
+    return;
+  }
+  const last = ds.find(d => d.id === LS.get("lastDeck", ""));
+  if (typeof target === "string" && groups.includes(target)) {
+    bkSel = target;
+  } else if (!groups.includes(bkSel)) {
+    bkSel = last && groups.includes(last.name) ? last.name : groups[0];
+  }
+  const paint = (g: string) => {
+    bkSel = g;
+    box.textContent = "";
+    const d = byName.get(g);
+    const li = d ? deckLines.get(d.id) ?? 0 : null;
+    cat.filter(o => o.grp === g).forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i)));
+    [...tabs.children].forEach(t => {
+      const on = (t as HTMLElement).dataset.g === g;
+      t.setAttribute("aria-selected", String(on));
+      (t as HTMLElement).tabIndex = on ? 0 : -1;
     });
-    box.appendChild(pg);
-    pages.push(pg);
+    box.setAttribute("aria-label", d ? OB_LINES[li!].nm + " line, " + prettyDeck(g) : "Milestones");
+  };
+  groups.forEach((g, gi) => {
+    const d = byName.get(g);
+    const items = cat.filter(o => o.grp === g);
+    const st = items.filter(o => o.id.startsWith("L:"));
+    const cnt = st.length ? st.filter(own).length + "/" + st.length : items.filter(own).length + "/" + items.length;
     const t = document.createElement("button");
     t.type = "button";
+    t.className = "bkchip";
+    t.dataset.g = g;
     t.setAttribute("role", "tab");
-    t.textContent = prettyDeck(g!);
-    t.onclick = () => box.scrollTo({ left: pg.offsetLeft - box.offsetLeft, behavior: "smooth" });
+    t.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    if (d) {
+      const li = deckLines.get(d.id) ?? 0;
+      t.style.setProperty("--c", OB_LINES[li].c);
+      t.style.setProperty("--on", OB_LINES[li].on);
+      /* an ACICC book is its line; any other deck says its name (two decks can share a colour) */
+      t.querySelector("span")!.textContent = (acicc(d) >= 0 ? OB_LINES[li].nm : prettyDeck(g)) + " " + cnt;
+      if (acicc(d) >= 0) {
+        t.lang = "zh-TW";
+      }
+    } else {
+      t.classList.add("ms");
+      t.querySelector("span")!.textContent = "Milestones " + cnt;
+    }
+    t.onclick = () => paint(g);
+    t.onkeydown = e => {
+      const k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (k) {
+        e.preventDefault();
+        const n = tabs.children[(gi + k + groups.length) % groups.length] as HTMLElement;
+        n.click();
+        n.focus();
+      }
+    };
     tabs.appendChild(t);
   });
-  const mark = () => {
-    const x = box.scrollLeft + 4;
-    let k = 0;
-    pages.forEach((pg, i) => {
-      if (pg.offsetLeft - box.offsetLeft <= x) {
-        k = i;
-      }
-    });
-    [...tabs.children].forEach((t, i) => {
-      t.classList.toggle("on", i === k);
-      t.setAttribute("aria-selected", i === k);
-    });
+  paint(bkSel);
+  requestAnimationFrame(() => {
+    const on = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (on) {
+      tabs.scrollLeft = Math.max(0, on.offsetLeft - tabs.offsetLeft - 16);
+    }
+  });
+}
+
+/* nothing collected yet: an empty slot for station 01, and the way there */
+function paintBookEmpty(ds: Deck[]) {
+  const box = $("bkx");
+  const d = ds.find(x => x.id === LS.get("lastDeck", "")) || ds[0];
+  box.innerHTML = '<span class="bkx-s" aria-hidden="true">01</span><h2>Your book is empty</h2><p></p><button class="btn" type="button" id="bkgo"></button>';
+  const p = box.querySelector("p")!;
+  const b = $("bkgo") as HTMLButtonElement;
+  if (!d) {
+    p.textContent = "Pick a line on Trip, then finish a station to press your first stamp here.";
+    b.textContent = "Choose a line";
+    b.onclick = () => trip();
+    return;
+  }
+  const li = deckLines.get(d.id) ?? 0;
+  setLine($("book"), li);
+  const g = [...new Set(d.cards.map(k => k.g).filter(Boolean))].sort()[0] as string | undefined;
+  const stn = (g && lessonName(g, d)) || prettyDeck(d.name);
+  p.textContent = "Finish a station to press your first stamp here. Station 01 is " + stn + ".";
+  b.textContent = "Depart for " + stn;
+  b.onclick = async () => {
+    await home();
+    if (!$("ticket").classList.contains("hid")) {
+      $("allbtn").click();
+    }
   };
-  box.onscroll = () => {
-    clearTimeout(box._t);
-    box._t = setTimeout(mark, 60);
-  };
-  const gi = Math.max(0, groups.indexOf(typeof target === "string" ? target : ""));
-  box.scrollLeft = pages[gi] ? pages[gi].offsetLeft - box.offsetLeft : 0;
-  mark();
 }
 $("calt").onclick = () => {
   const el = $("hm");

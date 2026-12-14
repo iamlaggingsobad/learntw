@@ -433,27 +433,43 @@ async function home(to?: "trip") {
   }, 50);
   const P = new Map((await Promise.all(ds.map(d => dbGet("prog", d.id)))).map((x, i) => [ds[i].id, x || { id: ds[i].id, c: {} }]));
   const pre = { m, ds, P };
+  const gotS = stampsGot();
+  const mapL = new Map<number, MapLine>();
+  let stTot = 0;
+  let stGot = 0;
   for (const d of ds) {
     const mkd = LS.get("mode@" + d.id, mk);
     const p = P.get(d.id)!;
     const s = stats(d, p, /^[hpe]{1,3}$/.test(mkd) ? mkd : "h");
-    const el = document.createElement("div");
     if (s.due > 0) {
       dueList.push({ id: d.id, due: s.due });
     }
     newN[d.id] = s.n;
+    /* a line in the list: its badge, line name, book and part of Taiwan, how far along (stamps, or words mastered
+       when the deck has no lessons) */
+    const li = deckLines.get(d.id) ?? 0;
+    const ls = lessonStamps(d, p);
+    const dn = ls.filter(o => o.ok && gotS[o.id]).length;
+    const n0 = ls.length ? dn : s.m;
+    const n1 = ls.length ? ls.length : s.tot || 0;
+    const el = document.createElement("div");
     el.className = "deck";
     el.tabIndex = 0;
     el.setAttribute("role", "button");
-    const tot = s.tot || 1;
-    const ls = lessonStamps(d, p);
-    const gotS = stampsGot();
-    const dn = ls.filter(o => o.ok && gotS[o.id]);
-    const lst = dn[dn.length - 1];
-    const nxt = ls.find(o => !(o.ok && gotS[o.id]));
-    const icon = lst ? stampSVG({ shape: "circle", ink: "black", big: zhNum(lst.num), rot: hashRot(lst.id) }) : `<span class="lslot">${nxt ? nxt.num : "✓"}</span>`;
-    const prog_ = ls.length ? (dn.length + " of " + ls.length + " lessons stamped") : (s.m + " of " + tot + " mastered");
-    el.innerHTML = `<span class="dk-st">${icon}</span><div class="nm"><b></b><span class="due">${s.due ? "<em>" + s.due + " due</em> · " : ""}${s.n} new · ${prog_}</span></div>${ic("chev")}`;
+    el.innerHTML = '<span class="ln-bd" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="ln-bar" aria-hidden="true"><i></i></span><span class="due"></span></div><span class="ln-n"></span>' + ic("chev");
+    const l = OB_LINES[li];
+    const bd = el.querySelector<HTMLElement>(".ln-bd")!;
+    bd.textContent = l.zi;
+    bd.style.setProperty("--c", l.c);
+    bd.style.setProperty("--on", l.on);
+    el.querySelector("b span")!.textContent = l.nm + "線";
+    el.querySelector("b small")!.textContent = prettyDeck(d.name) + " · " + lineRegion(li);
+    el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
+    el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + s.n + " new";
+    const nn = el.querySelector<HTMLElement>(".ln-n")!;
+    nn.textContent = n0 + "/" + n1;
+    nn.classList.toggle("z", !n0);
+    el.setAttribute("aria-label", l.nm + " line, " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
     el.onkeydown = e => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -462,9 +478,25 @@ async function home(to?: "trip") {
     };
     el.classList.add("stg");
     el.style.setProperty("--i", $("decks").children.length);
-    el.querySelector("b")!.textContent = prettyDeck(d.name);
     el.onclick = () => openDeck(d.id);
     $("decks").appendChild(el);
+    stTot += ls.length;
+    stGot += dn;
+    /* the map: one book per line colour, the one ridden last when two share it */
+    if (!mapL.has(li) || d.id === LS.get("lastDeck", "")) {
+      let at = ls.findIndex(o => !(o.ok && gotS[o.id]));
+      if (at < 0) {
+        at = ls.length - 1;
+      }
+      mapL.set(li, { li, st: ls.map(o => o.ok && !!gotS[o.id]), at, name: prettyDeck(d.name) });
+    }
+  }
+  $("decks").classList.toggle("ln-list", ds.length > 0);
+  $("trc").textContent = stTot ? stGot + " of " + stTot + " stamps" : "";
+  $("tmap").classList.toggle("hid", !ds.length);
+  if (ds.length) {
+    const lastD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
+    paintTripMap([...mapL.values()], deckLines.get(lastD.id) ?? 0);
   }
   const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
   /* the ticket: reviews first, then the next station's new words; else all done for today */
