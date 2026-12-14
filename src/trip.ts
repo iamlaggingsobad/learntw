@@ -1300,6 +1300,13 @@ function trlInfo(on: boolean) {
   h.addEventListener("pointerdown", e => {
     y0 = trlDock() && !(e.target as Element).closest("#new, #trli") ? e.clientY : -1;
   });
+  // once it is a pull, the bar keeps the pointer, so the release still lands here when it ends over the list or the map
+  h.addEventListener("pointermove", e => {
+    if (y0 >= 0 && Math.abs(e.clientY - y0) > 8 && !h.hasPointerCapture(e.pointerId)) {
+      h.setPointerCapture(e.pointerId);
+    }
+  });
+  h.addEventListener("pointercancel", () => y0 = -1);
   h.addEventListener("pointerup", e => {
     if (y0 < 0) {
       return;
