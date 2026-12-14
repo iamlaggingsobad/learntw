@@ -403,7 +403,7 @@ async function ghNewDecks() {
       if (l) {
         ziSet(sl, li);
         r.querySelector("b span")!.textContent = l.zh;
-        r.querySelector("b small")!.textContent = base;
+        r.querySelector("b small")!.textContent = /^ACICC Book \d/i.test(base) ? base.replace(/^ACICC /i, "") : base;
       } else {
         sl.textContent = "冊";
         r.querySelector("b span")!.remove();

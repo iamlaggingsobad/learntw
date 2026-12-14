@@ -367,7 +367,11 @@ async function openBook(target?: string | null) {
     return !d || acicc(d) < 0;
   }).length;
   const total = METRO_BOOKS.reduce((a, b) => a + b.stations.length, 0) + own_;
-  $("bkn").textContent = stations.length ? nSt + " of " + total + " collected" + (nSeal ? " · " + nSeal + " with a 滿分 seal" : "") : cat.filter(own).length + " of " + cat.length + " collected";
+  /* the header's count, short (9 of 74); the long form (with the 滿分 seals) for a screen reader and a long press */
+  const [hn, ht] = stations.length ? [nSt, total] : [cat.filter(own).length, cat.length];
+  $("bkn").innerHTML = "<b>" + hn + "</b> of " + ht;
+  $("bkn").title = hn + " of " + ht + " collected" + (stations.length && nSeal ? " · " + nSeal + " with a 滿分 seal" : "");
+  $("bkn").setAttribute("aria-label", $("bkn").title);
   const list = $("bkl");
   const head = $("bkhd");
   const box = $("bkb");
@@ -376,7 +380,7 @@ async function openBook(target?: string | null) {
   box.textContent = "";
   empty.classList.toggle("hid", any);
   if (!any) {
-    [list, head, box, $("bknote")].forEach(el => el.classList.add("hid"));
+    [list, head, box, $("bknote"), $("bkr")].forEach(el => el.classList.add("hid"));
     paintBookEmpty(ds);
     return;
   }
@@ -416,6 +420,7 @@ async function openBook(target?: string | null) {
   /* all lines: a card per line tinted in its colour, with the latest and next station and a row of its stops */
   const view = (one: boolean) => {
     list.classList.toggle("hid", one);
+    $("bkr").classList.toggle("hid", one || !$("bkrg").children.length);
     [head, box, $("bknote")].forEach(el => el.classList.toggle("hid", !one));
     if (!one) {
       bkSel = "";
@@ -428,10 +433,19 @@ async function openBook(target?: string | null) {
     const all = st.length ? st : items;
     const n = all.filter(own).length;
     const c = document.createElement("button");
+    /* a row of the line's stops (or the milestones) under the card: stamped filled, the next one ringed */
+    const track = (xs: Stamp[], nx: Stamp | undefined) => {
+      const row = c.querySelector(".bk-row")!;
+      xs.forEach(o => {
+        const i = document.createElement("i");
+        i.className = own(o) ? "ok" : o === nx ? "nx" : "";
+        row.appendChild(i);
+      });
+    };
     c.type = "button";
     c.className = "bkln" + (d ? "" : " ms");
     c.dataset.g = g;
-    c.innerHTML = '<span class="bk-sq" aria-hidden="true"></span><span class="bk-t"><b></b><small></small></span><span class="bk-n"><b></b>/<span></span></span>' + ic("chev") + (st.length ? '<span class="bk-row" aria-hidden="true"></span>' : "");
+    c.innerHTML = '<span class="bk-sq" aria-hidden="true"></span><span class="bk-t"><b></b><small></small></span><span class="bk-n"><b></b><span></span></span>' + ic("chev") + '<span class="bk-row" aria-hidden="true"></span>';
     const t = c.querySelector<HTMLElement>(".bk-t b")!;
     const sub = c.querySelector(".bk-t small")!;
     if (d) {
@@ -467,29 +481,32 @@ async function openBook(target?: string | null) {
       } else {
         sub.textContent = "Every station stamped";
       }
-      const row = c.querySelector(".bk-row");
-      if (row) {
-        st.forEach(o => {
-          const i = document.createElement("i");
-          i.className = own(o) ? "ok" : o === nx ? "nx" : "";
-          row.appendChild(i);
-        });
-        (row as HTMLElement).style.setProperty("--done", String(st.indexOf(latest!) + 1));
-        (row as HTMLElement).style.setProperty("--all", String(st.length));
-      }
+      track(st, nx);
     } else {
       c.querySelector(".bk-sq")!.textContent = "章";
       t.textContent = "Milestones";
-      sub.textContent = "First ride, streaks and answers";
+      // the one you're closest to, as on its page: "Next: 7-day streak · 3 of 7"
+      const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
+      const mnx = items.filter(o => !own(o)).sort((a, b) => near(b) - near(a))[0];
+      sub.textContent = mnx ? "Next: " + mnx.label + (mnx.prog ? " · " + mnx.prog.l + " of " + mnx.prog.n : "") : "Every milestone stamped";
+      track(items, mnx);
     }
     c.querySelector(".bk-n b")!.textContent = String(n);
-    c.querySelector(".bk-n span")!.textContent = String(all.length);
+    c.querySelector(".bk-n span")!.textContent = "/" + all.length;
     c.setAttribute("aria-label", (t.textContent || "") + ", " + n + " of " + all.length + " stamps");
     c.onclick = () => {
       paint(g);
       $("bkall").focus();
     };
     list.appendChild(c);
+  });
+  /* the latest three stamps you earned, any line or milestone, newest first (compact S2) */
+  const rg = $("bkrg");
+  rg.textContent = "";
+  const day = (o: Stamp) => got[o.id] || o.date || "";
+  cat.filter(own).filter(o => day(o)).sort((a, b) => day(b).localeCompare(day(a))).slice(0, 3).forEach((o, i) => {
+    const d = o.id.startsWith("L:") ? byName.get(o.grp!) : undefined;
+    rg.appendChild(bkCell(o, d ? deckLines.get(d.id) ?? 0 : null, got, i, false, d));
   });
   $("bkall").onclick = () => {
     view(false);

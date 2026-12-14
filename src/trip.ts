@@ -1069,8 +1069,8 @@ function paintTripMap(lines: MapLine[], cur: number) {
       + '<div class="mm-add"><div><b>Add another deck</b><small>Next free line: <span lang="zh-TW" class="tw-nx"></span></small></div><button class="btn" type="button">Import deck</button></div>'
       + '<div class="mm-ctl"><div class="mm-zm">'
       + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
-      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button></div>"
-      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("target") + "</button></div>";
+      + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
+      + '<button class="ib" type="button" data-z="0" aria-label="Where you are" title="Where you are">' + ic("target") + "</button></div></div>";
     mapGestures(box.querySelector("svg")!);
     box.querySelector<HTMLElement>(".mm-add .btn")!.onclick = () => $("new").click();
     // the map you ride first

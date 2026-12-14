@@ -167,6 +167,39 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .snr>.zi{font:900 14px/1 var(--tc);color:var(--ln-tx);width:2em;height:2em;border-radius:6px}
 .snr-t b{font-size:15.5px;font-weight:600}
 .snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
+/* compact Settings (canvas G1/G2): the sheet comes up to 40px from the top with 18px corners, a 50px header with a plain
+   close ×, 50px rows in one card per group, 28px icon tiles, 11px group labels, a smaller Look switch, goal stepper and toggle */
+@media (max-width:899px){
+  #set .sh-p{height:calc(100dvh - 40px);max-height:none;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--rule)}}
+#set .sh-h{min-height:50px;padding:6px 16px 0;border-bottom:0}
+#set .sh-h h2{font-size:20px}
+#set .sh-h .ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
+#setx{margin-right:-8px}
+#set .sh-b{padding-top:4px;gap:10px}
+#sp-main .sp-gh{margin:4px 2px -4px;font-size:11px;line-height:1;letter-spacing:.08em}
+#sp-main .sacc{gap:11px;min-height:50px;padding:6px 12px;border-radius:14px}
+#sp-main .sav{width:28px;height:28px;font-size:13px}
+#sp-main .sac-t b,#sp-main .snr-t b{font-size:15px;font-weight:600;line-height:1.25}
+#sp-main .sac-t small,#sp-main .snr-t small{font-size:12px;line-height:1.35}
+#sp-main .chv{width:16px;height:16px;color:var(--mut)}
+#sp-main .sg{padding:0;border-radius:14px}
+#sp-main .sg-nav{padding:0}
+#sp-main .snr{gap:11px;min-height:50px;padding:6px 12px}
+#sp-main .snr+.snr{border-top-color:var(--rule)}
+#sp-main .snr>.zi{width:28px;height:28px;border:0;border-radius:8px;background:var(--ln-soft);color:var(--ln-tx);font:900 13px/1 var(--tc)}
+#sp-main .sg-top .sg-r,#sp-main .sg-top .sw{min-height:50px;padding:6px 12px}
+#sp-main .sg-top :is(.sw,.sg-r)+:is(.sw,.sg-r){border-top-color:var(--rule)}
+#sp-main .sg-top .sg-r>span,#sp-main .sg-top .sw>span{font-size:15px;font-weight:600;line-height:1.25}
+#sp-main .sg-top small{font-size:12px;font-weight:400;line-height:1.35}
+#thseg{gap:0;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+#thseg label{padding:7px 10px;border:0;border-radius:0;background:none;color:var(--mut)}
+#thseg label+label{border-left:1px solid var(--rule)}
+#thseg small{font:600 12.5px/1 var(--sans)}
+#thseg label:has(input:checked){background:var(--ln);color:var(--on-ln)}
+#sp-main .step.sm{width:auto;height:32px;padding:0;border-radius:9px;background:none}
+#sp-main .step.sm .ib{width:32px;height:30px;color:var(--ink)}
+#sp-main .step.sm .ib .i{width:15px;height:15px}
+#sp-main .step.sm b{width:30px;flex:none;font:700 14px/1 var(--sans)}
 /* when words come back: two choice cards */
 .scard{display:flex;flex-direction:column;gap:8px}
 .scard label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}

@@ -21,7 +21,7 @@ after(async () => {
 const BOOKS = ["ACICC Book 2", "ACICC Book 3", "ACICC Book 4", "ACICC Book 5", "ACICC Book 6"];
 const RATE_LIMIT = { status: 403, contentType: "application/json", body: '{"message":"API rate limit exceeded"}', headers: { "Access-Control-Allow-Origin": "*" } };
 
-/** the books' names in the "More books" list on the Trip screen (under each line's name), or null while it is hidden */
+/** the books' names in the "More books" list on the Trip screen (from each row's button: "Install ACICC Book 2"), or null while it is hidden */
 async function listed(page) {
   await page.evaluate(async () => {
     ghList = null;
@@ -30,7 +30,7 @@ async function listed(page) {
   if (await page.locator("#ghnew").evaluate((e) => e.classList.contains("hid"))) {
     return null;
   }
-  return page.locator("#ghnew .gh-row b small").allTextContents();
+  return (await page.locator("#ghnew .gh-row button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).map((t) => t.replace(/^(Install|Update|Add audio) /, ""));
 }
 
 test("decks/index.json lists every book in decks/ (run npm run deck-index after changing one)", async () => {

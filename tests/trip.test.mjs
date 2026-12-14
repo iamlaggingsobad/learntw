@@ -47,7 +47,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 6, Hongshulin, on the Tamsui-Xinyi Line\./);
   const row = page.locator("#decks .deck").first();
   assert.match(await row.innerText(), /淡水信義線/);
-  assert.match(await row.innerText(), /ACICC Book 1 · Tamsui-Xinyi Line/);
+  assert.match(await row.innerText(), /淡水信義線\s*Book 1/);
   assert.match(await row.innerText(), /1\/6/);
   /* zooming out swaps tags for round markers, then names only your stations and changes */
   await page.tap("#tmap .mm-ctl [data-z='-1']");
@@ -128,7 +128,8 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
-  assert.equal(await page.innerText("#bkn"), "1 of 74 collected · 1 with a 滿分 seal");
+  assert.equal(await page.innerText("#bkn"), "1 of 74");
+  assert.equal(await page.getAttribute("#bkn", "aria-label"), "1 of 74 collected · 1 with a 滿分 seal");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   const lines = page.locator("#bkl .bkln");
   assert.equal(await lines.count(), 2, "the line and the milestones");
@@ -136,9 +137,18 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   assert.match(await lines.nth(0).innerText(), /Latest 淡水 · next 紅樹林/);
   assert.match(await lines.nth(0).innerText(), /1\s*\/\s*6/);
   assert.equal(await lines.nth(0).locator(".bk-row i.ok").count(), 1);
+  assert.equal(await lines.nth(0).locator(".bk-row i.nx").count(), 1, "the next stop is ringed");
+  assert.match(await lines.nth(1).innerText(), /Next: .+ · \d+ of \d+/, "milestones name the next one");
+  assert.equal(await lines.nth(1).locator(".bk-row i").count(), await page.evaluate(async () => (await stampCatalog()).filter((o) => o.grp === "Milestones").length), "a dot per milestone");
+  /* the latest three stamps, newest first */
+  assert.equal(await page.isVisible("#bkr"), true);
+  assert.equal(await page.locator("#bkrg .bkcell").count(), 3);
+  assert.match(await page.locator("#bkrg .bkcell").nth(0).innerText(), /3-day streak/);
+  assert.match(await page.locator("#bkrg .bkcell").nth(1).innerText(), /淡水\s+Dec 1 · 滿分/);
   assert.equal(await page.isVisible("#bkb"), false, "the stamps open from a line");
   await lines.nth(0).click();
   assert.equal(await page.isVisible("#bkl"), false);
+  assert.equal(await page.isVisible("#bkr"), false, "the latest stamps stay with all lines");
   assert.match(await page.innerText("#bkhd"), /淡水信義線\s+Tamsui-Xinyi Line · Book 1\s+1 of 6/);
   assert.equal(await page.locator("#bkb .bkcell").count(), 7, "6 stations and the whole book");
   assert.equal(await page.locator("#bkb .bkcell:not(.no)").count(), 1);
@@ -176,6 +186,7 @@ test("Stamps, nothing collected: the empty book and the way to station 01 (dark 
   await page.waitForTimeout(400);
   assert.equal(await page.isVisible("#bkx"), true);
   assert.equal(await page.isVisible("#bkl"), false);
+  assert.equal(await page.isVisible("#bkr"), false, "no latest stamps yet");
   assert.match(await page.innerText("#bkx"), /Your book is empty/);
   assert.match(await page.innerText("#bkx"), /Station 01 is 淡水 Tamsui/);
   assert.equal(await page.innerText("#bkgo"), "Depart for 淡水");

@@ -12,26 +12,38 @@
 #book{width:100%;max-width:760px;margin:0 auto}
 /* all lines (MT9-Stamps-B): a card per line tinted in its colour with a 6px line bar on the left, the line's square,
    name, latest and next station, the count and a row of its stops; Milestones last. Tap one for its stamps. */
-.bkl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.bkln{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:10px;width:100%;padding:10px 10px 10px 12px;border:1px solid color-mix(in srgb,var(--ln) 45%,var(--card));border-left:6px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--ln) 9%,var(--card));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.bkln.ms{--ln:var(--seal);--on-ln:var(--paper)}
+.bkl{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+/* compact S1: the plain card with a 3px edge in the line's colour, the 26px square, name and book, latest and next, the
+   count, and a row of its stops under the text: 8px dots, stamped filled, the next one ringed */
+.bkln{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:11px;width:100%;padding:10px 12px 10px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.bkln::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ln)}
+.bkln.ms{--ln:var(--seal);--on-ln:#fff}
 .bkln:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .bk-sq{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--ln);color:var(--on-ln);font:900 16px/1 var(--tc)}
+.bkln .bk-sq{width:26px;height:26px;border-radius:7px;font-size:13px}
+.bkln .bk-sq.z2{font-size:9px}
 .bk-t{display:flex;flex-direction:column;min-width:0}
-.bk-t>b{font:700 16px/1.3 var(--tc)}
-.bk-t>b span{font:400 13px/1 var(--sans);color:var(--mut)}
-.bk-t small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-t>b{font:700 15px/1.25 var(--tc)}
+.bkln.ms .bk-t>b{font-family:var(--sans)}
+.bk-t>b span{margin-left:1px;font:500 12px/1 var(--sans);color:var(--mut)}
+.bk-t small{font-size:12px;line-height:1.35;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-t small b{font-family:var(--tc);font-weight:700;color:var(--ink)}
-.bk-n{font-size:15px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
-.bk-n b{color:var(--ink)}
-.bkln>.i{color:var(--mut)}
-.bk-row{grid-column:1/-1;position:relative;display:flex;justify-content:space-between;align-items:center;gap:2px;height:20px;margin:6px 2px 0}
-.bk-row::before,.bk-row::after{content:"";position:absolute;left:0;top:7px;height:6px;border-radius:3px;background:var(--ln)}
-.bk-row::before{right:0;opacity:.35}
-.bk-row::after{width:max(0px,calc((var(--done) - 1) / (var(--all) - 1) * 100%))}
-.bk-row i{position:relative;z-index:1;flex:0 1 10px;min-width:5px;height:10px;border:2px solid var(--ln);border-radius:50%;background:var(--card);box-sizing:border-box}
-.bk-row i.ok{flex-basis:14px;height:14px;border-color:var(--outl);background:var(--ln)}
-.bk-row i.nx{flex-basis:12px;height:12px;border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ln) 40%,transparent)}
+.bk-n{font:700 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.bk-n span{color:var(--mut);font-weight:600}
+.bkln>.i{width:16px;height:16px;color:var(--mut)}
+.bk-row{grid-column:2/-1;position:relative;display:flex;justify-content:space-between;align-items:center;gap:1px;height:10px;margin:10px 2px 2px}
+.bk-row::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--ln);opacity:.35}
+.bk-row i{position:relative;flex:0 1 8px;min-width:4px;height:8px;border:1.6px solid var(--ln);border-radius:50%;background:var(--card);box-sizing:border-box}
+.bk-row i.ok{background:var(--ln)}
+.bk-row i.nx{flex:none;width:10px;height:10px;box-shadow:0 0 0 2.5px var(--card),0 0 0 4px var(--ln)}
+/* the latest three stamps (compact S2): a heading, then three small cards, stamp, name and date */
+.bkr h2{margin:14px 0 6px;font:700 16px/1 var(--sans)}
+.bkr-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bkr .bkcell{padding:10px 4px 8px;border:1px solid var(--rule);border-radius:12px;background:var(--card);gap:2px}
+.bkr .bk-st{width:62px;height:62px}
+.bkr .bk-seal{width:22px;height:22px;right:-6px;top:-4px;font-size:8.5px}
+.bkr .bkcell b{margin-top:4px;font-size:13px;line-height:1.3}
+.bkr .bkcell small{min-height:0}
 /* one line (MT9-Stamps-B-Line): back to all lines, the line's square and name, the count and a bar, then its stamps */
 .bkhd{margin-top:8px}
 .bkhd.ms{--ln:var(--seal);--on-ln:var(--paper)}
@@ -80,12 +92,12 @@
 }
 
 /* ---------- Trip tab: the map of the six lines, and the list of your lines ---------- */
-.trh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.trh h1{font-size:30px;font-weight:700}
-.trh .tzh{font-family:var(--tc);font-size:17px;font-weight:700;color:var(--mut);margin-left:4px}
-.trc{color:var(--mut);font-size:15px;white-space:nowrap}
 .trw{display:flex;flex-direction:column}
-.tmap{position:relative;margin:0 0 14px;height:min(62vh,520px);border-radius:14px;background:var(--paper);box-shadow:var(--sh);overflow:hidden}
+/* compact (canvas T1): a 318px card with a hairline, white on light paper, a shade off black in dark; --mapbg is what the
+   names' halos and the plates' gaps are cut from */
+.tmap{--mapbg:var(--card);position:relative;margin:0;height:318px;border:1px solid var(--rule);border-radius:14px;background:var(--mapbg);overflow:hidden}
+:root[data-theme="dark"] .tmap{--mapbg:#181917}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tmap{--mapbg:#181917}}
 /* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it */
 .tmap svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .tmap svg:active{cursor:grabbing}
@@ -109,19 +121,19 @@
 .mm-fr{fill:none;stroke:var(--ink)}
 .mm-x{fill:var(--outl);stroke:var(--ink)}
 .mm-pl rect{fill:var(--c);pointer-events:none}
-.mm-pl .mm-pl-b{stroke:var(--paper)}
-.mm-pl .mm-pl-g{fill:var(--paper)}
-.mm-z{fill:var(--ink);font-family:var(--tc);font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.mm-pl .mm-pl-b{stroke:var(--mapbg)}
+.mm-pl .mm-pl-g{fill:var(--mapbg)}
+.mm-z{fill:var(--ink);font-family:var(--tc);font-weight:700;paint-order:stroke;stroke:var(--mapbg);stroke-width:3px;stroke-linejoin:round}
 .mm-z.k{font-weight:900}
 /* no lesson here: greyed, so your lessons' stations stand out */
 .mm-z.n{fill:var(--mut);font-weight:500}
 .mm-e.n{opacity:.7}
-.mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
-.mm-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px}
-.mm-ctl .ib{border-radius:12px;background:var(--card);box-shadow:var(--sh)}
+.mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--mapbg);stroke-width:2.5px;stroke-linejoin:round}
+.mm-ctl{position:absolute;right:10px;bottom:10px}
 /* zoom in and out as one tall card, as on the board, so the pair takes less of the map */
-.mm-zm{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;background:var(--card);box-shadow:var(--sh)}
-.mm-zm .ib{border:0;border-radius:0;background:none;box-shadow:none}
+.mm-zm{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:10px;background:var(--paper);overflow:hidden}
+.mm-zm .ib{width:36px;height:36px;border:0;border-radius:0;background:none;color:var(--ink)}
+.mm-zm .ib .i{width:18px;height:18px}
 .mm-zm .ib+.ib{border-top:1px solid var(--rule)}
 /* a line's panel and a station's card: under the map on a phone, beside it on a PC */
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
@@ -167,18 +179,28 @@
 .tp-dl .w dd{font-weight:400}
 .tp-b{display:flex;gap:10px;margin-top:14px}
 .tp-b .tp-go{flex:1;margin:0}
-#decks.ln-list{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
-.ln-list .deck{gap:12px;min-height:58px;padding:8px 14px;border-bottom:1px solid var(--rule)}
+/* your lines (compact T1): one card, 56px rows split by a rule: the 26px square, the line and its book, a 4px bar,
+   what's due today, the count and a chevron. The tpan opens under the map */
+.tpan{margin-top:12px}
+#trip .sec-h{margin:14px 0 6px;padding:0;border:0;align-items:baseline}
+#trip .sec-h h2{display:block;font:700 16px/1 var(--sans)}
+#trip .sec-h .zi{display:inline;width:auto;height:auto;margin-right:5px;border:0;font:700 13px/1 var(--tc);color:var(--mut)}
+#trip .sec-h .lnk{min-height:0;padding:0;font:600 13px/1 var(--sans);color:var(--ln-tx)}
+#decks.ln-list{background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .ln-list .deck:last-child{border-bottom:0}
 .ln-list .deck:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.ln-list .deck>.i{width:16px;height:16px}
 .ln-bd{--c:var(--ac);--on:var(--on-ln);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--c);color:var(--on);font:900 17px/1 var(--tc)}
-.ln-list .nm b{font:700 17px/1.3 var(--tc)}
-.ln-list .nm b small{font:400 14px/1 var(--sans);color:var(--mut)}
-.ln-bar{display:block;width:140px;max-width:100%;height:4px;margin-top:6px;border-radius:2px;background:var(--rule);overflow:hidden}
+.ln-list .ln-bd{width:26px;height:26px;border-radius:7px;font-size:13px}
+.ln-list .ln-bd.z2{font-size:9px}
+.ln-list .nm b{font:700 15px/1.25 var(--tc)}
+.ln-list .nm b small{margin-left:1px;font:500 12px/1 var(--sans);color:var(--mut)}
+.ln-bar{display:block;width:70%;height:4px;margin:5px 0 4px;border-radius:2px;background:var(--rule);overflow:hidden}
 .ln-bar i{display:block;height:100%;border-radius:2px}
-.ln-list .due{font-size:13px;margin-top:4px}
-.ln-n{flex:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.ln-n.z{color:var(--mut)}
+.ln-list .due{margin:0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-n{flex:none;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.ln-n span{color:var(--mut);font-weight:600}
 @media (min-width:1024px){
   .trw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
   .trw{grid-template-rows:auto 1fr}
@@ -258,13 +280,13 @@
 .done .dock .fin-btns>.btn{flex:2}
 
 /* ---------- Trip map: the switch between the maps, the city maps' changes, and 全臺 (MT6-Taiwan, MT13) ---------- */
-.mm-sw{position:absolute;left:10px;top:10px;display:flex;gap:2px;padding:3px;border-radius:21px;background:var(--rule2);box-shadow:var(--sh)}
-.mm-sw button{min-height:36px;padding:0 12px;border:0;border-radius:18px;background:transparent;color:var(--mut);font:600 14px var(--sans);white-space:nowrap;cursor:pointer}
-.mm-sw button span{font-family:var(--tc);font-weight:700}
-.mm-sw button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.mm-sw{position:absolute;left:10px;top:10px;display:flex;padding:3px;border:1px solid var(--rule);border-radius:9px;background:var(--paper)}
+.mm-sw button{min-height:24px;padding:0 9px;border:0;border-radius:6px;background:transparent;color:var(--mut);font:600 12px/1 var(--sans);white-space:nowrap;cursor:pointer}
+.mm-sw button span{font-family:var(--tc);font-weight:700;margin-right:3px}
+.mm-sw button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .mm-sw button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .mm-key,.mm-add{display:none}
-.tmap[data-mode="tw"] .mm-key{position:absolute;left:10px;top:58px;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--mut);font-size:12px}
+.tmap[data-mode="tw"] .mm-key{position:absolute;left:10px;top:46px;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--mut);font-size:12px}
 .mm-key span{display:flex;align-items:center;gap:6px}
 .mm-key i{width:18px;height:4px;border-radius:2px;background:var(--twg)}
 .mm-key i.hsr{background:repeating-linear-gradient(90deg,var(--twg) 0 2px,transparent 2px 6px)}
@@ -282,7 +304,7 @@
 .tw-ln.on{stroke-width:6}
 .tw-ln.hsr{stroke-dasharray:1 7}
 .tw-dot{fill:var(--outl);stroke-width:1.6}
-.tw-lb{font:700 11.5px var(--tc);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.tw-lb{font:700 11.5px var(--tc);paint-order:stroke;stroke:var(--mapbg);stroke-width:3px}
 .tw-ct{fill:var(--mut);font:700 13px var(--tc)}
 .tw-ct tspan,.tw-cap tspan{font:600 10px var(--sans)}
 .tw-tp line{stroke-width:3.2;stroke-linecap:round}

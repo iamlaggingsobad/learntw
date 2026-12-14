@@ -512,6 +512,9 @@ async function home(to?: "trip") {
   let nextLine = -1;
   let stTot = 0;
   let stGot = 0;
+  // new words still allowed today (the daily cap), for "5 new today" under a line you've started
+  const capT = newCap();
+  const leftT = capT ? Math.max(0, capT - newCount()) : 0;
   for (const d of ds) {
     const mkd = LS.get("mode@" + d.id, mk);
     const p = P.get(d.id)!;
@@ -538,11 +541,13 @@ async function home(to?: "trip") {
     bd.style.setProperty("--c", l.c);
     bd.style.setProperty("--on", l.on);
     el.querySelector("b span")!.textContent = l.zh;
-    el.querySelector("b small")!.textContent = prettyDeck(d.name) + " · " + l.en;
+    el.querySelector("b small")!.textContent = acicc(d) >= 0 ? "Book " + (acicc(d) + 1) : prettyDeck(d.name);
     el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
-    el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + s.n + " new";
+    /* compact T1: "12 due · 5 new today" on a line you've started, "657 new · not started" on one you haven't */
+    const begun = Object.keys(p.c || {}).length > 0;
+    el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + (!begun ? s.n + " new · not started" : capT ? Math.min(s.n, leftT) + " new today" : s.n + " new");
     const nn = el.querySelector<HTMLElement>(".ln-n")!;
-    nn.textContent = n0 + "/" + n1;
+    nn.innerHTML = n0 + "<span>/" + n1 + "</span>";
     nn.classList.toggle("z", !n0);
     el.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
     el.onkeydown = e => {
@@ -582,7 +587,7 @@ async function home(to?: "trip") {
     });
   }
   $("decks").classList.toggle("ln-list", ds.length > 0);
-  $("trc").textContent = stTot ? stGot + " of " + stTot + " stamps" : "";
+  $("trc").innerHTML = stTot ? "<b>" + stGot + "</b> of " + stTot + " stamps" : "";
   $("tmap").classList.toggle("hid", !ds.length);
   if (ds.length) {
     const lastD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];

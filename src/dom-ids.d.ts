@@ -478,8 +478,11 @@ interface DomIds {
   "book": HTMLElementTagNameMap["section"];
   "bb": HTMLElementTagNameMap["button"];
   "stph": HTMLElementTagNameMap["h1"];
-  "bkn": HTMLElementTagNameMap["small"];
+  "bkn": HTMLElementTagNameMap["span"];
   "bkl": HTMLElementTagNameMap["div"];
+  "bkr": HTMLElementTagNameMap["section"];
+  "bkrh": HTMLElementTagNameMap["h2"];
+  "bkrg": HTMLElementTagNameMap["div"];
   "bkhd": HTMLElementTagNameMap["div"];
   "bkall": HTMLElementTagNameMap["button"];
   "bksq": HTMLElementTagNameMap["span"];
