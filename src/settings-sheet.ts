@@ -143,6 +143,9 @@ function paintSettings() {
   paintAcct();
   paintBackup();
   paintChanges();
+  /* the preview's strip, chips and yellow can be hidden to see it as the live app looks (preview.ts) */
+  $("setpv").classList.toggle("hid", !PREVIEW);
+  $("setpv").lastChild!.textContent = pvLook() ? "Hide preview strip" : "Show preview strip";
   $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "") + " (" + APP_BUILD + ")";
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", () => openSettings()));
@@ -150,6 +153,10 @@ $("setx").onclick = closeSettings;
 $("setbk").onclick = setBack;
 document.querySelectorAll<HTMLElement>("#set [data-go]").forEach(b => b.onclick = () => setPage(b.dataset.go as SetPage));
 $("setupd").onclick = () => $("ver").click();
+$("setpv").onclick = () => {
+  setPvLook(!pvLook());
+  paintSettings();
+};
 $("set").addEventListener("click", e => {
   if ((e.target as Element).id === "set") {
     closeSettings();

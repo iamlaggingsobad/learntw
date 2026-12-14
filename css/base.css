@@ -169,15 +169,22 @@ input[type=text].ans.r-ok{animation:pop .3s ease-out}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 /* preview copy of the site (src/preview.ts): a construction-yellow 施工中 strip on top, under the status bar, with a black
    and yellow hazard edge. The same in light and dark, and no line uses this yellow with black stripes. */
-#pvbar{--pv-ink:#24231f;--pv-haz:#ffd100;position:relative;padding:calc(env(safe-area-inset-top) + 6px) 14px 14px;background:var(--pv-haz);color:var(--pv-ink);font:700 13px/1.35 var(--sans);letter-spacing:.01em;text-align:center}
+#pvbar{--pv-ink:#24231f;--pv-haz:#ffd100;position:relative;padding:calc(env(safe-area-inset-top) + 6px) 44px 14px;background:var(--pv-haz);color:var(--pv-ink);font:700 13px/1.35 var(--sans);letter-spacing:.01em;text-align:center}
 #pvbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(135deg,var(--pv-ink) 0 8px,var(--pv-haz) 8px 16px)}
 #pvbar .pvz,html.preview .pvchip{font-family:"Noto Sans TC",var(--sans);font-weight:900}
 #pvbar .pvz{font-size:14px}
 #pvbar .pv2{font-size:11.5px;font-weight:500}
 #pvbar .pvw{display:none;font-weight:500}
+/* hidden (the strip's ×, Settings › Help and about): html loses .preview, and the strip and chips go with it */
+html:not(.preview) #pvbar,.pvchip{display:none}
+#pvbar .pvx{position:absolute;top:calc(env(safe-area-inset-top) + 2px);right:4px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;background:none;color:var(--pv-ink);cursor:pointer}
+#pvbar .pvx .i{width:18px;height:18px}
 /* html.preview: the chips sit in the logo and title spans, whose own grey 600 text would win over a lone class */
 html.preview .pvchip{display:inline-flex;align-self:center;align-items:center;height:22px;padding:0 8px;margin-left:8px;border-radius:11px;background:#24231f;color:#ffd100;font-size:12px;line-height:1;vertical-align:middle;letter-spacing:0;white-space:nowrap}
 html.preview .pvchip.pvlogo{display:none}
+/* phone Today header: the chip sits under "LearnTW", clear of the buttons on the right */
+html.preview .tdh-b>span{display:inline-flex;flex-direction:column;align-items:flex-start;gap:5px}
+html.preview .tdh-b>span .pvchip{margin-left:0;align-self:flex-start}
 @media (min-width:1024px){#pvbar{padding-bottom:16px}#pvbar .pvw{display:inline}#pvbar .pv2{display:none}html.preview .pvchip.pvlogo{display:inline-flex}}
 html.preview .app{min-height:calc(100dvh - 52px - env(safe-area-inset-top))}
 html.preview .hd{padding-top:14px}

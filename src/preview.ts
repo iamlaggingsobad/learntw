@@ -17,6 +17,38 @@ const PREVIEW = /^(next|pr-\d+)-learntw\./.test(location.hostname) || (() => {
   }
 })();
 const PREVIEW_BAR = "#ffd100";
+/* the strip, chips, yellow status bar and hazard edges can be hidden, to see the preview just as the live app will look;
+   the × on the strip hides them, Settings › Help and about brings them back. The tab title and icons stay "Next". */
+function pvHidden() {
+  try {
+    return localStorage.getItem("pvHide") === "1";
+  } catch {
+    return false;
+  }
+}
+function pvLook() {
+  return PREVIEW && !pvHidden();
+}
+function setPvLook(on: boolean) {
+  try {
+    if (on) {
+      localStorage.removeItem("pvHide");
+    } else {
+      localStorage.setItem("pvHide", "1");
+    }
+  } catch {
+    /* private mode: it still changes for this visit */
+  }
+  document.documentElement.classList.toggle("preview", on);
+  const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
+  if (m && on) {
+    m.content = PREVIEW_BAR;
+  }
+  /* only ever runs from a tap, once session.ts (paintTheme: the live colour) has loaded */
+  if (!on) {
+    paintTheme();
+  }
+}
 /* the commit the build came from (scripts/build.mjs), "dev" when built without git */
 const APP_BUILD = (document.querySelector<HTMLMetaElement>('meta[name="app-build"]') || {} as { content?: string }).content || "dev";
 
@@ -25,7 +57,9 @@ function markPreview() {
     return;
   }
   const root = document.documentElement;
-  root.classList.add("preview");
+  if (!pvHidden()) {
+    root.classList.add("preview");
+  }
   document.title = "LearnTW Next";
   /* Chrome reads the manifest when it offers to install, and Safari the icon and title when added to the Home
      Screen: both after this runs */
@@ -39,7 +73,7 @@ function markPreview() {
   t.content = "LearnTW Next";
   document.head.append(t);
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
-  if (m) {
+  if (m && pvLook()) {
     m.content = PREVIEW_BAR;
   }
   const v = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
@@ -61,7 +95,16 @@ function markPreview() {
   const t2 = document.createElement("div");
   t2.className = "pv2";
   t2.textContent = "The next version, being tested. Syncs your real account.";
-  bar.append(t1, t2);
+  const x = document.createElement("button");
+  x.type = "button";
+  x.className = "pvx";
+  x.ariaLabel = x.title = "Hide the preview strip";
+  x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
+  x.onclick = () => {
+    setPvLook(false);
+    toast("Preview strip hidden. Settings › Help and about brings it back.");
+  };
+  bar.append(t1, t2, x);
   /* chips by the name in the phone's Today header and by the logo in the PC sidebar, where the strip is easy to stop
      noticing */
   const chip = (cls: string) => {
@@ -73,7 +116,8 @@ function markPreview() {
     return c;
   };
   document.querySelector(".tb-brand b")?.after(chip("pvlogo"));
-  document.querySelector(".tdh-b>span")?.after(chip("pvtitle"));
+  /* under "LearnTW" in the Today header, so it doesn't push the buttons on the right */
+  document.querySelector(".tdh-b>span")?.append(chip("pvtitle"));
   document.body.prepend(bar);
 }
 markPreview();

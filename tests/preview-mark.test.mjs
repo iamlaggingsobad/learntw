@@ -38,6 +38,13 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.equal(m.iosTitle, "LearnTW Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
   assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the name in the Today header");
+  /* under "LearnTW", not beside it, where it ran into the streak on a phone */
+  const [nm, ch] = await page.evaluate(() => {
+    const g = document.createRange();
+    g.selectNodeContents(document.querySelector(".tdh-b>span").firstChild);
+    return [g.getBoundingClientRect(), document.querySelector(".tdh-b .pvchip").getBoundingClientRect()].map((r) => ({ top: r.top, bottom: r.bottom }));
+  });
+  assert.ok(ch.top >= nm.bottom - 1, "the chip sits under LearnTW");
   assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.ok(await page.isVisible(".tb-brand .pvchip"), "on PC a 試營運 Next chip sits by the logo in the sidebar");
@@ -57,6 +64,20 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   }
   /* the theme switch keeps the preview's bar colour */
   await page.click("#thm");
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100");
+  /* the strip can be hidden, to see the app as the live one looks, and Settings brings it back */
+  await page.setViewportSize({ width: 412, height: 860 });
+  await page.click("#pvbar .pvx");
+  assert.equal(await page.isVisible("#pvbar"), false, "the × hides the strip");
+  assert.equal(await page.isVisible(".pvchip"), false, "and the chips");
+  assert.notEqual(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100", "and the yellow status bar");
+  await page.reload();
+  assert.equal(await page.isVisible("#pvbar"), false, "still hidden after a reload");
+  await page.evaluate(() => openSettings());
+  await page.evaluate(() => setPage("help"));
+  assert.equal((await page.textContent("#setpv")).trim(), "Show preview strip");
+  await page.click("#setpv");
+  assert.ok(await page.isVisible("#pvbar"), "Settings brings it back");
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100");
   assert.deepEqual(errors, []);
   /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */

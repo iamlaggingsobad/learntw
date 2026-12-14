@@ -202,7 +202,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     b.textContent = d as unknown as string;
     if (r.n) {
       const a = Math.min(1, .28 + .72 * r.n / g) * (adj ? .45 : 1);
-      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + ((d * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:var(--onac);" : "");
+      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + (k === tk ? 0 : (d * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:var(--onac);" : "");
     }
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
@@ -818,7 +818,7 @@ function renderDeck() {
       const k = d.toLocaleDateString("sv");
       const n = (logM[k] || { n: 0 }).n;
       const a = Math.min(1, .28 + .72 * n / goal);
-      return `<span class="cd${n ? " on" : ""}${i === 13 ? " td" : ""}" title="${k}: ${n} answers" style="${n ? "--o:" + a.toFixed(2) + ";--r:" + ((d.getDate() * 37 % 7) - 3) + "deg;" : ""}">${n ? "" : "·"}</span>`;
+      return `<span class="cd${n ? " on" : ""}${i === 13 ? " td" : ""}" title="${k}: ${n} answers" style="${n ? "--o:" + a.toFixed(2) + ";--r:" + (i === 13 ? 0 : (d.getDate() * 37 % 7) - 3) + "deg;" : ""}">${n ? "" : "·"}</span>`;
     }).join("") + `<div class="act-f" style="grid-column:1/-1"><span>${fmt(ds[0])}</span><span>${tot14} answers in 14 days</span><span>Today</span></div>`;
   }
   {

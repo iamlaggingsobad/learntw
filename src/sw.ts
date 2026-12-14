@@ -11,6 +11,8 @@ interface WorkerGlobalScope {
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
 const LIBS = "learntw-libs-6";
+/* a book's files while it downloads (deck-install.ts), kept across app updates so a download carries on */
+const DL = "learntw-dl-1";
 const FONTS = "learntw-fonts-3";
 /* the app itself (index.html, its styles and scripts, data/): cached on install */
 declare const CORE: string[];
@@ -72,7 +74,7 @@ self.addEventListener("install", (e: ExtendableEvent) => {
   e.waitUntil(install().then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e: ExtendableEvent) => {
-  const keep = [VERSION, LIBS, FONTS];
+  const keep = [VERSION, LIBS, FONTS, DL];
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => !keep.includes(x)).map(x => caches.delete(x)))));
   self.clients.claim();
 });
@@ -125,6 +127,10 @@ self.addEventListener("fetch", (e: FetchEvent) => {
   if (u.origin !== location.origin) {
     return;
   }
+  /* a book's files go straight to the network: deck-install.ts keeps them itself while it installs */
+  if (/\/decks\//.test(u.pathname) && !/\/index\.json$/.test(u.pathname)) {
+    return;
+  }
   /* fonts: cache first, kept across app updates; a hanzi slice is kept once it loads */
   if (/\/fonts\//.test(u.pathname)) {
     e.respondWith(caches.open(FONTS).then(c => c.match(r).then(x => x || fetch(r).then(y => {
@@ -149,3 +155,36 @@ self.addEventListener("fetch", (e: FetchEvent) => {
     return y;
   })));
 });
+
+/* Background Fetch (deck-install.ts): the browser downloaded a book's files, with the app in the background or closed.
+   Each file that came in is filed in DL, where the page picks it up, also after a fail (it downloads the rest itself).
+   Tapping the browser's notification opens the app, which finishes the install. */
+interface BgFetchRecord {
+  readonly request: Request;
+  readonly responseReady: Promise<Response>;
+}
+interface BgFetchEvent extends ExtendableEvent {
+  readonly registration: { matchAll(): Promise<BgFetchRecord[]> };
+  updateUI?(o: { title: string }): Promise<void>;
+}
+async function bgKeep(e: BgFetchEvent, title: string): Promise<void> {
+  const c = await caches.open(DL);
+  const rs = await e.registration.matchAll();
+  await Promise.all(rs.map(async x => {
+    try {
+      const y = await x.responseReady;
+      if (y.ok) {
+        await c.put(x.request.url, y);
+      }
+    }
+    catch (err) {
+    }
+  }));
+  if (e.updateUI) {
+    await e.updateUI({ title }).catch(() => {});
+  }
+}
+const bgOn = (type: string, fn: (e: BgFetchEvent) => void) => (self as unknown as EventTarget).addEventListener(type, ev => fn(ev as BgFetchEvent));
+bgOn("backgroundfetchsuccess", e => e.waitUntil(bgKeep(e, "Downloaded: open LearnTW to finish")));
+bgOn("backgroundfetchfail", e => e.waitUntil(bgKeep(e, "Download stopped: open LearnTW to carry on")));
+bgOn("backgroundfetchclick", e => e.waitUntil(self.clients.openWindow("./").then(() => {})));

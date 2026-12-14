@@ -80,9 +80,16 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.equal(await page.locator("#tmap .mm-ring:not(.here)").count(), 0, "the station you're at keeps its one ring");
   await pan.locator(".tp-x").tap();
   assert.equal(await pan.isVisible(), false, "closed");
-  /* the line's panel: progress, Depart, its stations */
+  /* the line's panel: progress, Depart, its stations. The panel brings no other screen's styles with it: a quiz style
+     (.pick) once leaked in on a phone, blowing every button on the Trip page up and stacking the list's small text on
+     its station tags. Computed styles, since the text was all still right. */
+  const listFonts = () => page.evaluate(() => [...document.querySelectorAll("#trw .trl button")].map((b) => getComputedStyle(b).fontSize).join());
+  const fonts0 = await listFonts();
+  const leaked = () => page.evaluate(() => [...document.querySelectorAll("#tpan small")].filter((x) => getComputedStyle(x).position === "absolute").length);
   await page.evaluate(() => openLine(0));
   await page.waitForTimeout(100);
+  assert.equal(await listFonts(), fonts0, "the Trip page's buttons keep their size with a line open");
+  assert.equal(await leaked(), 0, "the line's rows keep their small text in place");
   assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · ACICC Book 1/);
   assert.match(await pan.innerText(), /1 of 6 stamped/);
   assert.match(await pan.locator(".tp-go").innerText(), /Depart ·\s+紅樹林\s+R27/);
@@ -93,6 +100,9 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   /* a row opens its station; its close goes back to the line */
   await pan.locator(".tp-r button").nth(2).tap();
   assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
+  assert.equal(await listFonts(), fonts0, "and with a station open");
+  assert.equal(await page.locator("#tmap .mm-ring").count(), 1, "one ring on the map: the station picked");
+  assert.equal(await page.locator("#tmap .mm-ring.here").count(), 0, "not a second one where you are");
   await pan.locator(".tp-x").tap();
   assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
   await pan.locator(".tp-r button").nth(2).tap();

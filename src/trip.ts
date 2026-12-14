@@ -437,7 +437,8 @@ function mapSvg(mode: MMMode) {
       const st = stState(sid, li);
       o.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.4 * fz)}" style="fill:${st === "done" ? lnFill(li) : "var(--outl)"};stroke:${st === "off" ? "var(--rule)" : lnFill(li)};stroke-width:${f1((st === "todo" ? 2.2 : 1.5) * fz)}"/>`);
     }
-    if (sid === tm.selSt || sid === here) {
+    // one ring: the station picked, else the one you're at
+    if (sid === tm.selSt || (sid === here && !tm.selSt)) {
       const a = sid === here ? 7 : 0;
       const w2 = ext[sid][0] - a;
       const h2 = ext[sid][1] - a;
@@ -835,14 +836,14 @@ function openStation(sid: string, pick = -1) {
 
 function showPanel() {
   $("tpan").classList.remove("hid");
-  $("trw").classList.add("pick");
+  $("trw").classList.add("tp-open");
 }
 
 function closePanel() {
   tm.selLine = -1;
   tm.selSt = "";
   $("tpan").classList.add("hid");
-  $("trw").classList.remove("pick");
+  $("trw").classList.remove("tp-open");
   drawMap();
 }
 
@@ -947,7 +948,7 @@ function dropPanel() {
   tm.selLine = -1;
   tm.selSt = "";
   $("tpan").classList.add("hid");
-  $("trw").classList.remove("pick");
+  $("trw").classList.remove("tp-open");
 }
 
 function showNet(net: MetroNet) {

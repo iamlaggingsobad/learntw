@@ -201,6 +201,7 @@ interface DomIds {
   "sum-guide2": HTMLElementTagNameMap["small"];
   "setv": HTMLElementTagNameMap["p"];
   "setupd": HTMLElementTagNameMap["button"];
+  "setpv": HTMLElementTagNameMap["button"];
   "splash": HTMLElementTagNameMap["div"];
   "tabs": HTMLElementTagNameMap["nav"];
   "tbhome": HTMLElementTagNameMap["button"];

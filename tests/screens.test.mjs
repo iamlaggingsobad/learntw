@@ -56,6 +56,32 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
+test("This week: today's mark sits whole inside the week strip, its ring and ink one square in the middle", async () => {
+  /* a phone cut the bottom edge off today's box: it was the day's own border, flush with the strip's clip */
+  const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
+  await seed(o.page, { cards, logs: [{ id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
+  const { page, context, errors } = o;
+  await settle(page);
+  const m = await page.evaluate(() => {
+    const td = document.querySelector("#tdwk .cd.td");
+    const c = td.getBoundingClientRect();
+    const clip = td.closest(".cal-clip").getBoundingClientRect();
+    const ring = getComputedStyle(td, "::after");
+    const ink = getComputedStyle(td, "::before");
+    const w = parseFloat(ring.width);
+    const mid = c.top + c.height / 2;
+    return { on: td.classList.contains("on"), ring: ring.display, w, ink: parseFloat(ink.width), tilt: ink.transform, top: mid - w / 2 - clip.top, bottom: clip.bottom - (mid + w / 2), border: getComputedStyle(td).borderBottomWidth === "0px" || getComputedStyle(td).borderBottomColor === "rgba(0, 0, 0, 0)" };
+  });
+  assert.equal(m.on, true, "today has answers, so it has its ink");
+  assert.equal(m.ring, "block", "and the today ring");
+  assert.equal(m.ink, m.w, "the same square");
+  assert.ok(["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(m.tilt), `today's ink isn't tilted inside its ring (${m.tilt})`);
+  assert.ok(m.top >= 3 && m.bottom >= 3, `the ring has room above and below inside the strip (${m.top}, ${m.bottom})`);
+  assert.equal(m.border, true, "the cell draws no box of its own");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("answer card: a wrong answer shows the word and the example sentence with its pinyin and meaning", async () => {
   const { page, context, errors } = await phone([cards[1]]);
   await startSession(page, "e");

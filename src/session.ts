@@ -233,8 +233,8 @@ function paintTheme() {
   $("thm").title = $("thm").ariaLabel = d ? "Switch to light mode" : "Switch to dark mode";
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
   if (m) {
-    /* the preview keeps its gold bar in both themes (preview.ts) */
-    m.content = PREVIEW ? PREVIEW_BAR : isDark() ? "#131412" : "#f6f4ee";
+    /* the preview keeps its gold bar in both themes, unless its look is hidden (preview.ts) */
+    m.content = pvLook() ? PREVIEW_BAR : isDark() ? "#131412" : "#f6f4ee";
   }
 }
 $("thm").onclick = () => {

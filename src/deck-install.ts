@@ -102,22 +102,151 @@ async function readStream(r: Response, on?: (n: number, tot: number) => void): P
   return out.buffer as ArrayBuffer;
 }
 
-/* A book the site has in parts (Cloudflare refuses files over 25 MiB; scripts/build.mjs cuts them): the parts one
-   after another, joined. on() counts bytes across all of them. */
-async function fetchParts(n: string, parts: number, tot: number, on?: (n: number, tot: number) => void): Promise<ArrayBuffer> {
+/* Downloads that survive switching away from the app. Each file of a book (the whole book, or each 25 MiB part) is
+   kept in the DL cache as soon as it's in, so a download cut off when the phone puts the app aside carries on from the
+   last finished file, not from nothing; a dropped connection is tried again once the app is back on screen and online.
+   Where the browser has Background Fetch (Chrome on Android), the browser itself downloads the files, with the app in
+   the background or closed, under its own progress notification; sw.ts files them in DL when they're in. */
+const DL = "learntw-dl-1";
+interface BgFetchReg extends EventTarget {
+  readonly downloaded: number;
+  readonly result: "" | "success" | "failure";
+}
+interface BgFetchMgr {
+  fetch(id: string, urls: string[], opt: { title: string }): Promise<BgFetchReg>;
+  get(id: string): Promise<BgFetchReg | undefined>;
+}
+const abs = (u: string) => new URL(u, location.href).href;
+const onSite = () => /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);
+/* the site's files for a book: the book, or its parts */
+const deckUrls = (f: GhFile) => (f.parts ? [...Array(f.parts)].map((_, i) => "decks/" + encodeURIComponent(f.name) + "." + (i + 1)) : ["decks/" + encodeURIComponent(f.name)]).map(abs);
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function bgFetchMgr(): Promise<BgFetchMgr | null> {
+  if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) {
+    return null;
+  }
+  const r = await navigator.serviceWorker.ready;
+  return (r as unknown as { backgroundFetch?: BgFetchMgr }).backgroundFetch || null;
+}
+
+/* hands a book's missing files to the browser to download; null where it can't (no Background Fetch, nothing
+   missing, or it refused) */
+async function bgStart(f: GhFile): Promise<BgFetchReg | null> {
+  try {
+    const m = await bgFetchMgr();
+    if (!m) {
+      return null;
+    }
+    const id = "deck:" + f.name;
+    const had = await m.get(id);
+    if (had) {
+      return had;
+    }
+    const c = await caches.open(DL);
+    const need: string[] = [];
+    for (const u of deckUrls(f)) {
+      if (!(await c.match(u))) {
+        need.push(u);
+      }
+    }
+    if (!need.length) {
+      return null;
+    }
+    return await m.fetch(id, need, { title: prettyDeck(f.name) + " · LearnTW" });
+  }
+  catch (e) {
+    return null;
+  }
+}
+
+/* true once the browser has all of them; on: bytes so far */
+function bgWait(reg: BgFetchReg, on?: (n: number) => void): Promise<boolean> {
+  return new Promise(res => {
+    const tick = () => {
+      if (on) {
+        on(reg.downloaded);
+      }
+      if (reg.result) {
+        reg.removeEventListener("progress", tick);
+        res(reg.result === "success");
+      }
+    };
+    reg.addEventListener("progress", tick);
+    tick();
+  });
+}
+
+/* waits until the app is on screen and online again (a download is cut off when the phone puts the app aside) */
+function backOn(): Promise<void> {
+  return new Promise(res => {
+    const go = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        document.removeEventListener("visibilitychange", go);
+        removeEventListener("online", go);
+        setTimeout(res, 800);
+      }
+    };
+    document.addEventListener("visibilitychange", go);
+    addEventListener("online", go);
+    go();
+  });
+}
+
+/* one file from the site, kept in DL; a dropped connection is tried again (5 tries), an error from the site isn't */
+async function fetchKeep(c: Cache, u: string, on?: (n: number) => void): Promise<ArrayBuffer> {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (!r.ok) {
+        throw Object.assign(new Error(decodeURIComponent(u.split("/").pop()!) + " couldn’t be downloaded (" + r.status + ")"), { site: true });
+      }
+      const b = await readStream(r, on && ((a: number) => on(a)));
+      /* a full disk only loses the head start, not the download */
+      await c.put(u, new Response(b)).catch(() => {});
+      return b;
+    }
+    catch (e: any) {
+      if (e.site || i >= 5) {
+        throw e;
+      }
+      await backOn();
+    }
+  }
+}
+
+/* a book from the site: whatever the browser already downloaded in the background, the rest here, file by file */
+async function siteFetch(f: GhFile, on?: (n: number, tot: number) => void): Promise<ArrayBuffer> {
+  const urls = deckUrls(f);
+  const c = await caches.open(DL);
+  const reg = await bgStart(f);
+  if (reg && await bgWait(reg, on && ((a: number) => on(a, f.size)))) {
+    /* sw.ts files them in DL as the browser hands them over */
+    for (let t = 0; t < 100; t++) {
+      if ((await Promise.all(urls.map(u => c.match(u)))).every(Boolean)) {
+        break;
+      }
+      await sleep(300);
+    }
+  }
   const bufs: ArrayBuffer[] = [];
   let done = 0;
-  for (let i = 1; i <= parts; i++) {
-    const r = await fetch("decks/" + encodeURIComponent(n) + "." + i, { cache: "no-store" });
-    if (!r.ok) {
-      throw new Error("part " + i + " of " + n + " couldn’t be downloaded (" + r.status + ")");
-    }
-    const b = await readStream(r, on && ((a: number) => on(done + a, tot)));
+  for (const u of urls) {
+    const kept = await c.match(u);
+    const b = kept ? await kept.arrayBuffer() : await fetchKeep(c, u, on && ((a: number) => on(done + a, f.size)));
     done += b.byteLength;
     bufs.push(b);
+    if (on) {
+      on(done, f.size);
+    }
   }
-  if (tot && done !== tot) {
-    throw new Error(n + " came to " + done + " bytes instead of " + tot);
+  if (f.size && done !== f.size) {
+    /* an old copy (the book changed since): start it over */
+    await dlForget(f);
+    throw new Error(f.name + " came to " + done + " bytes instead of " + f.size + ", try again");
+  }
+  if (bufs.length === 1) {
+    return bufs[0];
   }
   const out = new Uint8Array(done);
   let o = 0;
@@ -128,12 +257,22 @@ async function fetchParts(n: string, parts: number, tot: number, on?: (n: number
   return out.buffer as ArrayBuffer;
 }
 
+/* the kept files of a book, once it's installed */
+async function dlForget(f: GhFile) {
+  try {
+    const c = await caches.open(DL);
+    await Promise.all(deckUrls(f).map(u => c.delete(u)));
+  }
+  catch (e) {
+  }
+}
+
 async function fetchDeck(n: string, on?: (n: number, tot: number) => void) {
-  if (/^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) {
+  if (onSite()) {
     try {
       const f = (await ghMissing().catch(() => [] as GhFile[])).find(x => x.name === n);
-      if (f && f.parts) {
-        return await fetchParts(n, f.parts, f.size, on);
+      if (f) {
+        return await siteFetch(f, on);
       }
       const r = await fetch("decks/" + encodeURIComponent(n), { cache: "no-store" });
       if (r.ok) {
@@ -141,6 +280,11 @@ async function fetchDeck(n: string, on?: (n: number, tot: number) => void) {
       }
     }
     catch (e) {
+      /* a connection that kept dropping: GitHub won't do better, and its message would hide this one. Anything else
+         (the site answered with an error): GitHub may still have the book */
+      if (e instanceof TypeError) {
+        throw e;
+      }
     }
   }
   const r = await fetch(ghUrl(GH.decks + "/" + n) + "?ref=" + GH.branch, { headers: ghHdr(true), cache: "no-store" });
@@ -243,6 +387,14 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
   document.querySelectorAll<HTMLButtonElement>("#ghnew button").forEach(b => b.disabled = true);
   names.forEach(n => say(n, "Waiting…", 0, "wait"));
   autoYes = true;
+  /* every book's download starts now, so they all carry on with the app in the background (Background Fetch) */
+  const fs = onSite() ? await ghMissing().catch(() => [] as GhFile[]) : [];
+  for (const n of names) {
+    const f = fs.find(x => x.name === n);
+    if (f) {
+      await bgStart(f);
+    }
+  }
   try {
     for (const n of names) {
       say(n, "Downloading…", 0);
@@ -255,6 +407,10 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
       await ($("save").onclick as unknown as () => Promise<void>)();
       if (/Couldn’t save/.test($("msg").textContent)) {
         throw new Error($("msg").textContent);
+      }
+      const f = fs.find(x => x.name === n);
+      if (f) {
+        await dlForget(f);
       }
       sfx("stamp", .27);
       say(n, "Installed", 1, "done");
@@ -284,7 +440,8 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
     await redraw();
     const b = $("bm");
     if (b) {
-      b.textContent = "Couldn’t install: " + e.message;
+      /* "Failed to fetch": the connection dropped and didn't come back; what's downloaded so far is kept */
+      b.textContent = "Couldn’t install: " + (e instanceof TypeError ? "the download was cut off. Tap Install to carry on from where it stopped." : e.message);
     }
   }
 }
