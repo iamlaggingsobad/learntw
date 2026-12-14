@@ -260,7 +260,9 @@ interface DomIds {
   "tript": HTMLElementTagNameMap["h1"];
   "trc": HTMLElementTagNameMap["span"];
   "bm": HTMLElementTagNameMap["div"];
+  "trw": HTMLElementTagNameMap["div"];
   "tmap": HTMLElementTagNameMap["figure"];
+  "tpan": HTMLElementTagNameMap["div"];
   "new": HTMLElementTagNameMap["button"];
   "decks": HTMLElementTagNameMap["div"];
   "ghnew": HTMLElementTagNameMap["div"];

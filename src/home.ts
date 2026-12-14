@@ -496,7 +496,7 @@ async function home(to?: "trip") {
       dueList.push({ id: d.id, due: s.due });
     }
     newN[d.id] = s.n;
-    /* a line in the list: its badge, line name, book and part of Taiwan, how far along (stamps, or words mastered
+    /* a line in the list: its badge, line name, book and the line in English, how far along (stamps, or words mastered
        when the deck has no lessons) */
     const li = deckLines.get(d.id) ?? 0;
     const ls = lessonStamps(d, p);
@@ -514,7 +514,7 @@ async function home(to?: "trip") {
     bd.style.setProperty("--c", l.c);
     bd.style.setProperty("--on", l.on);
     el.querySelector("b span")!.textContent = l.zh;
-    el.querySelector("b small")!.textContent = prettyDeck(d.name) + " · " + lineRegion(li);
+    el.querySelector("b small")!.textContent = prettyDeck(d.name) + " · " + l.en;
     el.querySelector<HTMLElement>(".ln-bar i")!.style.cssText = "width:" + (n1 ? 100 * n0 / n1 : 0) + "%;background:" + l.c;
     el.querySelector(".due")!.innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + s.n + " new";
     const nn = el.querySelector<HTMLElement>(".ln-n")!;
@@ -539,7 +539,7 @@ async function home(to?: "trip") {
       if (at < 0) {
         at = ls.length - 1;
       }
-      mapL.set(li, { li, st: ls.map(o => stamped(o, gotS)), at, name: prettyDeck(d.name) });
+      mapL.set(li, { li, id: d.id, name: prettyDeck(d.name), les: ls.map(o => ({ g: o.g, words: o.prog.n, ok: stamped(o, gotS) })), at });
     }
   }
   $("decks").classList.toggle("ln-list", ds.length > 0);

@@ -1,4 +1,4 @@
-/* The Trip tab's map and list of lines, and the Stamps tab (UI revamp phase 7): every stamp the old stamp book showed
+/* The Trip tab's metro map, its line panel and station card, and the list of lines, and the Stamps tab (UI revamp phase 7): every stamp the old stamp book showed
    is in the new grid, the 滿分 seal on a station, and the empty book. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -23,25 +23,73 @@ async function app0(local = {}, prog = null, opts = {}) {
   return o;
 }
 
-test("Trip: the map of the six lines with your stations, and the list of lines", async () => {
+test("Trip: the metro map with your stations, and the list of lines", async () => {
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
   const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone());
   await page.evaluate(() => trip());
   await page.waitForTimeout(400);
   assert.equal(await page.innerText("#trc"), "1 of 6 stamps");
   assert.equal(await page.isVisible("#tmap svg"), true, "the map shows");
-  assert.equal(await page.locator("#tmap polyline").count(), 6, "six lines");
-  assert.equal(await page.locator("#tmap .tm-st").count(), 6, "one station per lesson of the book");
-  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /You are at station 2 of 6 on the Tamsui-Xinyi Line/);
-  assert.match(await page.textContent("#tmap .tm-pin"), /You are here/);
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "it opens close in, with station tags");
+  assert.equal(await page.locator("#tmap .mm-st").count(), await page.evaluate(() => Object.keys(METRO_STATIONS).length), "every station");
+  assert.equal(await page.locator("#tmap .mm-ring.here").count(), 1, "the station you're at is ringed");
+  assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 6, Hongshulin, on the Tamsui-Xinyi Line\./);
   const row = page.locator("#decks .deck").first();
   assert.match(await row.innerText(), /淡水信義線/);
-  assert.match(await row.innerText(), /ACICC Book 1 · North/);
+  assert.match(await row.innerText(), /ACICC Book 1 · Tamsui-Xinyi Line/);
   assert.match(await row.innerText(), /1\/6/);
+  /* zooming out swaps tags for round markers, then names only your stations and changes */
+  await page.tap("#tmap .mm-ctl [data-z='-1']");
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
+  await page.tap("#tmap .mm-ctl [data-z='-1']");
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "far");
+  await page.tap("#tmap .mm-ctl [data-z='0']");
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
   await row.tap();
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Trip map: a line's panel, a station's card, and Depart from here", async () => {
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
+  const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone());
+  await page.evaluate(() => trip());
+  await page.waitForTimeout(400);
+  /* tap the station you're at */
+  // the tap lands on the station's tag, drawn over its tap area
+  await page.locator('#tmap [data-st="hongshulin"] .mm-tap').tap({ force: true });
+  await page.waitForTimeout(100);
+  const pan = page.locator("#tpan");
+  assert.equal(await pan.isVisible(), true, "the station's card");
+  assert.match(await pan.innerText(), /紅樹林\s+Hongshulin\s+紅02 · Book 1, lesson 2/);
+  assert.match(await pan.innerText(), /第2站/);
+  assert.match(await pan.innerText(), /Words\s+7/);
+  assert.equal(await page.locator("#tmap .mm-ring:not(.here)").count(), 0, "the station you're at keeps its one ring");
+  await pan.locator(".tp-x").tap();
+  assert.equal(await pan.isVisible(), false, "closed");
+  /* the line's panel: progress, Depart, its stations */
+  await page.evaluate(() => openLine(0));
+  await page.waitForTimeout(100);
+  assert.match(await pan.innerText(), /淡水信義線\s+Tamsui-Xinyi Line · ACICC Book 1/);
+  assert.match(await pan.innerText(), /1 of 6 stamped/);
+  assert.match(await pan.locator(".tp-go").innerText(), /Depart · 紅樹林 R27/);
+  assert.equal(await pan.locator(".tp-r").count(), 6, "one row per lesson");
+  assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
+  assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
+  assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
+  /* a row opens its station; its close goes back to the line */
+  await pan.locator(".tp-r button").nth(2).tap();
+  assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
+  await pan.locator(".tp-x").tap();
+  assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
+  await pan.locator(".tp-r button").nth(2).tap();
+  await pan.locator(".tp-go").tap();
+  await page.waitForTimeout(600);
+  assert.equal(await page.isVisible("#quiz"), true, "the ride starts");
+  assert.equal(await page.evaluate(() => $("lf").value + "|" + $("lt").value), "B1L03|B1L03", "from that station");
   assert.deepEqual(errors, []);
   await context.close();
 });
