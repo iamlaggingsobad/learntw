@@ -52,7 +52,7 @@ function stampSVG(s: StampLook) {
   const big = s.big || "";
   const n = [...big].length;
   const fs = n <= 1 ? 40 : n === 2 ? 29 : n === 3 ? 22 : 18;
-  const paper = "#fff4ea";
+  const paper = "var(--card)";
   const tc = s.fill ? paper : col;
   const dash = s.empty ? ' stroke-dasharray="3 3.5"' : "";
   const T = (t: string, y: number, sz: number, w?: number) => `<text x="50" y="${y}" font-size="${sz}" font-weight="${w || 700}" text-anchor="middle" dominant-baseline="central" fill="${tc}">${escH(t)}</text>`;

@@ -1,26 +1,44 @@
 /* LearnTW · Colour tokens, base elements, motion */
-/* ============ LearnTW · a station stamp book ============
-   paper pages, printed rules, ink stamps. Pages (ticket, question card, stamp-book pages) are the only boxed surfaces;
-   everything else sits on the paper, separated by printed rules. */
-:root{--bg:#ede5d5;--page:#f8f3e8;--tx:#1c1713;--mut:#5c5248;--rule:#d3c6ad;--rule2:#e2d8c4;--ac:#b4271d;--acs:#f3d8d2;--onac:#fff6ec;
-  --indigo:#2d4b8a;--jade:#2f7d6d;--ochre:#a5631b;--pencil:#8f857a;--ink:#1c1713;
-  --ink-red:#c02d22;--ink-black:#2e2621;--ink-gold:#9a761c;--ink-indigo:var(--ink-black);--ink-plum:var(--ink-red);--ink-ochre:var(--ink-gold);--ease:cubic-bezier(.2,.75,.2,1);
-  --ok:#9a761c;--bad:#a3231a;--warn:#7d6b58;--sh:0 1px 1px rgba(60,35,10,.06),0 6px 18px -10px rgba(60,35,10,.28);
-  --card:var(--page);--bd:var(--rule);--gold:var(--rule);--paper:var(--page);color-scheme:light;
-  --t1:#b3322a;--t2:#a8711a;--t3:#4a6e58;--t4:#3e4f84;--t5:#8a7f73}
-:root[data-theme="dark"]{--bg:#12100e;--page:#1d1a16;--tx:#efe6d8;--mut:#a89b8a;--rule:#3a342d;--rule2:#2b2621;--ac:#e3584b;--acs:#3b1e1a;--onac:#1b100d;
-  --indigo:#86a3e6;--jade:#62c4a8;--ochre:#e0a052;--pencil:#6f665c;--ink:#efe6d8;--ink-red:#d9483c;--ink-black:#d6cab6;--ink-gold:#d4ae55;--ink-indigo:var(--ink-black);--ink-plum:var(--ink-red);--ink-ochre:var(--ink-gold);--ok:#d4ae55;--bad:#ff8a7a;--warn:#b9a68e;--sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark;--t1:#e8705f;--t2:#dcaa50;--t3:#9db09a;--t4:#a6acd2;--t5:#8f8577}
+/* ============ LearnTW · a trip round Taiwan by metro ============
+   each book is a metro line in a traditional colour, each lesson a station, the next lesson a ticket, a finished lesson
+   a stamp. Cards (ticket, question card, sheets) are the only boxed surfaces; the rest sits on the paper. */
+/* ---------- tokens: the style guide (design canvas, "Style guide" board). Every colour has a light and dark pair. ----------
+   paper = page background, card = cards/sheets, ink = text, empty = not-yet slots and off toggles.
+   --l1..--l6 = the six metro lines (books): 柳綠 藤黃 朱砂 石青 紫檀 墨. Text on a line colour is white, except on 藤黃 (ink).
+   --ln = the line colour of the screen (柳綠 until a screen sets its book's line); it is the only accent.
+   --seal = red, only for New word, mistakes and seals. --t1..--t5 = tones. */
+:root{--paper:#f6f4ee;--card:#fff;--ink:#24231f;--mut:#5e5b53;--rule:#e3dfd4;--rule2:#eeebe3;--empty:#8f897d;
+  --l1:#3a7765;--l2:#c99a2e;--l3:#b23a2c;--l4:#2a5d8f;--l5:#6b3a4a;--l6:#2e2d2a;--on-l2:#24231f;--l2-tx:#8a6414;
+  --seal:#b23a2c;--gold:#8a6414;--admin:#2e2d2a;--seal-bg:var(--l1);--seal-fg:var(--paper);
+  --ln:var(--l1);--ln-soft:#e3eee8;--on-ln:#fff;
+  --t1:#b23a2c;--t2:#8a6414;--t3:#2a5d8f;--t4:#6b3a4a;--t5:#8f897d;
+  --sh:0 1px 2px rgba(36,35,31,.06),0 6px 18px -10px rgba(36,35,31,.22);color-scheme:light}
+:root[data-theme="dark"]{--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
+  --l1:#6fb39c;--l2:#d9ad55;--l3:#e0695a;--l4:#7fa8d6;--l5:#c98aa0;--l6:#c9c4b8;--on-l2:#131412;--l2-tx:#d9ad55;
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--l1);--seal-fg:var(--paper);
+  --ln:var(--l1);--ln-soft:#1f2d27;--on-ln:#131412;
+  --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
+  --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#12100e;--page:#1d1a16;--tx:#efe6d8;--mut:#a89b8a;--rule:#3a342d;--rule2:#2b2621;--ac:#e3584b;--acs:#3b1e1a;--onac:#1b100d;
-  --indigo:#86a3e6;--jade:#62c4a8;--ochre:#e0a052;--pencil:#6f665c;--ink:#efe6d8;--ink-red:#d9483c;--ink-black:#d6cab6;--ink-gold:#d4ae55;--ink-indigo:var(--ink-black);--ink-plum:var(--ink-red);--ink-ochre:var(--ink-gold);--ok:#d4ae55;--bad:#ff8a7a;--warn:#b9a68e;--sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark;--t1:#e8705f;--t2:#dcaa50;--t3:#9db09a;--t4:#a6acd2;--t5:#8f8577}}
+  :root:not([data-theme="light"]){--paper:#131412;--card:#1d1f1b;--ink:#ece9e1;--mut:#a6a398;--rule:#33352f;--rule2:#272925;--empty:#6a6c63;
+  --l1:#6fb39c;--l2:#d9ad55;--l3:#e0695a;--l4:#7fa8d6;--l5:#c98aa0;--l6:#c9c4b8;--on-l2:#131412;--l2-tx:#d9ad55;
+  --seal:#e0695a;--gold:#d9ad55;--admin:#c9c4b8;--seal-bg:var(--l1);--seal-fg:var(--paper);
+  --ln:var(--l1);--ln-soft:#1f2d27;--on-ln:#131412;
+  --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
+  --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
+/* older names used across the style sheets, mapped onto the tokens above (retire them as each screen is rebuilt) */
+:root{--bg:var(--paper);--page:var(--card);--tx:var(--ink);--pencil:var(--empty);--bd:var(--rule);
+  --ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--ln);--bad:var(--seal);--warn:var(--gold);
+  --indigo:var(--l4);--jade:var(--l1);--ochre:var(--l2-tx);
+  --ink-red:var(--seal);--ink-black:var(--l6);--ink-gold:var(--gold);--ink-indigo:var(--l6);--ink-plum:var(--seal);--ink-ochre:var(--gold);
+  --ease:cubic-bezier(.2,.75,.2,1)}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 @font-face{
   font-family:"Han";src:local("Noto Serif TC"),local("Noto Serif CJK TC"),local("Source Han Serif TC"),local("Songti TC"),local("Songti SC"),local("Noto Serif CJK SC");unicode-range:U+02C7,U+02CA-02CB,U+02D9,U+2E80-2FDF,U+3000-303F,U+3100-312F,U+31A0-31BF,U+31C0-31EF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Han",Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif}
 .app{max-width:1080px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(max(16px,env(safe-area-inset-bottom)) + var(--kb,0px));display:flex;flex-direction:column}
 .scr{flex:1;display:flex;flex-direction:column}
 #quiz,#tn,#mw,#done,#imp{width:100%;max-width:640px;margin:0 auto}
@@ -100,8 +118,17 @@ input[type=text].ans.r-ok{animation:pop .3s ease-out}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
-/* preview copy of the site (src/preview.ts): a gold strip on top, under the status bar */
-#pvbar{padding:calc(env(safe-area-inset-top) + 2px) 12px 3px;background:#c9a24a;color:#12100e;font:600 11.5px/1.4 var(--sans);letter-spacing:.02em;text-align:center}
-html.preview .app{min-height:calc(100dvh - 22px - env(safe-area-inset-top))}
+/* preview copy of the site (src/preview.ts): an ink 試營運 strip on top, under the status bar, with a hatched lower edge.
+   Ink in light and dark, never a line colour, so it never looks like part of a line. */
+#pvbar{--pv-ink:#24231f;--pv-paper:#f6f4ee;position:relative;padding:calc(env(safe-area-inset-top) + 5px) 14px 11px;background:var(--pv-ink);color:var(--pv-paper);font:700 13px/1.35 var(--sans);letter-spacing:.01em;text-align:center}
+#pvbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(135deg,var(--pv-ink) 0 7px,var(--pv-paper) 7px 14px)}
+#pvbar .pvz,.pvchip{font-family:"Noto Sans TC",var(--sans);font-weight:900}
+#pvbar .pv2{font-size:11.5px;font-weight:500;opacity:.8}
+#pvbar .pvw{display:none}
+.pvchip{display:none;align-items:center;height:24px;padding:0 9px;margin-left:8px;border-radius:12px;background:#24231f;color:#f6f4ee;border:1px solid #24231f;font-size:12px;vertical-align:middle;letter-spacing:0}
+:root[data-theme="dark"] .pvchip{border-color:#4a4840}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pvchip{border-color:#4a4840}}
+@media (min-width:1024px){#pvbar{padding-bottom:12px}#pvbar .pvw{display:inline}#pvbar .pv2{display:none}.pvchip{display:inline-flex}}
+html.preview .app{min-height:calc(100dvh - 52px - env(safe-area-inset-top))}
 html.preview .hd{padding-top:14px}
 html.preview .top{padding-top:12px}

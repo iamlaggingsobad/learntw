@@ -39,6 +39,7 @@ interface DomIds {
   "i-copy": SVGElementTagNameMap["symbol"];
   "i-search": SVGElementTagNameMap["symbol"];
   "i-sliders": SVGElementTagNameMap["symbol"];
+  "logo": SVGElementTagNameMap["symbol"];
   "cdlg": HTMLElementTagNameMap["div"];
   "cdlgt": HTMLElementTagNameMap["b"];
   "cdlgb": HTMLElementTagNameMap["p"];

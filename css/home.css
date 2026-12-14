@@ -6,12 +6,9 @@
 .hd-t small{font-size:12.5px;margin-top:3px}
 .hd h1{flex:1;min-width:0;font-size:20px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hd h1 small{display:block;font-size:12.5px;font-weight:400}
-.seal{position:relative;isolation:isolate;display:inline-grid;place-items:center;width:46px;height:46px;flex:none;color:var(--ink-red);font-size:25px;font-weight:700;line-height:1;transform:rotate(-6deg)}
-.seal::before{content:"";position:absolute;inset:0;z-index:-1;border:3px solid currentColor;border-radius:6px;filter:url(#ink)}
-.seal::after{content:"";position:absolute;inset:5px;z-index:-1;border:1.4px solid currentColor;border-radius:3px;filter:url(#ink)}
-.seal.lg{width:104px;height:104px;font-size:58px}
-.seal.lg::before{border-width:5px;border-radius:10px}
-.seal.lg::after{inset:10px;border-width:2px}
+/* the logo: a tilted green seal with a bold 學 (#logo in index.html, drawn as a path so it needs no font) */
+.seal{display:block;width:46px;height:46px;flex:none}
+.seal.lg{width:104px;height:104px}
 
 /* ---------- section headings ---------- */
 .cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:44px}

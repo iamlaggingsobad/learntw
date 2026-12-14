@@ -1,4 +1,5 @@
 /* Downloads the app's web fonts from Google Fonts into fonts/, so the app never calls Google at run time.
+   Noto Sans TC comes only in 700 to 900: it is the bold display hanzi (logo seal, station names, the word on the card).
    Run it again only to update the fonts: `npm run fonts`. Then bump FONTS in sw.js.
 
    Google splits each font into slices by character range (unicode-range). We keep every slice and the same ranges, so
@@ -10,10 +11,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "fonts");
 const FILES = join(OUT, "files");
-const CSS_URL = "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&family=Noto+Serif+TC:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap";
+const CSS_URL = "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&family=Noto+Sans+TC:wght@700..900&family=Noto+Serif+TC:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap";
 /* Google picks the font format from the browser: a current Chrome gets woff2 with variable weights */
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-const LICENCES = ["sourcesans3", "sourceserif4", "notoseriftc"];
+const LICENCES = ["sourcesans3", "sourceserif4", "notoseriftc", "notosanstc"];
 
 async function get(url, type) {
   const r = await fetch(url, { headers: { "User-Agent": UA } });
@@ -33,7 +34,7 @@ async function main() {
   const rules = [...css.matchAll(/(?:\/\*\s*([^*]+?)\s*\*\/\s*)?@font-face\s*\{([^}]*)\}/g)];
   const count = {};
   let out = "/* LearnTW web fonts, self-hosted. Made by scripts/fetch-fonts.mjs from Google Fonts: don't edit by hand.\n"
-    + "   Source Sans 3, Source Serif 4 and Noto Serif TC are under the SIL Open Font License 1.1 (fonts/OFL.txt). */\n";
+    + "   Source Sans 3, Source Serif 4, Noto Serif TC and Noto Sans TC (700 to 900 only: station names, seals) are under the SIL Open Font License 1.1 (fonts/OFL.txt). */\n";
   for (const [, subset, body] of rules) {
     const family = /font-family:\s*'([^']+)'/.exec(body)[1];
     const url = /url\(([^)]+)\)/.exec(body)[1];

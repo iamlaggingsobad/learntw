@@ -10,8 +10,8 @@ interface WorkerGlobalScope {
   addEventListener<K extends keyof ServiceWorkerGlobalScopeEventMap>(type: K, listener: (this: ServiceWorkerGlobalScope, ev: ServiceWorkerGlobalScopeEventMap[K]) => unknown): void;
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
-const LIBS = "learntw-libs-3";
-const FONTS = "learntw-fonts-2";
+const LIBS = "learntw-libs-4";
+const FONTS = "learntw-fonts-3";
 /* the app itself (index.html, its styles and scripts, data/): cached on install */
 declare const CORE: string[];
 /* icons, and the import and stroke-order libraries (so adding a deck works offline): cached on install, kept in LIBS */

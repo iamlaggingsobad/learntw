@@ -202,7 +202,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     b.textContent = d as unknown as string;
     if (r.n) {
       const a = Math.min(1, .28 + .72 * r.n / g) * (adj ? .45 : 1);
-      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + ((d * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:#fff6ec;" : "");
+      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + ((d * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:var(--onac);" : "");
     }
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
@@ -373,7 +373,7 @@ async function home() {
     paintBookRow(pre);
   }
   if (!ds.length) {
-    $("decks").innerHTML = `<div class="empty"><span class="seal lg" aria-hidden="true">學</span><b>Welcome to LearnTW</b>Import an Anki deck to start typing practice.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
+    $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Import an Anki deck to start typing practice.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
   }
 }

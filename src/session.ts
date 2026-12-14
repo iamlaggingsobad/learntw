@@ -234,7 +234,7 @@ function paintTheme() {
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
   if (m) {
     /* the preview keeps its gold bar in both themes (preview.ts) */
-    m.content = PREVIEW ? PREVIEW_BAR : isDark() ? "#12100e" : "#ede5d5";
+    m.content = PREVIEW ? PREVIEW_BAR : isDark() ? "#131412" : "#f6f4ee";
   }
 }
 $("thm").onclick = () => {

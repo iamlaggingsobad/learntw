@@ -4,17 +4,17 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ede5d5",
-  "theme_color": "#ede5d5",
+  "background_color": "#f6f4ee",
+  "theme_color": "#f6f4ee",
   "color_scheme_dark": {
-    "background_color": "#12100e",
-    "theme_color": "#12100e"
+    "background_color": "#131412",
+    "theme_color": "#131412"
   },
   "user_preferences": {
     "color_scheme": {
       "dark": {
-        "background_color": "#12100e",
-        "theme_color": "#12100e"
+        "background_color": "#131412",
+        "theme_color": "#131412"
       }
     }
   },

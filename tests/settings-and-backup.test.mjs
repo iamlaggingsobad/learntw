@@ -303,19 +303,19 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
     }).observe(document, { childList: true, subtree: true });
   };
   const dark = await openApp(app, { colorScheme: "dark", init });
-  assert.equal(await dark.page.evaluate(() => window.__tc0), "#12100e", "dark at first paint with system dark");
-  assert.equal(await meta(dark.page), "#12100e");
+  assert.equal(await dark.page.evaluate(() => window.__tc0), "#131412", "dark at first paint with system dark");
+  assert.equal(await meta(dark.page), "#131412");
   await dark.page.emulateMedia({ colorScheme: "light" });
   await dark.page.waitForTimeout(100);
-  assert.equal(await meta(dark.page), "#ede5d5", "follows a system switch while open");
+  assert.equal(await meta(dark.page), "#f6f4ee", "follows a system switch while open");
   await dark.page.evaluate(() => localStorage.setItem("theme", "dark"));
   /* WebKit reports the list of books cut short by a reload as an error: let it finish first (as seed() does) */
   await dark.page.waitForLoadState("networkidle");
   await dark.page.reload();
   await dark.page.waitForFunction(() => typeof home === "function");
-  assert.equal(await dark.page.evaluate(() => window.__tc0), "#12100e", "the saved theme wins over the system");
+  assert.equal(await dark.page.evaluate(() => window.__tc0), "#131412", "the saved theme wins over the system");
   assert.deepEqual(dark.errors, []);
   const m = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
-  assert.equal(m.color_scheme_dark.background_color, "#12100e");
-  assert.equal(m.color_scheme_dark.theme_color, "#12100e");
+  assert.equal(m.color_scheme_dark.background_color, "#131412");
+  assert.equal(m.color_scheme_dark.theme_color, "#131412");
 });

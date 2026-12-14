@@ -1,9 +1,10 @@
 /* LearnTW · Marks the preview copy of the site so it can't be mistaken for the live one.
    CI uploads one build, shows it at the preview link (next-learntw…, or pr-N-learntw… for a pull request), and
    Approve makes that same build live. So the build can't know which it is: the page checks its own address.
-   Preview: named "LearnTW Next" (tab, Home Screen, installed app), its own gold-on-black icons, a gold status bar,
-   and a strip at the top with the version and build. Each address keeps its own books, progress and offline copy;
-   sign-in syncs the same account as live, so the strip says so. */
+   Preview: named "LearnTW Next" (tab, Home Screen, installed app), its own icons (paper seal on ink, hatched 試營運
+   band), an ink status bar, and an ink 試營運 ("trial run", what Taipei Metro calls a line before it opens) strip at
+   the top with a hatched edge, the version and build. On PC a 試營運 chip sits by the logo too. Each address keeps its
+   own books, progress and offline copy; sign-in syncs the same account as live, so the strip says so. */
 
 /* preview links are "<alias>-learntw.<account>.workers.dev"; "pv" in localStorage forces it (tests run on localhost) */
 const PREVIEW = /^(next|pr-\d+)-learntw\./.test(location.hostname) || (() => {
@@ -13,7 +14,7 @@ const PREVIEW = /^(next|pr-\d+)-learntw\./.test(location.hostname) || (() => {
     return false;
   }
 })();
-const PREVIEW_BAR = "#c9a24a";
+const PREVIEW_BAR = "#24231f";
 /* the commit the build came from (scripts/build.mjs), "dev" when built without git */
 const APP_BUILD = (document.querySelector<HTMLMetaElement>('meta[name="app-build"]') || {} as { content?: string }).content || "dev";
 
@@ -43,7 +44,32 @@ function markPreview() {
   const bar = document.createElement("div");
   bar.id = "pvbar";
   bar.setAttribute("role", "note");
-  bar.textContent = `Preview · ${v} · ${APP_BUILD} · syncs your real account`;
+  const t1 = document.createElement("div");
+  t1.className = "pv1";
+  const tag = document.createElement("span");
+  tag.className = "pvz";
+  tag.lang = "zh-Hant";
+  tag.textContent = "試營運";
+  const rest = document.createElement("span");
+  rest.textContent = ` Next · ${v} · ${APP_BUILD}`;
+  const real = document.createElement("span");
+  real.className = "pvw";
+  real.textContent = " · syncs your real account";
+  t1.append(tag, rest, real);
+  const t2 = document.createElement("div");
+  t2.className = "pv2";
+  t2.textContent = "Trial run of the next version. Syncs your real account.";
+  bar.append(t1, t2);
+  /* the chip by the logo (shown on PC, where the strip is easy to stop noticing) */
+  const hd = document.querySelector(".hd-t b");
+  if (hd) {
+    const chip = document.createElement("span");
+    chip.className = "pvchip";
+    chip.lang = "zh-Hant";
+    chip.textContent = "試營運";
+    chip.title = "Trial run: the next version, not the live app";
+    hd.firstChild!.after(chip);
+  }
   document.body.prepend(bar);
 }
 markPreview();
