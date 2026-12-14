@@ -56,4 +56,7 @@ test("CI runs the app tests on the planned machines, and nothing is published un
   assert.match(ci, /npm run test:ci -- \$\{\{ matrix\.files \}\}/);
   assert.match(ci, /\n  tag:\n[^\n]*\n\s+needs: \[server, app\]/);
   assert.match(ci, /\n  preview:\n[^\n]*\n\s+needs: \[server, app\]/);
+  /* the app machines run in Playwright's image: it must be the Playwright the tests use */
+  const pw = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")).devDependencies.playwright;
+  assert.match(ci, new RegExp("\\n  app:\\n[^]*?image: mcr\\.microsoft\\.com/playwright:v" + pw.replace(/\./g, "\\.") + "-"), "the image matches package.json's playwright " + pw);
 });

@@ -1,6 +1,7 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
 # by side: in Chromium (Android, Windows) and in WebKit (iPhone), each split over several machines by how long each file
-# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file.
+# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Those machines run in Playwright's
+# own image, browsers ready, so none waits on an install.
 # On a push to main that passes, it then:
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - on a release (that new tag) only: deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret
@@ -79,6 +80,12 @@ jobs:
     name: App (${{ matrix.name }})
     needs: [plan]
     runs-on: ubuntu-latest
+    # Playwright's own image has both browsers and everything they need, so no machine waits on the Ubuntu mirrors
+    # (that install took 1 to 7 minutes). Its version must be package.json's "playwright" (tests/test-shards.test.mjs).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-resolute
+      options: --ipc=host
+    timeout-minutes: 20
     strategy:
       # one failing machine doesn't stop the others, so a run shows every failure
       fail-fast: false
@@ -98,8 +105,6 @@ jobs:
       # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
       - if: strategy.job-index == 0
         run: npm run typecheck
-      - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
       # only this machine's files, with the usual output, and each file's time in test-results/times.json
       - run: |
           mkdir -p test-results
