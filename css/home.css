@@ -170,14 +170,14 @@
 
 /* ---------- books list ---------- */
 .deck{display:flex;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--rule2);cursor:pointer}
-.deck:hover .nm b{color:var(--ac)}
+.deck:hover .nm b{color:var(--ln-tx)}
 .deck>.i{color:var(--mut)}
 .dk-st{flex:none;width:52px;height:52px;display:grid;place-items:center}
 .dk-st svg{width:52px;height:52px}
 .nm{flex:1;min-width:0}
 .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
 .due{display:block;color:var(--mut);font-size:14px;margin-top:1px}
-.due em{font-style:normal;color:var(--ac);font-weight:600}
+.due em{font-style:normal;color:var(--ln-tx);font-weight:600}
 .lslot{width:40px;height:40px;display:grid;place-items:center;border:1.4px dashed var(--pencil);border-radius:50%;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
 .dk-st .lslot{width:46px;height:46px}
 .empty{text-align:center;color:var(--mut);padding:28px 0}
@@ -225,8 +225,8 @@
 .cal-h{display:flex;align-items:center;gap:8px;padding:4px 0 2px}
 .cal-n{width:36px;height:36px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
 .cal-t{flex:1;text-align:left;font-size:17px;font-weight:650;border:0;background:none;padding:6px 2px}
-.cal-t:hover{color:var(--ac)}
-.cal-td{font-size:13px;padding:6px 10px;color:var(--ac);border-color:var(--ac);flex:none}
+.cal-t:hover{color:var(--ln-tx)}
+.cal-td{font-size:13px;padding:6px 10px;color:var(--ln-tx);border-color:var(--ac);flex:none}
 .cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-w{margin-top:8px}
 .cal-w span{font-size:12px;color:var(--mut);text-align:center;padding-bottom:4px}
@@ -250,7 +250,7 @@
 .fh code{font-size:12px}
 .brow{display:flex;gap:8px;flex-wrap:wrap}
 .ob{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;font-size:14.5px;font-weight:600;background:var(--page)}
-.ob .i{width:17px;height:17px;color:var(--ac)}
+.ob .i{width:17px;height:17px;color:var(--ln-tx)}
 .form .sw{margin-top:8px}
 .form .dact{margin-top:4px}
 #sync.stale{color:var(--warn)}
@@ -261,7 +261,7 @@
 .wn-h .zi{font-size:12.5px}
 .wn-h b{flex:1;font-family:var(--serif);font-size-adjust:none;font-size:16px;font-weight:560}
 .wn-h .ib{width:38px;height:38px;border-color:transparent;background:none;color:var(--mut)}
-.wn-h .ib:hover{color:var(--ac)}
+.wn-h .ib:hover{color:var(--ln-tx)}
 #wnb{padding-right:6px}
 #wnb ul{margin:4px 0 2px}
 #wnb li{font-size:14.5px;line-height:1.45}
@@ -273,7 +273,7 @@
 .wn-a{display:flex;justify-content:flex-end}
 /* version stamp beside the name: tiny and printed, red when an update is waiting */
 .ver{display:inline-block;vertical-align:middle;margin:-3px 0 0 9px;padding:1px 6px 2px;border:1px solid var(--rule);border-radius:4px;background:none;color:var(--mut);font:600 11px/1.3 var(--sans);font-size-adjust:none;letter-spacing:.02em;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
-.ver:hover{color:var(--ac);border-color:var(--ac)}
+.ver:hover{color:var(--ln-tx);border-color:var(--ac)}
 .ver.chk{animation:pop .5s ease-in-out infinite}
 .ver.upd{background:var(--ac);border-color:var(--ac);color:var(--onac);animation:stamp .5s var(--ease) both}
 #sync.nudge{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}

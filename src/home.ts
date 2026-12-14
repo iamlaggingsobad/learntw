@@ -246,6 +246,12 @@ function setLine(el: HTMLElement, li: number) {
   el.style.setProperty("--ln-tx", l.tx);
 }
 
+/* the whole app takes the colour of the line you ride; kept so the next start paints it before the first frame (index.html) */
+function rideLine(li: number) {
+  setLine(document.documentElement, li);
+  LS.set("rideln", String(li));
+}
+
 /* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
 function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const box = $("tdrt");
@@ -555,6 +561,8 @@ async function home(to?: "trip") {
   if (!ds.length) {
     (["tdrt", "tdwd", "tdwk", "tdtr"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
+    ["--ln", "--ln-tx", "--on-ln", "--ln-soft"].forEach(k => document.documentElement.style.removeProperty(k));
+    LS.set("rideln", "");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
     $("today").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
@@ -563,6 +571,7 @@ async function home(to?: "trip") {
   }
   const li = lineOf(rideD, ds);
   setLine($("home"), li);
+  rideLine(li);
   {
     const num = lessonNum(rideG);
     const stub = $("tkstub");

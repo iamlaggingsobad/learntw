@@ -88,7 +88,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .wnl li{font-size:14px;line-height:1.45}
 .sh-v{text-align:center;font-size:12px;color:var(--pencil);margin:6px 0 0}
 .ib.setb.q{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
-.ib.setb.q:hover{color:var(--ac)}
+.ib.setb.q:hover{color:var(--ln-tx)}
 .opt .setb{display:block;margin-top:6px}
 /* settings: a live sample of the tone colours */
 .tkey{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:6px 2px 2px;font-family:var(--serif);font-size:26px;line-height:1.9}
@@ -104,7 +104,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #nwv{font-size:14px;white-space:nowrap}
 /* undo sits beside Settings in the quiz bar, just as quiet, and slides in after an answer */
 #undo{width:40px;height:40px;border-color:transparent;background:none;color:var(--mut)}
-#undo:hover{color:var(--ac)}
+#undo:hover{color:var(--ln-tx)}
 #undo:not(.hid){animation:rise .3s var(--ease) both}
 /* account box in Settings › Sync */
 .acct{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
@@ -133,7 +133,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 /* backup status under the buttons; red-pencil when progress only lives on this device and the last copy is old */
 .bk-st{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mut)}
 .bk-st:empty{display:none}
-.bk-st.stale{color:var(--ac)}
+.bk-st.stale{color:var(--ln-tx)}
 /* sync code: the choice under Google's button, and the dialog that shows the code with its QR code */
 .acct-code{margin-top:14px}
 .acct-code p b{color:var(--ink)}
@@ -164,7 +164,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sg-nav{padding:0 14px}
 .snr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .snr+.snr{border-top:1px solid var(--rule2)}
-.snr>.zi{font:900 14px/1 var(--tc);color:var(--ln);width:2em;height:2em;border-radius:6px}
+.snr>.zi{font:900 14px/1 var(--tc);color:var(--ln-tx);width:2em;height:2em;border-radius:6px}
 .snr-t b{font-size:15.5px;font-weight:600}
 .snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
 /* when words come back: two choice cards */
@@ -191,13 +191,13 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 /* use a sync code, and the restored page */
 .syc,.syd{display:flex;flex-direction:column;gap:10px;padding:8px 2px}
 .syc p,.syd p{margin:0;color:var(--mut);line-height:1.5}
-.syc-z{font:900 22px/1 var(--tc);color:var(--ln);border:2px solid currentColor;border-radius:8px;width:2em;height:2em;display:grid;place-items:center}
+.syc-z{font:900 22px/1 var(--tc);color:var(--ln-tx);border:2px solid currentColor;border-radius:8px;width:2em;height:2em;display:grid;place-items:center}
 .syc-i{font:600 18px/1.2 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;padding:14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
 .syc-i:focus{outline:none;border-color:var(--ln)}
 .syc-i[aria-invalid="true"]{border-color:var(--seal)}
 .syc-s{font-size:13px}
 .syc-s.bad{color:var(--seal)}
-.syc-s.ok{color:var(--ln)}
+.syc-s.ok{color:var(--ln-tx)}
 .syc-w{padding:12px 14px;border-radius:10px;background:var(--ln-soft);font-size:14px;line-height:1.45}
 .syc .btn,.syd .btn{margin-top:6px}
 .syd{align-items:center;text-align:center;padding-top:24px}
@@ -243,7 +243,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .gd-tp{min-height:44px;align-self:center;font-weight:700}
 .gd-sy{align-self:flex-start}
 .gd-s{margin:0;padding:12px 14px 12px 34px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5}
-.gd-s li::marker{color:var(--ln);font-weight:700}
+.gd-s li::marker{color:var(--ln-tx);font-weight:700}
 /* the five tones: ma1 to ma5, the mark, how it sounds, its curve */
 .gd-tn,.gd-md{list-style:none}
 ol.gd-tn{margin:0;padding:0 14px;flex-direction:column}

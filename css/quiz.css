@@ -19,7 +19,7 @@
   .prompt{font-size:54px}
   .prompt.small{font-size:32px}}
 .prow{display:flex;gap:6px;flex:none}
-.round{width:40px;height:40px;border-radius:50%;padding:0;background:var(--acs);color:var(--ac);border-color:transparent;display:grid;place-items:center;font-size:14px;font-weight:700}
+.round{width:40px;height:40px;border-radius:50%;padding:0;background:var(--acs);color:var(--ln-tx);border-color:transparent;display:grid;place-items:center;font-size:14px;font-weight:700}
 .round .i{width:19px;height:19px}
 .fld+.fld{margin-top:10px}
 .fld .lbl{margin:4px 0}
@@ -46,9 +46,9 @@ input[type=text].ans.r-warn{border-color:var(--warn);box-shadow:0 0 0 3px color-
 .al.dim{font-size:16px;opacity:.8}
 .fb .note{font-size:14px;margin-top:10px;color:var(--mut);white-space:pre-wrap}
 .rbm{font-size:13px;color:var(--mut);margin-top:4px}
-.nb{display:inline-block;margin:10px 6px 0;padding:4px 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--ac)!important;text-decoration:underline;text-underline-offset:3px}
+.nb{display:inline-block;margin:10px 6px 0;padding:4px 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--ln-tx)!important;text-decoration:underline;text-underline-offset:3px}
 .intro{text-align:center}
-.intro .py{font-size:24px;color:var(--ac);font-weight:500}
+.intro .py{font-size:24px;color:var(--ln-tx);font-weight:500}
 .intro .en{font-size:18px;margin-top:4px}
 .intro .ex{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
 .intro .nb{text-decoration:none;border:1px solid var(--rule);border-radius:8px;padding:6px 12px}
@@ -65,9 +65,9 @@ input[type=text].ans.r-warn{border-color:var(--warn);box-shadow:0 0 0 3px color-
 
 /* hanzi on practice squares, pinyin above */
 ruby{ruby-position:over;ruby-align:center;padding:0 .12em}
-rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:max(.36em,11px);font-weight:500;color:var(--ac);letter-spacing:0;line-height:1.15}
+rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:max(.36em,11px);font-weight:500;color:var(--ln-tx);letter-spacing:0;line-height:1.15}
 .prompt.small rt{font-size:max(.45em,12px)}
-.fb rt{color:var(--ac)}
+.fb rt{color:var(--ln-tx)}
 .fb b rt{font-size:max(.42em,11px)}
 .al rt{font-size:max(.5em,11px)}
 .fb .rb,.al .rb{font-size:30px;line-height:1.9;display:inline-block}
@@ -84,11 +84,11 @@ rt{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-s
 .ex-h .zi{font-size:11px}
 .ex-z{line-height:1.15}
 .qex .rb{display:inline;line-height:1.1}
-.ex-p{font-size:15px;color:var(--ac);margin-top:4px;line-height:1.4}
+.ex-p{font-size:15px;color:var(--ln-tx);margin-top:4px;line-height:1.4}
 .ex-e{font-family:var(--sans);font-size:16px;color:var(--mut);margin-top:6px;line-height:1.45}
 .qex.fillin .ex-e,.qex.fillin .ex-p,.qex.fillin rt{animation:rise .35s var(--ease) both}
 .prompt.filled .pf-e{font-family:var(--sans);font-size:18px;font-weight:400;color:var(--mut);margin-top:6px;line-height:1.35;animation:rise .35s .08s var(--ease) both}
-.prompt.filled .pf-p{font-size:22px;color:var(--ac);margin-top:4px;animation:rise .35s var(--ease) both}
+.prompt.filled .pf-p{font-size:22px;color:var(--ln-tx);margin-top:4px;animation:rise .35s var(--ease) both}
 .prompt.filled rt{animation:fade .35s var(--ease) both}
 /* the field you were asked for is underlined in the result colour, so the card above doubles as the answer */
 .prompt.filled{--rc:var(--ok)}
@@ -182,7 +182,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 /* card tag: 新 New word in ink red, the lesson in pencil */
 .qh{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .qtag{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;font-weight:600;color:var(--mut)}
-.qnew{display:inline-flex;align-items:center;gap:5px;color:var(--ac)}
+.qnew{display:inline-flex;align-items:center;gap:5px;color:var(--ln-tx)}
 .qnew .zi{font-size:11px;width:1.6em;height:1.6em}
 .qtag .qnew+.qles::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--rule);vertical-align:middle;margin-right:8px}
 .qtag:not(.hid){animation:fade .35s var(--ease) both}
@@ -215,7 +215,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .draw-h b{font-size:15px}
 .draw-c{display:flex;gap:4px;font-family:var(--serif);font-size:17px;color:var(--mut)}
 .draw-c button{border:0;background:none;padding:2px 4px;font:inherit;color:inherit;border-radius:3px}
-.draw-c .p{color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
+.draw-c .p{color:var(--ln-tx);box-shadow:inset 0 -2px 0 var(--ac)}
 .draw-c .done{opacity:.45}
 .draw-b{justify-content:center;margin-top:6px}
 .draw-h .lnk{margin-left:auto}
@@ -223,7 +223,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 .drawb svg{display:block}
 #drawm{min-height:20px;font-size:13.5px}
 /* word type label (part of speech) before the meaning: a small hollow stamp; tap it for the legend */
-.pos{display:inline-block;font-family:var(--sans);font-size:12px;font-weight:600;font-style:normal;letter-spacing:.02em;line-height:1;padding:3px 5px 2px;margin-right:8px;border:1.5px solid currentColor;border-radius:3px;color:var(--ac);vertical-align:3px;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.pos{display:inline-block;font-family:var(--sans);font-size:12px;font-weight:600;font-style:normal;letter-spacing:.02em;line-height:1;padding:3px 5px 2px;margin-right:8px;border:1.5px solid currentColor;border-radius:3px;color:var(--ln-tx);vertical-align:3px;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 .pos:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 
 /* ================= the practice screen (style guide: PR-Practice, PR-Right, PR-Wrong, PC-Practice) =================

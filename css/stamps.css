@@ -110,7 +110,7 @@
 #dnew{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 #dnew:empty{display:none}
 #dnew .scell svg{width:92px;height:92px}
-#dnew .scell b{color:var(--ac)}
+#dnew .scell b{color:var(--ln-tx)}
 #dmiss{width:100%;text-align:left}
 #dmiss:empty{display:none}
 .miss{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule2)}

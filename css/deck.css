@@ -8,7 +8,7 @@
 .stg-t[aria-expanded="false"]>.i{transform:rotate(90deg)}
 .stg-s{font-size:13.5px;color:var(--mut);opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .3s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .stg-t[aria-expanded="false"] .stg-s{opacity:1;transform:none}
-.stg-s em{font-style:normal;color:var(--ac);font-weight:600}
+.stg-s em{font-style:normal;color:var(--ln-tx);font-weight:600}
 /* statistics: three separate panels (Overview, Activity and forecast, Trickiest words), each with the same heading */
 .stx>div{display:flex;flex-direction:column;gap:12px;padding-top:6px}
 .sblk{transition:padding .3s var(--ease);margin:0;background:color-mix(in srgb,var(--bg) 60%,var(--page));border:1px solid var(--rule2);border-radius:5px;padding:4px 14px 12px}
@@ -18,7 +18,7 @@
 /* collapsible panels: the heading is the toggle; content slides open from its own height */
 .pnl-t{width:100%;margin:0;border-width:0 0 1px;border-style:solid;border-color:var(--rule);border-radius:0;background:none;text-align:left;cursor:pointer;transition:border-color .3s,padding .3s var(--ease)}
 .pnl-t:hover{border-color:var(--rule)}
-.pnl-t:hover b{color:var(--ac)}
+.pnl-t:hover b{color:var(--ln-tx)}
 .pnl-t b{transition:color .15s}
 .pnl-t small{margin-left:auto;font-variant-numeric:tabular-nums}
 .pnl-t small{transition:opacity .25s,transform .3s var(--ease)}
@@ -46,7 +46,7 @@
 .lr span{color:var(--mut);white-space:nowrap}
 .lr i{flex:1;min-width:8px;border-bottom:1.5px dotted var(--rule);transform:translateY(-4px)}
 .lr b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
-.lr.hot b{color:var(--ac)}
+.lr.hot b{color:var(--ln-tx)}
 .act{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:4px}
 .act .cd{height:26px;font-size:11.5px;border-radius:4px;pointer-events:none}
 .act .cd:not(.on){color:var(--pencil)}
@@ -56,7 +56,7 @@
 .tt th{font-size:12px;font-weight:600;color:var(--mut);padding:5px 0;border-bottom:1px solid var(--rule)}
 .tt td{text-align:center;font-size:17px;font-weight:600;padding:9px 0 7px}
 .tt th+th,.tt td+td{border-left:1px solid var(--rule2)}
-.tt td.hot{color:var(--ac)}
+.tt td.hot{color:var(--ln-tx)}
 .tt td.z{color:var(--pencil);font-weight:400}
 .trk{margin-top:0}
 .trk .lbl{margin-bottom:2px}
@@ -72,7 +72,7 @@
 .tw-h{font-size:20px;line-height:1.75;flex:none}
 .tw-h rt{font-size:10.5px}
 .tw-e{flex:1;min-width:0;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tw-c{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--ac);white-space:nowrap}
+.tw-c{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--ln-tx);white-space:nowrap}
 .tw-c .zi{font-size:11.5px}
 .tw-c .lc{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;color:var(--ink-red);font-size:12.5px;font-weight:700;transform:rotate(-6deg)}
 .tw-c .lc::before{content:"";position:absolute;inset:0;border:1.8px solid currentColor;border-radius:3px;filter:url(#ink)}
@@ -182,11 +182,11 @@
 
 /* ---------- import ---------- */
 .drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 12px;border:2px dashed var(--rule);border-radius:6px;color:var(--mut);cursor:pointer;text-align:center;background:var(--page)}
-.drop .i{width:34px;height:34px;color:var(--ac)}
+.drop .i{width:34px;height:34px;color:var(--ln-tx)}
 .drop input{display:none}
 .drop b{color:var(--tx)}
 .fl{display:flex;align-items:center;gap:10px;margin-top:10px}
-.fl>span{width:34px;text-align:center;font-size:20px;color:var(--ac);font-weight:700;flex:none}
+.fl>span{width:34px;text-align:center;font-size:20px;color:var(--ln-tx);font-weight:700;flex:none}
 .fl select,.fl input{flex:1;min-width:0}
 .ibar{margin:12px 0 4px}
 #imp .sw{margin-top:10px}
