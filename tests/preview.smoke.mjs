@@ -28,7 +28,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
     device: PHONE,
     init: () => {
       if (!localStorage.getItem("seenV")) {
-        Object.entries({ seenV: "v999.0.0", iosTip: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
+        Object.entries({ seenV: "v999.0.0", iosTip: "1", ob: "1", si: "0", aa: "0", rb: "0" }).forEach(([k, v]) => localStorage.setItem(k, v));
       }
     },
   });
@@ -41,6 +41,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   assert.equal(await page.isVisible("#pvbar"), preview, preview ? "the preview strip shows" : "no preview strip on the live site");
 
   /* install Book 1 the way a person does: its row under More books, then Install */
+  await page.click("#tbtrip");
   const row = page.locator(`#ghnew .gh-row[data-n="${BOOK}"]`);
   await row.locator("button").click({ timeout: 30_000 });
   /* when it's in, the row leaves More books and the book is under Your books */
@@ -73,6 +74,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => typeof home === "function");
+  await page.click("#tbtrip");
   await page.waitForSelector("#decks .deck");
   /* offline, only page errors count: a font slice that was never used can't load (by design) */
   assert.deepEqual(errors.filter((e) => !/Failed to load|Load failed|Cannot load|woff2/.test(e)), []);

@@ -49,8 +49,8 @@ function closeSettings() {
       if (!$("dk").classList.contains("hid") && deck) {
         await renderDeck();
       }
-      if (!$("home").classList.contains("hid")) {
-        await home();
+      if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
+        await redraw();
       }
     }
     finally {

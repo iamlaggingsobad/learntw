@@ -30,6 +30,7 @@ for (const device of BROWSER === "webkit" ? ["iphone", "desktop"] : ["android", 
     assert.deepEqual(await tooWide(page), [], "home");
     const tap = (sel) => (device === "desktop" ? page.click(sel) : page.tap(sel));
     await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
+    await tap("#tbtrip");
     await tap("#decks .deck");
     await tap("#start");
     await page.waitForSelector("#ansbox input");

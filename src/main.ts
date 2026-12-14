@@ -28,6 +28,7 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
     v.textContent = "Update ready";
     v.classList.add("upd");
     v.title = "Tap to load the new version";
+    banner("upd", "ok", "New version ready", "Reload to get the latest version. Takes a second.", { label: "Reload", fn: () => location.reload() });
   });
 }
 $("ver").onclick = async () => {
@@ -51,7 +52,7 @@ $("ver").onclick = async () => {
     }
   }, 700);
 };
-home();
+boot();
 /* the What's new note, once after an update; then, on an iPhone's browser, the Home Screen tip (once) */
 whatsNew(APPV, swHad).catch(() => {
 }).then(() => iosTip()).catch(() => {
@@ -70,7 +71,7 @@ deckMetaAll().catch(() => {
   try {
     const s = await navigator.storage.estimate();
     if (s && s.quota && s.quota - s.usage! < 20e6) {
-      warn("Browser storage is almost full, so progress may fail to save. Free some space or delete a deck you don’t use.");
+      banner("store", "warn", "Storage almost full", "Progress may fail to save. Free some space, or delete a book you don’t use.", { label: "Settings", fn: () => openSettings() });
     }
   }
   catch (e) {

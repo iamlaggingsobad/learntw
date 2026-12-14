@@ -60,15 +60,15 @@ function markPreview() {
   t2.className = "pv2";
   t2.textContent = "Trial run of the next version. Syncs your real account.";
   bar.append(t1, t2);
-  /* the chip by the logo (shown on PC, where the strip is easy to stop noticing) */
-  const hd = document.querySelector(".hd-t b");
+  /* the chip by the logo in the sidebar (shown on PC, where the strip is easy to stop noticing) */
+  const hd = document.querySelector(".tb-brand b");
   if (hd) {
     const chip = document.createElement("span");
     chip.className = "pvchip";
     chip.lang = "zh-Hant";
     chip.textContent = "試營運";
     chip.title = "Trial run: the next version, not the live app";
-    hd.firstChild!.after(chip);
+    hd.after(chip);
   }
   document.body.prepend(bar);
 }

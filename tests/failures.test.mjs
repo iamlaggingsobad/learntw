@@ -160,6 +160,7 @@ for (const [what, fake, says] of [
       },
     });
     await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
+    await page.evaluate(() => trip());
     await page.waitForSelector("#ghnew .gh-row button");
     await page.click("#ghnew .gh-row button");
     await page.waitForFunction(() => /Couldn’t install/.test(($("bm") || {}).textContent || ""), null, { timeout: 10000 });
@@ -184,10 +185,11 @@ test("a slow list of books doesn't hold up the home screen", async () => {
     },
   });
   await seed(page, { cards, local: { si: "0", aa: "0", rb: "0" } });
+  await page.evaluate(() => trip());
   assert.ok(await page.isVisible("#decks .deck"), "your books show at once");
   await answerOne(page);
   assert.equal(await answered(page), 1);
-  await page.evaluate(() => home());
+  await page.evaluate(() => trip());
   await page.waitForSelector("#ghnew .gh-row", { timeout: 10000 });
   assert.deepEqual(errors, []);
   await context.close();

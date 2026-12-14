@@ -217,7 +217,9 @@ async function ghNewDecks() {
   }
 }
 
-async function ghInstall(names: string[]) {
+/* opt.on: progress for a screen other than the list (the first run); opt.stay: no redraw afterwards, and a failure
+   is thrown to the caller instead of shown under Trip */
+async function ghInstall(names: string[], opt: { on?: (t: string, f: number | null) => void; stay?: boolean } = {}) {
   if (ghInst) {
     return;
   }
@@ -225,6 +227,9 @@ async function ghInstall(names: string[]) {
   const row = (n: string) => [...document.querySelectorAll<HTMLElement>("#ghnew .gh-row")].find(r => r.dataset.n === n);
   /* f: how far along, 0 to 1 (null: leave the bar as it is) */
   const say = (n: string, t: string, f?: number | null, cls?: string) => {
+    if (opt.on) {
+      opt.on(t, f == null ? null : f);
+    }
     const r = row(n);
     if (!r) {
       return;
@@ -266,12 +271,17 @@ async function ghInstall(names: string[]) {
     ghInst = false;
     autoYes = false;
     ghList = null;
-    setTimeout(() => home(), 700);
+    if (!opt.stay) {
+      setTimeout(() => redraw(), 700);
+    }
   }
   catch (e: any) {
     ghInst = false;
     autoYes = false;
-    await home();
+    if (opt.stay) {
+      throw e;
+    }
+    await redraw();
     const b = $("bm");
     if (b) {
       b.textContent = "Couldn’t install: " + e.message;

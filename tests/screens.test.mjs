@@ -46,9 +46,12 @@ const visibleText = (page, sel) => page.locator(sel).first().innerText();
 test("home: the book, its counts and Start", async () => {
   const { page, context, errors } = await phone();
   await settle(page);
-  /* acceptance: the installed book is listed, with what's due or new */
-  assert.match(await visibleText(page, "#decks"), /Book 1|ACICC/);
   await matchScreen(page, "home");
+  /* acceptance: the installed book is listed under Trip, with what's due or new */
+  await page.click("#tbtrip");
+  await settle(page);
+  assert.match(await visibleText(page, "#decks"), /Book 1|ACICC/);
+  await matchScreen(page, "trip");
   assert.deepEqual(errors, []);
   await context.close();
 });

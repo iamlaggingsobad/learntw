@@ -1,0 +1,167 @@
+/* The app shell (UI revamp phase 2): the tabs (a bottom bar on a phone, a sidebar on a computer), the first run for
+   someone new, banners, the loading screen and the error screen. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed } from "./helpers/app.mjs";
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+const scr = async (page) => {
+  await page.waitForTimeout(250);
+  return page.evaluate(() => document.documentElement.dataset.scr);
+};
+const current = (page) => page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab || "");
+const back = async (page) => {
+  await page.goBack();
+  await page.waitForTimeout(300);
+};
+
+test("someone new gets the first run: welcome, pick a line, how much a day; back steps back", async () => {
+  const { page, context, errors } = await openApp(app);
+  await page.waitForTimeout(300);
+  assert.equal(await scr(page), "ob");
+  assert.equal(await page.isVisible("#tabs"), false, "no tabs on the first run");
+  assert.equal(await page.isVisible("#splash"), false, "the loading screen is gone");
+  assert.equal(await page.isVisible("#obcode"), false, "no sync code without accounts");
+  await page.click("#obgo");
+  assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
+  assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
+  await page.click("#oblines .ob-o:nth-child(2)");
+  await page.click("#ob2n");
+  assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "Steady picked");
+  assert.match(await page.textContent("#obtk"), /藤黃 line, Book 2 · 10 new words/);
+  await page.click("#obplan .ob-o:nth-child(3)");
+  assert.match(await page.textContent("#obtk"), /20 new words/);
+  await back(page);
+  assert.equal(await page.isVisible("#ob2"), true, "back: the step before");
+  await page.click("#obown");
+  assert.equal(await scr(page), "trip", "skip: the list of books");
+  await page.reload();
+  await page.waitForTimeout(400);
+  assert.equal(await scr(page), "home", "once is enough");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("first run Depart: the book installs, the pace is kept and the first ride starts; a failure can be retried", async () => {
+  const { page, context, errors } = await openApp(app, {
+    fake: async (route, u) => {
+      if (/\/decks\/ACICC_Book1\.apkg/.test(u)) {
+        await route.fulfill({ status: 404, body: "" });
+        return true;
+      }
+      return false;
+    },
+  });
+  await page.waitForTimeout(300);
+  await page.click("#obgo");
+  await page.click("#ob2n");
+  await page.click("#obplan .ob-o:nth-child(1)");
+  await page.click("#obdep");
+  await page.waitForFunction(() => /Couldn’t get the book/.test($("obst").textContent), null, { timeout: 15000 });
+  assert.equal(await page.textContent("#obdep"), "Try again");
+  assert.equal(await page.isVisible("#obskip"), true, "a way out");
+  /* the download itself is tested elsewhere (deck-list, preview smoke): here a book arrives at once */
+  await page.evaluate((cards) => {
+    ghInstall = async (names, opt) => {
+      opt.on("Downloading…", 0);
+      await dbPut("decks", { id: "d1", name: "ACICC_Book1", cards });
+    };
+  }, cards);
+  await page.click("#obdep");
+  await page.waitForFunction(() => document.documentElement.dataset.scr === "quiz", null, { timeout: 10000 });
+  assert.equal(await page.evaluate(() => [localStorage.getItem("ob"), localStorage.getItem("nwcap"), localStorage.getItem("nn")].join()), "1,5,5");
+  assert.equal(await page.isVisible("#tabs"), false, "no tabs during a ride");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to Today", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { si: "0" } });
+  assert.equal(await scr(page), "home");
+  assert.equal(await current(page), "home");
+  const bar = await page.locator("#tabs").boundingBox();
+  const vh = page.viewportSize().height;
+  assert.ok(bar.y + bar.height <= vh + 1 && bar.y > vh - 100, "a bar at the bottom of the screen");
+  await page.tap("#tbtrip");
+  assert.equal(await scr(page), "trip");
+  assert.equal(await current(page), "trip");
+  await page.tap("#decks .deck");
+  assert.equal(await scr(page), "dk");
+  assert.equal(await current(page), "trip", "a book's page belongs to Trip");
+  await back(page);
+  assert.equal(await scr(page), "trip", "back from a book: Trip");
+  await back(page);
+  assert.equal(await scr(page), "home", "back from Trip: Today");
+  await page.tap("#tbbook");
+  assert.equal(await scr(page), "book");
+  assert.equal(await page.isVisible("#bb"), false, "a tab has no back arrow");
+  await page.tap("#tbset");
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#set"), true, "Settings opens");
+  await page.click("#setx");
+  await page.waitForTimeout(300);
+  /* the book of today's ticket is one tap from Today, its side trips two */
+  await page.tap("#tbhome");
+  await page.tap("#tkbk");
+  assert.equal(await scr(page), "dk");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("computer: the tabs are a sidebar beside the screen", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards });
+  const nav = await page.locator("#tabs").boundingBox();
+  const main = await page.locator("#home").boundingBox();
+  assert.ok(nav.x === 0 && nav.height >= 700 && nav.width < 300, "a full-height column on the left: " + JSON.stringify(nav));
+  assert.ok(main.x >= nav.width, "the screen sits beside it");
+  assert.equal(await page.isVisible(".tb-brand"), true, "the logo on top");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("banners: offline, sync failed and update ready say what to do; hidden during a ride", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards, local: { si: "0" } });
+  await context.setOffline(true);
+  await page.waitForSelector('#bnr [data-b="off"]');
+  assert.match(await page.textContent("#bnr"), /You’re offline/);
+  await context.setOffline(false);
+  await page.waitForSelector('#bnr [data-b="off"]', { state: "detached" });
+  let n = 0;
+  await page.evaluate(() => banner("t", "bad", "Couldn’t sync", "Safe here.", { label: "Try again", fn: () => (window.tried = (window.tried || 0) + 1) }));
+  await page.evaluate(() => banner("t", "bad", "Couldn’t sync", "Safe here, still.", { label: "Try again", fn: () => (window.tried = (window.tried || 0) + 1) }));
+  assert.equal(await page.locator("#bnr .bn").count(), 1, "the same banner is updated, not repeated");
+  await page.click("#bnr .bn-a");
+  n = await page.evaluate(() => window.tried);
+  assert.equal(n, 1);
+  await page.evaluate(() => openDeck("d1").then(() => start()));
+  await page.waitForTimeout(400);
+  assert.equal(await page.isVisible("#bnr"), false, "not during a ride");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("error screen: Reload and Back to Today", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards });
+  await page.evaluate(() => crash());
+  assert.equal(await scr(page), "crash");
+  assert.equal(await page.isVisible("#tabs"), false);
+  assert.match(await page.textContent("#crash"), /The train stopped/);
+  await page.click("#crh");
+  await page.waitForTimeout(300);
+  assert.equal(await scr(page), "home");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -6,8 +6,23 @@ const $ = ((id: string) => document.getElementById(id)) as {
   <K extends keyof DomIds>(id: K): DomIds[K];
   (id: string): HTMLElement | null;
 };
+/* the screens; a ride (a session, a drill, its end), the first run and the error screen hide the tab bar */
+const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book", "ob", "crash"];
+const NO_TABS = ["quiz", "done", "tn", "mw", "ob", "crash"];
+/* which tab a screen belongs to: a book and Add a deck sit under Trip */
+const TAB_OF: Record<string, string> = { home: "home", trip: "trip", dk: "trip", imp: "trip", book: "book" };
 const show_ = (id: string) => {
-  ["home", "imp", "dk", "quiz", "done", "tn", "mw", "book"].forEach(x => $(x)!.classList.toggle("hid", x !== id));
+  SCREENS.forEach(x => $(x)!.classList.toggle("hid", x !== id));
+  const r = document.documentElement;
+  r.dataset.scr = id;
+  r.classList.toggle("tabs-on", !NO_TABS.includes(id));
+  document.querySelectorAll<HTMLElement>("#tabs [data-tab]").forEach(b => {
+    if (b.dataset.tab === TAB_OF[id]) {
+      b.setAttribute("aria-current", "page");
+    } else {
+      b.removeAttribute("aria-current");
+    }
+  });
   scrollTo(0, 0);
 };
 const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;

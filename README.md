@@ -81,6 +81,7 @@ css/              styles, loaded in this order
   quiz.css          question card, answers, pinyin over hanzi, tone drill
   stamps.css        stamps, stamp book, end-of-session screen
   overlays.css      stroke order, dialogs, toasts
+  shell.css         tabs (bottom bar, PC sidebar), banners, loading screen, first run, error screen
   type.css          which font goes where (Source Serif 4, Source Sans 3, Noto Serif TC; files in fonts/)
 
 src/              app code in TypeScript; the build makes js/<name>.js of each, loaded in this order (later files
@@ -95,7 +96,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   anki-import.ts    reading .apkg / .txt / .csv / .tsv decks
   stats.ts          audio playback, quiz modes, per-deck statistics
   word-info.ts      word types (part of speech) and their legend, the People's names setting
-  home.ts           home screen, calendar, deck screen
+  home.ts           Today and Trip (the books), calendar, deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   stamps.ts         stamps and the stamp book
   session-end.ts    end-of-session screen
@@ -119,6 +120,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
                     the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
+  shell.ts          tabs (Today, Trip, Stamps, Settings), banners, loading and error screens, first run
   main.ts           start-up
   types.d.ts        the types the scripts share (cards, progress, the review log…); the account API's come from
                     shared/api.ts
@@ -193,6 +195,7 @@ run's `screenshots-chromium` / `screenshots-webkit` artifact. Every picture and 
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
+| `tests/shell.test.mjs` | Tabs and the PC sidebar, back from a tab, the first run (pick a line, pace, Depart), banners, the error screen |
 | `tests/study.test.mjs` | Sessions, FSRS and Simple scheduling, undo, Back, lesson tags, the daily limit, flashcards, moving on to the next lesson |
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |

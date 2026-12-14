@@ -248,7 +248,7 @@ $("mrg").onclick = async () => {
     deck = null;
     prog = null;
     $("bm").textContent = m;
-    home();
+    redraw();
   }
   catch (e: any) {
     $("bm").textContent = "Merge failed: " + e.message;

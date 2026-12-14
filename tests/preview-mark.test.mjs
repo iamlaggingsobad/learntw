@@ -29,7 +29,8 @@ const marks = (page) => page.evaluate(() => ({
 }));
 
 test("the preview link is marked LearnTW Next, with its own name, icons and a strip on top", async () => {
-  const { page, context, errors } = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/" });
+  /* past the first run, so the tabs show */
+  const { page, context, errors } = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/", init: () => localStorage.setItem("ob", "1") });
   const m = await marks(page);
   const v = await page.evaluate(() => document.querySelector('meta[name="app-version"]').content);
   assert.equal(m.title, "LearnTW Next");
@@ -37,7 +38,7 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.match(m.bar, new RegExp(`^試營運 Next · ${v} · \\S+ · syncs your real account`));
   assert.equal(await page.isVisible(".pvchip"), false, "the 試營運 chip by the logo is for PC only");
   await page.setViewportSize({ width: 1280, height: 800 });
-  assert.ok(await page.isVisible(".pvchip"), "on PC a 試營運 chip sits by the logo");
+  assert.ok(await page.isVisible(".pvchip"), "on PC a 試營運 chip sits by the logo in the sidebar");
   assert.ok(await page.isVisible("#pvbar"), "the strip shows");
   assert.equal(m.manifest, "manifest-next.json");
   assert.equal(m.touch, "icons/next-apple-touch-icon.png");

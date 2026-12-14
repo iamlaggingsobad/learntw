@@ -349,7 +349,12 @@ $("save").onclick = async () => {
     markLive(nd.name);
     $("msg").textContent = "";
     $("ibar").classList.add("hid");
-    home();
+    /* from Add a deck: back to the list of books; a book installed from a list stays where it was */
+    if (!$("imp").classList.contains("hid")) {
+      trip();
+    } else {
+      redraw();
+    }
   }
   catch (err: any) {
     $("msg").textContent = "Couldn’t save: " + err.message;

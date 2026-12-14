@@ -124,7 +124,7 @@ $("del").onclick = async () => {
   if (await uiConfirm("Delete “" + deck!.name + "”?", "The deck, its audio and its progress are removed from this device.", { ok: "Delete", danger: true })) {
     markDel(deck!.name);
     await removeDeck(deck!);
-    home();
+    trip();
   }
 };
 ["m_h", "m_p", "m_e", "ao"].forEach(id => $(id)!.addEventListener("change", e => {

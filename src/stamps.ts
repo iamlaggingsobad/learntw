@@ -246,6 +246,8 @@ let bookFrom = "home";
 async function openBook(target?: string | null) {
   bookFrom = $("dk").classList.contains("hid") ? "home" : "dk";
   show_("book");
+  /* a tab of its own: the back arrow only when it was opened from a book's page */
+  $("bb").classList.toggle("hid", bookFrom !== "dk");
   const cat = await stampCatalog();
   const n = cat.filter(o => o.ok).length;
   const box = $("bkb");

@@ -3,7 +3,7 @@
 /* ================= system back button (Android, browser back) ================= */
 
 /* one extra history entry acts as a guard: back pops it, the app steps back one screen and puts the guard back */
-const cur_ = () => ["quiz", "tn", "mw", "done", "book", "dk", "imp", "home"].find(x => !$(x)!.classList.contains("hid"));
+const cur_ = () => ["quiz", "tn", "mw", "done", "book", "dk", "imp", "trip", "ob", "crash", "home"].find(x => !$(x)!.classList.contains("hid"));
 let exitArm = 0;
 
 function toast(t: string, ms?: number) {
@@ -67,6 +67,13 @@ async function appBack() {
     case "imp":
       $("ib").click();
       return true;
+    case "trip":
+    case "crash":
+      home();
+      return true;
+    case "ob":
+      /* a step of the first run goes back one step; its first step leaves the app */
+      return obBack();
   }
   return false;
 }
@@ -90,8 +97,8 @@ try {
 }
 catch (e) {
 }
-$("ib").onclick = home;
-$("db").onclick = home;
+$("ib").onclick = () => trip();
+$("db").onclick = () => trip();
 /* back to where the session started: Home for the Today ticket, else the book */
 const backFromSession = () => {
   chain = [];

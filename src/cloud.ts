@@ -564,10 +564,11 @@ async function cloudSync(quiet?: boolean) {
     LS.set("clInit", "1");
     LS.set("clLast", String(Date.now()));
     paintAcct();
+    unbanner("sync");
     const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid");
     if (pulled && !busy) {
-      if (!$("home").classList.contains("hid")) {
-        home();
+      if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
+        redraw();
       } else if (!$("dk").classList.contains("hid") && deck) {
         openDeck(deck.id);
       }
@@ -576,6 +577,7 @@ async function cloudSync(quiet?: boolean) {
   }
   catch (e: any) {
     paintAcct("Couldn’t sync: " + e.message);
+    banner("sync", "bad", "Couldn’t sync", "Your progress is safe on this device (" + e.message + ").", { label: "Try again", fn: () => cloudSync() });
   }
   finally {
     clBusy = false;
@@ -586,6 +588,7 @@ async function cloudSync(quiet?: boolean) {
 /* ---- signing in and out ---- */
 
 function clForget() {
+  unbanner("sync");
   ["clTok", "clUser", "clCode", "clSince", "clSent", "clInit", "clLast", "clDecks", "clSkew", "clRevSince", "clRevFull"].forEach(k => {
     try {
       localStorage.removeItem(k);

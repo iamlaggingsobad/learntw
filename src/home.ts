@@ -230,8 +230,9 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   el.append(bot);
 }
 
-async function home() {
-  show_("home");
+/* Today, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
+async function home(to?: "trip") {
+  show_(to === "trip" ? "trip" : "home");
   updSync();
   lr = null;
   let ds;
@@ -314,6 +315,14 @@ async function home() {
     const nextUp = last ? prettyDeck(last.name) + nextLesson(last, P.get(last.id)!, mk) : "";
     $("tkn").textContent = "";
     pk.classList.add("hid");
+    /* the book the ticket comes from, one tap away: its side trips (tone drill, measure words) are on its page */
+    const tb = $("tkbk");
+    const cb = last || ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
+    tb.classList.toggle("hid", !cb);
+    if (cb) {
+      tb.textContent = "Open " + prettyDeck(cb.name);
+      tb.onclick = () => openDeck(cb.id);
+    }
     if (N > 0) {
       /* name the books and lessons the reviews come from, so it's clear why an old lesson comes back */
       const byDeck = new Map(ds.map(d => [d.id, d]));
@@ -373,8 +382,10 @@ async function home() {
     paintBookRow(pre);
   }
   if (!ds.length) {
-    $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Import an Anki deck to start typing practice.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
+    $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
+    $("today").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
+    $("emptt")!.onclick = () => trip();
   }
 }
 

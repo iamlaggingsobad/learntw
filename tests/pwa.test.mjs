@@ -22,6 +22,7 @@ const appVersion = (page) => page.textContent("#ver");
 /* opens the book, starts a session in pinyin mode and types the right answer, by tapping like a person would */
 async function studyOneCard(page) {
   await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
+  await page.click("#tbtrip");
   await page.click("#decks .deck");
   await page.click("#start");
   await page.waitForSelector("#ansbox input");
