@@ -86,6 +86,26 @@
 .fin-tix .tix-m{padding-right:120px}
 .fin-t{font:900 30px/1.15 var(--tc);overflow-wrap:anywhere}
 .fin-s{color:var(--mut);font-size:15px}
+/* a station on the map (MT7-Finish): one card with the line strip on top (line, its number for the station), the
+   station's code tag beside its name, the lesson's title, and the stamp on the right */
+.fin-ln:empty{display:none}
+.fin-tix.met{grid-template-columns:auto minmax(0,1fr);row-gap:0;margin-top:0;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
+.fin-tix.met .fin-ln{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:10px 16px;background:var(--ln);color:var(--on-ln);border-radius:16px 16px 0 0}
+.fin-ln b{font:900 16px/1.2 var(--tc)}
+.fin-ln span{min-width:0;font-size:13px;font-weight:700;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-ln i{margin-left:auto;font:900 15px/1.2 var(--tc);font-style:normal}
+.fin-tix.met .tix-l{align-self:start;padding:42px 0 16px 16px;background:none;color:var(--ln-tx);border-radius:0}
+.fin-tix.met .tix-l::before,.fin-tix.met .tix-l::after{display:none}
+.fin-tix.met .tix-m{justify-content:flex-start;padding:16px 128px 18px 12px;background:none;border-left:0;border-radius:0;box-shadow:none}
+.fin-tix.met .tix-k{font-size:13px;font-weight:700;color:var(--ln-tx)}
+.fin-tix.met #dtt{flex-direction:column;align-items:flex-start;row-gap:0}
+.fin-tix.met #dtt .st-zh{font:900 calc(38px * var(--sz,1))/1.1 var(--tc)}
+.fin-tix.met #dtt .st-en{font-size:17px}
+.fin-ti{display:block;margin:6px 0 1px;font:15px/1.4 var(--tc);color:var(--ink)}
+.fin-tix.met .dstamp{top:52px;width:116px;height:116px}
+.fin-next .st-nm .st-zh{font-size:calc(19px * var(--sz,1))}
+.fin-nl{display:block;color:var(--mut);font-size:13px}
+.fin-nl span{font-family:var(--tc)}
 .dstamp{position:absolute;right:10px;top:-58px;width:132px;height:132px;pointer-events:none;z-index:2}
 .dstamp>svg{width:100%;height:100%}
 .dstamp:not(.arr){width:108px;height:108px;top:-40px;opacity:.88}

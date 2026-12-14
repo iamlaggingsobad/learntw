@@ -62,6 +62,8 @@ async function finishSession(o: SessionResult) {
   const ls = d && prog ? lessonStamps(d, prog) : [];
   const here = ls.find(x => x.id === lid);
   const stn = (g && lessonName(g, d)) || (d ? prettyDeck(d.name) : "");
+  /* the station on the map (an ACICC book): the ticket gets the line strip, the code tag and the station's name */
+  const sp = drill ? null : metroStop(g);
   /* the heading and the ticket */
   const h = $("dm");
   h.textContent = "";
@@ -73,22 +75,50 @@ async function finishSession(o: SessionResult) {
   h.append(zh, " " + (arrived ? "You made it" : drill ? (o.title || "Drill done") : r >= .9 ? "Excellent" : r >= .7 ? "Good work" : "Keep going"));
   $("dsub").textContent = drill ? (tot ? o.right + " of " + tot + " right first try" : "")
     : arrived ? (perfect ? "Every word right. Ticket stamped, plus the 滿分 seal." : "Your ticket got its stamp.")
-    : perfect ? "Every word right: the 滿分 seal." : "Ride done. " + (num ? "Keep riding to stamp " + stn + "." : "");
+    : perfect ? "Every word right: the 滿分 seal." : "Ride done. " + (num ? "Keep riding to stamp " + (sp ? sp.zh : stn) + "." : "");
+  $("dtix").classList.toggle("met", !!sp);
+  const lnb = $("dln");
+  lnb.textContent = "";
+  if (sp) {
+    const l = OB_LINES[li];
+    lnb.innerHTML = '<b lang="zh-TW"></b><span></span><i lang="zh-TW"></i>';
+    lnb.querySelector("b")!.textContent = l.zh;
+    lnb.querySelector("span")!.textContent = l.en;
+    lnb.querySelector("i")!.textContent = sp.no;
+  }
   const stub = $("dstub");
-  stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-  stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
-  stub.querySelector("b")!.textContent = num ? pad2(num) : drill ? (o.kind === "tone" ? "聲" : "量") : "—";
-  stub.querySelector("small")!.textContent = num ? "Lesson " + num : d ? prettyDeck(d.name) : "";
+  if (sp) {
+    stub.innerHTML = stopTag(sp, "big" + (arrived ? " ok" : ""));
+  } else {
+    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
+    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+    stub.querySelector("b")!.textContent = num ? pad2(num) : drill ? (o.kind === "tone" ? "聲" : "量") : "—";
+    stub.querySelector("small")!.textContent = num ? "Lesson " + num : d ? prettyDeck(d.name) : "";
+  }
   $("dtk").innerHTML = arrived ? 'Arrived <span lang="zh-TW">到站</span>' : drill ? 'Side trip <span lang="zh-TW">支線</span>' : 'Toward <span lang="zh-TW">往</span>';
-  $("dtt").textContent = drill ? (o.kind === "tone" ? "Tone drill" : "Measure words") : stn;
-  $("dts").textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + " done" : "Station done")
+  const tt = $("dtt");
+  tt.classList.toggle("st-nm", !!sp);
+  if (sp) {
+    stopName(tt, sp, "");
+  } else {
+    tt.textContent = drill ? (o.kind === "tone" ? "Tone drill" : "Measure words") : stn;
+  }
+  const ds_ = $("dts");
+  ds_.textContent = drill ? (o.title || "") : arrived ? (num ? "Lesson " + num + " done" : "Station done") + (sp ? " · " + fmtD(today()) : "")
     : here && here.prog ? here.prog.l + " of " + here.prog.n + " words learned" : tot ? o.right + " of " + tot + " right first try" : "";
+  if (sp && sp.title) {
+    const ti = document.createElement("span");
+    ti.className = "fin-ti";
+    ti.lang = "zh-TW";
+    ti.textContent = sp.title;
+    ds_.prepend(ti);
+  }
   /* the stamp: the station's ring stamp in the line's colour on arrival (until it has a drawing), else the day's
      ride stamp in ink; the 滿分 seal on top on a perfect ride */
   const ds = $("dstamp");
   ds.className = "dstamp" + (arrived ? " arr" : "");
   ds.innerHTML = arrived
-    ? stampSVG({ shape: "circle", ink: "var(--ln)", big: num ? (num <= 10 ? "第" + zhNum(num) + "站" : zhNum(num) + "站") : "到站", label: stn, date: fmtD(today()), rot: -8 })
+    ? stampSVG({ shape: "circle", ink: "var(--ln)", big: num ? (num <= 10 ? "第" + zhNum(num) + "站" : zhNum(num) + "站") : "到站", label: sp ? sp.zh : stn, date: fmtD(today()), rot: -8 })
     : stampSVG({ shape: "circle", ink: "var(--ink)", big: "乘", label: "LearnTW", date: fmtD(today()), rot: -6 });
   if (perfect) {
     const sl = document.createElement("span");
@@ -99,7 +129,7 @@ async function finishSession(o: SessionResult) {
     ds.appendChild(sl);
   }
   ds.setAttribute("role", "img");
-  ds.setAttribute("aria-label", arrived ? "Stamp: " + stn : "Ride stamp, " + fmtD(today()));
+  ds.setAttribute("aria-label", arrived ? "Stamp: " + (sp ? sp.zh + " " + sp.en : stn) : "Ride stamp, " + fmtD(today()));
   const tix = $("dtix");
   tix.classList.remove("thud");
   void tix.offsetWidth;
@@ -129,7 +159,17 @@ async function finishSession(o: SessionResult) {
   const nn = !drill && d && prog ? nextNew(d, prog, LS.get("mode", "h")) : null;
   const ng = nn && nn.g !== g ? nn.g : "";
   nx.classList.toggle("hid", !arrived || !ng);
-  if (arrived && ng) {
+  const sn = ng ? metroStop(ng) : null;
+  if (arrived && ng && sn) {
+    // as on the Today sign: the next station's tag, its name, and its number with the lesson's title
+    nx.innerHTML = stopTag(sn) + '<div><small><span lang="zh-TW">下一站</span> Next station</small><span class="st-nm fin-nn"></span><small class="fin-nl"></small></div>';
+    stopName(nx.querySelector(".fin-nn")!, sn, "");
+    const nl = nx.querySelector(".fin-nl")!;
+    const t = document.createElement("span");
+    t.lang = "zh-TW";
+    t.textContent = sn.title;
+    nl.append(sn.no + (sn.title ? " · " : ""), t);
+  } else if (arrived && ng) {
     const n2 = lessonNum(ng);
     nx.innerHTML = '<span class="fin-bd"><span lang="zh-TW"></span><b></b></span><div><small>Next station</small><b class="fin-nn"></b></div>';
     nx.querySelector(".fin-bd span")!.textContent = OB_LINES[li].zi;
@@ -227,6 +267,15 @@ async function finishSession(o: SessionResult) {
     /* Next station: Today works out the next ride; ride it when there is one, else stay on Today */
     const go = $("dgo");
     go.classList.toggle("hid", drill || !!chain.length);
+    go.textContent = "";
+    if (arrived && sn) {
+      const z = document.createElement("span");
+      z.lang = "zh-TW";
+      z.textContent = sn.zh;
+      go.append("Ride to ", z);
+    } else {
+      go.textContent = "Next station";
+    }
     go.onclick = async () => {
       if (!fromHome) {
         start();

@@ -461,6 +461,7 @@ interface DomIds {
   "dm": HTMLElementTagNameMap["h1"];
   "dsub": HTMLElementTagNameMap["p"];
   "dtix": HTMLElementTagNameMap["div"];
+  "dln": HTMLElementTagNameMap["div"];
   "dstub": HTMLElementTagNameMap["div"];
   "dtk": HTMLElementTagNameMap["div"];
   "dtt": HTMLElementTagNameMap["div"];
