@@ -678,6 +678,15 @@ async function gButton(id = "gbtn") {
 
 /* ---- the Account box in Settings ---- */
 
+/* the account card at the top of Settings: who you are and when you last synced, or the way to keep progress safe */
+function paintAcctCard(name: string, line: string) {
+  $("san").textContent = name;
+  $("sas").textContent = line;
+  const ch = [...name.trim()][0] || "";
+  $("sav").textContent = ch && name !== "Keep your progress safe" ? ch.toUpperCase() : "同";
+  $("acav").textContent = $("sav").textContent;
+}
+
 function paintAcct(msg?: string) {
   const box = $("acct");
   if (!box) {
@@ -685,6 +694,8 @@ function paintAcct(msg?: string) {
   }
   box.classList.toggle("hid", !clOn());
   if (!clOn()) {
+    paintAcctCard("Keep your progress safe", "Save a backup file");
+    $("sum-sync").textContent = "Backup file";
     return;
   }
   const u = clUser();
@@ -707,7 +718,13 @@ function paintAcct(msg?: string) {
       return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
     };
     $("acs").textContent = msg || (!navigator.onLine ? "Offline. Changes sync when you’re back online." : last ? "Synced " + ago(last) + (clDirty() ? ". New changes waiting." : ".") + (LS.get("clSkew", "0") === "1" ? " Your device clock looks wrong." : "") : "Not synced yet.");
+    const when = !navigator.onLine ? "Offline" : last ? "Synced " + ago(last) : "Not synced yet";
+    $("acs2").textContent = last ? "Last synced " + ago(last) : "Not synced yet";
+    paintAcctCard($("acn").textContent || "Signed in", when + (last && navigator.onLine ? " · progress safe on every device" : ""));
+    $("sum-sync").textContent = "Account, backup file";
   } else {
+    paintAcctCard("Keep your progress safe", "Sign in or use a sync code");
+    $("sum-sync").textContent = "Sign in, sync code, backup file";
     $("acs").textContent = msg || "";
     $("gbtn").classList.toggle("hid", !CL.gid);
     $("acnog").innerHTML = CL.gid ? "<b>No Google account?</b> Use a sync code: one code links all your devices." : "Use a sync code: one code links all your devices.";
@@ -765,11 +782,61 @@ async function codeSignIn(raw: string) {
   }
 }
 
-$("achave").onclick = async () => {
-  const v = await uiPrompt("Enter your sync code", "Find it in Settings › Sync code on a device that’s already linked. Small letters, spaces and dashes are fine.", "", { ok: "Link", zi: "碼", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX" });
-  if (v != null && v.trim()) {
-    await codeSignIn(v);
+/* "I have a code": its own page in Settings, which checks the code as you type, then shows what came over */
+$("achave").onclick = () => {
+  $("sci").value = "";
+  paintCodeState();
+  openSettings("code");
+  setTimeout(() => $("sci").focus(), 80);
+};
+const SCS_HINT = "20 characters. Small letters, spaces and dashes are fine.";
+function paintCodeState() {
+  const v = $("sci").value;
+  const st = v.trim() ? codeState(v) : "";
+  const n = normCode(v).length;
+  $("scs").textContent = !st ? SCS_HINT : st === "ok" ? "Looks right." : st === "short" ? n + " of 20 characters" : "That code has a typo. Check it again.";
+  $("scs").className = "syc-s" + (st === "typo" ? " bad" : st === "ok" ? " ok" : "");
+  $("sci").setAttribute("aria-invalid", st === "typo" ? "true" : "false");
+}
+$("sci").oninput = paintCodeState;
+$("scf").onsubmit = async (e) => {
+  e.preventDefault();
+  const v = $("sci").value;
+  if (!v.trim() || $("scgo").disabled) {
+    return;
   }
+  $("scgo").disabled = true;
+  try {
+    if (await codeSignIn(v)) {
+      await codeDone();
+    } else {
+      paintCodeState();
+      $("scs").textContent = $("acs").textContent || $("scs").textContent;
+      $("scs").classList.add("bad");
+    }
+  }
+  finally {
+    $("scgo").disabled = false;
+  }
+};
+/* restored: who you are and what came over */
+async function codeDone() {
+  const u = clUser();
+  const nm = (u && (u.name || u.nickname)) || "";
+  $("sydt").textContent = nm ? "Welcome back, " + nm : "This device is linked";
+  let lines = 0;
+  try {
+    lines = (await dbAll("decks")).length;
+  }
+  catch (e) {
+  }
+  const st = Object.keys(stampsGot()).filter(k => k.startsWith("L:")).length;
+  $("sydp").textContent = "Your progress is on this device now: " + plural(lines, "line") + ", " + plural(st, "stamp") + ".";
+  setPage("done");
+}
+$("sydgo").onclick = () => {
+  closeSettings();
+  home();
 };
 
 $("acnew").onclick = async () => {

@@ -56,7 +56,7 @@ test("tone colours and zhuyin: pinyin gets per-tone classes; zhuyin mode spells 
 test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; dimmed for the Simple scheduler", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => openSettings());
+  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
   await page.waitForTimeout(300);
   assert.equal(await page.innerText("#rtv"), "90%");
   assert.match(await page.innerText("#rtn"), /about 90% of words.*fewer reviews but more forgetting/);
@@ -92,7 +92,7 @@ test("recall target: 90% by default, steps by 1 within 80–95%, with its hint; 
 test("New words a day can't be changed while Learn new words is off", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => openSettings());
+  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
   await page.waitForTimeout(300);
   assert.deepEqual([await page.isDisabled("#nwm"), await page.isDisabled("#nwp")], [false, false]);
   await page.click("#ln", { force: true });
@@ -109,7 +109,7 @@ test("New words a day can't be changed while Learn new words is off", async () =
 test("a backup carries the recall target; restoring keeps whichever was chosen last", async () => {
   const a = await openApp(app);
   await seed(a.page, { cards, local: { ret: "85", retT: "2000" } });
-  await a.page.evaluate(() => openSettings());
+  await a.page.evaluate(() => openSettings("sync"));
   const [download] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exp")]);
   const path = await download.path();
   const saved = JSON.parse(await readFile(path, "utf8"));
@@ -179,7 +179,7 @@ test("a backup whose recall target time is in the future never outranks a choice
   await restore();
   assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "85", "nothing chosen here: taken");
   assert.ok(+(await page.evaluate(() => localStorage.getItem("retT"))) <= Date.now(), "its time is never in the future");
-  await page.evaluate(() => openSettings());
+  await page.evaluate(() => { openSettings("plan"); $("sadv").open = true; });
   await page.waitForTimeout(300);
   await page.click("#rtp");
   assert.equal(await page.evaluate(() => localStorage.getItem("ret")), "86");
@@ -193,7 +193,7 @@ test("a backup file saves, and restores on another device", async () => {
   const progress = { m: { h: Object.fromEntries([...Array(12).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1_796_300_000_000 + i }])) } };
   const a = await openApp(app);
   await seed(a.page, { cards, prog: progress });
-  await a.page.evaluate(() => openSettings());
+  await a.page.evaluate(() => openSettings("sync"));
   const [download] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exp")]);
   /* WebKit on Linux turns the spaces of a download's name into underscores */
   assert.match(download.suggestedFilename(), /^LearnTW[ _]backup[ _]\d{4}-\d{2}-\d{2}\.json$/);
@@ -249,7 +249,7 @@ test("lesson tags can't carry HTML: from a crafted backup file, or already in a 
 test("B14: turning off the word's audio in Settings stays off after a reload", async () => {
   const { page, errors } = await openApp(app);
   await seed(page, { cards });
-  await page.evaluate(() => openSettings());
+  await page.evaluate(() => openSettings("snd"));
   await page.waitForTimeout(300);
   assert.equal(await page.isChecked("#ap"), true, "on by default");
   await page.click("label:has(#ap)");

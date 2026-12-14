@@ -28,7 +28,7 @@ async function appBack() {
     return true;
   }
   if (!$("set").classList.contains("hid")) {
-    closeSettings();
+    setBack();
     return true;
   }
   if (rideOpen()) {

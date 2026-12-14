@@ -124,7 +124,7 @@ const hideWhatsNew = () => $("wn").classList.add("hid");
 $("wnx").onclick = hideWhatsNew;
 $("wnall").onclick = () => {
   hideWhatsNew();
-  openSettings();
+  openSettings("new");
   const s = $("wnset");
   const d = s.querySelector("details");
   if (d) {

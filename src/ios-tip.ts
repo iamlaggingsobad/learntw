@@ -40,7 +40,5 @@ const hideIosTip = () => $("iot").classList.add("hid");
 $("iotx").onclick = hideIosTip;
 $("iotin").onclick = () => {
   hideIosTip();
-  openSettings();
-  /* after the sheet has laid out */
-  setTimeout(() => $("acct").scrollIntoView({ block: "start" }), 80);
+  openSettings("sync");
 };

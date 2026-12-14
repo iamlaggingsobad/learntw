@@ -67,7 +67,6 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .sg-h{display:flex;align-items:center;gap:9px;padding:10px 0 8px;border-bottom:1px solid var(--rule);margin-bottom:2px}
 .sg-h b{font-family:var(--serif);font-size-adjust:none;font-size:16px;font-weight:560;font-optical-sizing:none;font-variation-settings:"opsz" 30}
 .sg-h .zi{font-size:12.5px}
-.sg .sw small{display:none}
 .sg .vol{padding:2px 0 10px}
 .sg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
 .sg-r+.sg-r{border-top:1px solid var(--rule2)}
@@ -145,3 +144,74 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .code-qr svg{display:block;width:176px;height:176px}
 .code-acts{margin-top:12px;flex-wrap:wrap}
 #cdlgb{margin:10px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5}
+
+/* ---------- Settings pages (phase 8): first page with the account card and a row per group, a page per group ---------- */
+#set .sh-h h2{font-family:var(--sans);font-weight:700;font-size:19px;font-variation-settings:normal}
+#set .sh-h .ib{width:44px;height:44px}
+#setbk{margin-left:-8px}
+.spg{display:flex;flex-direction:column;gap:10px;animation:rise .28s var(--ease) both}
+.spg .sg{animation:none;background:var(--card);border-color:var(--rule);border-radius:10px}
+.sp-gh{margin:10px 2px -2px;font:700 12.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.sg .sw small,.sg .sg-r>span small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--mut)}
+.sg .sw,.sg .sg-r{min-height:52px}
+.sacc{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.sacc:hover,.snr:hover{border-color:var(--ln)}
+.sav{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ln);color:var(--on-ln);font:900 18px/1 var(--tc);flex:none}
+.sac-t,.snr-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.sac-t b{font-size:16.5px;font-weight:700}
+.sac-t small,.snr-t small{font-size:13px;line-height:1.35;color:var(--mut)}
+.chv{width:18px;height:18px;color:var(--empty)}
+.sg-nav{padding:0 14px}
+.snr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.snr+.snr{border-top:1px solid var(--rule2)}
+.snr>.zi{font:900 14px/1 var(--tc);color:var(--ln);width:2em;height:2em;border-radius:6px}
+.snr-t b{font-size:15.5px;font-weight:600}
+.snr:focus-visible,.sacc:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
+/* when words come back: two choice cards */
+.scard{display:flex;flex-direction:column;gap:8px}
+.scard label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}
+.scard label:has(input:checked){border-color:var(--ln);background:color-mix(in srgb,var(--ln) 7%,var(--card))}
+.scard input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:2px 0 0;border:2px solid var(--empty);border-radius:50%;flex:none;display:grid;place-items:center}
+.scard input:checked{border-color:var(--ln)}
+.scard input:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ln)}
+.scard input:focus-visible{outline:3px solid var(--ln-soft);outline-offset:2px}
+.scard b{display:block;font-size:15.5px}
+.scard small{display:block;margin-top:2px;font-size:13px;line-height:1.4}
+.sadv{margin-top:6px}
+.sadv>summary{padding:10px 2px;font-weight:600;color:var(--mut);cursor:pointer;min-height:44px}
+.sadv[open]>summary{margin-bottom:6px}
+.sgp{padding:14px}
+.sgp p{margin:0 0 12px}
+.sgp .fh{margin:0 0 10px}
+.sgp .fh small{font-size:13.5px;line-height:1.45}
+.acct{margin:0;padding:0;border:0}
+.acct .sg+.pv,.acct>.pv{margin:8px 2px 0;font-size:13.5px}
+.acct .snr{border-top:1px solid var(--rule2)}
+.sy-h{margin:0 0 6px;font:700 18px/1.3 var(--sans)}
+/* use a sync code, and the restored page */
+.syc,.syd{display:flex;flex-direction:column;gap:10px;padding:8px 2px}
+.syc p,.syd p{margin:0;color:var(--mut);line-height:1.5}
+.syc-z{font:900 22px/1 var(--tc);color:var(--ln);border:2px solid currentColor;border-radius:8px;width:2em;height:2em;display:grid;place-items:center}
+.syc-i{font:600 18px/1.2 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;padding:14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.syc-i:focus{outline:none;border-color:var(--ln)}
+.syc-i[aria-invalid="true"]{border-color:var(--seal)}
+.syc-s{font-size:13px}
+.syc-s.bad{color:var(--seal)}
+.syc-s.ok{color:var(--ln)}
+.syc-w{padding:12px 14px;border-radius:10px;background:var(--ln-soft);font-size:14px;line-height:1.45}
+.syc .btn,.syd .btn{margin-top:6px}
+.syd{align-items:center;text-align:center;padding-top:24px}
+.syd-s,.sab-s{width:72px;height:72px}
+.sab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 0 8px;text-align:center}
+.sab-zh{font:900 22px/1.2 var(--tc)}
+.sab-en{font-weight:600;color:var(--mut)}
+.sab .ob{margin-top:14px}
+#sp-new .sg{padding-top:4px}
+@media (min-width:1024px){
+  .syc,.syd{max-width:380px;margin:0 auto;width:100%}}
+@media (prefers-reduced-motion:reduce){.spg{animation:none}}
+.sgp .fh{border-top:0;padding-top:0;margin-top:0}
+/* the backup status shares a class name with the stamp book's stamp: undo that one's box */
+#bks{width:auto;height:auto;display:block;place-items:initial}
+#bks:empty{display:none}
+.acct .dact{display:flex;gap:20px;margin-top:10px}

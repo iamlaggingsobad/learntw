@@ -31,7 +31,7 @@ const visible = (page, sel) => page.waitForSelector(sel, { state: "visible" });
 
 test("make a code on one device, enter it on another: progress moves both ways", async () => {
   const A = await device({ m: { h: { 0: R(T0 + 1000, 3) } } });
-  await A.page.evaluate(() => openSettings());
+  await A.page.evaluate(() => openSettings("sync"));
   assert.ok(await A.page.isHidden("#gbtn"), "no Google button without a Google client id");
   await A.page.click("#acnew");
   await visible(A.page, "#dlgi");
@@ -47,17 +47,24 @@ test("make a code on one device, enter it on another: progress moves both ways",
   assert.equal(await A.page.textContent("#acn"), "Mei");
 
   const B = await device({ m: { h: { 1: R(T0 + 2000, 2) } } });
-  await B.page.evaluate(() => openSettings());
+  await B.page.evaluate(() => openSettings("sync"));
   await B.page.click("#achave");
-  await visible(B.page, "#dlgi");
-  await B.page.fill("#dlgi", code.toLowerCase().replace(/-/g, " "));
-  await B.page.click("#dlgo");
+  await visible(B.page, "#sci");
+  await B.page.fill("#sci", code.toLowerCase().replace(/-/g, " ").slice(0, 10));
+  assert.match(await B.page.textContent("#scs"), /of 20 characters/, "a short code says how far along it is");
+  await B.page.fill("#sci", code.toLowerCase().replace(/-/g, " "));
+  assert.equal(await B.page.textContent("#scs"), "Looks right.");
+  await B.page.click("#scgo");
+  await visible(B.page, "#sydt");
+  assert.equal(await B.page.textContent("#sydt"), "Welcome back, Mei", "the restored page greets the account");
   await synced(B.page);
   assert.equal((await card(B.page, 0)).t, T0 + 1000, "B has A's answer");
   await A.page.evaluate(() => cloudSync());
   assert.equal((await card(A.page, 1)).t, T0 + 2000, "and A gets B's");
 
   // B can show the code again, hidden until asked
+  await B.page.click("#sydgo");
+  await B.page.evaluate(() => openSettings("sync"));
   await B.page.click("#accode");
   await visible(B.page, "#cdlgs");
   assert.ok(await B.page.isHidden("#cdlgc"), "hidden until Show");
@@ -85,7 +92,7 @@ test("a typo is caught before anything is sent; a new code signs the other devic
   assert.deepEqual(sent, [], "a typo never reaches the server");
   assert.equal(await B.page.evaluate((c) => codeSignIn(c), code), true);
 
-  await A.page.evaluate(() => openSettings());
+  await A.page.evaluate(() => openSettings("sync"));
   await A.page.click("#accode");
   await A.page.click("#cdlgn");
   await visible(A.page, "#dlgo");

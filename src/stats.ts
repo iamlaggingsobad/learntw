@@ -151,7 +151,7 @@ function updSync(): void {
     if (studied && Date.now() - bk > 14 * 864e5) {
       el.textContent = (typeof clOn === "function" && clOn() ? "Your progress is only saved in this browser. Sign in, or save a backup, in Settings." : "Your progress is only saved in this browser. Save a backup in Settings.");
       el.className = "pv c stale nudge";
-      el.onclick = () => openSettings();
+      el.onclick = () => openSettings("sync");
     } else {
       el.classList.add("hid");
     }

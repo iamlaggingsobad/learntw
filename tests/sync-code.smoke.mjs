@@ -21,7 +21,7 @@ const skipNotes = () => {
 test(`${URL_}: a sync code made on one device opens the same progress on another`, { timeout: 2 * 60_000 }, async () => {
   const A = await openSite({ url: URL_ }, { init: skipNotes });
   const B = await openSite({ url: URL_ }, { init: skipNotes });
-  await B.page.evaluate(() => openSettings());
+  await B.page.evaluate(() => openSettings("sync"));
   assert.ok(await B.page.isVisible("#achave"), "Settings offers I have a code");
 
   const code = await A.page.evaluate(async () => {

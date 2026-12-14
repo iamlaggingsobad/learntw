@@ -16,18 +16,82 @@ const setSnap = () => {
   return o.sort().join("\n");
 };
 let setBefore = "";
+let setCloseT = 0;
 
-function openSettings() {
+/* Settings is one sheet of pages: the first page (account, look, goal, sounds, then a row per group) and a page per group.
+   openSettings("sync") opens straight at a group's page. */
+type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help";
+let setPg: SetPage = "main";
+
+function setPage(pg: SetPage) {
+  if (!document.getElementById("sp-" + pg)) {
+    pg = "main";
+  }
+  const was = setPg;
+  setPg = pg;
+  document.querySelectorAll<HTMLElement>("#set .spg").forEach(e => e.classList.toggle("hid", e.id !== "sp-" + pg));
+  const el = document.getElementById("sp-" + pg)!;
+  $("sett").textContent = el.dataset.t || "Settings";
+  $("setbk").classList.toggle("hid", pg === "main");
+  $("setp").dataset.pg = pg;
+  if (pg === "main") {
+    paintSumm();
+  }
+  if (pg === "sync" && typeof paintAcct === "function") {
+    paintAcct();
+  }
+  const b = $("set").querySelector(".sh-b");
+  if (b) {
+    b.scrollTop = 0;
+  }
+  /* keyboard and screen readers land on the new page: its back button, or the row it came from */
+  if (!$("set").classList.contains("hid")) {
+    setTimeout(() => {
+      const back = pg === "main" && was !== "main" ? document.querySelector<HTMLElement>('#sp-main [data-go="' + (was === "code" || was === "done" ? "sync" : was) + '"]') : null;
+      (back || (pg === "main" ? $("setx") : $("setbk"))).focus();
+    }, 40);
+  }
+}
+
+/* one step back: a group page goes to the first page (the sync code pages to Sync and backup); the first page closes */
+function setBack() {
+  if (setPg === "main") {
+    closeSettings();
+  } else {
+    setPage(setPg === "code" ? "sync" : "main");
+  }
+}
+
+/* the one-line summaries under each group's row on the first page */
+function paintSumm() {
+  const n = +LS.get("nwcap", "0") || 0;
+  $("sum-plan").textContent = (fsrsOn() ? "Smart schedule" : "Simple steps") + " · " + (!$("ln").checked ? "reviews only" : n ? n + " new words a day" : "no limit on new words");
+  $("sum-py").textContent = ({ p: "Pinyin", z: "Zhuyin", b: "Pinyin and zhuyin" } as Record<string, string>)[pyMode()] + " · tone colours " + (tcMode() === "off" ? "off" : "on");
+  $("sum-card").textContent = ($("pk").checked ? "Pick the hanzi" : "Typing") + ($("sx").checked ? " · example sentence shown" : "");
+  $("sum-snd").textContent = "Volume " + $("sfxv").value + "% · word audio " + ($("ap").checked ? "on" : "off");
+  $("sum-new").textContent = document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "";
+}
+
+function openSettings(pg?: SetPage) {
   const s = $("set");
+  /* reopened while still sliding away: stop the close and open afresh */
+  if (s.classList.contains("out")) {
+    clearTimeout(setCloseT);
+    s.className = "sheet hid";
+  }
   if (!s.classList.contains("hid")) {
+    if (pg) {
+      setPage(pg);
+    }
     return;
   }
   clearTimeout(autoT);
   setBefore = setSnap();
   paintSettings();
+  setPage(pg || "main");
   s.className = "sheet";
   document.documentElement.classList.add("noscroll");
-  setTimeout(() => $("setx").focus(), 60);
+  setTimeout(() => (pg && pg !== "main" ? $("setbk") : $("setx")).focus(), 60);
 }
 
 function closeSettings() {
@@ -37,7 +101,7 @@ function closeSettings() {
   }
   s.classList.add("out");
   document.documentElement.classList.remove("noscroll");
-  setTimeout(async () => {
+  setCloseT = setTimeout(async () => {
     s.className = "sheet hid";
     if (setSnap() === setBefore) {
       return;
@@ -70,8 +134,11 @@ function paintSettings() {
   paintChanges();
   $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "") + " (" + APP_BUILD + ")";
 }
-document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", openSettings));
+document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", () => openSettings()));
 $("setx").onclick = closeSettings;
+$("setbk").onclick = setBack;
+document.querySelectorAll<HTMLElement>("#set [data-go]").forEach(b => b.onclick = () => setPage(b.dataset.go as SetPage));
+$("setupd").onclick = () => $("ver").click();
 $("set").addEventListener("click", e => {
   if ((e.target as Element).id === "set") {
     closeSettings();
@@ -80,7 +147,7 @@ $("set").addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("set").classList.contains("hid") && $("dlg").classList.contains("hid")) {
     e.preventDefault();
-    closeSettings();
+    setBack();
   }
 }, true);
 $("set").addEventListener("keydown", e => {
