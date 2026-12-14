@@ -6,7 +6,7 @@
 body{font-family:var(--sans);font-size-adjust:.52}
 /* Source Sans 3 is the companion of Source Serif 4: same skeleton, so the two read as one family; .52 lifts its small x-height to stay readable at caption sizes */
 .prompt,.fb,.fb *,.qex,.intro,.intro *,.done .prompt,.miss .me,.tw-e,.al,.topt{font-family:var(--serif);font-size-adjust:none}
-.hd-t b,.hd h1,#tkt,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,.cal-t,.tw-h,details>summary,.fh b,.bkrow b,.pr b,.gh-row .nm b,.empty b{font-weight:700;letter-spacing:0}
+.hd-t b,.hd h1,.nm b,.sec-h h2,.lst-h b,.page h2,.dlg-h b,.cal-t,.tw-h,details>summary,.fh b,.pr b,.gh-row .nm b,.empty b{font-weight:700;letter-spacing:0}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-size-adjust:.52}
 .fb .nb,.fb .sy small,.fb .dl,.fb .dtyped,.fb .rbm{font-family:var(--sans)}
 rt{font-family:var(--serif);font-weight:600}
@@ -15,7 +15,6 @@ rt{font-family:var(--serif);font-weight:600}
 .fb b{font-weight:600}
 .hd-t b{font-size:24px;font-weight:700}
 .sec-h h2{font-size:18px}
-#tkt{font-size:24px;line-height:1.15}
 /* Source Serif 4 has an optical-size axis: browsers pick the chunky small-text cut at 14–18px.
    Use the sharper display cut for headings and big text, and a crisp text cut for the rest. */
 .prompt,.fb,.qex,.intro,.tw-e,.miss .me,.topt,.al{font-optical-sizing:none;font-variation-settings:"opsz" 28}

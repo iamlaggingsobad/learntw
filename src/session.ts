@@ -498,7 +498,7 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
     return false;
   }
   const a = modeKey();
-  const left = (+LS.get("nwcap", "0") || 0) ? Math.max(0, +LS.get("nwcap", "0") - newCount()) : 1;
+  const left = newCap() ? Math.max(0, newCap() - newCount()) : 1;
   if (!left || deck!.cards.some((k, i) => inL(k, deck) && usable(k, a, false) && !getRec(prog!, a, i))) {
     return false;
   }
@@ -582,7 +582,7 @@ function start(weak?: boolean) {
   }
   const due = all.filter(x => rec(x) && rec(x)!.d <= now).sort((x, y) => rec(x)!.d - rec(y)!.d).slice(0, n);
   const backlog = $("rf").checked && all.filter(x => rec(x) && rec(x)!.d <= now).length > due.length;
-  const cap = +LS.get("nwcap", "0") || 0;
+  const cap = newCap();
   const left = cap ? Math.max(0, cap - newCount()) : 1e9;
   const want = Math.min(nn, n - due.length);
   const capped = !backlog && want > left && all.some(x => !rec(x));

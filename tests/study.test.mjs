@@ -139,7 +139,8 @@ test("flashcards: flip, rate, and Again brings the card back", async () => {
 test("a finished lesson moves the Today ticket on to the next lesson", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
-  assert.match(await page.innerText("#tks"), /Lesson 2/);
+  assert.match(await page.innerText("#tkt"), /^Lesson 2$/);
+  assert.match(await page.innerText("#tks"), /^7 new words · about 7 min$/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => localStorage.getItem("lr_d1")), "B1L02|B1L02");
@@ -158,16 +159,40 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
 
 test("the Today ticket names the book and lesson its reviews come from, and what comes next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
-  assert.match(await page.innerText("#tks"), /7 reviews due: ACICC Book 1, Lesson 1$/);
-  assert.match(await page.innerText("#tkn"), /New words after that: ACICC Book 1, Lesson 2/);
-  assert.equal(await page.isVisible("#tkl"), false, "lesson picker link only when learning new words");
+  assert.equal(await page.innerText("#tkt"), "Lesson 1");
+  assert.match(await page.innerText("#tks"), /^7 to review · about 2 min$/);
+  assert.equal(await page.getAttribute("#tks", "title"), "ACICC Book 1, Lesson 1");
+  assert.equal(await page.innerText("#tkn"), "Then new words: Lesson 2");
+  assert.deepEqual(errors, []);
+});
+
+test("Today: the line's route with its stamps, the word of the day, and all done with a few extra words", async () => {
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h", stamps, stampsInit: "1", nwcap: "5" }, lessonOneDone());
+  await page.evaluate(() => {
+    localStorage.setItem("nwd", JSON.stringify({ d: today(), n: 5 }));
+    return home();
+  });
+  assert.equal(await page.isVisible("#ticket"), false, "today's limit is reached and nothing is due: no ticket");
+  assert.match(await page.innerText("#today"), /All done for today/);
+  assert.match(await page.innerText("#tkln"), /柳綠 line/);
+  assert.match(await page.innerText("#tkln"), /1 of 6 stamps/);
+  assert.equal(await page.locator("#tdrl .rs.rs-ok").count(), 1, "Lesson 1 is stamped");
+  assert.equal(await page.getAttribute("#tdrl .rs.rs-cur", "aria-current"), "step");
+  assert.match(await page.innerText("#tdrl .rs-cur"), /Lesson 2/);
+  assert.ok((await page.innerText("#tdwd .wd-h")).length > 0, "a word of the day");
+  await page.click("#tdx");
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => newCap()), 10, "five more new words today");
+  assert.equal(await page.evaluate(() => ["home", "quiz"].find((x) => !$(x).classList.contains("hid"))), "quiz", "and the ride starts");
   assert.deepEqual(errors, []);
 });
 
 test("reviews from the Today ticket ignore the book's lesson filter", async () => {
   // only a Lesson 2 card is due, but the book is set to "Just Lesson 1": the old code re-drilled Lesson 1 instead
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
-  assert.match(await page.innerText("#tks"), /1 review due: ACICC Book 1, Lesson 2$/);
+  assert.equal(await page.innerText("#tkt"), "Lesson 2");
+  assert.match(await page.innerText("#tks"), /^1 to review/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => cur.c.g), "B1L02");

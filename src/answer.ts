@@ -99,6 +99,15 @@ function newCount(add?: number) {
   }
   return o.n;
 }
+/* today's limit on new words: the one set in Settings plus any extra asked for on Today (0: no limit) */
+function newCap() {
+  const c = +LS.get("nwcap", "0") || 0;
+  if (!c) {
+    return 0;
+  }
+  const [d, x] = LS.get("nwx", "").split("|");
+  return c + (d === today() ? +x || 0 : 0);
+}
 
 function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   checked = true;

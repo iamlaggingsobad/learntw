@@ -89,29 +89,25 @@
 <div id="bnr" class="bnr" aria-live="polite"></div>
 
 <section id="home" class="scr">
-  <header class="hd"><svg class="seal" aria-hidden="true"><use href="#logo"/></svg><div class="hd-t"><b>LearnTW<button class="ver" id="ver" type="button" title="App version. Tap to check for updates"></button></b><small>學台灣 · Chinese typing practice</small></div>
-    <button class="ib" id="thm" type="button" aria-label="Switch between light and dark mode"></button><button class="ib setb" type="button" data-i="sliders" aria-label="Settings" title="Settings"></button></header>
+  <header class="hd tdh"><div class="tdh-b"><b lang="zh-TW">學台灣</b><span>LearnTW</span><button class="ver" id="ver" type="button" title="App version. Tap to check for updates"></button></div><h1 class="tdh-t">Today</h1>
+    <div class="tdh-s"><span id="tdstk"></span><button class="tdg" id="gset" type="button" title="Tap to change your daily goal"><span class="gl" aria-hidden="true"><i id="tdgb"></i></span><span id="tdgt"></span></button></div>
+    <button class="ib" id="thm" type="button" aria-label="Switch between light and dark mode"></button></header>
   <div id="sync" class="pv hid"></div>
   <section id="wn" class="wn hid" aria-labelledby="wnt"><div class="wn-h"><span class="zi" aria-hidden="true">新</span><b id="wnt"></b><button class="ib" id="wnx" type="button" data-i="x" aria-label="Close what’s new"></button></div>
     <div id="wnb"></div><div class="wn-a"><button class="lnk" id="wnall" type="button">All changes</button></div></section>
   <section id="iot" class="wn hid" aria-labelledby="iott"><div class="wn-h"><span class="zi" aria-hidden="true">存</span><b id="iott">Keep your progress safe</b><button class="ib" id="iotx" type="button" data-i="x" aria-label="Close tip"></button></div>
     <div id="iotb"><p>On an iPhone, the browser may delete this site’s books and progress if you don’t open it for about a week. Add LearnTW to your Home Screen: tap Share, then Add to Home Screen.</p><p id="iots">Signing in also keeps a copy in your account.</p></div><div class="wn-a" id="iota"><button class="lnk" id="iotin" type="button">Sign in</button></div></section>
-  <div class="cols">
-    <div class="col">
-      <div class="tix hid" id="ticket">
-        <div class="tix-m"><span class="tix-k">今日 · Today</span><b id="tkt"></b><span id="tks"></span><small id="tkn" class="hid"></small><span class="tix-b"><button class="btn" id="allbtn" type="button"></button><button class="lnk hid" id="tkl" type="button">Choose lesson</button><button class="lnk hid" id="tkbk" type="button"></button></span></div>
-        <div class="tix-s" id="tkstub"></div>
-      </div>
-      <div id="today"></div>
+  <div class="td" id="td">
+    <div class="tix hid" id="ticket">
+      <div class="tix-l" id="tkstub" aria-hidden="true"></div>
+      <div class="tix-m"><span class="tix-k" id="tkk"></span><b id="tkt"></b><span id="tks"></span><small id="tkn" class="hid"></small></div>
+      <div class="tix-b"><button class="btn" id="allbtn" type="button">Depart</button><button class="btn2" id="tkbk" type="button">Change ride</button></div>
     </div>
-    <div class="col">
-      <div class="sec-h"><h2><span class="zi">週</span><span id="calh">This week</span></h2><button class="ib cal-tg" id="calt" type="button" data-i="chev" aria-expanded="false" aria-label="Show the full calendar" title="Show the full calendar"></button></div>
-      <div id="hm" class="collapsed"></div>
-      <div class="sec-h"><h2><span class="zi">集</span>Stamp book</h2></div>
-      <button class="bkrow hid" id="bkopen" type="button"></button>
-
-      <div id="decks_end"></div>
-    </div>
+    <div id="today"></div>
+    <section class="td-tr hid" id="tdtr" aria-labelledby="tdtrh"><h2 id="tdtrh">Side trips <small>other ways to practise this line</small></h2><div class="td-trg" id="tdtrg"></div></section>
+    <section class="tcard td-rt hid" id="tdrt" aria-labelledby="tkln"><div class="tc-h"><button class="td-ln" id="tkln" type="button"></button><button class="lnk" id="tdall" type="button">All lines</button></div><ol class="rt" id="tdrl"></ol></section>
+    <section class="tcard td-wd hid" id="tdwd" aria-label="Word of the day"></section>
+    <section class="tcard td-wk hid" id="tdwk" aria-labelledby="calh"><div class="tc-h"><h2 id="calh">This week</h2><button class="lnk cal-tg" id="calt" type="button" aria-expanded="false">All stats</button></div><div class="td-ws" id="tdws"></div><div id="hm" class="collapsed"></div></section>
   </div>
 </section>
 

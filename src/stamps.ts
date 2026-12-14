@@ -328,25 +328,7 @@ $("bb").onclick = () => {
     home();
   }
 };
-$("bkopen").onclick = () => openBook();
 $("lst").onclick = () => openBook(deck && deck.name);
-
-async function paintBookRow(pre?: StampPre) {
-  const got = stampsGot();
-  const ids = Object.keys(got).sort((a, b) => got[b] < got[a] ? -1 : 1);
-  const b = $("bkopen");
-  if (!(pre ? pre.ds : await dbAll("decks")).length) {
-    b.classList.add("hid");
-    return;
-  }
-  const cat = await stampCatalog(pre);
-  const by = Object.fromEntries(cat.map(o => [o.id, o]));
-  const recent = ids.map(i => by[i]).filter(Boolean).slice(0, 3);
-  b.classList.remove("hid");
-  const nOk = cat.filter(o => o.ok).length;
-  b.innerHTML = `<span class="mini">${recent.length ? recent.map(o => stampSVG({ ...o, label: "", date: "" })).join("") : stampSVG({ shape: "square", big: "集", empty: true })}</span><span><b>${nOk} of ${cat.length} stamps collected</b><small></small></span>${ic("chev")}`;
-  b.querySelector("small")!.textContent = recent.length ? "Latest: " + recent[0].label : nOk ? "Tap to open your stamp book" : "Finish a session to earn your first stamp";
-}
 
 function paintLessonStrip() {
   const el = $("lst");

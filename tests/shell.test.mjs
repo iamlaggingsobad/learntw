@@ -110,9 +110,9 @@ test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to
   assert.equal(await page.isVisible("#set"), true, "Settings opens");
   await page.click("#setx");
   await page.waitForTimeout(300);
-  /* the book of today's ticket is one tap from Today, its side trips two */
+  /* the book of today's ticket is one tap from Today (its line's name), its side trips two */
   await page.tap("#tbhome");
-  await page.tap("#tkbk");
+  await page.tap("#tkln");
   assert.equal(await scr(page), "dk");
   assert.deepEqual(errors, []);
   await context.close();

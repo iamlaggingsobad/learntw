@@ -23,7 +23,7 @@ function calLabel() {
   $("calh").textContent = x ? "Calendar" : "This week";
   const t = $("calt");
   t.setAttribute("aria-expanded", x);
-  t.title = t.ariaLabel = x ? "Back to this week" : "Show the full calendar";
+  t.textContent = x ? "Just this week" : "All stats";
   $("hm").classList.toggle("collapsed", !x);
 }
 
@@ -230,6 +230,163 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   el.append(bot);
 }
 
+/* ---------- Today: the ticket for the next station, the line's route with its stamps, the word of the day and
+   this week. On a computer the book's side trips sit beside it too. ---------- */
+/* the side trips of a book (the same as on its page): the button there, its seal character, name and one line */
+const TRIPS: [string, string, string, string][] = [["pfc", "卡", "Flashcards", "Flip and rate yourself"], ["tone", "調", "Tone drill", "Hear it, pick the tones"], ["pmw", "量", "Measure words", "Pick the one that fits: 一＿書"], ["plis", "耳", "Listening", "Type what you hear"], ["psen", "句", "Sentences", "Whole example sentences"], ["pclz", "空", "Fill the blank", "Missing word in a sentence"]];
+/* about how long a ride takes: a review is quick, a new word takes about a minute */
+const rideMin = (rev: number, nw: number) => Math.max(1, Math.round(rev / 4 + nw));
+const lessonNum = (g: string | undefined) => +((/L(\d+)/i.exec(g || "") || ["", "0"])[1]);
+/* the screen's line colour: the accent of everything on it */
+function setLine(el: HTMLElement, li: number) {
+  const l = OB_LINES[li];
+  el.style.setProperty("--ln", l.c);
+  /* the default text on a line colour is --on-ln itself (white; ink in dark mode): set only the exceptions */
+  if (l.on === "var(--on-ln)") {
+    el.style.removeProperty("--on-ln");
+  } else {
+    el.style.setProperty("--on-ln", l.on);
+  }
+  el.style.setProperty("--ln-soft", "color-mix(in srgb," + l.c + " 14%,var(--card))");
+  el.style.setProperty("--ln-tx", li === 1 ? "var(--l2-tx)" : l.c);
+}
+
+/* the stations of a book as a route: done ones carry their stamp, the next one waits for it */
+function paintRoute(d: Deck, p: Prog, g: string, li: number) {
+  const box = $("tdrt");
+  const ls = lessonStamps(d, p);
+  const got = stampsGot();
+  const l = OB_LINES[li];
+  const done = (o: { ok: boolean; id: string }) => o.ok && !!got[o.id];
+  $("tkln").innerHTML = "<b></b><small></small>";
+  $("tkln").querySelector("b")!.textContent = l.nm + " line";
+  $("tkln").querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamps" : "");
+  $("tkln").title = "Open " + prettyDeck(d.name);
+  $("tkln").onclick = () => openDeck(d.id);
+  const rl = $("tdrl");
+  rl.textContent = "";
+  box.classList.remove("hid");
+  if (!ls.length) {
+    rl.classList.add("hid");
+    return;
+  }
+  rl.classList.remove("hid");
+  let ci = g ? ls.findIndex(o => o.id.endsWith(":" + g)) : -1;
+  if (ci < 0) {
+    ci = ls.findIndex(o => !done(o));
+  }
+  if (ci < 0) {
+    ci = ls.length - 1;
+  }
+  const st = Math.max(0, Math.min(ci - 1, ls.length - 8));
+  ls.slice(st, st + 8).forEach((o, j) => {
+    const i = st + j;
+    const ok = done(o);
+    const li_ = document.createElement("li");
+    li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "rs-cur" : "rs-fut");
+    li_.innerHTML = '<span class="rs-d" aria-hidden="true"></span><span class="rs-n"></span><span class="rs-t"><b></b><small></small></span>'
+      + (ok ? stampSVG({ shape: "circle", ink: "black", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true"></span>' + (i === ci ? '<em class="rs-nx">Next</em>' : ""));
+    li_.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
+    li_.querySelector("b")!.textContent = "Lesson " + (o.num || i + 1);
+    li_.querySelector("small")!.textContent = ok ? "Stamped" : o.prog ? o.prog.l + " of " + o.prog.n + " learned" : "";
+    if (i === ci) {
+      li_.setAttribute("aria-current", "step");
+    }
+    rl.appendChild(li_);
+  });
+}
+
+/* one word a day from the book: one already met when there are a few, otherwise one from its first lesson */
+function paintWord(d: Deck, p: Prog) {
+  const box = $("tdwd");
+  const met = (i: number) => !!(p.c && p.c[i]) || Object.values(p.m || {}).some(R => R && R[i]);
+  const ok = d.cards.map((c, i) => ({ c, i })).filter(x => x.c.h && x.c.p && x.c.e && [...x.c.h].length <= 4 && !x.c.nm);
+  let pool = ok.filter(x => met(x.i));
+  if (pool.length < 3) {
+    const g0 = ok.length ? ok[0].c.g : "";
+    pool = ok.filter(x => x.c.g === g0);
+  }
+  if (!pool.length) {
+    box.classList.add("hid");
+    return;
+  }
+  let h = 0;
+  for (const ch of today() + d.id) {
+    h = (h * 31 + ch.charCodeAt(0)) | 0;
+  }
+  const c = pool[Math.abs(h) % pool.length].c;
+  box.classList.remove("hid");
+  box.innerHTML = '<small class="wd-k">Word of the day</small><span class="wd-h" lang="zh-TW"></span><span class="wd-p"></span><span class="wd-e"><span></span><span class="wd-k2"> · word of the day</span></span>' + (c.a ? '<button class="ib wd-a" type="button">' + ic("volume") + "</button>" : "");
+  box.querySelector(".wd-h")!.textContent = c.h;
+  box.querySelector(".wd-p")!.append(pyNode(c.p));
+  box.querySelector(".wd-e span")!.textContent = c.e;
+  const a = box.querySelector<HTMLButtonElement>(".wd-a");
+  if (a) {
+    a.setAttribute("aria-label", "Play " + c.h);
+    a.onclick = async () => {
+      const r = await dbGet("media", d.id + "|" + c.a);
+      if (r) {
+        new Audio(URL.createObjectURL(new Blob([r.d as BlobPart], { type: r.t }))).play().catch(() => {
+        });
+      }
+    };
+  }
+}
+
+/* this week in four numbers: answers, how many right, due tomorrow, words learned */
+function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, mk: string) {
+  let n = 0;
+  let ok = 0;
+  for (let i = 0; i < 7; i++) {
+    const r = m[new Date(addDays(Date.now(), -i)).toLocaleDateString("sv")];
+    if (r) {
+      n += r.n || 0;
+      ok += r.ok || 0;
+    }
+  }
+  const now = Date.now();
+  const end = sod() + 2 * DAY;
+  let tom = 0;
+  let lrn = 0;
+  for (const d of ds) {
+    const p = P.get(d.id)!;
+    const mkd = LS.get("mode@" + d.id, mk);
+    const R = (p.m || {})[/^[hpe]{1,3}$/.test(mkd) ? mkd : "h"] || {};
+    for (const i in R) {
+      if (R[i].d > now && R[i].d <= end) {
+        tom++;
+      }
+    }
+    lrn += learnedSet(p).size;
+  }
+  $("tdws").innerHTML = [[n, n === 1 ? "answer" : "answers"], [pct(ok, n), "right"], [tom, "due tomorrow"], [lrn, "words learned"]].map(([v, l]) => `<div class="ws"><b>${v}</b><small>${l}</small></div>`).join("");
+  return tom;
+}
+
+/* the side trips of the ticket's book (shown on a computer; on a phone they are on the book's page) */
+function paintTrips(d: Deck) {
+  const g = $("tdtrg");
+  g.textContent = "";
+  TRIPS.forEach(([id, zi, t, s]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "trp";
+    b.innerHTML = '<span class="zi" aria-hidden="true"></span><b></b><small></small>';
+    b.querySelector(".zi")!.textContent = zi;
+    b.querySelector("b")!.textContent = t;
+    b.querySelector("small")!.textContent = s;
+    b.onclick = async () => {
+      await openDeck(d.id);
+      const x = $(id);
+      if (x && !x.classList.contains("hid")) {
+        x.click();
+      }
+    };
+    g.appendChild(b);
+  });
+  $("tdtr").classList.remove("hid");
+}
+
 /* Today, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
 async function home(to?: "trip") {
   show_(to === "trip" ? "trip" : "home");
@@ -247,23 +404,27 @@ async function home(to?: "trip") {
   const t = m[today()] || { n: 0, ok: 0 };
   const mk = LS.get("mode", "h");
   const goal = Math.max(1, +LS.get("goal", "20") || 20);
-  $("today").innerHTML = ds.length ? `<div class="goal"><div class="gl"><i style="width:${Math.min(100, 100 * t.n / goal)}%"></i></div><div class="gt" id="gset" title="Tap to change your daily goal">${t.n >= goal ? '<span class="mini-st">達</span>' : ""}<span>${t.n >= goal ? "Goal reached · " : ""}<b>${t.n}</b> / ${goal} answers today${t.n ? " · " + pct(t.ok, t.n) + " right" : ""}</span></div></div>` : '<span id="gset"></span>';
-  $("gset")!.onclick = async () => {
-    const r = await uiPrompt("Daily goal", "How many answers a day? Reaching it earns the 達 stamp.", goal, { type: "number", zi: "達" });
-    const v = Math.round(+r!);
-    if (r != null && v > 0) {
-      LS.set("goal", String(v));
-      home();
-    }
-  };
-  paintCal(m, goal);
   {
-    const now = new Date();
-    $("tkstub").innerHTML = stampSVG({ shape: "circle", ink: "red", big: String(now.getDate()), label: MONTHS[now.getMonth()], date: now.toLocaleDateString("en", { weekday: "long" }), rot: -8 }) + `<div class="tix-st"><span><span class="zi">連</span><b>${streak(m)}</b></span><small>day streak</small></div>`;
+    const sk = streak(m);
+    $("tdstk").textContent = sk ? sk + "-day streak" : "";
+    $("tdgb").style.width = Math.min(100, 100 * t.n / goal) + "%";
+    $("tdgt").innerHTML = (t.n >= goal ? '<span class="mini-st">達</span>' : "") + "<b>" + t.n + "</b> / " + goal + '<span class="tdg-w"> answers</span>';
+    const g = $("gset");
+    g.classList.toggle("hid", !ds.length);
+    g.title = g.ariaLabel = t.n + " of " + goal + " answers today" + (t.n ? ", " + pct(t.ok, t.n) + " right" : "") + (t.n >= goal ? ". Goal reached" : "") + ". Change your daily goal";
+    g.onclick = async () => {
+      const r = await uiPrompt("Daily goal", "How many answers a day? Reaching it earns the 達 stamp.", goal, { type: "number", zi: "達" });
+      const v = Math.round(+r!);
+      if (r != null && v > 0) {
+        LS.set("goal", String(v));
+        home();
+      }
+    };
   }
+  paintCal(m, goal);
   $("decks").innerHTML = "";
   const dueList: { id: string; due: number }[] = [];
-  const newCount: Record<string, number> = {};
+  const newN: Record<string, number> = {};
   setTimeout(() => {
     if (!ghInst) {
       ghNewDecks();
@@ -279,7 +440,7 @@ async function home(to?: "trip") {
     if (s.due > 0) {
       dueList.push({ id: d.id, due: s.due });
     }
-    newCount[d.id] = s.n;
+    newN[d.id] = s.n;
     el.className = "deck";
     el.tabIndex = 0;
     el.setAttribute("role", "button");
@@ -304,88 +465,116 @@ async function home(to?: "trip") {
     el.onclick = () => openDeck(d.id);
     $("decks").appendChild(el);
   }
-  {
-    const N = dueList.reduce((a, x) => a + x.due, 0);
-    const b = $("allbtn");
-    const pk = $("tkl");
-    chain = [];
-    $("ticket").classList.toggle("hid", !ds.length);
-    const last = ds.find(d => d.id === LS.get("lastDeck", "") && newCount[d.id] > 0) || ds.find(d => newCount[d.id] > 0);
-    /* the book and lesson that new words come from next, e.g. "Book 1, Lesson 2" */
-    const nextUp = last ? prettyDeck(last.name) + nextLesson(last, P.get(last.id)!, mk) : "";
-    $("tkn").textContent = "";
-    pk.classList.add("hid");
-    /* the book the ticket comes from, one tap away: its side trips (tone drill, measure words) are on its page */
-    const tb = $("tkbk");
-    const cb = last || ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
-    tb.classList.toggle("hid", !cb);
-    if (cb) {
-      tb.textContent = "Open " + prettyDeck(cb.name);
-      tb.onclick = () => openDeck(cb.id);
-    }
-    if (N > 0) {
-      /* name the books and lessons the reviews come from, so it's clear why an old lesson comes back */
-      const byDeck = new Map(ds.map(d => [d.id, d]));
-      const where = dueList.map(x => {
-        const d = byDeck.get(x.id)!;
-        const lsn = lessonSpan(dueGroups(d, P.get(d.id)!, mk), d);
-        return prettyDeck(d.name) + (lsn ? (dueList.length > 1 ? " (" + lsn + ")" : ", " + lsn) : "");
-      });
-      $("tkt").textContent = "Study today";
-      $("tks").textContent = N + " review" + (N === 1 ? "" : "s") + " due: " + where.join(", ");
-      if (nextUp) {
-        $("tkn").textContent = "New words after that: " + nextUp;
-      }
-      b.innerHTML = "<span>Start reviews</span>" + ic("arrow");
-      b.onclick = () => {
-        chain = dueList.map(x => x.id);
-        runChain();
-      };
-      b.classList.remove("hid");
-    } else if (last) {
-      $("tkt").textContent = "Learn new words";
-      $("tks").textContent = "Reviews all done. Next up: " + nextUp;
-      b.innerHTML = "<span>Start</span>" + ic("arrow");
-      b.onclick = async () => {
-        const n = nextNew(last, P.get(last.id)!, mk);
-        if (n && n.moved && n.g) {
-          LS.set("lr_" + last.id, (n.a === n.b ? n.g : n.a) + "|" + n.g);
-          toast(lessonName(n.a, last) + " has no new words left. On to " + lessonName(n.g, last) + ".", 2600);
-        }
-        await openDeck(last.id);
-        fromHome = true;
-        start();
-      };
-      b.classList.remove("hid");
-      /* a way to pick another lesson without hunting for it: opens the book on its lesson picker */
-      pk.classList.toggle("hid", !lessonSpan(last.cards.map(k => k.g), last));
-      pk.onclick = async () => {
-        await openDeck(last.id);
-        const r = $("lrow");
-        if (r && !r.classList.contains("hid")) {
-          r.scrollIntoView({ block: "center" });
-        }
-      };
-    } else {
-      $("tkt").textContent = "All done for today";
-      $("tks").textContent = "Come back tomorrow for your next reviews.";
-      b.classList.add("hid");
-    }
-    $("tkn").classList.toggle("hid", !$("tkn").textContent);
-  }
-  if (LS.get("stampsInit", "0") !== "1") {
-    checkStamps(pre).then(() => {
-      LS.set("stampsInit", "1");
-      paintBookRow(pre);
+  const stampsReady = LS.get("stampsInit", "0") === "1" ? Promise.resolve() : checkStamps(pre).then(() => LS.set("stampsInit", "1"));
+  /* the ticket: reviews first, then the next station's new words; else all done for today */
+  const N = dueList.reduce((a, x) => a + x.due, 0);
+  const b = $("allbtn");
+  const cap = newCap();
+  const leftNew = cap ? Math.max(0, cap - newCount()) : 1e9;
+  const byDeck = new Map(ds.map(d => [d.id, d]));
+  const last = ds.find(d => d.id === LS.get("lastDeck", "") && newN[d.id] > 0) || ds.find(d => newN[d.id] > 0);
+  let rideD = ds.find(d => d.id === LS.get("lastDeck", "")) || ds[0];
+  let rideG = "";
+  chain = [];
+  $("today").textContent = "";
+  $("tkn").textContent = "";
+  $("ticket").classList.toggle("hid", !ds.length);
+  if (N > 0) {
+    const first = byDeck.get(dueList[0].id)!;
+    const gs = dueGroups(first, P.get(first.id)!, mk);
+    rideD = first;
+    rideG = gs[0] || "";
+    /* name the books and lessons the reviews come from, so it's clear why an old lesson comes back */
+    const where = dueList.map(x => {
+      const d = byDeck.get(x.id)!;
+      const lsn = lessonSpan(dueGroups(d, P.get(d.id)!, mk), d);
+      return prettyDeck(d.name) + (lsn ? ", " + lsn : "");
     });
+    $("tkk").innerHTML = 'Review <span lang="zh-TW">複習</span>';
+    $("tkt").textContent = dueList.length > 1 ? "Reviews" : lessonSpan(gs, first) || prettyDeck(first.name);
+    $("tks").textContent = N + " to review · about " + rideMin(N, 0) + " min";
+    $("tkn").textContent = (dueList.length > 1 ? "From " + where.join("; ") + ". " : "") + (last && leftNew > 0 ? "Then new words: " + (last.id === first.id ? "" : prettyDeck(last.name) + ", ") + (lessonName(nextNew(last, P.get(last.id)!, mk)?.g, last) || "next lesson") : "");
+    $("tks").title = where.join("; ");
+    b.onclick = () => {
+      chain = dueList.map(x => x.id);
+      runChain();
+    };
+  } else if (last && leftNew > 0) {
+    const nx = nextNew(last, P.get(last.id)!, mk);
+    rideD = last;
+    rideG = (nx && nx.g) || "";
+    const mkl = LS.get("mode@" + last.id, mk);
+    const pl = P.get(last.id)!;
+    const inLesson = rideG ? last.cards.filter((c, i) => c.g === rideG && !getRec(pl, /^[hpe]{1,3}$/.test(mkl) ? mkl : "h", i)).length : 0;
+    const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, inLesson || newN[last.id]);
+    $("tkk").innerHTML = 'Next station <span lang="zh-TW">下一站</span>';
+    $("tkt").textContent = lessonName(rideG, last) || prettyDeck(last.name);
+    $("tks").textContent = k + " new word" + (k === 1 ? "" : "s") + " · about " + rideMin(0, k) + " min";
+    $("tks").title = prettyDeck(last.name);
+    b.onclick = async () => {
+      const n = nextNew(last, P.get(last.id)!, mk);
+      if (n && n.moved && n.g) {
+        LS.set("lr_" + last.id, (n.a === n.b ? n.g : n.a) + "|" + n.g);
+        toast(lessonName(n.a, last) + " has no new words left. On to " + lessonName(n.g, last) + ".", 2600);
+      }
+      await openDeck(last.id);
+      fromHome = true;
+      start();
+    };
   } else {
-    paintBookRow(pre);
+    $("ticket").classList.add("hid");
   }
+  $("tkn").classList.toggle("hid", !$("tkn").textContent);
   if (!ds.length) {
+    (["tdrt", "tdwd", "tdwk", "tdtr"] as const).forEach(id => $(id).classList.add("hid"));
+    $("home").removeAttribute("style");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
     $("today").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
     $("emptt")!.onclick = () => trip();
+    return;
+  }
+  const li = lineOf(rideD, ds);
+  setLine($("home"), li);
+  {
+    const num = lessonNum(rideG);
+    const stub = $("tkstub");
+    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
+    stub.querySelector(".tix-z")!.textContent = OB_LINES[li].zi;
+    stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
+    stub.querySelector("small")!.textContent = num ? "Lesson " + num : prettyDeck(rideD.name);
+    /* Change ride: the book's page, on its lesson picker (the Change ride sheet comes with the line page) */
+    $("tkbk").onclick = async () => {
+      await openDeck(rideD.id);
+      const r = $("lrow");
+      if (r && !r.classList.contains("hid")) {
+        r.scrollIntoView({ block: "center" });
+      }
+    };
+  }
+  const tom = paintWeek(m, ds, P, mk);
+  $("tdwk").classList.remove("hid");
+  paintWord(rideD, P.get(rideD.id)!);
+  paintTrips(rideD);
+  await stampsReady;
+  paintRoute(rideD, P.get(rideD.id)!, rideG, li);
+  if ($("ticket").classList.contains("hid")) {
+    /* all done: the last stamp earned, when the next train is, and (when only today's limit stops it) a few more words */
+    const ls = lessonStamps(rideD, P.get(rideD.id)!);
+    const got = stampsGot();
+    const lst = ls.filter(o => o.ok && got[o.id]).pop();
+    const more = !!last && N === 0;
+    $("today").innerHTML = '<div class="td-done"><span class="td-ds"></span><b>All done for today</b><p></p>' + (more ? '<button class="btn2" id="tdx" type="button">Ride 5 extra new words</button>' : "") + "</div>";
+    $("today").querySelector(".td-ds")!.innerHTML = lst ? stampSVG({ shape: "circle", ink: "black", rot: hashRot(lst.id), big: zhNum(lst.num || 0) }) : stampSVG({ shape: "circle", ink: "var(--ln)", rot: -6, big: "到" });
+    $("today").querySelector("p")!.textContent = (tom ? "Next train tomorrow: " + tom + " word" + (tom === 1 ? "" : "s") + " to review." : "Next train tomorrow.") + (more ? " Want more now?" : "");
+    if (more) {
+      $("tdx")!.onclick = async () => {
+        const [d, x] = LS.get("nwx", "").split("|");
+        LS.set("nwx", today() + "|" + ((d === today() ? +x || 0 : 0) + 5));
+        await home();
+        $("allbtn").click();
+      };
+    }
   }
 }
 

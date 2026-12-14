@@ -146,6 +146,27 @@ const OB_LINES = [
   { zi: "檀", nm: "紫檀", c: "var(--l5)", on: "var(--on-ln)" },
   { zi: "墨", nm: "墨", c: "var(--l6)", on: "var(--paper)" },
 ];
+/* a book's line: ACICC Book N rides line N; any other deck takes the next colour none of your ACICC books uses, then
+   they repeat. LS line@<book> (set when importing, later) wins. */
+const acicc = (d: Deck) => {
+  const m = /ACICC.*?Book\s*_?(\d)/i.exec(d.src || d.name);
+  return m && +m[1] >= 1 && +m[1] <= 6 ? +m[1] - 1 : -1;
+};
+function lineOf(d: Deck, ds: Deck[]): number {
+  const own = +LS.get("line@" + d.id, "-1");
+  if (own >= 0 && own < 6) {
+    return own;
+  }
+  const a = acicc(d);
+  if (a >= 0) {
+    return a;
+  }
+  const used = new Set(ds.map(acicc));
+  const free = [0, 1, 2, 3, 4, 5].filter(i => !used.has(i));
+  const pool = free.length ? free : [0, 1, 2, 3, 4, 5];
+  const k = ds.filter(x => acicc(x) < 0).findIndex(x => x.id === d.id);
+  return pool[Math.max(0, k) % pool.length];
+}
 const OB_PLANS = [
   { t: "Light", n: 5 },
   { t: "Steady", n: 10 },
