@@ -46,7 +46,17 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   await row.locator("button").click({ timeout: 30_000 });
   /* when it's in, the row leaves More books and the book is under Your books */
   await page.waitForFunction(async () => (await dbAll("decks")).length > 0, null, { timeout: 4 * 60_000, polling: 1000 });
-  await page.waitForSelector("#decks .deck");
+  await page.waitForSelector("#decks .deck").catch(async (e) => {
+    /* where it stopped: the book's row under More books, which screen is up, and any errors */
+    const where = await page.evaluate(() => JSON.stringify({
+      row: document.querySelector("#ghnew .gh-row")?.textContent,
+      trip: !document.querySelector("#trip").classList.contains("hid"),
+      home: !document.querySelector("#home").classList.contains("hid"),
+      decks: document.querySelector("#decks")?.innerHTML.slice(0, 300),
+      bm: document.querySelector("#bm")?.textContent,
+    }));
+    throw new Error(e.message + "\n" + where + "\n" + errors.join("\n"));
+  });
   const id = await page.evaluate(async () => (await dbAll("decks"))[0].id);
 
   /* three cards, right, in pinyin */
