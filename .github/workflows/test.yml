@@ -1,7 +1,7 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
 # by side: in Chromium (Android, Windows) and in WebKit (iPhone), each split over several machines by how long each file
-# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Those machines run in Playwright's
-# own image, browsers ready, so none waits on an install.
+# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Those machines run the tests in
+# Playwright's own image, browsers ready, so none waits on an install.
 # On a push to main that passes, it then:
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - on a release (that new tag) only: deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret
@@ -80,12 +80,8 @@ jobs:
     name: App (${{ matrix.name }})
     needs: [plan]
     runs-on: ubuntu-latest
-    # Playwright's own image has both browsers and everything they need, so no machine waits on the Ubuntu mirrors
-    # (that install took 1 to 7 minutes). Its version must be package.json's "playwright" (tests/test-shards.test.mjs).
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-resolute
-      options: --ipc=host
-    timeout-minutes: 20
+    # a stuck machine fails in time, not after GitHub's 6 hours
+    timeout-minutes: 12
     strategy:
       # one failing machine doesn't stop the others, so a run shows every failure
       fail-fast: false
@@ -93,10 +89,23 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       BROWSER: ${{ matrix.browser }}
+      # Playwright's own image has both browsers and everything they need, so no machine installs them from the Ubuntu
+      # mirrors (that took 1 to 12 minutes). Its version must be package.json's "playwright" (tests/test-shards.test.mjs).
+      PW_IMAGE: mcr.microsoft.com/playwright:v1.65.2-resolute
     steps:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      # the image's download usually takes 20 seconds, but one can stall for minutes: cut it off and try again
+      - name: Get the browsers
+        run: |
+          for i in 1 2 3 4; do
+            if timeout 90 docker pull -q "$PW_IMAGE"; then
+              exit 0
+            fi
+            echo "the download stalled (try $i), trying again"
+          done
+          exit 1
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -105,10 +114,14 @@ jobs:
       # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
       - if: strategy.job-index == 0
         run: npm run typecheck
-      # only this machine's files, with the usual output, and each file's time in test-results/times.json
-      - run: |
+      # only this machine's files, with the usual output, and each file's time in test-results/times.json. They run in
+      # the image with the browsers, on this machine's Node 22 (the image has its own, newer one)
+      - name: Run the tests
+        run: |
           mkdir -p test-results
-          npm run test:ci -- ${{ matrix.files }}
+          docker run --rm --ipc=host -v "$PWD:$PWD" -w "$PWD" -v "$RUNNER_TOOL_CACHE:$RUNNER_TOOL_CACHE:ro" \
+            -e BROWSER -e CI -e PATH="$(dirname "$(command -v node)"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            "$PW_IMAGE" npm run test:ci -- ${{ matrix.files }}
       # the key screens as pictures (and any differences), for the post-release check
       - uses: actions/upload-artifact@v7
         if: always()
