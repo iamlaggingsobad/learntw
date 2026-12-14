@@ -6,7 +6,7 @@
    hazard band along the bottom, so the preview app never looks like the live one. Admin icons (the admin panel's own
    installable app, server/src/admin/icons.ts): charcoal tile, metro-blue seal, white 管. The admin Worker has no
    static files, so they are written into that module as base64.
-   Tab favicons (64 px) are the small logo: the line with the seal on it and no character, which still reads at 16 px.
+   Tab favicons (64 px) are the small logo, as in the sidebar: the thick line with the seal and its character on it.
    Run: node scripts/icons.mjs (needs Playwright's Chromium). Then bump LIBS in src/sw.ts.
    node scripts/icons.mjs admin: only the admin icons (no LIBS bump: the app doesn't use them).
    node scripts/icons.mjs svg <dir>: writes each icon as an SVG file instead (no browser), to check or convert. */
@@ -41,9 +41,8 @@ const six = (c, y, h) => c.six.map((f, i) => `<rect x="-60" y="${y + h * i}" wid
 /* app icon (100-unit tile): the line through the middle, the big seal turned -6° on it with a thin inner ring */
 const seal = (c) => `<g transform="rotate(-6 50 50)"><rect x="17" y="17" width="66" height="66" rx="12" fill="${c.seal}"/>`
   + `<rect x="21.5" y="21.5" width="57" height="57" rx="8.5" fill="none" stroke="${c.glyph}" stroke-width="1.2"/>${zi(c, .05)}</g>`;
-/* small logo: a thicker line, a smaller seal with a ring and no character */
-const small = (c) => six(c, 35, 5) + `<g transform="rotate(-6 50 50)"><rect x="26" y="26" width="48" height="48" rx="9" fill="${c.seal}"/>`
-  + `<rect x="33" y="33" width="34" height="34" rx="5" fill="none" stroke="${c.glyph}" stroke-width="3.5"/></g>`;
+/* small logo (#logo-s in index.html): a thicker line, a smaller seal with the character and no ring */
+const small = (c) => six(c, 35, 5) + `<g transform="rotate(-6 50 50)"><rect x="26" y="26" width="48" height="48" rx="9" fill="${c.seal}"/>${zi(c, .036)}</g>`;
 /* scaled about the tile's centre */
 const at = (k, inner) => `<g transform="translate(50 50) scale(${k}) translate(-50 -50)">${inner}</g>`;
 /* Next: a black and yellow hazard band along the bottom, edge to edge */
