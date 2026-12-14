@@ -157,6 +157,13 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   }
   assert.equal(seen, want);
   assert.match(await page.innerText("#bkb"), /First session[\s\S]*3-day streak/);
+  /* milestones not earned yet: a slot in the stamp's shape with an arc for how far along, the closest one marked Next */
+  const no = await page.locator("#bkb .bkcell.no").count();
+  assert.equal(await page.locator("#bkb .bkcell.no .ms-sl").count(), no, "every one not earned is a slot");
+  assert.equal(await page.locator("#bkb .bkcell.no svg.st").count(), 0, "no pencil stamps");
+  assert.equal(await page.locator("#bkb .bkcell.mnx").count(), 1, "one next milestone");
+  assert.match(await page.locator("#bkb .bkcell.mnx small").innerText(), /^Next · \d+ of \d+/);
+  assert.ok(await page.locator("#bkb .bkcell.no .ms-arc").count() >= 1, "progress shows");
   assert.deepEqual(errors, []);
   await context.close();
 });

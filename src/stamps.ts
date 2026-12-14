@@ -273,6 +273,29 @@ function stampCell(o: Stamp, big?: boolean) {
 const fmtShort = (k: string | undefined) => k ? new Date(k + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "";
 const stationBig = (n: number) => n ? (n <= 10 ? "第" + zhNum(n) + "站" : zhNum(n) + "站") : "到站";
 
+/* a stamp not earned yet that isn't a station (a milestone, a whole book): like a station's slot, a dashed outline, here
+   in its stamp's shape, with its number in the line badges' type and an arc in its ink for how far along it is
+   (Milestones B). next: the closest one, outlined in its ink like the next stop */
+function msSlot(o: Stamp) {
+  const ink = INK[o.ink as keyof typeof INK] || o.ink || "var(--pencil)";
+  let sh = `<circle cx="50" cy="50" r="45" transform="rotate(-90 50 50)" pathLength="100"/>`;
+  if (o.shape === "octa") {
+    const P = [...Array(8)].map((_, k) => {
+      const a = -Math.PI / 2 + Math.PI / 8 + k * Math.PI / 4;
+      return (50 + 46 * Math.cos(a)).toFixed(1) + "," + (50 + 46 * Math.sin(a)).toFixed(1);
+    });
+    sh = `<polygon points="${P.join(" ")}" pathLength="100"/>`;
+  } else if (o.shape === "square") {
+    sh = `<rect x="7" y="7" width="86" height="86" rx="9" pathLength="100"/>`;
+  }
+  // even a first step shows: never less than 2% of the way round
+  const f = o.prog && o.prog.l > 0 ? Math.max(2, Math.min(100, 100 * o.prog.l / o.prog.n)) : 0;
+  const big = o.big || "";
+  return `<span class="ms-sl" style="--c:${ink}"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="ms-tr">${sh}</g>`
+    + (f ? `<g class="ms-arc" stroke-dasharray="${f.toFixed(1)} 100">${sh}</g>` : "")
+    + `</svg><span lang="zh-TW"${[...big].length > 2 ? ' class="z3"' : ""}>${escH(big)}</span></span>`;
+}
+
 /* one cell of the grid. o: the stamp; li: its line (stations only); got: the days stamps were earned */
 function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: number, next = false, dk?: Deck) {
   const d = document.createElement("div");
@@ -280,7 +303,7 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
   const station = li != null && o.id.startsWith("L:");
   // a station on the map goes by its name (淡水), with "Next stop" under the next one and "Lesson N" under the rest
   const sp = station ? deckStop(dk, o.id.split(":").pop()!) : null;
-  d.className = "bkcell stg" + (own ? "" : " no") + (next ? " nx" : "");
+  d.className = "bkcell stg" + (own ? "" : " no") + (next ? (station ? " nx" : " mnx") : "");
   d.style.setProperty("--i", String(i));
   const name = sp ? sp.zh : station ? (o.label || "").replace(/^Book \d+ · /, "") : o.label;
   const seal = station && own && !!got["M:" + o.id.slice(2)];
@@ -300,13 +323,13 @@ function bkCell(o: Stamp, li: number | null, got: Record<string, string>, i: num
     if (station) {
       d.firstElementChild!.textContent = sp ? sp.code : pad2(o.num || i + 1);
     } else {
-      d.firstElementChild!.innerHTML = stampSVG({ ...o, label: "", empty: true, date: "" });
+      d.firstElementChild!.innerHTML = msSlot(o);
     }
   }
   d.insertAdjacentHTML("beforeend", "<b></b><small></small>");
   d.querySelector("b")!.textContent = name;
   const day = got[o.id] || o.date;
-  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet");
+  d.querySelector("small")!.textContent = own ? (fmtShort(day) + (seal ? " · 滿分" : "")) : sp ? (next ? "Next stop" : "Lesson " + (o.num || i + 1)) : (next && !station ? "Next · " : "") + (o.hint || (o.prog && o.prog.l ? o.prog.l + " of " + o.prog.n + (o.id.startsWith("streak") ? " days" : o.id.startsWith("ans") ? "" : " learned") : station ? "" : "Not yet"));
   d.setAttribute("role", "img");
   if (sp) {
     d.querySelector("b")!.lang = "zh-TW";
@@ -367,6 +390,9 @@ async function openBook(target?: string | null) {
     const n = (st.length ? st : items).filter(own).length;
     const of = (st.length ? st : items).length;
     const nx = st.find(o => !own(o));
+    // milestones: the one you're closest to, by how far along it is
+    const near = (o: Stamp) => o.prog && o.prog.n ? o.prog.l / o.prog.n : 0;
+    const mnx = st.length ? undefined : items.filter(o => !own(o) && near(o) > 0).sort((a, b) => near(b) - near(a))[0];
     if (li != null) {
       setLine($("book"), li);
     }
@@ -383,7 +409,7 @@ async function openBook(target?: string | null) {
     $("bkhn").textContent = n + " of " + of;
     $("bkhp").style.width = (of ? 100 * n / of : 0) + "%";
     box.textContent = "";
-    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx, d)));
+    items.forEach((o, i) => box.appendChild(bkCell(o, o.id.startsWith("L:") ? li : null, got, i, o === nx || o === mnx, d)));
     box.setAttribute("aria-label", d ? OB_LINES[li!].en + ", " + prettyDeck(g) : "Milestones");
     view(true);
   };

@@ -42,6 +42,8 @@ interface DomIds {
   "i-sliders": SVGElementTagNameMap["symbol"];
   "i-ticket": SVGElementTagNameMap["symbol"];
   "i-map": SVGElementTagNameMap["symbol"];
+  "i-rows": SVGElementTagNameMap["symbol"];
+  "i-tiles": SVGElementTagNameMap["symbol"];
   "i-stamp": SVGElementTagNameMap["symbol"];
   "i-wifi-off": SVGElementTagNameMap["symbol"];
   "logo": SVGElementTagNameMap["symbol"];

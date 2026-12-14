@@ -366,17 +366,53 @@ async function ghNewDecks() {
       return;
     }
     const mb = (f: GhFile) => Math.max(1, Math.round(f.size / 1048576)) + " MB";
-    box.innerHTML = `<div class="gh-h"><span>More books</span>${need.length > 1 ? `<button class="lnk" id="ghall" type="button">Install all (${need.length})</button>` : ""}</div>`;
+    /* a book not here yet is the line it opens (即將通車, coming soon): its badge as a dashed outline in the line's colour
+       and a dotted track like the lines you don't ride on the map, which fills in while it downloads. An update for a
+       book you have is its line as it is. As a list or as tiles, two across (canvas, More books A + C) */
+    const fresh = need.every(x => x.why === "new");
+    const tiles = LS.get("ghView", "") === "tiles";
+    box.classList.toggle("tiles", tiles);
+    box.innerHTML = `<div class="gh-h"><span>${fresh ? 'Coming soon <span lang="zh-TW">即將通車</span>' : "More books"}</span>`
+      + `<span class="gh-vw" role="group" aria-label="Show as"><button type="button" class="ib" data-v="list" aria-label="List" aria-pressed="${!tiles}">${ic("rows")}</button>`
+      + `<button type="button" class="ib" data-v="tiles" aria-label="Tiles" aria-pressed="${tiles}">${ic("tiles")}</button></span>`
+      + `${need.length > 1 ? `<button class="lnk" id="ghall" type="button">Install all (${need.length})</button>` : ""}</div><div class="gh-ls"></div>`;
+    const ls = box.querySelector(".gh-ls")!;
+    box.querySelectorAll<HTMLButtonElement>(".gh-vw button").forEach(b => b.onclick = () => {
+      const t = b.dataset.v === "tiles";
+      LS.set("ghView", t ? "tiles" : "list");
+      box.classList.toggle("tiles", t);
+      box.querySelectorAll(".gh-vw button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    });
     need.forEach((x, i) => {
       const r = document.createElement("div");
-      r.className = "gh-row stg";
+      const base = prettyDeck(x.f.name);
+      const li = acicc({ name: base, pre: true } as Deck);
+      r.className = "gh-row stg" + (x.why === "new" ? "" : " upd");
       r.style.setProperty("--i", i);
       r.dataset.n = x.f.name;
-      r.innerHTML = `<span class="dk-st"><span class="lslot gh-sl">冊</span></span><div class="nm"><b></b><span class="due"></span><div class="gh-bar"><i></i></div></div><button class="ob" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${x.why === "audio" ? "Add audio" : x.why === "ex" ? "Update" : "Install"}</span></button>`;
-      r.querySelector("b")!.textContent = prettyDeck(x.f.name);
-      r.querySelector(".due")!.textContent = mb(x.f) + (x.why === "audio" ? " · progress here, audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : " · not on this device yet");
+      const l = li >= 0 ? OB_LINES[li] : null;
+      if (l) {
+        r.style.setProperty("--c", l.c);
+        r.style.setProperty("--ctx", l.tx);
+        r.style.setProperty("--on", l.on);
+      }
+      const act = x.why === "audio" ? "Add audio" : x.why === "ex" ? "Update" : "Install";
+      r.innerHTML = `<span class="gh-sl" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="gh-bar"><i></i></span><span class="due"></span></div>`
+        + `<button class="gh-in" type="button" data-k="${i}">${ic(x.why === "audio" ? "volume" : "download")}<span>${act}</span></button>`;
+      const sl = r.querySelector<HTMLElement>(".gh-sl")!;
+      if (l) {
+        ziSet(sl, li);
+        r.querySelector("b span")!.textContent = l.zh;
+        r.querySelector("b small")!.textContent = base;
+      } else {
+        sl.textContent = "冊";
+        r.querySelector("b span")!.remove();
+        r.querySelector("b small")!.textContent = base;
+      }
+      r.querySelector("button")!.setAttribute("aria-label", act + " " + base);
+      r.querySelector(".due")!.textContent = mb(x.f) + (x.why === "audio" ? " · progress here, audio and strokes missing" : x.why === "ex" ? " · adds pinyin and English to example sentences" : l ? " · " + l.en : "");
       r.querySelector("button")!.onclick = () => ghInstall([x.f.name]);
-      box.appendChild(r);
+      ls.appendChild(r);
     });
     const al = $("ghall");
     if (al) {
@@ -441,10 +477,7 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
       }
       sfx("stamp", .27);
       say(n, "Installed", 1, "done");
-      const r = row(n);
-      if (r) {
-        r.querySelector(".gh-sl")!.outerHTML = stampSVG({ shape: "circle", ink: "black", big: "冊", rot: hashRot(n) }).replace('class="st"', 'class="st press"');
-      }
+      // the line opens: its badge fills in (the row stays until the list is drawn again)
       buzz(16);
     }
     /* a new book may already have progress in your account: the next sync fetches it */

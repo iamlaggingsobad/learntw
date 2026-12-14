@@ -21,7 +21,7 @@ after(async () => {
 const BOOKS = ["ACICC Book 2", "ACICC Book 3", "ACICC Book 4", "ACICC Book 5", "ACICC Book 6"];
 const RATE_LIMIT = { status: 403, contentType: "application/json", body: '{"message":"API rate limit exceeded"}', headers: { "Access-Control-Allow-Origin": "*" } };
 
-/** the names in the "More books" list on the home screen, or null while it is hidden */
+/** the books' names in the "More books" list on the Trip screen (under each line's name), or null while it is hidden */
 async function listed(page) {
   await page.evaluate(async () => {
     ghList = null;
@@ -30,7 +30,7 @@ async function listed(page) {
   if (await page.locator("#ghnew").evaluate((e) => e.classList.contains("hid"))) {
     return null;
   }
-  return page.locator("#ghnew .gh-row b").allTextContents();
+  return page.locator("#ghnew .gh-row b small").allTextContents();
 }
 
 test("decks/index.json lists every book in decks/ (run npm run deck-index after changing one)", async () => {
@@ -52,6 +52,28 @@ test("the books not on this device are listed while GitHub's API refuses (rate l
   }
   assert.equal(api, 0, "GitHub's API isn't needed when the site has the list");
   assert.equal(await page.locator("#ghnew .gh-row .due").first().textContent().then((t) => /MB/.test(t)), true, "sizes come from the index");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("More books: each book as the line it opens, as a list or as tiles (kept)", async () => {
+  const { page, context, errors } = await openApp(app);
+  /* Book 1 here with its audio: nothing to update, so every row is a book not here yet */
+  await seed(page, { cards: cards.map((c) => ({ ...c, a: "x.mp3" })) });
+  assert.ok(await listed(page));
+  assert.match(await page.innerText("#ghnew .gh-h"), /Coming soon\s*即將通車/);
+  const row = page.locator('#ghnew .gh-row[data-n="ACICC_Book2.apkg"]');
+  assert.equal(await row.locator(".gh-sl").textContent(), "綠");
+  assert.equal(await row.locator("b span").textContent(), "松山新店線");
+  assert.match(await row.locator(".due").textContent(), /^\d+ MB · Songshan-Xindian Line$/);
+  assert.equal(await row.locator("button").getAttribute("aria-label"), "Install ACICC Book 2");
+  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), false, "a list at first");
+  await page.click('#ghnew .gh-vw [data-v="tiles"]');
+  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true);
+  assert.equal(await page.evaluate(() => localStorage.getItem("ghView")), "tiles");
+  await listed(page);
+  assert.equal(await page.evaluate(() => $("ghnew").classList.contains("tiles")), true, "still tiles when drawn again");
+  assert.equal(await page.getAttribute('#ghnew .gh-vw [data-v="tiles"]', "aria-pressed"), "true");
   assert.deepEqual(errors, []);
   await context.close();
 });

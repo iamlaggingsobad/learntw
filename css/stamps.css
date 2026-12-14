@@ -51,6 +51,16 @@
 /* a station not stamped yet: a dashed ring with its code, the next stop's in the line colour (canvas MT9 stamps B, line) */
 .bk-slot{width:88px;height:88px;margin:4px;display:grid;place-items:center;border:2px dashed var(--empty);border-radius:50%;color:var(--empty);font:700 18px/1 var(--sans);font-variant-numeric:tabular-nums}
 .bkcell.nx .bk-slot{border:3px dashed var(--ln);color:var(--ln-tx)}
+/* a milestone or whole book not earned yet: the station slot's dashed outline in its stamp's shape, an arc in its ink for how far along */
+.ms-sl{position:relative;width:100%;height:100%;display:grid;place-items:center}
+.ms-sl>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ms-sl .ms-tr>*{fill:none;stroke:var(--empty);stroke-width:2;stroke-dasharray:2.4 1.9}
+.ms-sl .ms-arc>*{fill:none;stroke:var(--c);stroke-width:3.2;stroke-linecap:round}
+.ms-sl>span{position:relative;font:900 22px/1 var(--tc);color:var(--empty);letter-spacing:.02em}
+.ms-sl>span.z3{font-size:17px}
+.bkcell.mnx .ms-tr>*{stroke:var(--c);stroke-width:3;opacity:.55}
+.bkcell.mnx .ms-sl>span{color:var(--c)}
+.bkcell.mnx small{font-weight:700;color:var(--tx)}
 .bkcell b{max-width:100%;font:700 14px/1.25 var(--tc);overflow-wrap:anywhere}
 .bkcell.no b{color:var(--mut);font-weight:500}
 .bkcell small{min-height:15px;color:var(--mut);font-size:12px;line-height:1.25}
