@@ -127,6 +127,9 @@ const mmTextW = (s: string, fs: number) => [...s].reduce((a, c) => a + (c.charCo
 /* the tag's size in SVG units at fz 1 (17 × 20, wider for three-digit numbers), and a code's two parts (R, 15) */
 const MM_TW = 17;
 const MM_TH = 20;
+/* the picked station sits on a plate: lifted this much, the plate this far out (map units at zoom 1) */
+const MM_LIFT = 1.1;
+const MM_GAP = 2.6;
 const tagParts = codeParts;
 const tagW = (c: string) => MM_TW + Math.max(0, tagParts(c)[1].length - 2) * 4.5;
 
@@ -334,8 +337,8 @@ function mapSvg(mode: MMMode) {
     ext[sid] = tagged(sid) ? [codes.reduce((a, c) => a + tagW(c), 0) * fz / 2 + 1, MM_TH * fz / 2 + 1] : [r, r];
   }
   if (here) {
-    // room for the ring round the station you're at
-    ext[here] = [ext[here][0] + 7, ext[here][1] + 7];
+    // room for the plate under the station you're at
+    ext[here] = [ext[here][0] * MM_LIFT + MM_GAP * fz + 2, ext[here][1] * MM_LIFT + MM_GAP * fz + 2];
   }
   const o: string[] = [];
   const ends: [number, number, number, number, number][] = [];
@@ -402,6 +405,28 @@ function mapSvg(mode: MMMode) {
     const [x, y] = mmP(v.x, v.y);
     const ls = linesAt(sid);
     o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(16 * Math.max(1, fz * .8))}" class="mm-tap"/>`);
+    /* one highlight: the station picked, else the one you're at. Its marker lifts onto a plate that hugs its shape
+       (both tags of a change), white or black when picked, the line's colour where you are (picked or not); a soft glow round the
+       plate and a paper edge keep it apart from a line of the same colour */
+    const lit = sid === tm.selSt || (sid === here && !tm.selSt);
+    if (lit) {
+      const col = sid === here ? lnFill(tm.cur) : "var(--ink)";
+      const g = MM_GAP * fz;
+      let pl: (d: number) => string;
+      if (tagged(sid)) {
+        const w2 = v.codes.reduce((a, c) => a + tagW(c), 0) * fz / 2 * MM_LIFT;
+        const h2 = MM_TH * fz / 2 * MM_LIFT;
+        const r0 = (v.codes.length > 1 ? 4.5 : 3.5) * fz * MM_LIFT;
+        pl = d => `x="${f1(x - w2 - g - d)}" y="${f1(y - h2 - g - d)}" width="${f1(2 * (w2 + g + d))}" height="${f1(2 * (h2 + g + d))}" rx="${f1(r0 + g + d)}"`;
+      } else {
+        const r0 = (v.codes.length > 1 ? 6.2 : 4.4) * fz * MM_LIFT;
+        pl = d => `x="${f1(x - r0 - g - d)}" y="${f1(y - r0 - g - d)}" width="${f1(2 * (r0 + g + d))}" height="${f1(2 * (r0 + g + d))}" rx="${f1(r0 + g + d)}"`;
+      }
+      o.push(`<g class="mm-pl${sid === here ? " here" : ""}" style="--c:${col}">`
+        + [[7, .06], [4.6, .12], [2.4, .22]].map(([d, op]) => `<rect ${pl(d * fz)} opacity="${op}"/>`).join("")
+        + `<rect ${pl(0)} class="mm-pl-b" style="stroke-width:${f1(1.4 * fz)}"/></g>`
+        + `<g transform="translate(${f1(x)} ${f1(y)}) scale(${MM_LIFT}) translate(${f1(-x)} ${f1(-y)})">`);
+    }
     if (tagged(sid)) {
       const th = MM_TH * fz;
       const tot = v.codes.reduce((a, c) => a + tagW(c), 0) * fz;
@@ -437,14 +462,8 @@ function mapSvg(mode: MMMode) {
       const st = stState(sid, li);
       o.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.4 * fz)}" style="fill:${st === "done" ? lnFill(li) : "var(--outl)"};stroke:${st === "off" ? "var(--rule)" : lnFill(li)};stroke-width:${f1((st === "todo" ? 2.2 : 1.5) * fz)}"/>`);
     }
-    // one ring: the station picked, else the one you're at
-    if (sid === tm.selSt || (sid === here && !tm.selSt)) {
-      const a = sid === here ? 7 : 0;
-      const w2 = ext[sid][0] - a;
-      const h2 = ext[sid][1] - a;
-      const r = Math.min(w2, h2);
-      o.push(`<rect x="${f1(x - w2 - 7)}" y="${f1(y - h2 - 7)}" width="${f1(2 * w2 + 14)}" height="${f1(2 * h2 + 14)}" rx="${f1(r + 7)}" class="mm-ring${sid === here ? " here" : ""}" style="stroke:${sid === here ? lnFill(tm.cur) : "var(--ink)"}"/>`
-        + `<rect x="${f1(x - w2 - 4)}" y="${f1(y - h2 - 4)}" width="${f1(2 * w2 + 8)}" height="${f1(2 * h2 + 8)}" rx="${f1(r + 4)}" class="mm-fr" style="stroke-width:2.8"/>`);
+    if (lit) {
+      o.push("</g>");
     }
     if (named.has(sid)) {
       const [bx, by, w, , anc] = labelBox(sid, sides[sid], en, fz, ext[sid]);

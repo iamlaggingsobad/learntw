@@ -32,7 +32,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.isVisible("#tmap svg"), true, "the map shows");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "it opens close in, with station tags");
   assert.equal(await page.locator("#tmap .mm-st").count(), await page.evaluate(() => Object.keys(METRO_STATIONS).length), "every station");
-  assert.equal(await page.locator("#tmap .mm-ring.here").count(), 1, "the station you're at is ringed");
+  assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "the station you're at sits on its plate");
   // a name faded exactly when it sits under the map's buttons
   const wrong = await page.evaluate(async () => {
     // once the fonts are in and the map has had its frame to check
@@ -77,7 +77,7 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.match(await pan.innerText(), /紅樹林\s+Hongshulin\s+紅02 · Book 1, lesson 2/);
   assert.match(await pan.innerText(), /第2站/);
   assert.match(await pan.innerText(), /Words\s+7/);
-  assert.equal(await page.locator("#tmap .mm-ring:not(.here)").count(), 0, "the station you're at keeps its one ring");
+  assert.equal(await page.locator("#tmap .mm-pl:not(.here)").count(), 0, "the station you're at keeps its one plate");
   await pan.locator(".tp-x").tap();
   assert.equal(await pan.isVisible(), false, "closed");
   /* the line's panel: progress, Depart, its stations. The panel brings no other screen's styles with it: a quiz style
@@ -101,8 +101,15 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await pan.locator(".tp-r button").nth(2).tap();
   assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
   assert.equal(await listFonts(), fonts0, "and with a station open");
-  assert.equal(await page.locator("#tmap .mm-ring").count(), 1, "one ring on the map: the station picked");
-  assert.equal(await page.locator("#tmap .mm-ring.here").count(), 0, "not a second one where you are");
+  assert.equal(await page.locator("#tmap .mm-pl").count(), 1, "one plate on the map: the station picked");
+  assert.equal(await page.locator("#tmap .mm-pl.here").count(), 0, "not a second one where you are");
+  /* the picked station's tag is lifted onto its plate, which hugs it: no ring or oval round it */
+  const fit = await page.evaluate(() => {
+    const pl = document.querySelector("#tmap .mm-pl .mm-pl-b").getBoundingClientRect();
+    const tg = document.querySelector('#tmap .mm-st[data-st="beitou"] g[transform] rect').getBoundingClientRect();
+    return [pl.width / tg.width, pl.height / tg.height];
+  });
+  assert.ok(fit.every((n) => n > 1.05 && n < 1.6), "the plate is a little bigger than the tag all round: " + fit);
   await pan.locator(".tp-x").tap();
   assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
   await pan.locator(".tp-r button").nth(2).tap();
