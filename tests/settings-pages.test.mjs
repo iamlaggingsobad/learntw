@@ -80,6 +80,7 @@ test("accounts on, signed out: the card leads to Sync and backup, and I have a c
   assert.equal(await page.textContent("#sett"), "Sync and backup");
   await page.click("#achave");
   assert.equal(await page.textContent("#sett"), "Use a sync code");
+  await page.waitForFunction(() => document.activeElement === $("sci"), null, { timeout: 2000 }).catch(() => {}); // the page focuses the box a moment after it opens
   await page.fill("#sci", "abcd");
   await page.waitForFunction(() => $("scs").textContent === "4 of 20 characters", null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.textContent("#scs"), "4 of 20 characters");

@@ -50,6 +50,7 @@ test("make a code on one device, enter it on another: progress moves both ways",
   await B.page.evaluate(() => openSettings("sync"));
   await B.page.click("#achave");
   await visible(B.page, "#sci");
+  await B.page.waitForFunction(() => document.activeElement === $("sci"), null, { timeout: 2000 }).catch(() => {}); // the page focuses the box a moment after it opens
   await B.page.fill("#sci", code.toLowerCase().replace(/-/g, " ").slice(0, 10));
   assert.match(await B.page.textContent("#scs"), /of 20 characters/, "a short code says how far along it is");
   await B.page.fill("#sci", code.toLowerCase().replace(/-/g, " "));

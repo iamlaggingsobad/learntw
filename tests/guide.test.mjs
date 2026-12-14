@@ -14,8 +14,10 @@ after(async () => {
   await app.close();
 });
 
-/* the tip showing; with want, waits (up to 5 s) for that tip first, since the next tip comes in after the last one goes */
+/* the tip showing; with want, waits (up to 5 s) for that tip first, since the next tip comes in after the last one goes.
+   Also waits for Got it to take the focus (a moment after the tip shows), so a key pressed next reaches the tip. */
 const tip = (page, want) => (want ? page.waitForSelector(`#tipl[data-tip="${want}"]`, { timeout: 5000 }).catch(() => {}) : page.waitForSelector("#tipl"))
+  .then(() => page.waitForFunction(() => document.activeElement && document.activeElement.id === "tipgo", null, { timeout: 2000 }).catch(() => {}))
   .then(() => page.getAttribute("#tipl", "data-tip"));
 const seen = (page) => page.evaluate(() => localStorage.getItem("tips") || "");
 
