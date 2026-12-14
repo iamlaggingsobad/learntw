@@ -99,11 +99,12 @@
 .mm-z{fill:var(--ink);font-family:var(--tc);font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 .mm-z.k{font-weight:900}
 .mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
-.mm-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
-.mm-ctl .ib{background:var(--card);box-shadow:var(--sh)}
+.mm-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px}
+.mm-ctl .ib{border-radius:12px;background:var(--card);box-shadow:var(--sh)}
 /* zoom in and out as one tall card, as on the board, so the pair takes less of the map */
-.mm-zm{display:flex;flex-direction:column;background:var(--card);border-radius:22px;box-shadow:var(--sh)}
-.mm-zm .ib{background:none;box-shadow:none}
+.mm-zm{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;background:var(--card);box-shadow:var(--sh)}
+.mm-zm .ib{border:0;border-radius:0;background:none;box-shadow:none}
+.mm-zm .ib+.ib{border-top:1px solid var(--rule)}
 /* a line's panel and a station's card: under the map on a phone, beside it on a PC */
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 .tp-h{display:flex;align-items:center;gap:12px}

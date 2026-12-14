@@ -347,7 +347,8 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
       bd.style.setProperty("--c", o.bd.c);
       bd.style.setProperty("--on", o.bd.on);
     }
-    const t = l.querySelector("b")!;
+    /* the text's own b, not the station tag's number before it */
+    const t = l.querySelector<HTMLElement>(".ob-ot b")!;
     t.textContent = o.t;
     if (o.tb !== undefined) {
       t.lang = "zh-TW";
@@ -358,9 +359,9 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string;
     if (o.lang) {
       t.lang = "zh-TW";
     }
-    l.querySelector("small")!.textContent = o.s;
+    l.querySelector(".ob-ot small")!.textContent = o.s;
     if (o.hi) {
-      l.querySelector("small")!.className = "ob-hi";
+      l.querySelector(".ob-ot small")!.className = "ob-hi";
     }
     if (o.x) {
       const x = document.createElement("small");
