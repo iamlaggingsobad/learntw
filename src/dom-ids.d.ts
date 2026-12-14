@@ -275,6 +275,14 @@ interface DomIds {
   "oblines": HTMLElementTagNameMap["div"];
   "ob2n": HTMLElementTagNameMap["button"];
   "obown": HTMLElementTagNameMap["button"];
+  "obon": HTMLElementTagNameMap["div"];
+  "obonb": HTMLElementTagNameMap["button"];
+  "obont": HTMLElementTagNameMap["h1"];
+  "obonl": HTMLElementTagNameMap["div"];
+  "obonw": HTMLElementTagNameMap["div"];
+  "obons": HTMLElementTagNameMap["div"];
+  "obonn2": HTMLElementTagNameMap["p"];
+  "obonn": HTMLElementTagNameMap["button"];
   "ob3": HTMLElementTagNameMap["div"];
   "ob3b": HTMLElementTagNameMap["button"];
   "ob3t": HTMLElementTagNameMap["h1"];

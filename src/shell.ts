@@ -178,21 +178,38 @@ const OB_PLANS = [
 ];
 let obLine = 0;
 let obPlan = 1;
+/* the lesson you get on at (1 = the first station); the stations before it stay unstamped */
+let obFrom = 1;
 /* someone new: no books, never finished or skipped the first run, not signed in */
 const obNeed = (books: number) => !books && LS.get("ob", "0") !== "1" && !(typeof clSignedIn === "function" && clSignedIn());
 
+/* the steps in order: welcome, pick a line, where you get on, how much a day */
+const OB_STEPS = ["ob1", "ob2", "obon", "ob3"] as const;
 function obStep(k: number) {
-  [1, 2, 3].forEach(i => $("ob" + i)!.classList.toggle("hid", i !== k));
+  OB_STEPS.forEach((id, i) => $(id).classList.toggle("hid", i + 1 !== k));
   $("ob").dataset.step = String(k);
   scrollTo(0, 0);
   if (k === 3) {
+    obOn();
+  }
+  if (k === 4) {
     obTicket();
   }
 }
 function obShow() {
   show_("ob");
   $("obcode").classList.toggle("hid", !(typeof clOn === "function" && clOn()));
-  obOpts($("oblines"), "obl", OB_LINES.map((l, i) => ({ t: l.zh + " " + l.en, s: i ? "Book " + (i + 1) + ", after Book " + i : "Book 1, new to Chinese", bd: l })), obLine, i => obLine = i);
+  /* each line: its square, name and book, where to start, and its ends with the number of stations (MT9-First-A) */
+  obOpts($("oblines"), "obl", OB_LINES.map((l, i) => {
+    const b = METRO_BOOKS[i];
+    const a = metroStopAt(i, 1);
+    return { t: l.zh, tb: "Book " + (i + 1), s: i ? "After Book " + i : "New to Chinese? Start here", x: (a ? a.zh + " → " + a.to.zh + " · " : "") + b.stations.length + " stations", bd: l };
+  }), obLine, i => {
+    obLine = i;
+    obFrom = 1;
+    obBoard();
+  });
+  obBoard();
   obOpts($("obplan"), "obp", OB_PLANS.map(p => ({ t: p.t, s: p.n + " new words a day, about " + p.n + " minutes" })), obPlan, i => {
     obPlan = i;
     obTicket();
@@ -212,7 +229,7 @@ function obBack(): boolean {
   return false;
 }
 /* a list of choices as radio buttons: a whole row is the target, the check shows the choice */
-function obOpts(box: HTMLElement, name: string, items: { t: string; s: string; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
+function obOpts(box: HTMLElement, name: string, items: { t: string; tb?: string; s: string; x?: string; lang?: boolean; bd?: { zi: string; c: string; on: string } }[], sel: number, on: (i: number) => void) {
   box.textContent = "";
   items.forEach((o, i) => {
     const l = document.createElement("label");
@@ -224,8 +241,25 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; s: string; b
       bd.style.setProperty("--c", o.bd.c);
       bd.style.setProperty("--on", o.bd.on);
     }
-    l.querySelector("b")!.textContent = o.t;
+    const t = l.querySelector("b")!;
+    t.textContent = o.t;
+    if (o.tb !== undefined) {
+      t.lang = "zh-TW";
+      const tb = document.createElement("span");
+      tb.textContent = " " + o.tb;
+      t.append(tb);
+    }
+    if (o.lang) {
+      t.lang = "zh-TW";
+    }
     l.querySelector("small")!.textContent = o.s;
+    if (o.x) {
+      const x = document.createElement("small");
+      x.className = "ob-x";
+      x.lang = "zh-TW";
+      x.textContent = o.x;
+      l.querySelector(".ob-ot")!.append(x);
+    }
     const r = l.querySelector("input")!;
     r.name = name;
     r.value = String(i);
@@ -234,22 +268,94 @@ function obOpts(box: HTMLElement, name: string, items: { t: string; s: string; b
     box.appendChild(l);
   });
 }
-/* the first ticket: lesson 1 of the line picked, at the pace picked */
+/* the line picked tints the first run, and the button boards it */
+function obBoard() {
+  setLine($("ob"), obLine);
+  $("ob2n").textContent = "";
+  const z = document.createElement("span");
+  z.lang = "zh-TW";
+  z.textContent = OB_LINES[obLine].zh;
+  $("ob2n").append("Board ", z);
+}
+/* where you get on (MT9-First-Start): the first station, or a later one when you already know some lessons */
+function obOn() {
+  const li = obLine;
+  const l = OB_LINES[li];
+  const hd = $("obonl");
+  hd.innerHTML = '<span class="ob-bd" aria-hidden="true"></span><b lang="zh-TW"></b><small></small>';
+  hd.querySelector(".ob-bd")!.textContent = l.zi;
+  hd.querySelector<HTMLElement>(".ob-bd")!.style.setProperty("--c", l.c);
+  hd.querySelector<HTMLElement>(".ob-bd")!.style.setProperty("--on", l.on);
+  hd.querySelector("b")!.textContent = l.zh;
+  hd.querySelector("small")!.textContent = l.en + " · Book " + (li + 1);
+  const first = metroStopAt(li, 1)!;
+  obOpts($("obonw"), "obw", [
+    { t: "From the first station", s: first.zh + " " + first.code + ", lesson 1" },
+    { t: "I already know some lessons", s: "Pick the first lesson you want to study" },
+  ], obFrom > 1 ? 1 : 0, i => {
+    obFrom = i ? 2 : 1;
+    obOnList();
+  });
+  obOnList();
+}
+/* the stations after the first, when you get on later: built once per choice, then only the tags and button change,
+   so the keyboard focus stays on the station */
+function obOnList() {
+  const li = obLine;
+  const later = obFrom > 1;
+  const box = $("obons");
+  box.classList.toggle("hid", !later);
+  $("obonn2").classList.toggle("hid", !later);
+  box.textContent = "";
+  if (later) {
+    const n = METRO_BOOKS[li].stations.length;
+    obOpts(box, "obs", Array.from({ length: n - 1 }, (_, k) => {
+      const sp = metroStopAt(li, k + 2)!;
+      return { t: sp.zh, lang: true, s: sp.en + " · Lesson " + (k + 2) };
+    }), obFrom - 2, i => {
+      obFrom = i + 2;
+      obOnTags();
+    });
+    [...box.children].forEach(r => {
+      const t = document.createElement("span");
+      t.className = "ob-tg";
+      r.querySelector(".ob-ot")!.after(t);
+    });
+  }
+  obOnTags();
+}
+function obOnTags() {
+  [...$("obons").children].forEach((r, k) => {
+    r.querySelector(".ob-tg")!.textContent = k + 2 < obFrom ? "Skipped" : k + 2 === obFrom ? "Start here" : "";
+  });
+  const sp = metroStopAt(obLine, obFrom)!;
+  $("obonn").textContent = "";
+  const z = document.createElement("span");
+  z.lang = "zh-TW";
+  z.textContent = sp.zh;
+  $("obonn").append("Get on at ", z);
+}
+/* the first ticket: the station you get on at, on the line picked, at the pace picked */
 function obTicket() {
   const l = OB_LINES[obLine];
   const p = OB_PLANS[obPlan];
+  const sp = metroStopAt(obLine, obFrom)!;
   const t = $("obtk");
-  t.innerHTML = '<div class="ob-tl" aria-hidden="true"><span></span><b>01</b><small>Lesson 1</small></div><div class="ob-tm"><small>Next station 下一站</small><b>Lesson 1</b><span></span></div>';
+  t.innerHTML = '<div class="ob-tl" aria-hidden="true"></div><div class="ob-tm"><small>Next station <span lang="zh-TW">下一站</span></small><span class="st-nm"></span><span></span></div>';
   t.style.setProperty("--c", l.c);
   t.style.setProperty("--on", l.on);
-  t.querySelector(".ob-tl span")!.textContent = l.zi;
-  t.querySelector(".ob-tm span")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + p.n + " new words · about " + p.n + " min";
+  setLine(t, obLine);
+  t.querySelector(".ob-tl")!.innerHTML = stopTag(sp, "big");
+  stopName(t.querySelector(".st-nm")!, sp, "");
+  t.querySelector(".ob-tm>span:last-child")!.textContent = l.en + ", Book " + (obLine + 1) + " · " + p.n + " new words · about " + p.n + " min";
 }
 const obDone = () => LS.set("ob", "1");
 $("obgo").onclick = () => obStep(2);
 $("ob2n").onclick = () => obStep(3);
 $("ob2b").onclick = () => obStep(1);
-$("ob3b").onclick = () => obStep(2);
+$("obonn").onclick = () => obStep(4);
+$("obonb").onclick = () => obStep(2);
+$("ob3b").onclick = () => obStep(3);
 /* your own Anki deck, or no book yet: the list of books under Trip */
 $("obown").onclick = $("obskip").onclick = () => {
   obDone();
@@ -273,8 +379,18 @@ $("obdep").onclick = async () => {
   st.textContent = "Getting the book ready…";
   try {
     await ghInstall(["ACICC_Book" + (obLine + 1) + ".apkg"], { stay: true, on: t => st.textContent = t });
-    if (!(await dbAll("decks")).length) {
+    const ds = await dbAll("decks");
+    if (!ds.length) {
       throw new Error("the book didn’t install");
+    }
+    /* got on at a later station: ride from it to the line's end; the stations before stay unstamped */
+    const d = ds.find(x => acicc(x) === obLine);
+    if (d && obFrom > 1) {
+      const gs = [...new Set(d.cards.map(c => c.g).filter(Boolean))].sort() as string[];
+      const a = gs.find(g => lessonNum(g) === obFrom);
+      if (a) {
+        LS.set("lr_" + d.id, a + "|" + gs[gs.length - 1]);
+      }
     }
   }
   catch (e: any) {

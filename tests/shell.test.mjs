@@ -34,14 +34,29 @@ test("someone new gets the first run: welcome, pick a line, how much a day; back
   await page.click("#obgo");
   assert.equal(await page.locator("#oblines .ob-o").count(), 6, "six lines");
   assert.equal(await page.locator("#oblines input:checked").inputValue(), "0", "Book 1 picked");
+  assert.match(await page.innerText("#oblines .ob-o:nth-child(1)"), /淡水信義線 Book 1\s+New to Chinese\? Start here\s+淡水 → 廣慈\/奉天宮 · 15 stations/);
   await page.click("#oblines .ob-o:nth-child(2)");
+  assert.equal(await page.innerText("#ob2n"), "Board 松山新店線");
   await page.click("#ob2n");
+  /* where you get on: the first station, or a later one; the ones before are skipped */
+  assert.equal(await page.locator("#obonw input:checked").inputValue(), "0", "the first station");
+  assert.equal(await page.isVisible("#obons"), false);
+  await page.click("#obonw .ob-o:nth-child(2)");
+  assert.equal(await page.isVisible("#obons"), true);
+  await page.click("#obons .ob-o:nth-child(3)");
+  assert.match(await page.innerText("#obons .ob-o:nth-child(1)"), /Skipped/);
+  assert.match(await page.innerText("#obons .ob-o:nth-child(3)"), /Start here/);
+  assert.match(await page.innerText("#obonn"), /^Get on at \S+$/);
+  await page.click("#obonw .ob-o:nth-child(1)");
+  await page.click("#obonn");
   assert.equal(await page.locator("#obplan input:checked").inputValue(), "1", "Steady picked");
   assert.match(await page.textContent("#obtk"), /Songshan-Xindian Line, Book 2 · 10 new words/);
   await page.click("#obplan .ob-o:nth-child(3)");
   assert.match(await page.textContent("#obtk"), /20 new words/);
   await back(page);
-  assert.equal(await page.isVisible("#ob2"), true, "back: the step before");
+  assert.equal(await page.isVisible("#obon"), true, "back: the step before");
+  await back(page);
+  assert.equal(await page.isVisible("#ob2"), true);
   await page.click("#obown");
   assert.equal(await scr(page), "trip", "skip: the list of books");
   await page.reload();
@@ -64,6 +79,7 @@ test("first run Depart: the book installs, the pace is kept and the first ride s
   await page.waitForTimeout(300);
   await page.click("#obgo");
   await page.click("#ob2n");
+  await page.click("#obonn");
   await page.click("#obplan .ob-o:nth-child(1)");
   await page.click("#obdep");
   await page.waitForFunction(() => /Couldn’t get the book/.test($("obst").textContent), null, { timeout: 15000 });
