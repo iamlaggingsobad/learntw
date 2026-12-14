@@ -37,7 +37,8 @@ test("closing Settings without changes doesn't redraw the home screen", async ()
   await page.evaluate(() => closeSettings());
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => __homeCalls), 1, "a change redraws once");
-  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("calm")), false);
+  /* "calm" (no entrance animations) goes once the redraw ends; a slow machine can take longer than the wait above */
+  await page.waitForFunction(() => !document.documentElement.classList.contains("calm"), null, { timeout: 5000 });
   assert.deepEqual(errors, []);
 });
 
