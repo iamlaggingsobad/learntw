@@ -1,8 +1,10 @@
 /* The CI split of the test files between machines (scripts/test-shards.mjs): balanced by each file's time, no more
-   machines than help, new files guessed, times averaged run to run. No browser. */
+   machines than help, new files guessed, times averaged run to run; and every browser test runs in Playwright's image.
+   No browser. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { image } from "../scripts/in-browsers.mjs";
 import { longestFirst, plan, matrix, merge, testFiles, MAX_MACHINES, DEFAULT_MACHINES, SEED } from "../scripts/test-shards.mjs";
 
 const files = (n) => Array.from({ length: n }, (_, i) => `tests/f${String(i).padStart(2, "0")}.test.mjs`);
@@ -56,7 +58,12 @@ test("CI runs the app tests on the planned machines, and nothing is published un
   assert.match(ci, /npm run test:ci -- \$\{\{ matrix\.files \}\}/);
   assert.match(ci, /\n  tag:\n[^\n]*\n\s+needs: \[server, app\]/);
   assert.match(ci, /\n  preview:\n[^\n]*\n\s+needs: \[server, app\]/);
-  /* the app machines run in Playwright's image: it must be the Playwright the tests use */
-  const pw = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")).devDependencies.playwright;
-  assert.match(ci, new RegExp("\\n  app:\\n[^]*?PW_IMAGE: mcr\\.microsoft\\.com/playwright:v" + pw.replace(/\./g, "\\.") + "-"), "the image matches package.json's playwright " + pw);
+  /* every browser test runs in Playwright's image, never after an install from the Ubuntu mirrors */
+  assert.doesNotMatch(ci, /playwright install/);
+  assert.equal(ci.match(/node scripts\/in-browsers\.mjs npm run test:(ci|preview|sync-live)/g).length, 3);
+});
+
+test("the browsers' image is the Playwright the tests use", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(image(), "mcr.microsoft.com/playwright:v" + pkg.devDependencies.playwright + "-resolute");
 });

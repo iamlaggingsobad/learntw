@@ -1,7 +1,7 @@
 # CI: runs every test on each push and pull request (the server's API tests, then the app's tests). The app tests run twice, side
 # by side: in Chromium (Android, Windows) and in WebKit (iPhone), each split over several machines by how long each file
-# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Those machines run the tests in
-# Playwright's own image, browsers ready, so none waits on an install.
+# takes (scripts/test-shards.mjs), so the run takes about as long as the slowest file. Every browser test runs in
+# Playwright's own image, browsers ready (scripts/in-browsers.mjs), so no machine waits on installing them.
 # On a push to main that passes, it then:
 #   - tags the release vMAJOR.MINOR.PATCH (from app-version in index.html) if that tag doesn't exist yet;
 #   - on a release (that new tag) only: deploys the API (Cloudflare Worker), once the CLOUDFLARE_API_TOKEN secret
@@ -89,23 +89,10 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       BROWSER: ${{ matrix.browser }}
-      # Playwright's own image has both browsers and everything they need, so no machine installs them from the Ubuntu
-      # mirrors (that took 1 to 12 minutes). Its version must be package.json's "playwright" (tests/test-shards.test.mjs).
-      PW_IMAGE: mcr.microsoft.com/playwright:v1.65.2-resolute
     steps:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      # the image's download usually takes 20 seconds, but one can stall for minutes: cut it off and try again
-      - name: Get the browsers
-        run: |
-          for i in 1 2 3 4; do
-            if timeout 90 docker pull -q "$PW_IMAGE"; then
-              exit 0
-            fi
-            echo "the download stalled (try $i), trying again"
-          done
-          exit 1
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -114,14 +101,12 @@ jobs:
       # the app's types, and the account API's types it shares with the server (shared/api.ts): once per run is enough
       - if: strategy.job-index == 0
         run: npm run typecheck
-      # only this machine's files, with the usual output, and each file's time in test-results/times.json. They run in
-      # the image with the browsers, on this machine's Node 22 (the image has its own, newer one)
+      # only this machine's files, with the usual output, and each file's time in test-results/times.json; in
+      # Playwright's image, browsers ready (scripts/in-browsers.mjs)
       - name: Run the tests
         run: |
           mkdir -p test-results
-          docker run --rm --ipc=host -v "$PWD:$PWD" -w "$PWD" -v "$RUNNER_TOOL_CACHE:$RUNNER_TOOL_CACHE:ro" \
-            -e BROWSER -e CI -e PATH="$(dirname "$(command -v node)"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-            "$PW_IMAGE" npm run test:ci -- ${{ matrix.files }}
+          node scripts/in-browsers.mjs npm run test:ci -- ${{ matrix.files }}
       # the key screens as pictures (and any differences), for the post-release check
       - uses: actions/upload-artifact@v7
         if: always()
@@ -335,6 +320,7 @@ jobs:
     needs: [preview]
     if: needs.preview.outputs.version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -348,15 +334,13 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
-      - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Test the preview link
         env:
           BROWSER: ${{ matrix.browser }}
           SITE_URL: ${{ needs.preview.outputs.url }}/
         run: |
           export EXPECT_VERSION=$(grep -oE '<meta name="app-version" content="v[^"]+"' index.html | grep -oE 'v[0-9.]+')
-          npm run test:preview
+          node scripts/in-browsers.mjs npm run test:preview
 
   # Step 3: make the previewed version live (only from main). The "cloudflare" environment can require the owner's OK
   # (Settings > Environments > cloudflare > Required reviewers): then this waits until the preview was checked on a
@@ -402,6 +386,7 @@ jobs:
     name: Check sync codes on the live site
     needs: [api, live]
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -411,9 +396,7 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: npm install --no-audit --no-fund
-      - name: Install the browser
-        run: npx playwright install --with-deps chromium
       - name: Make a code, enter it on a second device, delete the account
         env:
           SITE_URL: https://learntw.iamlaggingsobad.workers.dev/
-        run: npm run test:sync-live
+        run: node scripts/in-browsers.mjs npm run test:sync-live

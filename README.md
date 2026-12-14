@@ -195,7 +195,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | File | What it checks |
 |---|---|
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
-| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes |
+| `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes; browser tests run in Playwright's image of the `package.json` version |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |
 | `tests/storage.test.mjs` | A v1 database upgrades (the review log store is added); a future storage version opens without losing data |
 | `tests/grading.test.mjs` | Every meaning, pinyin and zhuyin in the six books: right answers in any normal form are accepted, wrong ones aren't |
@@ -225,7 +225,8 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 The app tests are split over several machines per browser, picked each run from how long each file took last time
 (`scripts/test-shards.mjs`), so a run takes about as long as the slowest file plus setup. No setting to keep up: new
-files are timed on their first run.
+files are timed on their first run. Every browser test runs in Playwright's own image, browsers ready
+(`scripts/in-browsers.mjs`, the version from `package.json`), so no machine waits on installing them.
 When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
 preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
 then makes that same version live. See the comments at
