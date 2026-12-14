@@ -70,8 +70,11 @@ test("This week: today's mark sits whole inside the week strip, its ring and ink
     const ink = getComputedStyle(td, "::before");
     const w = parseFloat(ring.width);
     const mid = c.top + c.height / 2;
-    return { on: td.classList.contains("on"), ring: ring.display, w, ink: parseFloat(ink.width), tilt: ink.transform, top: mid - w / 2 - clip.top, bottom: clip.bottom - (mid + w / 2), border: getComputedStyle(td).borderBottomWidth === "0px" || getComputedStyle(td).borderBottomColor === "rgba(0, 0, 0, 0)" };
+    const g = td.parentElement.getBoundingClientRect();
+    const where = `cell ${c.top - clip.top}..${c.bottom - clip.top} (h ${c.height}), grid at ${g.top - clip.top}, strip h ${clip.height}, ring ${ring.width}×${ring.height}, wk ${getComputedStyle(td.closest(".cal-clip")).getPropertyValue("--wk")}, grid ${getComputedStyle(td.parentElement).transform}`;
+    return { where, cellIn: c.top >= clip.top - .5 && c.bottom <= clip.bottom + .5, on: td.classList.contains("on"), ring: ring.display, w, ink: parseFloat(ink.width), tilt: ink.transform, top: mid - w / 2 - clip.top, bottom: clip.bottom - (mid + w / 2), border: getComputedStyle(td).borderBottomWidth === "0px" || getComputedStyle(td).borderBottomColor === "rgba(0, 0, 0, 0)" };
   });
+  assert.ok(m.cellIn, `today's day sits whole inside the week strip: ${m.where}`);
   assert.equal(m.on, true, "today has answers, so it has its ink");
   assert.equal(m.ring, "block", "and the today ring");
   assert.equal(m.ink, m.w, "the same square");
