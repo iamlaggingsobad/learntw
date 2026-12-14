@@ -99,8 +99,12 @@
 .mm-x{fill:var(--outl);stroke:var(--ink)}
 .mm-pl rect{fill:var(--c);pointer-events:none}
 .mm-pl .mm-pl-b{stroke:var(--paper)}
+.mm-pl .mm-pl-g{fill:var(--paper)}
 .mm-z{fill:var(--ink);font-family:var(--tc);font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 .mm-z.k{font-weight:900}
+/* no lesson here: greyed, so your lessons' stations stand out */
+.mm-z.n{fill:var(--mut);font-weight:500}
+.mm-e.n{opacity:.7}
 .mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--paper);stroke-width:2.5px;stroke-linejoin:round}
 .mm-ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px}
 .mm-ctl .ib{border-radius:12px;background:var(--card);box-shadow:var(--sh)}

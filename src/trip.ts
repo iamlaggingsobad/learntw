@@ -128,7 +128,7 @@ const mmTextW = (s: string, fs: number) => [...s].reduce((a, c) => a + (c.charCo
 const MM_TW = 17;
 const MM_TH = 20;
 /* the picked station sits on a plate: lifted this much, the plate this far out (map units at zoom 1) */
-const MM_LIFT = 1.1;
+const MM_LIFT = 1.05;
 const MM_GAP = 2.6;
 const tagParts = codeParts;
 const tagW = (c: string) => MM_TW + Math.max(0, tagParts(c)[1].length - 2) * 4.5;
@@ -424,7 +424,9 @@ function mapSvg(mode: MMMode) {
       }
       o.push(`<g class="mm-pl${sid === here ? " here" : ""}" style="--c:${col}">`
         + [[7, .06], [4.6, .12], [2.4, .22]].map(([d, op]) => `<rect ${pl(d * fz)} opacity="${op}"/>`).join("")
-        + `<rect ${pl(0)} class="mm-pl-b" style="stroke-width:${f1(1.4 * fz)}"/></g>`
+        + `<rect ${pl(0)} class="mm-pl-b" style="stroke-width:${f1(1.4 * fz)}"/>`
+        // where you are, a thin gap of paper inside the plate, or the red tag would melt into its red plate
+        + (sid === here ? `<rect ${pl(1.2 * fz - g)} class="mm-pl-g"/>` : "") + "</g>"
         + `<g transform="translate(${f1(x)} ${f1(y)}) scale(${MM_LIFT}) translate(${f1(-x)} ${f1(-y)})">`);
     }
     if (tagged(sid)) {
@@ -438,8 +440,9 @@ function mapSvg(mode: MMMode) {
         const tw = tagW(c) * fz;
         const [head, num] = tagParts(c);
         const fill = st === "done" ? lnFill(li) : "var(--card)";
-        const bd = st === "off" ? "var(--rule)" : lnFill(li);
-        const tc = st === "done" ? lnOn(li) : st === "off" ? "var(--mut)" : st === "todo" ? lnText(li) : "var(--ink)";
+        /* a station of your line with no lesson is greyed, its edge only a hint of the line, so the lessons stand out */
+        const bd = st === "off" ? "var(--rule)" : st === "other" ? "color-mix(in srgb," + lnFill(li) + " 40%,var(--rule))" : lnFill(li);
+        const tc = st === "done" ? lnOn(li) : st === "todo" ? lnText(li) : "var(--mut)";
         const bw = st === "done" ? 0 : st === "todo" ? 2.2 * fz : 1.4 * fz;
         o.push(`<rect x="${f1(cx + .6)}" y="${f1(y0 + .6)}" width="${f1(tw - 1.2)}" height="${f1(th - 1.2)}" rx="${f1(3.5 * fz)}" style="fill:${fill};stroke:${bd};stroke-width:${f1(bw)}"/>`
           + (head ? `<text class="mm-tg" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .42)}" font-size="${f1(6.6 * fz)}" style="fill:${tc}">${head}</text>`
@@ -469,9 +472,9 @@ function mapSvg(mode: MMMode) {
       const [bx, by, w, , anc] = labelBox(sid, sides[sid], en, fz, ext[sid]);
       const fzh = 13 * fz;
       const zx = anc === "start" ? bx : anc === "end" ? bx + w : bx + w / 2;
-      o.push(`<text class="mm-z${lessonSt.has(sid) || ls.length > 1 ? " k" : ""}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${mmEsc(v.zh)}</text>`);
+      o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${mmEsc(v.zh)}</text>`);
       if (en) {
-        o.push(`<text class="mm-e" x="${f1(zx)}" y="${f1(by + fzh + 8.5 * fz + .5)}" text-anchor="${anc}" font-size="${f1(8.5 * fz)}">${mmEsc(v.en)}</text>`);
+        o.push(`<text class="mm-e${lessonSt.has(sid) ? "" : " n"}" x="${f1(zx)}" y="${f1(by + fzh + 8.5 * fz + .5)}" text-anchor="${anc}" font-size="${f1(8.5 * fz)}">${mmEsc(v.en)}</text>`);
       }
     }
     o.push("</g>");
