@@ -234,7 +234,7 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 :is(#quiz,#tn,#mw) :is(.prompt,.fb,.qex,.intro,.al,.topt,.info){font-family:var(--zh);font-size-adjust:none}
 #quiz .top.qtop{position:relative;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding:max(8px,env(safe-area-inset-top)) 0 8px}
 /* the sign band: the line colour faintly behind the whole width, with a 4px line-colour rule under it */
-#quiz .top.qtop::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:color-mix(in srgb,var(--ln) var(--bandk),var(--paper));border-bottom:4px solid var(--ln)}
+#quiz .top.qtop{border:0;border-image:linear-gradient(to top,var(--ln) 4px,color-mix(in srgb,var(--ln) var(--bandk),var(--paper)) 4px) fill 0//0 100vmax;padding-bottom:12px}
 .qtop .ib{border:0;border-radius:22px;background:none;box-shadow:none}
 .qst{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
 .qst .qto{overflow:hidden;text-overflow:ellipsis}

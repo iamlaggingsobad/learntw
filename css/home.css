@@ -1,6 +1,6 @@
 /* LearnTW · Header, Today ticket, books, calendar, stamp-book row */
 /* ---------- printed header ---------- */
-.hd{display:flex;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 0 12px;margin-bottom:6px;border-bottom:3px double var(--rule)}
+.hd{display:flex;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 0 16px;margin-bottom:12px;border:0;border-image:linear-gradient(to top,var(--ln) 4px,color-mix(in srgb,var(--ln) var(--bandk),var(--paper)) 4px) fill 0//0 100vmax}
 .hd-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .hd-t b{font-size:22px;font-weight:700;letter-spacing:.005em}
 .hd-t small{font-size:12.5px;margin-top:3px}
@@ -18,7 +18,7 @@
 /* ---------- Today: the header (the name and streak on a phone; "Today" on a computer, the brand is in the sidebar) */
 #home{--ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ln-tx:var(--ln)}
 #home .lnk{color:var(--ln-tx)}
-.tdh{gap:10px;border-bottom:0;margin-bottom:0;padding-bottom:10px}
+.tdh{gap:10px;margin-bottom:8px;padding-bottom:14px}
 .tdh-b{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .tdh-b b{font:900 22px/1.2 var(--tc)}
 .tdh-b>span{font:600 15px/1 var(--sans);color:var(--mut)}

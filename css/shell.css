@@ -6,7 +6,9 @@
 html.tabs-on .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 0 max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
 html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(--kb,0px))}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 0;border:0;border-radius:10px;background:none;color:var(--mut);font:600 12px/1.2 var(--sans);cursor:pointer;transition:color .15s,background .15s}
-.tb .i{width:24px;height:24px}
+/* the tab you're on: its icon on a pill of the line's tint, its name in the line's colour (MT5-Today-B) */
+.tb .i{width:56px;height:30px;padding:3px 16px;border-radius:15px;box-sizing:border-box;transition:background .15s}
+.tb[aria-current] .i{background:var(--ln-soft)}
 @media (hover:hover){.tb:hover{color:var(--ink)}}
 .tb[aria-current],.tb[aria-current]:hover{color:var(--ln-tx);font-weight:700}
 .tb:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -20,8 +22,9 @@ html.tabs-on .app{padding-bottom:calc(84px + env(safe-area-inset-bottom) + var(-
   .tb-brand b{font:900 21px/1 var(--tc);white-space:nowrap}
   .tb-brand span{font:600 13px/1 var(--sans);color:var(--mut)}
   .tb{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;font-size:15.5px}
-  .tb .i{width:20px;height:20px}
-  .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ink)}
+  .tb .i{width:20px;height:20px;padding:0;border-radius:0}
+  .tb[aria-current] .i{background:none}
+  .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
   html.preview .tb-brand>span:not(.pvchip){display:none}
   .tb-brand .pvchip{margin-left:2px}}

@@ -38,7 +38,8 @@
   --logo:#6fb39c;--ln:#6fb39c;--ln-soft:#1f2d27;--on-ln:#131412;--ln-tx:#6fb39c;
   --t1:#e0695a;--t2:#d9ad55;--t3:#7fa8d6;--t4:#c98aa0;--t5:#8f8a80;
   --sh:0 1px 1px rgba(0,0,0,.35),0 8px 22px -12px rgba(0,0,0,.7);color-scheme:dark}}
-/* the sign band behind a screen's header: the line colour at 13% on the paper, 24% in dark mode */
+/* the sign band behind a screen's header (.hd, the practice header): the line colour at 13% on the paper, 24% in dark
+   mode, edge to edge (a border image spills sideways without making the page scroll), with a 4px line-colour rule */
 :root{--bandk:13%}
 :root[data-theme="dark"]{--bandk:24%}
 @media (prefers-color-scheme:dark){
