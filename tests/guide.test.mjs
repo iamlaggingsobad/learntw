@@ -14,7 +14,9 @@ after(async () => {
   await app.close();
 });
 
-const tip = (page) => page.waitForSelector("#tipl").then(() => page.getAttribute("#tipl", "data-tip"));
+/* the tip showing; with want, waits (up to 5 s) for that tip first, since the next tip comes in after the last one goes */
+const tip = (page, want) => (want ? page.waitForSelector(`#tipl[data-tip="${want}"]`, { timeout: 5000 }).catch(() => {}) : page.waitForSelector("#tipl"))
+  .then(() => page.getAttribute("#tipl", "data-tip"));
 const seen = (page) => page.evaluate(() => localStorage.getItem("tips") || "");
 
 async function fresh(opts = {}, local = { tips: "ticket" }) {
@@ -26,19 +28,19 @@ async function fresh(opts = {}, local = { tips: "ticket" }) {
 test("first ride: card, typing and Hint tips on the first card, then why the word comes back; each only once", async () => {
   const { page, context, errors } = await fresh();
   await startSession(page, "p");
-  assert.equal(await tip(page), "card");
+  assert.equal(await tip(page, "card"), "card");
   assert.match(await page.innerText("#tipl"), /First ride, tip 1 of 4/);
   await page.keyboard.press("Enter");
-  assert.equal(await tip(page), "type");
+  assert.equal(await tip(page, "type"), "type");
   assert.match(await page.innerText("#tipl"), /lao3 shi1 becomes lǎoshī/);
   await page.click("#tipgo");
-  assert.equal(await tip(page), "hint");
+  assert.equal(await tip(page, "hint"), "hint");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#tipl", { state: "detached" });
   assert.equal(await page.isVisible("#quiz"), true, "Esc closes the tip, not the ride");
   await page.fill("#ansbox input", await page.evaluate(() => cur.c.p));
   await page.keyboard.press("Enter");
-  assert.equal(await tip(page), "next");
+  assert.equal(await tip(page, "next"), "next");
   assert.match(await page.innerText("#tipt"), /^Why (in \d+ days|tomorrow)\?$/);
   await page.click("#tipgo");
   assert.deepEqual((await seen(page)).split(",").sort(), ["card", "hint", "next", "ticket", "type"]);
@@ -52,7 +54,7 @@ test("first ride: card, typing and Hint tips on the first card, then why the wor
 test("Skip tips turns every tip off", async () => {
   const { page, context, errors } = await fresh();
   await startSession(page, "p");
-  assert.equal(await tip(page), "card");
+  assert.equal(await tip(page, "card"), "card");
   await page.click("#tipx");
   await page.waitForSelector("#tipl", { state: "detached" });
   assert.equal(await page.evaluate(() => localStorage.getItem("tipx")), "1");
@@ -67,7 +69,7 @@ test("Skip tips turns every tip off", async () => {
 
 test("one-time tips: what the ticket's count means, and what 字 / 拼 / A mean in Change ride", async () => {
   const { page, context, errors } = await fresh({ colorScheme: "dark" }, {});
-  assert.equal(await tip(page), "ticket");
+  assert.equal(await tip(page, "ticket"), "ticket");
   assert.match(await page.innerText("#tipl"), /New: words you haven't seen yet/);
   await page.click("#tipgo");
   await page.reload();
@@ -77,7 +79,7 @@ test("one-time tips: what the ticket's count means, and what 字 / 拼 / A mean 
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(250);
   await page.evaluate(() => openRide());
-  assert.equal(await tip(page), "modes");
+  assert.equal(await tip(page, "modes"), "modes");
   const t = await page.innerText("#tipl");
   assert.match(t, /字 Hanzi: see pinyin and meaning, type the characters/);
   assert.match(t, /A English: see 老師, type teacher/);

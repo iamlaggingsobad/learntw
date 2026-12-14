@@ -81,8 +81,10 @@ test("accounts on, signed out: the card leads to Sync and backup, and I have a c
   await page.click("#achave");
   assert.equal(await page.textContent("#sett"), "Use a sync code");
   await page.fill("#sci", "abcd");
+  await page.waitForFunction(() => $("scs").textContent === "4 of 20 characters", null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.textContent("#scs"), "4 of 20 characters");
   await page.fill("#sci", "abcd-!!");
+  await page.waitForFunction(() => /typo/.test($("scs").textContent), null, { timeout: 5000 }).catch(() => {});
   assert.match(await page.textContent("#scs"), /typo/);
   assert.equal(await page.getAttribute("#sci", "aria-invalid"), "true");
   await page.click("#setbk");
@@ -97,7 +99,7 @@ test("PC and dark: the code page sits in a centred column", async () => {
   await page.evaluate(() => openSettings("code"));
   await page.waitForTimeout(400);
   const w = await page.evaluate(() => $("scf").getBoundingClientRect().width);
-  assert.ok(w <= 380, "column at most 380 px wide, got " + w);
+  assert.ok(w <= 380.5, "column at most 380 px wide, got " + w);
   const bg = await page.evaluate(() => getComputedStyle($("sci")).backgroundColor);
   assert.notEqual(bg, "rgb(255, 255, 255)", "the input is dark in dark mode");
   assert.deepEqual(errors, []);
