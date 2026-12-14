@@ -111,6 +111,7 @@ const DL = "learntw-dl-1";
 interface BgFetchReg extends EventTarget {
   readonly downloaded: number;
   readonly result: "" | "success" | "failure";
+  abort(): Promise<boolean>;
 }
 interface BgFetchMgr {
   fetch(id: string, urls: string[], opt: { title: string }): Promise<BgFetchReg>;
@@ -160,19 +161,45 @@ async function bgStart(f: GhFile): Promise<BgFetchReg | null> {
   }
 }
 
-/* true once the browser has all of them; on: bytes so far */
+/* true once the browser has all of them; on: bytes so far. A browser can sit on a Background Fetch without starting it
+   (headless Chrome, Data Saver, a phone waiting for Wi-Fi): with the app on screen and nothing coming in for STALL ms,
+   it's dropped and the page downloads the book itself (false) */
+const STALL = 10_000;
 function bgWait(reg: BgFetchReg, on?: (n: number) => void): Promise<boolean> {
   return new Promise(res => {
+    let last = -1;
+    let at = Date.now();
+    let dog = 0;
+    const end = (ok: boolean) => {
+      reg.removeEventListener("progress", tick);
+      document.removeEventListener("visibilitychange", seen);
+      clearInterval(dog);
+      res(ok);
+    };
     const tick = () => {
       if (on) {
         on(reg.downloaded);
       }
+      if (reg.downloaded !== last) {
+        last = reg.downloaded;
+        at = Date.now();
+      }
       if (reg.result) {
-        reg.removeEventListener("progress", tick);
-        res(reg.result === "success");
+        end(reg.result === "success");
       }
     };
+    /* time in the background doesn't count: that's when the browser is meant to be doing it */
+    const seen = () => {
+      at = Date.now();
+    };
     reg.addEventListener("progress", tick);
+    document.addEventListener("visibilitychange", seen);
+    dog = setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - at > STALL) {
+        reg.abort().catch(() => false);
+        end(false);
+      }
+    }, 1000);
     tick();
   });
 }
