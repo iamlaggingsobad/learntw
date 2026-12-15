@@ -115,8 +115,9 @@
 .tmap{--mapbg:var(--card);position:relative;margin:0;height:318px;border:1px solid var(--rule);border-radius:14px;background:var(--mapbg);overflow:hidden}
 :root[data-theme="dark"] .tmap{--mapbg:#181917}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tmap{--mapbg:#181917}}
-/* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it */
-.tmap svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+/* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it. It sits over the box rather
+   in it, so its viewBox's shape never sizes the box (with the list docked, the box had shrunk to the map's own shape) */
+.tmap svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .tmap svg:active{cursor:grabbing}
 .mm-hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
 .mm-case{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
@@ -225,7 +226,7 @@
 @media (max-width:1023.98px){
   /* phone Trip A: with a map, the map fills the screen from the header to the docked bar; the bar sits over the tabs
      and opens into a sheet over the map. --mt (the map's top) and --tabh (the tabs) come from trip.ts */
-  .trw.dock .tmap{height:calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 62px);min-height:240px;margin:-12px -16px 0;border:0;border-radius:0}
+  .trw.dock .tmap{width:calc(100% + 32px);height:calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 62px);min-height:240px;margin:-12px -16px 0;border:0;border-radius:0}
   .trw.dock .trl{position:fixed;z-index:15;left:0;right:0;bottom:var(--tabh,64px);display:flex;flex-direction:column;max-height:62px;background:var(--paper);border-top:1px solid var(--rule);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35);transition:max-height .28s cubic-bezier(.2,.8,.2,1)}
   .trw.dock .trl.open{max-height:max(62px,min(56dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)))}
   .trw.dock .trl:before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}

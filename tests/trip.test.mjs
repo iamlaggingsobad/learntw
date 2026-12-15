@@ -51,6 +51,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.ok(Math.abs(mp.y + mp.height - dk.y) <= 2, `the map ends at the bar (${mp.y + mp.height} vs ${dk.y})`);
   assert.ok(Math.abs(dk.y + dk.height - tb.y) <= 2, `the bar sits on the tabs (${dk.y + dk.height} vs ${tb.y})`);
   assert.ok(mp.height > 500, "the map takes most of the screen");
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  assert.ok(mp.x <= 1 && mp.x + mp.width >= vw - 1, `the map runs edge to edge (${mp.x} to ${mp.x + mp.width} of ${vw})`);
   assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false");
   assert.deepEqual(await page.locator("#trlsq .ln-bd").allInnerTexts(), ["紅"]);
   assert.ok(await page.evaluate(() => $("trlb").getBoundingClientRect().height < 2 && $("trlb").inert), "the list waits in the bar");
