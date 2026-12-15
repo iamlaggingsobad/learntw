@@ -356,7 +356,8 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     const ok = done(o);
     const s = deckStop(d, o.g);
     const li_ = document.createElement("li");
-    li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "rs-cur" : "rs-fut");
+    /* the station you ride is marked whether or not it has its stamp yet (a redo), so a computer and a phone match */
+    li_.className = "rs " + (ok ? "rs-ok" : i === ci ? "" : "rs-fut") + (i === ci ? " rs-cur" : "");
     /* the station's code sits on the line; its stamp, or an empty slot for it, on the right (the next one says Next) */
     li_.innerHTML = (s ? stopTag(s, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="rs-t"><span class="st-nm"></span><small></small></span>'
       + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : '<span class="rs-r" aria-hidden="true">' + (i === ci ? '<em class="rs-nx">Next</em>' : "") + "</span>");

@@ -200,7 +200,8 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .st-en{font-size:13px;color:var(--mut)}
 
 /* the route: the line's stations, the done ones stamped */
-.td-rt{background:none;box-shadow:none;padding:0 4px}
+/* a little more air under the ticket and between the stations, the same on a phone and a computer */
+.td-rt{background:none;box-shadow:none;padding:0 4px;margin-top:8px}
 /* the line you ride, under the header: its square, its name in the line colour, the book and its stamps (canvas MT5-Today-B) */
 .td-ln{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
 .td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
@@ -216,7 +217,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .td-rt .tc-h .lnk{color:var(--ln-tx);font-size:13px;font-weight:700;text-decoration:none}
 .td-rt .tc-h h2,.td-wk .tc-h h2{font-size:16px}
 .rt{list-style:none;margin:2px -8px 0;padding:0}
-.rs{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 38px;align-items:center;column-gap:10px;min-height:54px;padding:0 8px;border-radius:12px}
+.rs{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 38px;align-items:center;column-gap:10px;min-height:62px;padding:0 8px;border-radius:12px}
 /* the line runs through the middle of the codes, from each one down to the next */
 .rs::after{content:"";position:absolute;z-index:1;left:21px;top:50%;height:100%;width:4px;background:var(--ln);border-radius:2px}
 .rs:last-child::after,.rs:nth-child(5)::after{display:none}
@@ -234,8 +235,11 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .rs.rs-cur{background:var(--ln-soft)}
 .rs.rs-cur .tag,.rs.rs-cur .rs-n{background:var(--ln-soft);transform:scale(1.08);box-shadow:0 0 0 1.5px var(--ln-soft),0 0 0 3.5px var(--ln),0 0 0 5.5px color-mix(in srgb,var(--ln) 24%,transparent),0 0 0 7.5px color-mix(in srgb,var(--ln) 13%,transparent),0 0 0 9.5px color-mix(in srgb,var(--ln) 6%,transparent)}
 .rs.rs-cur .st-zh{color:var(--ln-tx)}
+/* the station you ride, already stamped (a redo): its code stays filled in the ring */
+.rs.rs-cur .tag.ok{background:var(--ln)}
 .rs-t{min-width:0;display:flex;flex-direction:column}
-.rs .st-nm .st-zh{font-size:calc(16px * var(--sz,1))}
+/* every name the same size here: the row has room for the longest (大安森林公園) */
+.rs .st-nm .st-zh{font-size:16px}
 .rs .st-en{font-size:12.5px}
 .rs.rs-fut .rs-t b,.rs.rs-fut .st-zh{color:var(--ink)}
 .rs-t small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
