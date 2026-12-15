@@ -1040,7 +1040,8 @@ function openLine(li: number) {
   const ml = tm.lines.get(li);
   const pan = $("tpan");
   const dn = ml ? ml.les.filter(x => x.ok).length : 0;
-  let h = `<div class="tp-h">${lnBadge(li)}<div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + mmEsc(ml.name) : ""}</small></div><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
+  // on a phone the card opens short: the grip (as on Your lines) opens its stations and shuts them again
+  let h = `<span class="grip tp-gr" role="button" tabindex="0" aria-controls="tpls" aria-expanded="false" aria-label="Stations"><i></i><i></i></span><div class="tp-h">${lnBadge(li)}<div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + mmEsc(ml.name) : ""}</small></div><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
   if (!ml || !ml.les.length) {
     const free = li >= METRO_LINES.length;
     h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : free ? "No deck rides this line yet. A deck you add gets the next free line." : "No book rides this line yet."}</p>`;
@@ -1055,7 +1056,6 @@ function openLine(li: number) {
     const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
     h += `<div class="tp-pr"><span class="tp-bar"><i style="width:${(100 * dn / ml.les.length).toFixed(0)}%"></i></span><span>${dn} of ${ml.les.length} stamped</span></div>`
       + `<button class="btn tp-go" type="button">Depart · <span lang="zh-TW">${tm.net.st[nx.sid].zh}</span> ${codeOn(tm.net, nx.sid, li)}</button>`
-      + `<button class="tp-more" type="button" aria-expanded="false" aria-controls="tpls"><span>All ${rows.length} stations</span><span>Show the map</span>${ic("chev")}</button>`
       + '<ol class="tp-ls" id="tpls">' + rows.map(sid => {
         const s = tm.net.st[sid];
         const i = ids.indexOf(sid);
@@ -1089,42 +1089,123 @@ function openLine(li: number) {
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
   // the whole line in view, end to end with its branches, in the middle of the map you can see
   const fit = () => fitView(tm.net.routes[li].flat().map(mmXY));
-  const more = pan.querySelector<HTMLElement>(".tp-more");
-  if (more) {
-    /* on a phone the card opens short, down to Depart, so the line shows above it; All stations opens it up (over
-       the map), Show the map shuts it and fits the line again. A swipe on its head does the same */
-    const short = (on: boolean) => {
-      pan.classList.toggle("pk", on);
-      more.setAttribute("aria-expanded", String(!on));
-      pan.scrollTop = 0;
-      if (on) {
-        fit();
-      }
-    };
-    if (trlDock()) {
-      pan.classList.add("pk");
-      pan.style.setProperty("--pk", Math.ceil(more.getBoundingClientRect().bottom - pan.getBoundingClientRect().top + 10) + "px");
-    }
-    more.onclick = () => short(!pan.classList.contains("pk"));
-    swipe(pan.querySelector<HTMLElement>(".tp-h")!, up => short(!up));
+  if (ml && ml.les.length) {
+    pullSheet(pan, fit);
+  } else {
+    pan.querySelector(".tp-gr")!.remove();
   }
   fit();
 }
 
-/** a swipe up or down on an element (a pull of 40px or more), for a sheet's head */
-function swipe(el: HTMLElement, done: (up: boolean) => void) {
-  let y0 = -1;
-  el.addEventListener("pointerdown", e => {
-    y0 = e.clientY;
-  });
-  el.addEventListener("pointerup", e => {
-    const dy = y0 < 0 ? 0 : e.clientY - y0;
-    y0 = -1;
-    if (Math.abs(dy) >= 40 && trlDock()) {
-      done(dy < 0);
+/** a line's card on a phone (Trip A): it opens short, down to Depart, so the whole line shows on the map above it.
+    Its grip, as on Your lines, is an up arrow while short: tap it, or pull the grip or the card's head up, and the
+    card opens over the map with its stations (a down arrow); tap or pull down to shut it, and the line fits again.
+    The arrow straightens halfway through a pull. On a computer the card sits beside the map, always whole */
+function pullSheet(pan: HTMLElement, fit: () => void) {
+  const gr = pan.querySelector<HTMLElement>(".tp-gr")!;
+  // short: down to where the stations start, so none peeks in under Depart
+  const lo = () => Math.ceil(pan.querySelector(".tp-ls")!.getBoundingClientRect().top - pan.getBoundingClientRect().top);
+  const hi = () => {
+    const st = getComputedStyle($("trip"));
+    const mt = parseFloat(st.getPropertyValue("--mt")) || 180, tabh = parseFloat(st.getPropertyValue("--tabh")) || 64;
+    return Math.max(lo(), Math.min(pan.scrollHeight, innerHeight * .6, innerHeight - mt - tabh - 24));
+  };
+  const set = (open: boolean) => {
+    pan.classList.toggle("pk", !open);
+    gr.classList.remove("live");
+    gr.style.setProperty("--b", open ? "1" : "-1");
+    gr.setAttribute("aria-expanded", String(open));
+    gr.setAttribute("aria-label", open ? "Show the map" : "Show the stations");
+    pan.querySelector<HTMLElement>(".tp-ls")!.inert = !open;
+    pan.scrollTop = 0;
+    if (!open) {
+      fit();
     }
-  });
-  el.addEventListener("pointercancel", () => y0 = -1);
+  };
+  // slides from where it is to open or shut, then hands the height back to the stylesheet
+  const settle = (open: boolean) => {
+    const from = pan.getBoundingClientRect().height;
+    const to = open ? hi() : lo();
+    pan.style.maxHeight = from + "px";
+    pan.classList.remove("pk");
+    void pan.offsetHeight;
+    pan.style.transition = "max-height .22s var(--ease)";
+    pan.style.maxHeight = to + "px";
+    gr.classList.remove("live");
+    gr.style.setProperty("--b", open ? "1" : "-1");
+    setTimeout(() => {
+      pan.style.transition = "";
+      pan.style.maxHeight = "";
+      set(open);
+    }, 240);
+  };
+  if (!trlDock()) {
+    gr.style.setProperty("--b", "1");
+    return;
+  }
+  pan.style.setProperty("--pk", lo() + "px");
+  set(false);
+  const open = () => !pan.classList.contains("pk");
+  gr.onclick = () => settle(!open());
+  gr.onkeydown = e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      settle(!open());
+    }
+  };
+  let y0 = -1, id = -1, h0 = 0, top = 0, dy = 0, t0 = 0, moved = false;
+  const down = (e: PointerEvent) => {
+    if (!trlDock() || e.button > 0 || (e.target as Element).closest(".tp-x")) {
+      return;
+    }
+    y0 = e.clientY;
+    id = e.pointerId;
+    dy = 0;
+    moved = false;
+    t0 = performance.now();
+  };
+  const move = (e: PointerEvent) => {
+    if (y0 < 0 || e.pointerId !== id) {
+      return;
+    }
+    dy = e.clientY - y0;
+    if (!moved) {
+      if (Math.abs(dy) <= 8) {
+        return;
+      }
+      moved = true;
+      (e.currentTarget as HTMLElement).setPointerCapture(id);
+      h0 = pan.getBoundingClientRect().height;
+      top = hi();
+      pan.classList.remove("pk");
+      gr.classList.add("live");
+    }
+    const b = lo(), ht = Math.max(b, Math.min(top, h0 - dy));
+    pan.style.maxHeight = Math.round(ht) + "px";
+    // up arrow short, straight halfway, down arrow open
+    gr.style.setProperty("--b", (2 * (ht - b) / Math.max(1, top - b) - 1).toFixed(3));
+  };
+  const up = (e: PointerEvent) => {
+    if (y0 < 0 || e.pointerId !== id) {
+      return;
+    }
+    y0 = -1;
+    if (!moved) {
+      return;
+    }
+    const v = dy / Math.max(1, performance.now() - t0);
+    const was = h0 > lo() + 4;
+    // a tap on the grip after a pull is not a second toggle
+    gr.onclick = null;
+    setTimeout(() => gr.onclick = () => settle(!open()), 300);
+    settle(e.type === "pointerup" && (Math.abs(dy) > 60 || (Math.abs(dy) > 24 && Math.abs(v) > .6)) ? dy < 0 : was);
+  };
+  for (const el of [gr, pan.querySelector<HTMLElement>(".tp-h")!]) {
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
 }
 
 /** fits points (SVG units) in the part of the map you can see, the same room on every side, and centres them there.

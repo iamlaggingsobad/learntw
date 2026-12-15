@@ -172,11 +172,8 @@
 .tp-bar{flex:1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
 .tp-bar i{display:block;height:100%;background:var(--ln)}
 .tpan .tp-go{width:100%;margin-top:12px}
-/* All stations / Show the map: only on a phone, where the line's card opens short */
-.tp-more{display:none;align-items:center;justify-content:center;gap:4px;width:100%;min-height:40px;margin-top:6px;padding:0;border:0;background:none;color:var(--mut);font:600 14px/1 var(--sans);cursor:pointer}
-.tp-more .i{width:16px;height:16px;transform:rotate(-90deg);transition:transform .2s var(--ease)}
-.tp-more[aria-expanded="true"] .i{transform:rotate(90deg)}
-.tp-more[aria-expanded="true"]>span:first-child,.tp-more[aria-expanded="false"]>span:nth-child(2){display:none}
+/* the grip that opens a line's short card on a phone; a computer's card is always whole */
+.tpan>.grip{display:none}
 .tp-ls{list-style:none;margin:10px 0 0;padding:0}
 .tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
@@ -265,8 +262,11 @@
   .trw.dock .tpan{position:fixed;z-index:16;left:0;right:0;bottom:var(--tabh,64px);max-height:max(120px,min(60dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)));margin:0;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35)}
   .trw.dock.tp-open .trl{display:none}
   /* a line's card opens short, down to Depart and All stations, so the whole line shows on the map above it */
-  .trw.dock .tpan.pk{max-height:var(--pk,220px);overflow:hidden}
-  .trw.dock .tp-more{display:flex}
+  .trw.dock .tpan.pk{max-height:var(--pk,180px);overflow:hidden}
+  .trw.dock .tpan>.grip{display:block;z-index:1}
+  .trw.dock .tpan:has(>.grip){padding-top:22px}
+  .trw.dock .tpan:has(>.grip) .tp-h{touch-action:none}
+  .trw.dock .tpan:has(>.grip) .tp-ls{margin-top:16px}
   /* the screen arrives with a fade, not the usual rise: an element moved by an animation holds its fixed children
      (the bar, the sheets) to itself instead of the screen, which put the bar a tab bar's height too high */
   #trip:not(.hid):has(.trw.dock){animation-name:fade}}

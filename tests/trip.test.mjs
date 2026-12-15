@@ -136,18 +136,25 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
   assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
-  /* on a phone the card opens short, down to Depart, so the line shows on the map above it; All stations opens it */
-  const more = pan.locator(".tp-more");
-  assert.match(await more.innerText(), /All 6 stations/);
-  const shortH = await pan.evaluate((e) => e.getBoundingClientRect().height);
+  /* on a phone the card opens short, down to Depart, so the line shows on the map above it; its grip (an up arrow)
+     opens it over the map with its stations (a down arrow), and shuts it again */
+  const gr = pan.locator(".tp-gr");
+  const arrow = () => gr.evaluate((e) => getComputedStyle(e).getPropertyValue("--b").trim());
+  const ht = () => pan.evaluate((e) => e.getBoundingClientRect().height);
+  assert.equal(await arrow(), "-1", "an up arrow while short");
+  const shortH = await ht();
   assert.equal(await pan.evaluate((e) => e.querySelector(".tp-r").getBoundingClientRect().top >= e.getBoundingClientRect().bottom - 1), true, "the stations wait below the fold");
-  await more.tap();
-  assert.equal(await more.getAttribute("aria-expanded"), "true");
-  assert.match(await more.innerText(), /Show the map/);
-  assert.ok(await pan.evaluate((e) => e.getBoundingClientRect().height) > shortH + 100, "All stations opens the card up");
-  await more.tap();
-  assert.ok(Math.abs(await pan.evaluate((e) => e.getBoundingClientRect().height) - shortH) < 2, "Show the map shuts it again");
-  await more.tap();
+  assert.equal(await pan.evaluate((e) => e.querySelector(".tp-go").getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom), true, "Depart shows");
+  await gr.tap();
+  await page.waitForTimeout(350);
+  assert.equal(await gr.getAttribute("aria-expanded"), "true");
+  assert.equal(await arrow(), "1", "a down arrow while open");
+  assert.ok(await ht() > shortH + 100, "the grip opens the card up");
+  await gr.tap();
+  await page.waitForTimeout(350);
+  assert.ok(Math.abs(await ht() - shortH) < 2, "and shuts it again");
+  await gr.tap();
+  await page.waitForTimeout(350);
   /* a row opens its station; its close goes back to the line */
   await pan.locator(".tp-r button").nth(2).tap();
   assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
@@ -166,7 +173,8 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.ok(fit.every((n) => n > 1.05 && n < 1.6), "the plate is a little bigger than the tag all round: " + fit);
   await pan.locator(".tp-x").tap();
   assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
-  await pan.locator(".tp-more").tap();
+  await pan.locator(".tp-gr").tap();
+  await page.waitForTimeout(350);
   await pan.locator(".tp-r button").nth(2).tap();
   await pan.locator(".tp-go").tap();
   await page.waitForTimeout(600);
