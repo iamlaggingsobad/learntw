@@ -72,8 +72,12 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   /* zooming out swaps tags for round markers, then names only your stations and changes */
   await page.tap("#tmap .mm-ctl [data-z='-1']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
-  await page.tap("#tmap .mm-ctl [data-z='-1']");
-  assert.equal(await page.getAttribute("#tmap", "data-mode"), "far");
+  /* the map now fills the phone, so the whole city has room for round markers: zooming out stops there, still in Taipei */
+  for (let i = 0; i < 4; i++) {
+    await page.tap("#tmap .mm-ctl [data-z='-1']");
+  }
+  assert.equal(await page.evaluate(() => Math.abs(tm.view.w - maxW()) < 1 && !tm.tw), true, "out as far as the city goes, no jump to Taiwan");
+  assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tag");
   await page.tap("#tmap .mm-ctl [data-z='0']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
   await page.tap("#trlup");
