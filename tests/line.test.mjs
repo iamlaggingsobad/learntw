@@ -217,3 +217,15 @@ test("import: fields, a free line picked (lessons shown as its stations), then t
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("trickiest words use the app's sans fonts, not the old serif", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, prog: { m: { h: { 0: { b: 1, d: 0, s: 3, r: 1, w: 2, t: 1 } } } }, local: { si: "0", ob: "1", mode: "h" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(400);
+  const f = (s) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).fontFamily, s);
+  assert.match(await f("#dw .tw-h"), /^"?Noto Sans TC/);
+  assert.match(await f("#dw .tw-e"), /^"?Source Sans 3/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

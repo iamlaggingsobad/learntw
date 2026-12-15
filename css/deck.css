@@ -69,7 +69,7 @@
 .trk-m .i{width:16px;height:16px;transform:rotate(90deg);transition:transform .34s var(--ease)}
 .trk-m[aria-expanded="true"] .i{transform:rotate(-90deg)}
 .tw{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule2)}
-.tw-h{font-size:20px;line-height:1.75;flex:none}
+.tw-h{font-family:var(--tc);font-size:20px;line-height:1.75;flex:none}
 .tw-h rt{font-size:10.5px}
 .tw-e{flex:1;min-width:0;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tw-c{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--ln-tx);white-space:nowrap}
