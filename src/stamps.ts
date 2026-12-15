@@ -549,12 +549,7 @@ function paintBookEmpty(ds: Deck[]) {
     }
   };
 }
-$("calt").onclick = (e) => {
-  /* a tap on the side already showing changes nothing (a click from code has the button itself as target) */
-  const s = (e.target as Element).closest("#calt>span");
-  if (s && (s === $("calt").lastElementChild) === !!cal.exp) {
-    return;
-  }
+$("calt").onclick = () => {
   const el = $("hm");
   const n = new Date();
   if (cal.exp) {

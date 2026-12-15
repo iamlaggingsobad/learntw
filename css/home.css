@@ -283,12 +283,11 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* this week: a station board (light on light, dark on dark) with four numbers and a departure row per day; All stats
    opens the month as a printed timetable under it and the board's first two numbers become the month's */
 .td-wk .tc-h h2 .zh{font-family:var(--tc);margin-right:2px}
-/* Week | Month: a small two-way switch, the side showing raised like a card */
-.cal-sw{display:flex;flex:none;gap:0;min-height:0;padding:2px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
-.cal-sw:hover{border-color:var(--rule)}
-.cal-sw>span{padding:6px 11px;border-radius:8px;font-size:13px;font-weight:600;line-height:1.3;color:var(--mut);white-space:nowrap;transition:background .2s,color .2s}
-.cal-sw .zh{font-family:var(--tc)}
-.td-wk:not(.x) .cal-sw>span:first-child,.td-wk.x .cal-sw>span:last-child{background:var(--card);color:var(--tx);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.12)}
+/* Week / Month: one button that names the view it opens, character first with small English */
+.cal-sw{display:flex;flex:none;align-items:baseline;gap:5px;min-height:36px;padding:6px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--tx)}
+.cal-sw .zh{font:700 15px/1.2 var(--tc)}
+.cal-sw small{font-size:12px;font-weight:600;color:var(--mut)}
+.cal-t .zh,.cal-m .zh{font-family:var(--tc)}
 .td-ws{--bk:color-mix(in srgb,var(--gold) 9%,var(--paper));--ba:var(--gold);margin:6px 0 10px;padding:12px 12px 6px;border:1px solid color-mix(in srgb,var(--gold) 22%,var(--rule));border-radius:12px;background:var(--bk)}
 .bst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ws{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
@@ -487,8 +486,8 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .cal-td{font-size:13px;padding:6px 10px;color:var(--ln-tx);border-color:var(--ac);flex:none}
 .cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .cal-w{margin-top:8px;border-top:2px solid var(--tx);border-bottom:1px solid var(--tx)}
-.cal-w>span{display:flex;flex-direction:column;align-items:center;padding:4px 0 5px;font-size:11px;font-weight:600;line-height:1.2;color:var(--mut)}
-.cal-w .zh{font-family:var(--tc)}
+.cal-w>span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 0 5px;font-size:10.5px;font-weight:600;line-height:1.25;color:var(--mut)}
+.cal-w .zh{font:600 13px/1.25 var(--tc);color:var(--tx)}
 .cal-g{border-bottom:2px solid var(--tx)}
 .cal-g .cd:nth-last-child(-n+7){border-bottom:0}
 .cal-s{font-size:14px;color:var(--mut);text-align:center;margin-top:10px;line-height:1.5;min-height:2.6em}

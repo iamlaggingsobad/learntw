@@ -3,6 +3,7 @@
 /* ---------- activity calendar: month view, with a whole-year view ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const ZM = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const dkey = (y: number, mo: number, d: number) => y + "-" + pad2(mo + 1) + "-" + pad2(d);
 /** the calendar's state: year, month, v the view ("m" month, "y" year), sel the day tapped, exp opened out to the
@@ -24,6 +25,8 @@ function calLabel() {
   const t = $("calt");
   t.setAttribute("aria-expanded", x);
   t.setAttribute("aria-label", x ? "Back to this week" : "Show the whole month");
+  /* one button that names where it goes, character first: 月 Month on the week, 週 Week on the month */
+  t.innerHTML = x ? '<span class="zh">週</span><small>Week</small>' : '<span class="zh">月</span><small>Month</small>';
   $("hm").classList.toggle("collapsed", !x);
   $("tdwk").classList.toggle("x", x);
   paintBoard();
@@ -154,7 +157,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   const tt = document.createElement("button");
   tt.type = "button";
   tt.className = "cal-t";
-  tt.textContent = cal.v === "y" ? String(cal.y) : MONTHS[cal.m] + " " + cal.y;
+  tt.innerHTML = cal.v === "y" ? '<span class="zh">' + cal.y + "年</span> " + cal.y : '<span class="zh">' + ZM[cal.m] + "</span> " + MONTHS[cal.m] + " " + cal.y;
   tt.title = cal.v === "y" ? "Back to the month" : "Show the whole year";
   tt.onclick = () => {
     cal.v = cal.v === "y" ? "m" : "y";
@@ -195,7 +198,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
       b.className = "cal-m" + (cal.y === now.getFullYear() && q === now.getMonth() ? " cur" : "");
       b.setAttribute("aria-label", MONTHS[q] + " " + cal.y);
       const t = document.createElement("b");
-      t.textContent = MONTHS[q].slice(0, 3);
+      t.innerHTML = '<span class="zh">' + ZM[q] + "</span> " + MONTHS[q].slice(0, 3);
       const mg = document.createElement("div");
       mg.className = "mg";
       let h = "";
