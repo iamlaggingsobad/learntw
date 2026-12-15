@@ -104,8 +104,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* Today's ride ticket (canvas Today C): the line and where it's headed on a band; from the last station to the next;
    the lesson and its words; a stub past the perforation with the code and the minutes; Depart under it like the gate */
 .tk{position:relative;border:1px solid var(--rule);border-radius:14px;background:var(--card);box-shadow:var(--sh);overflow:hidden;animation:rise .42s var(--ease) both}
-.tk-t{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 12px;background:var(--ln);color:var(--on-ln);font-size:12.5px;white-space:nowrap}
-.tk-t .td-sq{width:18px;height:18px;border-radius:5px;background:var(--on-ln);color:var(--ln);font-size:10px}
+/* the ticket's top band takes the button colour, like Depart at its foot, so both ends match in dark mode too
+   (--ln is brighter in dark mode for lines on paper; --bt keeps the official line colour) */
+.tk-t{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 12px;background:var(--bt);color:var(--on-bt);font-size:12.5px;white-space:nowrap}
+.tk-t .td-sq{width:18px;height:18px;border-radius:5px;background:var(--on-bt);color:var(--bt);font-size:10px}
 .tk-t b{font:700 13px/1 var(--tc)}
 .tk-t [lang]{font-family:var(--tc)}
 .tk-to2{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.92}
@@ -115,7 +117,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 #ticket::before,#ticket::after{content:"";position:absolute;z-index:2;right:calc(var(--sw) - 10px);width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box;pointer-events:none}
 #ticket::before{top:-10px}
 #ticket::after{bottom:-10px}
-.tk-kd{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px;border-left:2px dashed var(--paper);background:var(--ln);color:var(--on-ln);font-size:11px;line-height:1.15;letter-spacing:.04em;text-align:center}
+.tk-kd{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px;border-left:2px dashed var(--paper);background:var(--bt);color:var(--on-bt);font-size:11px;line-height:1.15;letter-spacing:.04em;text-align:center}
 .tk-kd [lang]{display:block;font-family:var(--tc);letter-spacing:0}
 .tk-a{min-width:0;padding:10px 12px 10px 14px;container-type:inline-size}
 .tk-fr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:6px}
