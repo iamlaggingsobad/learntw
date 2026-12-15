@@ -148,8 +148,9 @@ test("a deploy between releases (same version, new build) is found by itself: Up
     assert.match(await page.innerText("#updc"), /新版\s*Update ready\s*Tap to reload/);
     /* it fits the sidebar: its title is the card's own 14px, not the sidebar name's 22px (2026-12-15 bug) */
     assert.deepEqual(await page.evaluate(() => {
-      const c = $("updc").getBoundingClientRect(), t = document.querySelector(".tb-brand").getBoundingClientRect();
-      return [getComputedStyle(document.querySelector("#updc b")).fontSize, c.right <= t.right + 1, $("updc").scrollWidth <= $("updc").clientWidth + 1];
+      // layout sizes, not the box on screen: the card arrives with a stamp's little bounce
+      const c = $("updc"), t = document.querySelector(".tb-brand");
+      return [getComputedStyle(document.querySelector("#updc b")).fontSize, c.offsetWidth <= t.clientWidth + 1, c.scrollWidth <= c.clientWidth + 1];
     }), ["14px", true, true]);
     assert.equal(await page.isHidden("#updr"), true, "on a computer Settings doesn't show it again: the sidebar has it");
     await page.click("#updc");
