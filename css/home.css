@@ -34,15 +34,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph>.ib:first-child{margin-left:-10px}
 .tdh{gap:8px;margin-bottom:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:2px;border-image:none}
 .tdh-b{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
-/* the logo with a small "LearnTW | 學台灣" under it, as wide as the logo (H2): the words sit at its two ends, a hairline
-   between them */
-.tdh .tdh-t{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:3px;width:100px;-webkit-line-clamp:unset;overflow:visible}
-.tdh-lg{display:block;width:100px;height:32px;margin-left:-2px}
-.tdh-n{display:flex;align-items:center;justify-content:space-between;font:700 11px/1 var(--sans);letter-spacing:.04em;color:var(--mut)}
-.tdh-n i{width:1px;height:10px;background:var(--rule)}
-.tdh-n span{font:900 11px/1 var(--tc);letter-spacing:.1em;margin-right:-.1em;color:var(--ink)}
-.tdh-d{display:none}
-.tdh-d .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:6px;letter-spacing:0}
+/* phone: "Today 今日" like every other tab; the logo lives at the top of Settings (and on the loading screen) */
+.tdh{min-height:52px}
+.tdh .tdh-t{flex:none;display:block;width:auto;-webkit-line-clamp:unset;overflow:visible;white-space:nowrap}
+.tdh-t .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:6px;letter-spacing:0}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
 /* the version chip shows only when an update is ready (the version itself is in Settings, Help and about) */
 .tdh-b .ver{display:none}
@@ -332,12 +327,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 #today:empty{display:none}
 
 @media (min-width:1024px){
-  /* D2: the same 60px header row as every screen, a hairline under it; Today 今日 in place of the logo, which is in the
-     sidebar */
+  /* D2: the same 60px header row as every screen, a hairline under it */
   .tdh{min-height:60px;padding:0;margin-bottom:16px;border-bottom:1px solid var(--rule)}
-  .tdh .tdh-t{display:block;width:auto;font:700 24px/1.1 var(--sans);letter-spacing:-.01em}
-  .tdh-lg,.tdh-n{display:none}
-  .tdh-d{display:inline}
+  .tdh .tdh-t{font:700 24px/1.1 var(--sans);letter-spacing:-.01em}
   /* two columns (canvas MT5-PC-Today D2): the ride on a 560px left (line, ticket, Coming up, the word of the day); the
      map, the week and side trips on the right */
   .td{display:grid;grid-template-columns:560px minmax(0,1fr);gap:32px;max-width:none;align-items:start}

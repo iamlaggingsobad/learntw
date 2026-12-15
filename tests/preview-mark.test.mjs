@@ -37,10 +37,10 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.equal(m.title, "LearnTW Next");
   assert.equal(m.iosTitle, "LearnTW Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
-  assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the logo in the Today header");
-  /* beside the logo, clear of the streak and the buttons on the right */
-  const [lg, ch, rt] = await page.evaluate(() => [".tdh-lg", ".tdh-b .pvchip", ".tdh-s"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
-  assert.ok(ch.left >= lg.right && ch.right <= rt.left, "the chip sits between the logo and the streak: " + JSON.stringify([lg, ch, rt]));
+  assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the title in the Today header");
+  /* beside the title, clear of the streak and the buttons on the right */
+  const [lg, ch, rt] = await page.evaluate(() => [".tdh-t", ".tdh-b .pvchip", ".tdh-s"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
+  assert.ok(ch.left >= lg.right && ch.right <= rt.left, "the chip sits between the title and the streak: " + JSON.stringify([lg, ch, rt]));
   assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.ok(await page.isVisible(".tb-brand .pvchip"), "on PC a 試營運 Next chip sits by the logo in the sidebar");

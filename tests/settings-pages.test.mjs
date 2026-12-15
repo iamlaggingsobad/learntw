@@ -29,9 +29,11 @@ const PAGES = {
 test("the first page, then every group's page one tap away, each setting visible there; back and Esc step back", async () => {
   const { page, context, errors } = await openApp(app, { device: "android" });
   await seed(page, { cards, local: { ob: "1", nwcap: "10" } });
+  assert.match(await page.innerText(".tdh-t"), /^Today\s*今日$/, "Today 今日 heads Today on a phone, like the other tabs");
   await page.tap("#tbset");
   await page.waitForTimeout(400);
   assert.equal(await page.textContent("#sett"), "Settings");
+  assert.equal(await page.isVisible(".sbr .logo-s"), true, "the logo and 學台灣 | LearnTW sit at the top of Settings");
   assert.equal(await page.isVisible("#setbk"), false, "no back button on the first page");
   assert.equal(await page.isVisible("#sacc"), true, "the account card is on top");
   assert.match(await page.textContent("#sum-plan"), /Smart schedule · 10 new words a day/);
