@@ -244,7 +244,16 @@ async function fetchKeep(c: Cache, u: string, on?: (n: number) => void): Promise
 }
 
 /* a book from the site: whatever the browser already downloaded in the background, the rest here, file by file */
-async function siteFetch(f: GhFile, on?: (n: number, tot: number) => void): Promise<ArrayBuffer> {
+async function siteFetch(f: GhFile, onAny?: (n: number, tot: number) => void): Promise<ArrayBuffer> {
+  /* the bar only moves forward: reading back the parts the browser already downloaded counts up again from 0, which
+     showed as a full bar starting over (2026-12-15) */
+  let hi = 0;
+  const on = onAny && ((n: number, tot: number) => {
+    if (n >= hi) {
+      hi = n;
+      onAny(n, tot);
+    }
+  });
   const urls = deckUrls(f);
   const c = await caches.open(DL);
   const reg = await bgStart(f);
