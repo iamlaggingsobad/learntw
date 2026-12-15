@@ -74,6 +74,11 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   /* zooming out drops the English names (tags stay), then swaps tags for round markers and names only your lessons */
   await page.tap("#tmap .mm-ctl [data-z='-1']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
+  /* on a phone, zoomed out, a name that would sit on another name waits for a closer zoom */
+  assert.equal(await page.evaluate(() => {
+    const r = [...document.querySelectorAll("#tmap .mm-z")].map(t => t.getBoundingClientRect()).map(b => [b.left, b.top + b.height * .15, b.right, b.bottom - b.height * .15]);
+    return r.some((a, i) => r.some((b, j) => j > i && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]));
+  }), false, "no names on top of each other");
   /* the map now fills the phone, so the whole city has room for round markers: zooming out stops there, still in Taipei */
   for (let i = 0; i < 4; i++) {
     await page.tap("#tmap .mm-ctl [data-z='-1']");

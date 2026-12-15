@@ -138,13 +138,15 @@ const tagW = (c: string) => MM_TW + Math.max(0, tagParts(c)[1].length - 2) * 4.5
    stay readable on screen across its range of zoom */
 type MMMode = "tag" | "mini" | "far";
 const MM_FZ: Record<MMMode, number> = { tag: 1.15, mini: 1.6, far: 2.4 };
+/** names a little smaller on a phone when zoomed out, where close stations crowd (2026-12-15); 1 on a big screen */
+let mmNameK = 1;
 const MM_SIDES = ["e", "w", "n", "s", "ne", "nw", "se", "sw", "ne2", "nw2", "se2", "sw2"];
 
 /** a name's box beside its station: [x, y, w, h, anchor]; "2" sides sit further out */
 function labelBox(sid: string, side: string, en: boolean, fz: number, ext: [number, number]): [number, number, number, number, string] {
   const v = tm.net.st[sid];
   const [x, y] = mmP(v.x, v.y);
-  const fzh = 13 * fz;
+  const fzh = 13 * fz * mmNameK;
   const fen = 8.5 * fz;
   const w = Math.max(mmTextW(v.zh, fzh), en ? mmTextW(v.en, fen) : 0);
   const h = fzh + (en ? fen + 2 : 0);
@@ -324,6 +326,10 @@ function hereSt() {
     alone, with its stations (Where you are on Today) */
 function mapSvg(mode: MMMode, only = -1) {
   const fz = MM_FZ[mode];
+  /* on a phone, zoomed out and one step in, names shrink a little and any that would still sit on another name or
+     station drop out (picked 2026-12-15, option C); a big screen has the room, so it keeps them all */
+  const thin = mode !== "tag" && !matchMedia("(min-width:1024px)").matches;
+  mmNameK = thin ? (mode === "far" ? .86 : .85) : 1;
   const sel = tm.selLine;
   const dim = sel >= 0;
   const here = hereSt();
@@ -410,8 +416,29 @@ function mapSvg(mode: MMMode, only = -1) {
   }
   const ms = 18 * fz;
   marks.forEach(([x, y]) => avoid.push([x - ms / 2 - 2, y - ms / 2 - 2, ms + 4, ms + 4]));
-  const sides = placeLabels(which, en, fz, ext, avoid, net.id + "|" + mode + "|" + sel + "|" + only + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
+  const sides = placeLabels(which, en, fz, ext, avoid, mmNameK + "|" + net.id + "|" + mode + "|" + sel + "|" + only + "|" + here + "|" + [...tm.lines.values()].map(l => l.li + ":" + l.les.length).join());
   const named = new Set(which);
+  if (thin) {
+    /* first come, first named: where you are, then your line now, then your other lessons; a name that would sit on
+       a name already kept, or on another station, waits for a closer zoom */
+    const rank = (sid: string) => sid === here ? 0 : linesAt(sid).includes(tm.cur) ? 1 : 2;
+    const kept: number[][] = [];
+    const over = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    const dots = Object.keys(net.st).filter(keep).map(o => {
+      const [ox, oy] = mmP(net.st[o].x, net.st[o].y);
+      const [ew, eh] = ext[o];
+      return [o, ox - ew, oy - eh, 2 * ew, 2 * eh] as [string, number, number, number, number];
+    });
+    for (const sid of [...which].sort((a, b) => rank(a) - rank(b))) {
+      const [bx, by, w, h] = labelBox(sid, sides[sid], en, fz, ext[sid]);
+      const bb = [bx - 2, by - 2, w + 4, h + 4];
+      if (kept.some(k => over(bb, k)) || dots.some(d => d[0] !== sid && over([bx, by, w, h], d.slice(1) as number[]))) {
+        named.delete(sid);
+      } else {
+        kept.push(bb);
+      }
+    }
+  }
   for (const sid of Object.keys(net.st)) {
     if (!keep(sid)) {
       continue;
@@ -487,7 +514,7 @@ function mapSvg(mode: MMMode, only = -1) {
     }
     if (named.has(sid)) {
       const [bx, by, w, , anc] = labelBox(sid, sides[sid], en, fz, ext[sid]);
-      const fzh = 13 * fz;
+      const fzh = 13 * fz * mmNameK;
       const zx = anc === "start" ? bx : anc === "end" ? bx + w : bx + w / 2;
       o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${mmEsc(v.zh)}</text>`);
       if (en) {
