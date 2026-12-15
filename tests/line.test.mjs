@@ -302,3 +302,35 @@ test("trickiest words use the app's sans fonts, not the old serif", async () => 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/* a long list of missed words stops after a few rows with Show all, also when it was painted behind the computer's switch */
+async function trkCap(device, open) {
+  const { page, context, errors } = await openApp(app, { device });
+  const h = {};
+  for (let i = 0; i < 24; i++) {
+    h[i] = { b: 1, d: 0, s: 3, r: 1, w: 30 - i, t: 1 };
+  }
+  await seed(page, { cards, prog: { m: { h } }, local: { si: "0", ob: "1", mode: "h" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(500);
+  if (open) {
+    await page.click("#lswb");
+    await page.waitForTimeout(600);
+  }
+  const shown = () => page.evaluate(() => {
+    const l = document.querySelector("#dw .trk-l"), t = l.getBoundingClientRect();
+    return [...l.children].filter((r) => { const b = r.getBoundingClientRect(); return b.height && b.top < t.bottom - 4; }).length;
+  });
+  const n = device === "desktop" ? 10 : 5;
+  assert.ok((await shown()) <= n + 1, "only about " + n + " rows before Show all");
+  assert.ok((await shown()) >= n, n + " rows show");
+  assert.match(await page.textContent("#dw .trk-m"), /Show all 24/);
+  await page.click("#dw .trk-m");
+  await page.waitForTimeout(600);
+  assert.ok((await shown()) > n, "Show all shows more");
+  assert.match(await page.textContent("#dw .trk-m"), /Show fewer/);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+test("a computer's trickiest words stop at ten with Show all", () => trkCap("desktop", true));
+test("a phone's trickiest words stop at five with Show all", () => trkCap("android", false));

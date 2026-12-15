@@ -61,6 +61,7 @@
 .trk{margin-top:0}
 .trk .lbl{margin-bottom:2px}
 .trk-l{position:relative;max-height:var(--cap,999px);overflow:hidden;transition:max-height .42s var(--ease)}
+.trk-l.has-more:not(.all):not([style*="--cap"]) .tw:nth-child(n+6){display:none}
 .trk-l.has-more:not(.all){-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .trk-l.all{max-height:min(var(--full,999px),340px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
 .trk-l.all::-webkit-scrollbar{width:6px}
@@ -197,6 +198,8 @@
 .rd-r .step .ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--ln-soft);color:var(--ln-tx)}
 .rdgo{margin-top:6px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
 @media (min-width:1024px){
+  .trk-l.has-more:not(.all):not([style*="--cap"]) .tw:nth-child(n+6):nth-child(-n+10){display:flex}
+  .trk-l.all{max-height:min(var(--full,999px),640px)}
   /* P2 on a computer (2026-12-16): the whole route across the top in the phone's look, turned on its side; then the
      ticket beside one card that switches between this line's numbers and its trickiest words; side trips in one row */
   .lnb{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"rt rt" "tk sx" "cp sx" "tr tr";gap:16px;max-width:none;align-items:start}

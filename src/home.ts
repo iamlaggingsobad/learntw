@@ -936,6 +936,9 @@ function renderDeck() {
 /* a computer's numbers card: This line or Trickiest, one at a time (a phone shows both) */
 function sxTab(tw: boolean) {
   $("lsxw").classList.toggle("tw", tw);
+  if (tw) {
+    trkFit();
+  }
   ([["lswa", !tw], ["lswb", tw]] as const).forEach(([id, on]) => {
     const b = $(id);
     b.setAttribute("aria-selected", String(on));
@@ -960,32 +963,45 @@ function paintTrk(n: number) {
   if (!l) {
     return;
   }
-  const rows = [...l.children] as HTMLElement[];
-  requestAnimationFrame(() => {
-    const cap = rows.slice(0, 5).reduce((a, r) => a + r.offsetHeight, 0) || 9999;
-    l.style.setProperty("--cap", cap + "px");
-    l.style.setProperty("--full", l.scrollHeight + "px");
-    if (n <= 5) {
-      return;
+  l.classList.toggle("has-more", n > trkN());
+  requestAnimationFrame(trkFit);
+  if (n <= trkN()) {
+    return;
+  }
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "ob trk-m";
+  b.setAttribute("aria-expanded", "false");
+  const lab = (o: boolean) => b.innerHTML = "<span>" + (o ? "Show fewer" : "Show all " + n) + "</span>" + ic("chev");
+  lab(false);
+  b.onclick = () => {
+    const o = !l.classList.contains("all");
+    l.classList.toggle("all", o);
+    b.setAttribute("aria-expanded", o);
+    lab(o);
+    if (!o) {
+      l.scrollTop = 0;
     }
-    l.classList.add("has-more");
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "ob trk-m";
-    b.setAttribute("aria-expanded", "false");
-    const lab = (o: boolean) => b.innerHTML = "<span>" + (o ? "Show fewer" : "Show all " + n) + "</span>" + ic("chev");
-    lab(false);
-    b.onclick = () => {
-      const o = !l.classList.contains("all");
-      l.classList.toggle("all", o);
-      b.setAttribute("aria-expanded", o);
-      lab(o);
-      if (!o) {
-        l.scrollTop = 0;
-      }
-    };
-    l.after(b);
-  });
+  };
+  l.after(b);
+}
+/* rows shown before "Show all": 5 on a phone, 10 on a computer, where the card sits beside the ticket */
+function trkN() {
+  return matchMedia("(min-width:1024px)").matches ? 10 : 5;
+}
+/* the list's height for those rows (and all of them), measured while it shows: on a computer it can be behind the
+   Trickiest switch when painted, so the switch measures it again (2026-12-16: it ran the whole length before) */
+function trkFit() {
+  const l = document.querySelector<HTMLElement>("#dw .trk-l");
+  if (!l) {
+    return;
+  }
+  const cap = ([...l.children] as HTMLElement[]).slice(0, trkN()).reduce((a, r) => a + r.offsetHeight, 0);
+  if (!cap) {
+    return;
+  }
+  l.style.setProperty("--cap", cap + "px");
+  l.style.setProperty("--full", l.scrollHeight + "px");
 }
 
 /* where the next new word comes from. If the lessons picked on that book have none left, the next lesson that has some
