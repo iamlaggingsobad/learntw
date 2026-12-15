@@ -171,9 +171,9 @@ test("Trip on a computer: opening a station's card keeps the map and header in p
   await page.waitForTimeout(400);
   const where = () => page.evaluate(() => {
     const y = (id) => document.querySelector(id).getBoundingClientRect();
-    // what each part of the grid takes, for the message when the card adds height
-    const parts = [...document.querySelectorAll("#trw, #trw > *")].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return `${e.id || e.className}:${c.display} ${Math.round(r.top)}+${Math.round(r.height)} mh=${c.maxHeight} rows=${c.gridTemplateRows} area=${c.gridRowStart}/${c.gridColumnStart}`; }).join("; ") + `; vh=${innerHeight} vw=${innerWidth}`;
-    return { map: y("#tmap").top + scrollY, hd: y("#trip header").bottom + scrollY, trw: y("#trw").height, mapH: y("#tmap").height, doc: document.documentElement.scrollHeight, parts };
+    // the grid's one row (the box itself can be stretched taller by the page around it)
+    const grid = () => parseFloat(getComputedStyle($("trw")).gridTemplateRows);
+    return { map: y("#tmap").top + scrollY, hd: y("#trip header").bottom + scrollY, trw: grid(), mapH: y("#tmap").height, pan: y("#tpan").bottom - y("#tmap").bottom, doc: document.documentElement.scrollHeight };
   });
   const a = await where();
   // a station with a lesson (the tallest card), then one with none
@@ -184,7 +184,8 @@ test("Trip on a computer: opening a station's card keeps the map and header in p
     const b = await where();
     assert.equal(b.map, a.map, sid + ": the map stays where it was");
     assert.ok(b.map >= b.hd, sid + ": the map stays under the header");
-    assert.ok(b.trw <= b.mapH + 1, `${sid}: the card adds no height under the map (${b.trw} vs ${b.mapH}) ${b.parts}`);
+    assert.ok(b.trw <= b.mapH + 1, `${sid}: the card adds no height under the map (${b.trw} vs ${b.mapH})`);
+    assert.ok(b.pan <= 1, `${sid}: the card ends by the map's bottom (${b.pan})`);
     assert.ok(b.doc <= a.doc, sid + ": the page grows no taller");
     await page.locator("#tpan .tp-x").click();
   }
