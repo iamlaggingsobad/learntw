@@ -254,7 +254,13 @@ test("Trip map: picking a line fits all of it, end to end, in the middle of the 
         const bot = trlDock() && t > 120 && t < box.height ? t : box.height;
         const xs = pts.map((p) => p[0]);
         const ys = pts.map((p) => p[1]);
-        return { l: Math.min(...xs), r: box.width - Math.max(...xs), t: Math.min(...ys), b: bot - Math.max(...ys), whole: v.w >= maxW() - 1 };
+        // the room the switch and the buttons leave: a strip off the top, and one off the right or the foot
+        const sw = document.querySelector("#tmap .mm-sw").getBoundingClientRect();
+        const zm = document.querySelector("#tmap .mm-zm").getBoundingClientRect();
+        const top = Math.max(0, sw.bottom - box.top - 44 + 8);
+        const cr = Math.max(0, box.right - zm.left - 44 + 8);
+        const cb = Math.max(0, bot - (zm.top - box.top) - 44 + 8);
+        return { l: Math.min(...xs), r: box.width - Math.max(...xs), t: Math.min(...ys), b: bot - Math.max(...ys), top, cr, cb, whole: v.w >= maxW() - 1 };
       }, li);
       const tag = `${device}, line ${li}: ${JSON.stringify(r)}`;
       if (r.whole) {
@@ -262,10 +268,13 @@ test("Trip map: picking a line fits all of it, end to end, in the middle of the 
         assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 0, "every station in view, " + tag);
         continue;
       }
-      assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 30, "every station in view with room round it, " + tag);
-      // centred: the same room left and right, and above and below
-      assert.ok(Math.abs(r.l - r.r) < 4 && Math.abs(r.t - r.b) < 4, "in the middle, " + tag);
-      assert.ok(Math.min(r.l + r.r, r.t + r.b) <= 2 * 44 + 4 || await page.evaluate(() => tm.view.w <= $("tmap").clientWidth / mmK() + 1), "as big as fits (or as close as the map goes), " + tag);
+      // clear of the switch (a strip off the top) and the buttons (a strip off the right, or off the foot), room round it
+      const [cr, cb] = Math.abs(r.l - (r.r - r.cr)) < 4 ? [r.cr, 0] : [0, r.cb];
+      const room = [r.l, r.r - cr, r.t - r.top, r.b - cb];
+      assert.ok(Math.min(...room) >= 30, "every station in view, clear of the switch and buttons, with room round it, " + tag);
+      // centred in that room: the same room left and right, and above and below
+      assert.ok(Math.abs(room[0] - room[1]) < 4 && Math.abs(room[2] - room[3]) < 4, "in the middle, " + tag);
+      assert.ok(Math.min(room[0] + room[1], room[2] + room[3]) <= 2 * 44 + 4 || await page.evaluate(() => tm.view.w <= $("tmap").clientWidth / mmK() + 1), "as big as fits (or as close as the map goes), " + tag);
     }
     assert.deepEqual(errors, []);
     await context.close();

@@ -179,9 +179,10 @@
 .tpan>.grip{display:none}
 .tp-ls{list-style:none;margin:10px 0 0;padding:0}
 /* the head (name, stamped, Depart) stays put; only the stations scroll (2026-12-15) */
-.tpan:has(>.tp-ls){display:flex;flex-direction:column}
-.tpan:has(>.tp-ls)>*{flex:none}
-.tpan:has(>.tp-ls)>.tp-ls{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+/* (not while short on a phone: there the card itself cuts off below Depart) */
+.tpan:has(>.tp-ls):not(.pk){display:flex;flex-direction:column}
+.tpan:has(>.tp-ls):not(.pk)>*{flex:none}
+.tpan:has(>.tp-ls):not(.pk)>.tp-ls{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 /* rows touch, so the line runs on unbroken from tag to tag (li's 3px margin left a gap) */
 .tp-r{margin:0}
 .tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
