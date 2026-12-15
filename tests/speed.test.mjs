@@ -1,0 +1,148 @@
+/* Speed check: on a phone-sized Chromium with its CPU slowed to a low-end phone's (4×), dragging and zooming the metro
+   map keeps its frames short, and Settings opens soon after the tap, from Today and from Trip (the map behind it).
+   Fails when a change makes one of them slower than its limit, so new features can't quietly add lag. Each run prints
+   its numbers (look for "speed:" in the log). Chromium only: the CPU slow-down is Chromium's (DevTools protocol). */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER } from "./helpers/app.mjs";
+
+/* limits, in ms at 4× slower CPU. First set with room over the first CI runs' numbers; tighten as the code gets faster */
+const LIMIT = {
+  pan: 120, // 95th percentile of the frame gaps while a finger drags the map
+  zoom: 140, // the same while the wheel and the + / − buttons zoom it
+  settings: 450, // the median time from the tap on the Settings tab to the sheet's first frame
+};
+const RATE = 4;
+
+let app, cards;
+before(async () => {
+  app = await serveApp();
+  cards = await fixture("cards.json");
+});
+after(async () => {
+  await closeBrowser();
+  await app.close();
+});
+
+const skip = BROWSER !== "chromium" && "the CPU slow-down is Chromium's";
+
+async function phone() {
+  const o = await openApp(app, { device: "android" });
+  await seed(o.page, { cards, local: { si: "0", ob: "1", stampsInit: "1", lastDeck: "d1" } });
+  const cdp = await o.context.newCDPSession(o.page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE });
+  return o;
+}
+
+/* records the gaps between frames until stopped; returns them, the first left out */
+const startFrames = (page) => page.evaluate(() => {
+  const w = window;
+  w.__fr = [];
+  w.__on = true;
+  let last = performance.now();
+  const tick = (t) => {
+    w.__fr.push(t - last);
+    last = t;
+    if (w.__on) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+const stopFrames = (page) => page.evaluate(() => {
+  window.__on = false;
+  return window.__fr.slice(1);
+});
+const pct = (xs, p) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * p))] || 0;
+};
+const round = (x) => Math.round(x);
+
+async function openTrip(page) {
+  await page.evaluate(() => trip());
+  await page.waitForSelector("#tmap[data-mode]");
+  await page.waitForTimeout(600);
+  const b = await page.locator("#tmap > svg").boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+test("speed: dragging and zooming the metro map keep its frames short", { skip }, async () => {
+  const { page, context, errors } = await phone();
+  const c = await openTrip(page);
+  /* drag: there and back, twice, in small steps like a finger */
+  await startFrames(page);
+  await page.mouse.move(c.x - 100, c.y - 60);
+  await page.mouse.down();
+  for (let i = 0; i < 2; i++) {
+    await page.mouse.move(c.x + 100, c.y + 60, { steps: 30 });
+    await page.mouse.move(c.x - 100, c.y - 60, { steps: 30 });
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const pan = await stopFrames(page);
+  /* zoom: the wheel in and out across the modes (tags, round markers, names only), then the buttons */
+  await startFrames(page);
+  await page.mouse.move(c.x, c.y);
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.wheel(0, 120);
+  }
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.wheel(0, -120);
+  }
+  for (const z of ["-1", "-1", "1", "1"]) {
+    await page.tap(`#tmap .mm-ctl [data-z='${z}']`);
+  }
+  await page.waitForTimeout(300);
+  const zoom = await stopFrames(page);
+  const r = { pan95: pct(pan, .95), panMax: Math.max(...pan), zoom95: pct(zoom, .95), zoomMax: Math.max(...zoom), frames: pan.length + zoom.length };
+  console.log(`speed: map at ${RATE}× slower CPU: drag p95 ${round(r.pan95)} ms (worst ${round(r.panMax)}), zoom p95 ${round(r.zoom95)} ms (worst ${round(r.zoomMax)}), ${r.frames} frames`);
+  assert.ok(pan.length > 10 && zoom.length > 10, "frames were recorded");
+  assert.ok(r.pan95 <= LIMIT.pan, `dragging the map: 95% of frames within ${LIMIT.pan} ms (was ${round(r.pan95)})`);
+  assert.ok(r.zoom95 <= LIMIT.zoom, `zooming the map: 95% of frames within ${LIMIT.zoom} ms (was ${round(r.zoom95)})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* from the tap's touch to the first frame that shows the sheet */
+async function settingsTime(page) {
+  await page.evaluate(() => {
+    const w = window;
+    w.__t0 = 0;
+    w.__t1 = new Promise((ok) => {
+      const s = document.getElementById("set");
+      new MutationObserver((_, o) => {
+        if (!s.classList.contains("hid")) {
+          o.disconnect();
+          requestAnimationFrame(() => requestAnimationFrame((t) => ok(t)));
+        }
+      }).observe(s, { attributes: true, attributeFilter: ["class"] });
+    });
+    document.addEventListener("pointerdown", () => w.__t0 = performance.now(), { capture: true, once: true });
+  });
+  await page.tap("#tbset");
+  const ms = await page.evaluate(async () => (await window.__t1) - window.__t0);
+  await page.tap("#setx");
+  await page.waitForSelector("#set.hid", { state: "attached" });
+  await page.waitForTimeout(150);
+  return ms;
+}
+
+test("speed: Settings opens on the first tap, soon, from Today and from Trip", { skip }, async () => {
+  const { page, context, errors } = await phone();
+  await page.waitForSelector("#today");
+  const today = [];
+  for (let i = 0; i < 5; i++) {
+    today.push(await settingsTime(page));
+  }
+  await openTrip(page);
+  const tripT = [];
+  for (let i = 0; i < 5; i++) {
+    tripT.push(await settingsTime(page));
+  }
+  const mt = pct(today, .5);
+  const mr = pct(tripT, .5);
+  console.log(`speed: Settings at ${RATE}× slower CPU: from Today ${round(mt)} ms, from Trip ${round(mr)} ms (median of 5; all ${[...today, ...tripT].map(round).join(", ")})`);
+  assert.ok(mt <= LIMIT.settings, `Settings from Today within ${LIMIT.settings} ms (was ${round(mt)})`);
+  assert.ok(mr <= LIMIT.settings, `Settings from Trip within ${LIMIT.settings} ms (was ${round(mr)})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
