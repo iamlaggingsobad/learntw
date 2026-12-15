@@ -376,3 +376,31 @@ test("a computer: pointing at or tabbing to a station shows its card with the le
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a computer: clicking a station pins its card through the redraw; pointing at others shows theirs; a click elsewhere closes it", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(500);
+  const st = page.locator("#lst .lm");
+  const tip = () => page.textContent("#lmtip .lmtip-t");
+  const shown = () => page.locator("#lmtip").isVisible();
+  const t2 = await st.nth(2).getAttribute("data-tt"), t4 = await st.nth(4).getAttribute("data-tt");
+  await st.nth(2).click();
+  await page.waitForTimeout(300);
+  await page.mouse.move(5, 5);
+  assert.equal(await shown(), true, "pinned after the click");
+  assert.equal(await tip(), t2);
+  await page.locator("#lst .lm").nth(4).hover();
+  assert.equal(await tip(), t4, "pointing at another shows its card");
+  await page.mouse.move(5, 5);
+  assert.equal(await tip(), t2, "back to the pinned one");
+  await page.click("#lrth");
+  assert.equal(await shown(), false, "a click elsewhere closes it");
+  await page.locator("#lst .lm").nth(2).click();
+  await page.waitForTimeout(300);
+  await page.mouse.move(5, 5);
+  assert.equal(await shown(), false, "a second click unpins it");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -656,6 +656,7 @@ function paintLessonStrip() {
     b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
     b.querySelector(".lm-c")!.textContent = sp ? sp.no : "";
     // a computer shows these on a card when the station is pointed at or tabbed to (L3, 2026-12-16)
+    b.dataset.g = g;
     b.dataset.tz = sp ? sp.zh : nm;
     b.dataset.te = sp ? sp.code + " · " + sp.en : "";
     b.dataset.tn = sp ? sp.no : "";
@@ -671,8 +672,10 @@ function paintLessonStrip() {
         return;
       }
       if (one && g === cur) {
+        lmPin = "";
         $("lqa").click();
       } else {
+        lmPin = g;
         pickLesson(g);
       }
       sfx("tick");
@@ -685,11 +688,22 @@ function paintLessonStrip() {
     if (c && el.scrollWidth > el.clientWidth) {
       el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
     }
+    // a clicked station keeps its card open through the redraw, while it's still the one picked
+    if (lmPin && !(one && cur === lmPin)) {
+      lmPin = "";
+    }
+    lmTip(lmPinned());
   });
 }
 
 /* L3 on a computer (2026-12-16): pointing at a station on the route, or tabbing to it, opens a small card under it with
-   its name, English, lesson and words. It stays inside the route card at both ends; long lesson names wrap */
+   its name, English, lesson and words. It stays inside the route card at both ends; long lesson names wrap.
+   Clicking (or tapping) a station also pins its card open until it's clicked again, something else is clicked, or
+   Escape; pointing at others meanwhile shows theirs, then the pinned one again */
+let lmPin = "";
+function lmPinned(): HTMLElement | null {
+  return lmPin ? $("lst").querySelector<HTMLElement>('.lm[data-g="' + CSS.escape(lmPin) + '"]') : null;
+}
 function lmTip(b: HTMLElement | null) {
   const t = $("lmtip");
   if (!b || !matchMedia("(min-width:1024px)").matches) {
@@ -722,20 +736,28 @@ function lmTip(b: HTMLElement | null) {
   const btn = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".lm");
   l.addEventListener("pointerover", e => {
     if ((e as PointerEvent).pointerType !== "touch") {
-      lmTip(btn(e));
+      lmTip(btn(e) || lmPinned());
     }
   });
-  l.addEventListener("pointerleave", () => lmTip(l.contains(document.activeElement) && document.activeElement!.matches(":focus-visible") ? document.activeElement as HTMLElement : null));
+  const rest = () => lmTip(l.contains(document.activeElement) && document.activeElement!.matches(":focus-visible") ? document.activeElement as HTMLElement : lmPinned());
+  l.addEventListener("pointerleave", rest);
   l.addEventListener("focusin", e => {
     const b = btn(e);
     if (b && b.matches(":focus-visible")) {
       lmTip(b);
     }
   });
-  l.addEventListener("focusout", () => lmTip(null));
-  l.addEventListener("scroll", () => lmTip(null), { passive: true });
+  l.addEventListener("focusout", () => lmTip(lmPinned()));
+  l.addEventListener("scroll", () => lmTip(lmPinned()), { passive: true });
   l.addEventListener("keydown", e => {
     if (e.key === "Escape") {
+      lmPin = "";
+      lmTip(null);
+    }
+  });
+  document.addEventListener("pointerdown", e => {
+    if (lmPin && !l.contains(e.target as Node)) {
+      lmPin = "";
       lmTip(null);
     }
   });
