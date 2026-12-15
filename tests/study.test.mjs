@@ -211,8 +211,8 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
 test("the Today ticket names the station and lesson its reviews come from, and what comes next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
   assert.equal(await page.innerText("#tkt"), "淡水", "one lesson due: its station");
-  assert.match(await page.innerText("#tkk"), /Review/);
-  assert.equal(await page.innerText("#tklk"), "Station");
+  assert.match(await page.textContent("#tkk"), /Review/);
+  assert.equal(await page.textContent("#tklk"), "Station");
   assert.equal(await page.innerText("#tkl"), "1 · Lesson 1");
   assert.equal(await page.innerText("#tks"), "7 to review");
   assert.equal(await page.textContent("#tkm"), "2min");
@@ -232,7 +232,7 @@ test("the Today ticket shows reviews of two stations as a round trip, two-sided 
   assert.equal(await page.isVisible("#tkkt"), true);
   assert.match(await page.innerText("#tkfr"), /淡水/);
   assert.equal(await page.innerText("#tkt"), "紅樹林");
-  assert.equal(await page.innerText("#tklk"), "Stations");
+  assert.equal(await page.textContent("#tklk"), "Stations");
   assert.equal(await page.innerText("#tkl"), "2 · Lessons 1–2");
   assert.equal(await page.getAttribute("#tkau", "href"), "#i-rt");
   for (const width of [390, 1280]) {
