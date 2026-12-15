@@ -24,7 +24,7 @@ async function studyOneCard(page) {
   await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
   await page.click("#tbtrip");
   await openLines(page);
-  await page.click("#decks .deck");
+  await page.click("#decks .deck .dk-op");
   await page.click("#start");
   await page.waitForSelector("#ansbox input");
   await page.fill("#ansbox input", await page.evaluate(() => cur.c.p));

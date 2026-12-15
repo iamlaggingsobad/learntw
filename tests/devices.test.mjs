@@ -32,7 +32,7 @@ for (const device of BROWSER === "webkit" ? ["iphone", "desktop"] : ["android", 
     await page.evaluate(() => localStorage.setItem("mode@d1", "p"));
     await tap("#tbtrip");
     await openLines(page);
-    await tap("#decks .deck");
+    await tap("#decks .deck .dk-op");
     await tap("#start");
     await page.waitForSelector("#ansbox input");
     assert.deepEqual(await tooWide(page), [], "the question");

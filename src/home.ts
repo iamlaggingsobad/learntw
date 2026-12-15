@@ -609,7 +609,7 @@ async function home(to?: "trip") {
     el.className = "deck";
     el.tabIndex = 0;
     el.setAttribute("role", "button");
-    el.innerHTML = '<span class="ln-bd" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="ln-bar" aria-hidden="true"><i></i></span><span class="due"></span></div><span class="ln-n"></span>' + ic("chev");
+    el.innerHTML = '<span class="ln-bd" aria-hidden="true"></span><div class="nm"><b><span lang="zh-TW"></span> <small></small></b><span class="ln-bar" aria-hidden="true"><i></i></span><span class="due"></span></div><span class="ln-n"></span><span class="dk-op" title="Line page">' + ic("chev") + "</span>";
     const l = OB_LINES[li];
     const bd = el.querySelector<HTMLElement>(".ln-bd")!;
     ziSet(bd, li);
@@ -625,15 +625,24 @@ async function home(to?: "trip") {
     nn.innerHTML = n0 + "<span>/" + n1 + "</span>";
     nn.classList.toggle("z", !n0);
     el.setAttribute("aria-label", l.en + ", " + prettyDeck(d.name) + ": " + (ls.length ? dn + " of " + ls.length + " stations stamped" : s.m + " of " + n1 + " words mastered") + (s.due ? ", " + s.due + " due" : "") + ", " + s.n + " new");
+    /* a tap shows the book's line on the map with its card (Y1, 2026-12-16); the chevron, or a book with no stations on
+       the map, opens the line page */
+    el.dataset.id = d.id;
     el.onkeydown = e => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        openDeck(d.id);
+        if (!showDeckLine(d.id)) {
+          openDeck(d.id);
+        }
       }
     };
     el.classList.add("stg");
     el.style.setProperty("--i", $("decks").children.length);
-    el.onclick = () => openDeck(d.id);
+    el.onclick = e => {
+      if ((e.target as Element).closest(".dk-op") || !showDeckLine(d.id)) {
+        openDeck(d.id);
+      }
+    };
     $("decks").appendChild(el);
     /* the map: each lesson at its station, by line (a long deck's carry on onto the next free line); one deck per
        line, the one ridden last when two share it */

@@ -112,7 +112,7 @@ test("tabs: Today, Trip, Stamps and Settings; a book is under Trip; back goes to
   assert.equal(await scr(page), "trip");
   assert.equal(await current(page), "trip");
   await openLines(page);
-  await page.tap("#decks .deck");
+  await page.tap("#decks .deck .dk-op");
   assert.equal(await scr(page), "dk");
   assert.equal(await current(page), "trip", "a book's page belongs to Trip");
   await back(page);

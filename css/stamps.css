@@ -122,7 +122,8 @@
    in it, so its viewBox's shape never sizes the box (with the list docked, the box had shrunk to the map's own shape) */
 .tmap>svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .tmap>svg:active{cursor:grabbing}
-.mm-hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
+/* a line's tap area: about a finger wide on screen at every zoom (2026-12-16) */
+.mm-hit{fill:none;stroke:transparent;stroke-width:30;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
 .mm-case{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .mm-glow{fill:none;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
 .mm-ln{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -285,7 +286,11 @@
 .ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .ln-list .deck:last-child{border-bottom:0}
 .ln-list .deck:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.ln-list .deck>.i{width:16px;height:16px}
+.ln-list .deck>.i,.ln-list .dk-op .i{width:16px;height:16px}
+/* the chevron opens the line page; the rest of the row shows the line on the map. The book on the map is marked */
+.ln-list .dk-op{flex:none;display:grid;place-items:center;align-self:stretch;width:34px;margin:-8px -12px -8px -6px;color:var(--mut)}
+.ln-list .dk-op:hover{color:var(--ink)}
+.ln-list .deck.on{background:var(--rule2);box-shadow:inset 3px 0 0 var(--ink)}
 .ln-bd{--c:var(--ac);--on:var(--on-ln);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--c);color:var(--on);font:900 17px/1 var(--tc)}
 .ln-list .ln-bd{width:26px;height:26px;border-radius:7px;font-size:13px}
 .ln-list .ln-bd.z2{font-size:9px}

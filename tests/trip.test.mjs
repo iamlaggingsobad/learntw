@@ -409,3 +409,40 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a book in Your lines shows its line on the map with its card; the chevron and Line page open the line page", async () => {
+  for (const device of ["android", "desktop"]) {
+    const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { device });
+    await page.evaluate(() => trip());
+    await page.waitForSelector("#tmap[data-mode]");
+    if (device === "android") {
+      await page.click("#trltg");
+      await page.waitForFunction(() => !document.querySelector("#trlb").inert);
+    }
+    const row = page.locator("#decks .deck").first();
+    const b = await row.boundingBox();
+    await page.mouse.click(b.x + 60, b.y + b.height / 2);
+    await page.waitForTimeout(450);
+    assert.equal(await page.evaluate(() => $("dk").classList.contains("hid")), true, device + ": still on Trip");
+    assert.ok(await page.evaluate(() => tm.selLine >= 0), device + ": its line is picked");
+    assert.equal(await page.isVisible("#tpan .tp-go"), true, device + ": the card has Depart");
+    assert.equal(await page.isVisible("#tpan .tp-ln"), true, device + ": and Line page");
+    assert.equal(await row.evaluate(r => r.classList.contains("on")), true, device + ": the book is marked");
+    if (device === "android") {
+      assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false", "the sheet folds down so the line shows");
+    }
+    await page.click("#tpan .tp-x");
+    assert.equal(await page.evaluate(() => tm.selLine), -1, device + ": ✕ clears it");
+    assert.equal(await row.evaluate(r => r.classList.contains("on")), false, device + ": and the mark");
+    if (device === "android") {
+      await page.click("#trltg");
+      await page.waitForFunction(() => !document.querySelector("#trlb").inert);
+    }
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#tmap .mm-hit")).vectorEffect), "non-scaling-stroke", "a line's tap area keeps its size at every zoom");
+    await page.click("#decks .deck .dk-op");
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => $("dk").classList.contains("hid")), false, device + ": the chevron opens the line page");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

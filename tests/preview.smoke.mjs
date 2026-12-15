@@ -64,7 +64,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   await page.waitForTimeout(1500);
   /* with a book, Your lines sits shut in a bar over the map */
   await openLines(page);
-  await page.click("#decks .deck");
+  await page.click("#decks .deck .dk-op");
   await page.waitForSelector("#start", { state: "visible" });
   await page.click("#start");
   for (let i = 0; i < 3; i++) {

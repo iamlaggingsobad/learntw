@@ -983,8 +983,18 @@ function mapGestures(svg: SVGSVGElement) {
         down = null;
         return;
       }
-      const st = el ? el.closest<SVGElement>("[data-st]") : null;
-      const ln = el ? el.closest<SVGElement>("[data-line]") : null;
+      let st = el ? el.closest<SVGElement>("[data-st]") : null;
+      let ln = el ? el.closest<SVGElement>("[data-line]") : null;
+      /* a station's tap circle reaches past its dot: there, a line under the finger wins (2026-12-16), so a line is
+         easy to pick between close stations; right on the dot, the station does */
+      if (st && el!.classList.contains("mm-tap")) {
+        const under = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest<SVGElement>("[data-line]")).find(Boolean);
+        const c = el!.getBoundingClientRect();
+        if (under && Math.hypot(e.clientX - (c.left + c.width / 2), e.clientY - (c.top + c.height / 2)) > 11) {
+          st = null;
+          ln = under;
+        }
+      }
       if (st) {
         openStation(st.dataset.st!);
       } else if (ln) {
@@ -1057,7 +1067,7 @@ function openLine(li: number) {
     // a free line: every station from your first lesson's to your last's, so new ones show in place
     const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
     h += `<div class="tp-pr"><span class="tp-bar"><i style="width:${(100 * dn / ml.les.length).toFixed(0)}%"></i></span><span>${dn} of ${ml.les.length} stamped</span></div>`
-      + `<button class="btn tp-go" type="button">Depart · <span lang="zh-TW">${tm.net.st[nx.sid].zh}</span> ${codeOn(tm.net, nx.sid, li)}</button>`
+      + `<div class="tp-b"><button class="btn tp-go" type="button">Depart · <span lang="zh-TW">${tm.net.st[nx.sid].zh}</span> ${codeOn(tm.net, nx.sid, li)}</button><button class="btn2 tp-ln" type="button">Line page</button></div>`
       + '<ol class="tp-ls" id="tpls">' + rows.map(sid => {
         const s = tm.net.st[sid];
         const i = ids.indexOf(sid);
@@ -1087,7 +1097,9 @@ function openLine(li: number) {
   const go = pan.querySelector<HTMLElement>(".tp-go");
   if (go && ml) {
     go.onclick = () => departFrom(ml.id, ml.les[ml.at].g);
+    pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
   }
+  lnRowOn(ml ? ml.id : "");
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
   // the whole line in view, end to end with its branches, in the middle of the map you can see
   const fit = () => fitView(tm.net.routes[li].flat().map(mmXY));
@@ -1251,6 +1263,7 @@ function fitView(pts: [number, number][], pad = 44) {
 /** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas
     MT4-Station). pick: the line it was opened from */
 function openStation(sid: string, pick = -1) {
+  lnRowOn("");
   const v = tm.net.st[sid];
   const ls = linesAt(sid);
   const lesOn = (li: number) => {
@@ -1318,7 +1331,33 @@ function showPanel() {
   $("trw").classList.add("tp-open");
 }
 
+/** the book whose line is on the map is marked in Your lines; "" clears the mark */
+function lnRowOn(id: string) {
+  document.querySelectorAll<HTMLElement>("#decks .deck").forEach(r => r.classList.toggle("on", !!id && r.dataset.id === id));
+}
+
+/** a book tapped in Your lines (Y1, 2026-12-16): its line on the map, the rest faded, the whole line in view and its
+    card up with Depart and Line page; the docked sheet folds down on a phone. ✕, a tap on empty map or a swipe down
+    clears it. False when the map can't show it (no map, or the book has no stations on it), so the row opens the line
+    page as before */
+function showDeckLine(id: string) {
+  if ($("tmap").classList.contains("hid") || $("trip").classList.contains("hid")) {
+    return false;
+  }
+  const ms = [...tm.lines.values()].filter(m => m.id === id && m.les.length);
+  if (!ms.length) {
+    return false;
+  }
+  const m = ms.find(x => x.les.some(y => !y.ok)) || ms[0];
+  if (trlDock()) {
+    trlSet(false);
+  }
+  openLine(m.li);
+  return true;
+}
+
 function closePanel() {
+  lnRowOn("");
   tm.selLine = -1;
   $("tmap").classList.remove("ln-on");
   tm.selSt = "";
