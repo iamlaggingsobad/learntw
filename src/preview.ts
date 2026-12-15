@@ -3,8 +3,7 @@
    Approve makes that same build live. So the build can't know which it is: the page checks its own address.
    Preview: named "LearnTW Next" (tab, Home Screen, installed app), its own icons (ink seal on construction yellow with
    a hazard band), a yellow status bar, and a yellow 施工中 ("under construction") strip at the top with a black and
-   yellow hazard edge, the version and build. A 試營運 Next chip ("trial run", what Taipei Metro calls a line before it
-   opens) sits by the name in the phone's Today header, and on PC by the logo; the tab bar gets a hazard edge and the loading screen
+   yellow hazard edge, the version and build. The tab bar gets a hazard edge and the loading screen
    turns yellow (css/base.css, css/shell.css; canvas board MT17). Each address keeps its own books, progress and
    offline copy; sign-in syncs the same account as live, so the strip says so. */
 
@@ -17,7 +16,7 @@ const PREVIEW = /^(next|pr-\d+)-learntw\./.test(location.hostname) || (() => {
   }
 })();
 const PREVIEW_BAR = "#ffd100";
-/* the strip, chips, yellow status bar and hazard edges can be hidden, to see the preview just as the live app will look;
+/* the strip, yellow status bar and hazard edges can be hidden, to see the preview just as the live app will look;
    the × on the strip hides them, Settings › Help and about brings them back. The tab title and icons stay "Next". */
 function pvHidden() {
   try {
@@ -107,19 +106,6 @@ function markPreview() {
     toast("Preview strip hidden. Settings › Help and about brings it back.");
   };
   bar.append(t1, t2, x);
-  /* chips by the name in the phone's Today header and by the logo in the PC sidebar, where the strip is easy to stop
-     noticing */
-  const chip = (cls: string) => {
-    const c = document.createElement("span");
-    c.className = "pvchip " + cls;
-    c.lang = "zh-Hant";
-    c.textContent = "試營運 Next";
-    c.title = "Trial run: the next version, not the live app";
-    return c;
-  };
-  document.querySelector(".tb-brand")?.append(chip("pvlogo"));
-  /* beside the logo and its LearnTW | 學台灣 line in the Today header */
-  document.querySelector(".tdh-t")?.after(chip("pvtitle"));
   document.body.prepend(bar);
 }
 markPreview();

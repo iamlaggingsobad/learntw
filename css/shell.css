@@ -47,9 +47,7 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
   .tb-brand .upc{margin:14px 0 0}
   /* the dot is a phone's: a computer has the card under the name */
-  .tb.dot::after{display:none}
-  /* the 試營運 Next chip under the sign */
-  html.preview .tb-brand .pvchip{display:flex;width:max-content;margin:10px auto 0}}
+  .tb.dot::after{display:none}}
 
 /* the Trip tab's header */
 .hd-t h1{font-size:24px;line-height:1.2}

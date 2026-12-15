@@ -2,8 +2,7 @@
    addresses, so the page tells them apart by its own address.
    Acceptance checks:
    - At the preview link the tab says "LearnTW Next", a yellow 施工中 (under construction) strip on top shows the version
-     and build and warns that sign-in syncs the real account, a 試營運 Next chip sits by the name in the phone's Today header
-     (on PC by the logo), and the install manifest, Home Screen name and icons are the "Next" ones.
+     and build and warns that sign-in syncs the real account (no 試營運 Next chip, on phone or PC), and the install manifest, Home Screen name and icons are the "Next" ones.
    - At the live address none of that shows: plain "LearnTW", its own manifest and icons, no strip.
    - Settings shows the version with the build it came from. */
 import { test, before, after } from "node:test";
@@ -37,13 +36,9 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   assert.equal(m.title, "LearnTW Next");
   assert.equal(m.iosTitle, "LearnTW Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
-  assert.ok(await page.isVisible(".tdh-b .pvchip"), "on a phone a 試營運 Next chip sits by the title in the Today header");
-  /* beside the title, clear of the streak and the buttons on the right */
-  const [lg, ch, rt] = await page.evaluate(() => [".tdh-t", ".tdh-b .pvchip", ".tdh-s"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
-  assert.ok(ch.left >= lg.right && ch.right <= rt.left, "the chip sits between the title and the streak: " + JSON.stringify([lg, ch, rt]));
-  assert.equal(await page.isVisible(".tb-brand .pvchip"), false, "the chip by the logo is for PC only");
+  assert.equal(await page.$(".pvchip"), null, "no 試營運 Next chip by the title");
   await page.setViewportSize({ width: 1280, height: 800 });
-  assert.ok(await page.isVisible(".tb-brand .pvchip"), "on PC a 試營運 Next chip sits by the logo in the sidebar");
+  assert.equal(await page.$(".pvchip"), null, "nor by the logo on PC");
   assert.ok(await page.isVisible("#pvbar"), "the strip shows");
   assert.equal(m.manifest, "manifest-next.json");
   assert.equal(m.touch, "icons/next-apple-touch-icon.png");
@@ -65,7 +60,6 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   await page.setViewportSize({ width: 412, height: 860 });
   await page.click("#pvbar .pvx");
   assert.equal(await page.isVisible("#pvbar"), false, "the × hides the strip");
-  assert.equal(await page.isVisible(".pvchip"), false, "and the chips");
   assert.notEqual(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#ffd100", "and the yellow status bar");
   await page.reload();
   assert.equal(await page.isVisible("#pvbar"), false, "still hidden after a reload");
