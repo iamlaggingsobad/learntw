@@ -136,6 +136,18 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
   assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
+  /* on a phone the card opens short, down to Depart, so the line shows on the map above it; All stations opens it */
+  const more = pan.locator(".tp-more");
+  assert.match(await more.innerText(), /All 6 stations/);
+  const shortH = await pan.evaluate((e) => e.getBoundingClientRect().height);
+  assert.equal(await pan.evaluate((e) => e.querySelector(".tp-r").getBoundingClientRect().top >= e.getBoundingClientRect().bottom - 1), true, "the stations wait below the fold");
+  await more.tap();
+  assert.equal(await more.getAttribute("aria-expanded"), "true");
+  assert.match(await more.innerText(), /Show the map/);
+  assert.ok(await pan.evaluate((e) => e.getBoundingClientRect().height) > shortH + 100, "All stations opens the card up");
+  await more.tap();
+  assert.ok(Math.abs(await pan.evaluate((e) => e.getBoundingClientRect().height) - shortH) < 2, "Show the map shuts it again");
+  await more.tap();
   /* a row opens its station; its close goes back to the line */
   await pan.locator(".tp-r button").nth(2).tap();
   assert.match(await pan.innerText(), /北投\s+Beitou\s+紅03 · Book 1, lesson 3/);
@@ -154,6 +166,7 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.ok(fit.every((n) => n > 1.05 && n < 1.6), "the plate is a little bigger than the tag all round: " + fit);
   await pan.locator(".tp-x").tap();
   assert.match(await pan.innerText(), /1 of 6 stamped/, "back to the line");
+  await pan.locator(".tp-more").tap();
   await pan.locator(".tp-r button").nth(2).tap();
   await pan.locator(".tp-go").tap();
   await page.waitForTimeout(600);
@@ -217,7 +230,8 @@ test("Trip map: picking a line fits all of it, end to end, in the middle of the 
       }, li);
       const tag = `${device}, line ${li}: ${JSON.stringify(r)}`;
       if (r.whole) {
-        // the map's widest view already: it can't fit any smaller, so only check it isn't zoomed in on the middle
+        // the map's widest view already: it can't fit any smaller, but every station still shows, none under the card
+        assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 0, "every station in view, " + tag);
         continue;
       }
       assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 30, "every station in view with room round it, " + tag);

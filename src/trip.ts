@@ -640,7 +640,22 @@ function maxW() {
   const bw = box.clientWidth || 360;
   const bh = box.clientHeight || 400;
   const [W, H] = tm.tw ? [TW_W, TW_H] : [G.w, G.h];
-  return Math.max(W, H * bw / bh);
+  return Math.max(W, H * bw / Math.min(bh, visH()));
+}
+
+/** how much of the map's height you can see: on a phone an open card covers its foot, so the map can zoom out
+    until all of it fits above the card */
+function visH() {
+  const box = $("tmap");
+  const bh = box.clientHeight || 400;
+  const pan = $("tpan");
+  if (trlDock() && !pan.classList.contains("hid")) {
+    const t = pan.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (t > 120 && t < bh) {
+      return t;
+    }
+  }
+  return bh;
 }
 
 /** centres the view on a point (SVG units) at a scale (screen px per unit) */
@@ -1040,7 +1055,8 @@ function openLine(li: number) {
     const rows = li < METRO_LINES.length ? ids : sts.slice(Math.min(...ids.map(x => sts.indexOf(x))), Math.max(...ids.map(x => sts.indexOf(x))) + 1);
     h += `<div class="tp-pr"><span class="tp-bar"><i style="width:${(100 * dn / ml.les.length).toFixed(0)}%"></i></span><span>${dn} of ${ml.les.length} stamped</span></div>`
       + `<button class="btn tp-go" type="button">Depart · <span lang="zh-TW">${tm.net.st[nx.sid].zh}</span> ${codeOn(tm.net, nx.sid, li)}</button>`
-      + '<ol class="tp-ls">' + rows.map(sid => {
+      + `<button class="tp-more" type="button" aria-expanded="false" aria-controls="tpls"><span>All ${rows.length} stations</span><span>Show the map</span>${ic("chev")}</button>`
+      + '<ol class="tp-ls" id="tpls">' + rows.map(sid => {
         const s = tm.net.st[sid];
         const i = ids.indexOf(sid);
         const xf = li < METRO_LINES.length ? "" : xferAt(sid, li);
@@ -1058,6 +1074,7 @@ function openLine(li: number) {
   }
   pan.innerHTML = h;
   pan.style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  pan.classList.remove("pk");
   pan.setAttribute("aria-label", l.en);
   showPanel();
   pan.querySelector<HTMLElement>(".tp-x")!.onclick = closePanel;
@@ -1071,7 +1088,43 @@ function openLine(li: number) {
   }
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
   // the whole line in view, end to end with its branches, in the middle of the map you can see
-  fitView(tm.net.routes[li].flat().map(mmXY));
+  const fit = () => fitView(tm.net.routes[li].flat().map(mmXY));
+  const more = pan.querySelector<HTMLElement>(".tp-more");
+  if (more) {
+    /* on a phone the card opens short, down to Depart, so the line shows above it; All stations opens it up (over
+       the map), Show the map shuts it and fits the line again. A swipe on its head does the same */
+    const short = (on: boolean) => {
+      pan.classList.toggle("pk", on);
+      more.setAttribute("aria-expanded", String(!on));
+      pan.scrollTop = 0;
+      if (on) {
+        fit();
+      }
+    };
+    if (trlDock()) {
+      pan.classList.add("pk");
+      pan.style.setProperty("--pk", Math.ceil(more.getBoundingClientRect().bottom - pan.getBoundingClientRect().top + 10) + "px");
+    }
+    more.onclick = () => short(!pan.classList.contains("pk"));
+    swipe(pan.querySelector<HTMLElement>(".tp-h")!, up => short(!up));
+  }
+  fit();
+}
+
+/** a swipe up or down on an element (a pull of 40px or more), for a sheet's head */
+function swipe(el: HTMLElement, done: (up: boolean) => void) {
+  let y0 = -1;
+  el.addEventListener("pointerdown", e => {
+    y0 = e.clientY;
+  });
+  el.addEventListener("pointerup", e => {
+    const dy = y0 < 0 ? 0 : e.clientY - y0;
+    y0 = -1;
+    if (Math.abs(dy) >= 40 && trlDock()) {
+      done(dy < 0);
+    }
+  });
+  el.addEventListener("pointercancel", () => y0 = -1);
 }
 
 /** fits points (SVG units) in the part of the map you can see, the same room on every side, and centres them there.
@@ -1084,13 +1137,7 @@ function fitView(pts: [number, number][], pad = 44) {
   if (!bw || !pts.length) {
     return;
   }
-  let bot = bh;
-  if (trlDock()) {
-    const t = $("tpan").getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if (t > 120 && t < bh) {
-      bot = t;
-    }
-  }
+  const bot = visH();
   const xs = pts.map(p => p[0]);
   const ys = pts.map(p => p[1]);
   const spanX = Math.max(...xs) - Math.min(...xs) || 1;
@@ -1137,6 +1184,7 @@ function openStation(sid: string, pick = -1) {
   }
   pan.innerHTML = h;
   pan.style.cssText = `--ln:${lnFill(li)};--ln-tx:${lnText(li)};--on-ln:${lnOn(li)}`;
+  pan.classList.remove("pk");
   pan.setAttribute("aria-label", v.en);
   showPanel();
   pan.querySelector<HTMLElement>(".tp-x")!.onclick = () => tm.selLine >= 0 ? openLine(tm.selLine) : closePanel();
@@ -1177,7 +1225,9 @@ function closePanel() {
   tm.selLine = -1;
   tm.selSt = "";
   $("tpan").classList.add("hid");
+  $("tpan").classList.remove("pk");
   $("trw").classList.remove("tp-open");
+  clampView();
   drawMap();
 }
 
