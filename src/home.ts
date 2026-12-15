@@ -863,43 +863,6 @@ async function openDeck(id: string) {
   $("aa").checked = LS.get("aa", "1") === "1";
   renderDeck();
 }
-const PNL_DEF: Record<string, string> = { ov: "1", act: "0", trk: "0" };
-
-function paintPanels(anim: boolean) {
-  document.querySelectorAll<HTMLElement>("#stx .pnl").forEach(p => {
-    const k = p.dataset.k!;
-    const o = LS.get("pnl:" + k, PNL_DEF[k] || "1") === "1";
-    const t = p.querySelector<HTMLElement>(".pnl-t")!;
-    if (!anim) {
-      const x = p.querySelector<HTMLElement>(".pnl-x")!;
-      x.style.transition = "none";
-      requestAnimationFrame(() => requestAnimationFrame(() => x.style.transition = ""));
-    }
-    p.classList.toggle("shut", !o);
-    t.setAttribute("aria-expanded", o);
-    t.title = o ? "Hide" : "Show";
-    if (!t._on) {
-      t._on = 1;
-      t.onclick = () => {
-        LS.set("pnl:" + k, LS.get("pnl:" + k, PNL_DEF[k] || "1") === "1" ? "0" : "1");
-        paintPanels(true);
-      };
-    }
-  });
-}
-
-function paintStatsOpen(anim: boolean) {
-  const o = LS.get("statsOpen", "0") === "1";
-  const x = $("stx");
-  if (!anim) {
-    x.style.transition = "none";
-    requestAnimationFrame(() => x.style.transition = "");
-  }
-  x.classList.toggle("shut", !o);
-  $("stt").setAttribute("aria-expanded", o);
-  $("stt").title = o ? "Hide statistics" : "Show statistics";
-}
-
 function renderDeck() {
   syncSt();
   const m = modeKey();
@@ -913,15 +876,8 @@ function renderDeck() {
   mwPaint();
   paintLineHead();
   paintLessonStrip();
-  paintStatsOpen(false);
-  requestAnimationFrame(() => paintPanels(false));
-  $("ovm").textContent = pct(s.ok, s.s) + " accuracy";
   {
-    /* this week in one line: answers (all lines), this line's accuracy, and what comes back tomorrow */
-    let wk = 0;
-    for (let i = 0; i < 7; i++) {
-      wk += (logM[new Date(addDays(Date.now(), -i)).toLocaleDateString("sv")] || { n: 0 }).n || 0;
-    }
+    /* this line's numbers (S1): due now, right, learned and mastered on Today's board, then its words by stage */
     let tom = 0;
     viewOf(deck!, sent).forEach((k, i) => {
       const c = usable(k, m, false) && inL(k, deck) ? getRec(prog!, key, i) : null;
@@ -929,41 +885,13 @@ function renderDeck() {
         tom++;
       }
     });
-    $("sts").innerHTML = (s.due ? "<em>" + s.due + " due</em> · " : "") + wk + (wk === 1 ? " answer" : " answers") + " · " + pct(s.ok, s.s) + " right · " + tom + " due tomorrow";
-  }
-  $("dg").innerHTML = [["Due now", s.due, s.due > 0], ["Accuracy", pct(s.ok, s.s)], ["New", s.n], ["Learning", s.l], ["Reviewing", s.r], ["Mastered", s.m]].map(([l, v, h]) => `<div class="lr${h ? " hot" : ""}"><span>${l}</span><i></i><b>${v}</b></div>`).join("");
-  $("dbar").innerHTML = `<i style="width:${100 * s.m / tot}%;background:var(--ok)"></i><i style="width:${100 * s.r / tot}%;background:var(--warn)"></i><i style="width:${100 * s.l / tot}%;background:var(--ac)"></i>`;
-  {
-    const goal = Math.max(1, +LS.get("goal", "20") || 20);
-    const ds = [...Array(14)].map((_, i) => new Date(addDays(Date.now(), i - 13)));
-    const fmt = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short" });
-    const tot14 = ds.reduce((a, d) => a + ((logM[d.toLocaleDateString("sv")] || { n: 0 }).n || 0), 0);
-    $("actm").textContent = tot14 + " in 14 days";
-    $("dch").innerHTML = ds.map((d, i) => {
-      const k = d.toLocaleDateString("sv");
-      const n = (logM[k] || { n: 0 }).n;
-      const a = Math.min(1, .28 + .72 * n / goal);
-      return `<span class="cd${n ? " on" : ""}${i === 13 ? " now" : ""}" title="${k}: ${n} answers" style="${n ? "--o:" + a.toFixed(2) + ";--r:" + (i === 13 ? 0 : (d.getDate() * 37 % 7) - 3) + "deg;" : ""}">${n ? "" : "·"}</span>`;
-    }).join("") + `<div class="act-f" style="grid-column:1/-1"><span>${fmt(ds[0])}</span><span>${tot14} answers in 14 days</span><span>Today</span></div>`;
-  }
-  {
-    const sd = new Date();
-    sd.setHours(0, 0, 0, 0);
-    const f = [0, 0, 0, 0, 0, 0, 0];
-    viewOf(deck!, sent).forEach((k, i) => {
-      if (!usable(k, m, false) || !inL(k, deck!)) {
-        return;
-      }
-      const c = getRec(prog!, key, i);
-      if (!c) {
-        return;
-      }
-      const d = dayDiff(sd.getTime(), c.d);
-      if (d < 7) {
-        f[Math.max(0, d)]++;
-      }
-    });
-    $("dfc").innerHTML = `<table class="tt"><tr>${f.map((n, i) => `<th>${i ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(addDays(sd.getTime(), i)).getDay()] : "Today"}</th>`).join("")}</tr><tr>${f.map((n, i) => `<td class="${n ? (i === 0 ? "hot" : "") : "z"}">${n}</td>`).join("")}</tr></table>`;
+    const lrn = learnedSet(prog!).size;
+    const st: [number | string, string, string, string][] = [[s.due, "待複習", "Due", "due now"], [pct(s.ok, s.s), "正確", "Right", "right"], [lrn, "已學", "Learned", "words learned"], [s.m, "熟練", "Mastered", "words mastered"]];
+    $("lbd").innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
+    $("lsxm").textContent = tom + " due tomorrow";
+    const seg: [number, string, string][] = [[s.m, "var(--ok)", "Mastered"], [s.r, "var(--gold)", "Reviewing"], [s.l, "var(--ln)", "Learning"], [s.n, "var(--rule)", "New"]];
+    $("lsg").innerHTML = '<div class="lsg-b" aria-hidden="true">' + seg.map(([n, c]) => n ? `<i style="width:${100 * n / tot}%;background:${c}"></i>` : "").join("") + '</div><div class="lsg-k">'
+      + seg.map(([n, c, l]) => `<span><i style="background:${c}"></i>${l} <b>${n}</b></span>`).join("") + "</div>";
   }
   const w: [Card, Rec][] = [];
   viewOf(deck!, sent).forEach((k, i) => {
@@ -974,7 +902,10 @@ function renderDeck() {
   });
   w.sort((x, y) => y[1].w - x[1].w);
   const W = w.slice(0, 60);
-  $("dw").innerHTML = W.length ? "<section class='trk sblk pnl' data-k='trk'><button class='sb-h pnl-t' type='button' aria-expanded='false'><b>Trickiest " + (sent ? "sentences" : "words") + "</b><small>" + w.length + " missed</small><svg class='i pnl-c'><use href='#i-chev'/></svg></button><div class='pnl-x'><div><div class='trk-l'></div></div></div></section>" : "";
+  /* the words missed most: five, then the rest in their own scroll area */
+  $("ltw").classList.toggle("hid", !W.length);
+  $("ltwm").textContent = w.length + " missed";
+  $("dw").innerHTML = W.length ? "<div class='trk-l'></div>" : "";
   W.forEach(([k, c], wi) => {
     const r = document.createElement("div");
     r.className = "tw stg";
@@ -997,7 +928,7 @@ function renderDeck() {
   paintDkTicket();
 }
 
-/* show three, then open the rest in its own scroll area */
+/* show five, then open the rest in its own scroll area */
 
 function paintTrk(n: number) {
   const l = document.querySelector<HTMLElement>("#dw .trk-l");
@@ -1006,10 +937,10 @@ function paintTrk(n: number) {
   }
   const rows = [...l.children] as HTMLElement[];
   requestAnimationFrame(() => {
-    const cap = rows.slice(0, 3).reduce((a, r) => a + r.offsetHeight, 0) || 9999;
+    const cap = rows.slice(0, 5).reduce((a, r) => a + r.offsetHeight, 0) || 9999;
     l.style.setProperty("--cap", cap + "px");
     l.style.setProperty("--full", l.scrollHeight + "px");
-    if (n <= 3) {
+    if (n <= 5) {
       return;
     }
     l.classList.add("has-more");
@@ -1170,6 +1101,7 @@ function paintLineHead() {
   setLine($("ride"), li);
   $("dz").textContent = OB_LINES[li].zh;
   $("de").textContent = OB_LINES[li].en;
+  ziSet($("dsq"), li);
   $("dt").textContent = prettyDeck(deck.name);
   const ls = lessonStamps(deck, prog!);
   const got = stampsGot();
@@ -1184,7 +1116,8 @@ function paintLineHead() {
   }, lineChoices(deck));
 }
 
-/* the ticket for this line: the picked station (or the next one) and what the ride holds */
+/* the ticket for this line (2026-12-15): Today's two-sided ticket A. The next station (or the one picked) from the
+   station before it; a picked run of stations from its first to its last; the lesson, the words and the minutes */
 function paintDkTicket() {
   if (!deck || !prog) {
     return;
@@ -1196,42 +1129,78 @@ function paintDkTicket() {
   const o = [...$("lf").options].map(x => x.value);
   const one = !!lr && lr[0] === lr[1];
   const g = one ? lr![0] : o.length ? curLesson(o) : "";
-  const num = lessonNum(g);
   const many = !!lr && !one;
-  // one station on the map: its code tag on the stub, its name, its number and the lesson's title
+  const gs = deckGroups(deck);
   const sp = many ? null : deckStop(deck, g);
-  const stub = $("dkstub");
-  stub.classList.toggle("has-tag", !!sp);
-  if (sp) {
-    stub.innerHTML = stopTag(sp, "big");
+  const a = many ? deckStop(deck, lr![0]) : null;
+  const b = many ? deckStop(deck, lr![1]) : null;
+  const two = !!a && !!b;
+  const k = gs.indexOf(g);
+  const pv = two ? a : sp && k > 0 ? deckStop(deck, gs[k - 1]) : null;
+  const z = two ? b : sp;
+  const tk = $("dktx");
+  /* the band: the line's square and where it's headed */
+  const sg = $("dksg");
+  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
+  ziSet(sg.querySelector(".td-sq")!, li);
+  sg.querySelector(".td-sq")!.setAttribute("aria-label", OB_LINES[li].zh);
+  const to = sg.querySelector<HTMLElement>(".tk-to2")!;
+  if (z) {
+    to.innerHTML = '<span lang="zh-TW">往</span> ';
+    to.append(z.to.en.split("/")[0]);
   } else {
-    stub.innerHTML = '<span class="tix-z" lang="zh-TW"></span><b></b><small></small>';
-    ziSet(stub.querySelector(".tix-z")!, li);
-    stub.querySelector("b")!.textContent = num ? pad2(num) : "—";
-    stub.querySelector("small")!.textContent = num ? "Lesson " + num : "All words";
+    to.textContent = prettyDeck(deck.name);
   }
-  $("dkk").innerHTML = many || one ? 'Your ride <span lang="zh-TW">乘車</span>' : 'Next station <span lang="zh-TW">下一站</span>';
+  $("dkkd").innerHTML = two ? '<span lang="zh-TW">乘車</span> Ride' : '<span lang="zh-TW">單程票</span> Single';
+  /* From: the station before, or the first of a picked run */
+  const fr = $("dkfr");
+  fr.textContent = "";
+  if (pv) {
+    fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
+    fr.querySelector("b")!.textContent = pv.zh;
+    fr.querySelector("b")!.style.setProperty("--sz", stopSize(pv.zh));
+    fr.querySelector("b")!.style.setProperty("--n", nameW(pv.zh));
+    fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
+  }
+  tk.classList.toggle("no-from", !pv);
+  tk.classList.toggle("tk-rt", two);
+  $("dkkt").classList.toggle("hid", !two);
+  $("dkkn").textContent = two ? (gs.indexOf(lr![1]) - gs.indexOf(lr![0]) + 1) + " stations" : "";
+  $("dkk").innerHTML = two ? '<span lang="zh-TW">迄</span> To' : one ? '<span lang="zh-TW">乘車</span> Your ride' : '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
   const kt = $("dkt");
-  kt.classList.toggle("st-nm", !!sp);
-  if (sp) {
-    stopName(kt, sp, "");
-  } else {
-    kt.textContent = many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
+  kt.textContent = z ? z.zh : many ? $("lrs").textContent.split(" · ")[0] : lessonName(g, deck).replace(/^Book \d+ · /, "") || prettyDeck(deck.name);
+  kt.lang = z ? "zh-TW" : "";
+  kt.style.setProperty("--sz", z ? stopSize(z.zh) : "1");
+  kt.style.setProperty("--n", z ? nameW(z.zh) : "4");
+  const en = $("dken");
+  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
+  if (z) {
+    en.lastElementChild!.textContent = z.en;
   }
-  const kl = $("dkl");
-  kl.textContent = "";
-  if (sp) {
-    const t = document.createElement("span");
-    t.lang = "zh-TW";
-    t.textContent = sp.title;
-    kl.append(sp.no + (sp.title ? " · " : ""), t);
-  }
-  kl.classList.toggle("hid", !sp);
+  /* the lesson: its number on the label, its title under it; a run says how many stations */
+  const num = lessonNum(g);
+  $("dklk").textContent = two ? "Stations" : sp ? "Lesson " + sp.no : num ? "Lesson " + num : "Lesson";
+  $("dkl").textContent = two ? $("lrs").textContent.split(" · ")[0] : sp ? sp.title || "" : "";
+  $("dkl").lang = sp ? "zh-TW" : "";
+  $("dklw").classList.toggle("hid", !$("dkl").textContent);
   const cap = newCap();
   const left = cap ? Math.max(0, cap - newCount()) : 1e9;
   const nw = $("ln").checked && !sent ? Math.min(+$("nn").value || 0, s.n, left) : 0;
   const rev = Math.min(s.due, +$("n").value || 20);
-  $("dks").textContent = rev || nw ? [rev ? rev + " to review" : "", nw ? nw + " new" : ""].filter(Boolean).join(", ") + " · about " + rideMin(rev, nw) + " min" : "Nothing due here: ride ahead to review early";
+  const ws = $("dks");
+  ws.textContent = rev || nw ? [rev ? rev + " to review" : "", nw ? nw + " new" : ""].filter(Boolean).join(" · ") : "Ride ahead";
+  ws.title = rev || nw ? "" : "Nothing due here: ride ahead to review early";
+  const mins = rev || nw ? rideMin(rev, nw) : 0;
+  $("dkm").innerHTML = mins ? "<b>" + mins + "</b><small>min</small>" : "";
+  /* the code on the stub is Today's */
+  if (!$("dkst").querySelector(".tk-qr")) {
+    const qr = $("ticket").querySelector(".tk-qr");
+    if (qr) {
+      $("dkst").prepend(qr.cloneNode(true));
+    }
+  }
+  /* Depart names the station the ride goes to */
+  $("start").textContent = z ? "Depart · " + z.zh : "Depart";
 }
 
 /* ⋯: line colour, rename, reset, delete, all settings */

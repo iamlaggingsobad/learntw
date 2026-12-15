@@ -28,13 +28,63 @@ test("the line page: header, stations, ticket with Depart above the side trips o
   assert.match(await page.innerText("#dsb"), /0 of 6 stamps · 40 words/);
   assert.equal(await page.locator("#lst .lm").count(), 6);
   assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
-  assert.match(await page.innerText("#dkt"), /淡水\s+Tamsui/);
-  assert.match(await page.innerText("#dkl"), /紅01/);
-  assert.match(await page.innerText("#dks"), /10 new · about \d+ min/);
+  assert.match(await page.innerText("#dkt"), /淡水/);
+  assert.match(await page.innerText("#dken"), /Tamsui/);
+  assert.match(await page.innerText("#dklk"), /Lesson 紅01/);
+  assert.match(await page.innerText("#dks"), /10 new/);
+  assert.match(await page.innerText("#dkm"), /\d+\s*min/);
+  assert.match(await page.innerText("#start"), /Depart · 淡水/);
   const dep = await page.locator("#start").boundingBox();
   assert.ok(dep.y + dep.height <= page.viewportSize().height - 80, "Depart fits above the tab bar");
   const trips = await page.locator(".ltr").boundingBox();
   assert.ok(trips.y > dep.y, "side trips come after the ticket");
+  const route = await page.locator(".lrt").boundingBox();
+  assert.ok(route.y > dep.y && route.y < trips.y, "a phone's route comes between the ticket and the side trips (A)");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("this line's numbers: the board, the words by stage; no week or calendar on the line page", async () => {
+  const { page, context, errors } = await line();
+  assert.equal(await page.locator("#lbd .ws").count(), 4);
+  assert.match(await page.innerText("#lbd"), /待複習[\s\S]*正確[\s\S]*已學[\s\S]*熟練/);
+  assert.match(await page.innerText("#lsg"), /New\s*\d+/);
+  assert.equal(await page.locator("#dk #hm, #dk .dep, #dk #stt").count(), 0, "the week and the calendar stay on Today");
+  assert.ok(await page.isHidden("#ltw"), "no trickiest words before any are missed");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a phone shows five stations round the next one; All stations opens the rest", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(400);
+  const n = await page.locator("#lst .lm").count();
+  if (n > 5) {
+    assert.equal(await page.locator("#lst .lm:visible").count(), 5);
+    await page.click("#lstall");
+    assert.equal(await page.locator("#lst .lm:visible").count(), n);
+  } else {
+    assert.ok(await page.isHidden("#lstall"), "no All stations for a short line");
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a computer: the route as a map across the top, then the ticket, side trips and this line side by side (B)", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(400);
+  const [rt, tk, tr, sx] = await Promise.all([".lrt", "#dktx", ".ltr", "#lsx"].map(s => page.locator(s).boundingBox()));
+  assert.ok(rt.y + rt.height <= tk.y, "the map is above the ticket");
+  assert.ok(Math.abs(tk.y - tr.y) < 4 && Math.abs(tk.y - sx.y) < 4, "three columns in one row");
+  assert.ok(tk.x < tr.x && tr.x < sx.x);
+  const lm = await page.locator("#lst .lm").all();
+  const ys = await Promise.all(lm.map(l => l.boundingBox().then(b => b.y)));
+  assert.ok(Math.max(...ys) - Math.min(...ys) < 2, "every station in one row");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#lst .lm .st-zh")).writingMode), "vertical-rl");
   assert.deepEqual(errors, []);
   await context.close();
 });

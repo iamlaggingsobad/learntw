@@ -351,10 +351,6 @@ $("pfc").onclick = () => {
 $("psen").onclick = () => practise("sm");
 $("pclz").onclick = () => practise("cl");
 ["ao", "sm", "cl"].forEach(k => LS.set(k, "0"));
-$("stt").onclick = () => {
-  LS.set("statsOpen", LS.get("statsOpen", "1") === "1" ? "0" : "1");
-  paintStatsOpen(true);
-};
 
 /* ================= note + stroke order drawer ================= */
 let noteT = 0;

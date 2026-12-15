@@ -590,8 +590,11 @@ $("bb").onclick = () => {
     home();
   }
 };
-/* the line's stations in a row: stamped ones filled, the next (or the one picked) ringed. Tap one to ride only it,
-   tap it again for all of them. */
+/* the line's route (2026-12-15): on a phone a rail like Today's Coming up, five stations round the next one and the
+   rest behind All stations (A); on a computer the map above a train's doors, every station, its name reading down and
+   its stamp over it (B). Stamped ones carry their stamp, the next (or the one picked) is ringed. Tap one to ride only
+   it, tap it again for all of them. */
+let lstAll = false;
 function paintLessonStrip() {
   const el = $("lst");
   el.textContent = "";
@@ -605,24 +608,52 @@ function paintLessonStrip() {
   let cur = one ? lr![0] : "";
   if (!cur) {
     const nx = ls.find(o => !stamped(o, got));
-    cur = nx ? gOf(nx) : "";
+    cur = nx ? gOf(nx) : ls.length ? gOf(ls[ls.length - 1]) : "";
   }
+  const ci = Math.max(0, ls.findIndex(o => gOf(o) === cur));
+  const n = ls.length;
+  const st = Math.max(0, Math.min(ci - 2, n - 5));
+  const s0 = n ? deckStop(deck, gOf(ls[0])) : null;
+  const d = $("lrtd");
+  d.textContent = "";
+  if (s0) {
+    const z = document.createElement("span");
+    z.lang = "zh-TW";
+    z.textContent = "往 " + s0.to.zh;
+    d.append(z);
+  }
+  el.style.setProperty("--p", n ? (100 * (ci + .5) / n).toFixed(1) + "%" : "0%");
+  el.style.setProperty("--n", String(n));
+  el.classList.toggle("all", lstAll);
+  const more = $("lstall");
+  more.classList.toggle("hid", n <= 5);
+  more.textContent = lstAll ? "Fewer stations" : "All " + n + " stations";
+  more.setAttribute("aria-expanded", String(lstAll));
+  more.onclick = () => {
+    lstAll = !lstAll;
+    paintLessonStrip();
+  };
   let curEl: HTMLElement | null = null;
-  ls.forEach(o => {
+  ls.forEach((o, i) => {
     const g = gOf(o);
     const ok = stamped(o, got);
+    const sp = deckStop(deck!, g);
+    const far = i < st || i >= st + 5;
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "lm" + (ok ? " ok" : "") + (g === cur ? " cur" : "");
-    b.innerHTML = "<i></i><b></b><small></small>";
-    // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
-    const sp = deckStop(deck, g);
-    const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck) || o.label;
-    b.querySelector("b")!.textContent = sp ? sp.zh : nm.replace(/^Book \d+ · /, "");
-    if (sp) {
-      b.querySelector("b")!.lang = "zh-TW";
+    b.className = "lm" + (sp ? "" : " nost") + (ok ? " ok" : i > ci ? " fut" : "") + (g === cur ? " cur" : "") + (far ? " far" : "") + (i === Math.min(n, st + 5) - 1 ? " end" : "");
+    b.innerHTML = (sp ? stopTag(sp, ok ? "ok" : "") : '<span class="rs-n"></span>') + '<span class="lm-t"><span class="st-nm"></span><small></small></span>'
+      + '<span class="lm-k" aria-hidden="true">' + (ok ? stampSVG({ shape: "circle", ink: "var(--ln-tx)", rot: hashRot(o.id), big: zhNum(o.num || 0) }) : g === cur ? '<em class="rs-nx">Next</em>' : "") + "</span>"
+      + '<i class="lm-d" aria-hidden="true"></i><small class="lm-c" aria-hidden="true"></small>';
+    if (!sp) {
+      b.querySelector(".rs-n")!.textContent = pad2(o.num || i + 1);
     }
-    b.querySelector("small")!.textContent = sp ? sp.code : pad2(o.num || 0);
+    // a station on the map goes by its name and code (淡水, R28); other decks by the lesson's name and number
+    const nm = sp ? sp.zh + " " + sp.en : lessonName(g, deck!) || o.label;
+    stopName(b.querySelector(".st-nm")!, sp, nm.replace(/^Book \d+ · /, ""));
+    const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
+    b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
+    b.querySelector(".lm-c")!.textContent = sp ? sp.code : pad2(o.num || i + 1);
     b.setAttribute("aria-label", nm + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
     if (g === cur) {
       b.setAttribute("aria-current", "step");
@@ -641,9 +672,10 @@ function paintLessonStrip() {
     };
     el.appendChild(b);
   });
+  /* a computer's map scrolls sideways when a line has more stations than fit: the next one in view */
   requestAnimationFrame(() => {
     const c = curEl as HTMLElement | null;
-    if (c) {
+    if (c && el.scrollWidth > el.clientWidth) {
       el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
     }
   });

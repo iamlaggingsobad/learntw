@@ -87,11 +87,11 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tix-m{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:16px 16px 16px 20px;background:var(--card);border-left:2px dashed var(--rule);border-radius:0 14px 14px 0;box-shadow:var(--sh)}
 .tix-k{font-size:14px;color:var(--mut)}
 .tix-k span{font-family:var(--tc)}
-#tkt{font:900 30px/1.15 var(--tc);letter-spacing:0;overflow-wrap:anywhere}
-#tks{color:var(--mut);font-size:15px}
+.tk-tt{font:900 30px/1.15 var(--tc);letter-spacing:0;overflow-wrap:anywhere}
+.tk-ws{color:var(--mut);font-size:15px}
 #tkn{color:var(--mut);font-size:13.5px;line-height:1.35}
 .tix-b{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
-#allbtn{height:48px;border-radius:24px;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
+.tk-go{height:48px;border-radius:24px;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ln)}
 
@@ -110,10 +110,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-to2{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 /* ticket A (kleo 2026-12-15): main part and a stub, cut by one dashed line from the top edge to the bottom one, with a
    notch at each end; the stub holds the kind of ticket, the code and minutes, and Change ride under them */
-#ticket{--sw:84px;display:grid;grid-template-columns:minmax(0,1fr) var(--sw)}
-#ticket::before,#ticket::after{content:"";position:absolute;z-index:2;right:calc(var(--sw) - 10px);width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box;pointer-events:none}
-#ticket::before{top:-10px}
-#ticket::after{bottom:-10px}
+.tka{--sw:84px;display:grid;grid-template-columns:minmax(0,1fr) var(--sw)}
+.tka::before,.tka::after{content:"";position:absolute;z-index:2;right:calc(var(--sw) - 10px);width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box;pointer-events:none}
+.tka::before{top:-10px}
+.tka::after{bottom:-10px}
 .tk-kd{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px;border-left:2px dashed var(--paper);background:var(--bt);color:var(--on-bt);font-size:11px;line-height:1.15;letter-spacing:.04em;text-align:center}
 .tk-kd [lang]{display:block;font-family:var(--tc);letter-spacing:0}
 .tk-a{min-width:0;padding:10px 12px 10px 14px;container-type:inline-size}
@@ -126,9 +126,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-k{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 .tk-k [lang]{font-family:var(--tc);letter-spacing:0}
 .tk-to .tk-k{color:var(--ln-tx);font-weight:700}
-.tk-from>b,#tkt{display:block;font:700 calc(26px * var(--sz,1))/1.15 var(--tc);white-space:nowrap}
-#tkt{color:var(--ln-tx)}
-#tkt:not([lang]){font-size:22px;white-space:normal;overflow-wrap:anywhere}
+.tk-from>b,.tk-tt{display:block;font:700 calc(26px * var(--sz,1))/1.15 var(--tc);white-space:nowrap}
+.tk-tt{color:var(--ln-tx)}
+.tk-tt:not([lang]){font-size:22px;white-space:normal;overflow-wrap:anywhere}
 .tk-e{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12.5px;color:var(--mut);white-space:nowrap}
 .tk-to .tk-e{justify-content:flex-end}
 .no-from .tk-to .tk-e{justify-content:flex-start}
@@ -145,7 +145,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .tk-kx{display:none}
   /* each name fits half the ticket: no bigger than 20px (smaller for 5 or 6 characters), and no wider than its side
      (--n, its width in characters, from home.ts) */
-  .tk:not(.no-from) :is(.tk-from>b,#tkt){font-size:min(calc(20px * var(--sz,1)), calc((50cqi - 17px) / var(--n,4)))}
+  .tk:not(.no-from) :is(.tk-from>b,.tk-tt){font-size:min(calc(20px * var(--sz,1)), calc((50cqi - 17px) / var(--n,4)))}
   .tk-from .tk-e{margin-top:3px}
   /* the English a little smaller and at most two lines, broken between words, so the longest names stay calm */
   .tk-e{font-size:11.5px}
@@ -173,8 +173,8 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-ls{flex:1}
 .tk-fd small{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .tk-fd span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tkl{font-family:var(--tc)}
-#tks{color:var(--ink);font-size:13px}
+.tk-lt{font-family:var(--tc)}
+.tk-ws{color:var(--ink);font-size:13px}
 #tkn{display:block;margin-top:6px;color:var(--mut);font-size:12.5px;line-height:1.35}
 #tkn.hid{display:none}
 .tk-s{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0;border-left:2px dashed var(--rule)}
@@ -183,10 +183,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-min{display:flex;align-items:baseline;gap:2px}
 .tk-min b{font:700 20px/1 var(--sans);font-variant-numeric:tabular-nums}
 .tk-min small{font-size:11px;font-weight:600;color:var(--mut)}
-#ticket #allbtn{min-width:0;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
+.tka .tk-go{min-width:0;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
 /* Change ride on the stub's foot: "↻ Change" on a phone, "Change ride" on a computer */
-#ticket #tkbk{gap:5px;min-width:0;min-height:46px;padding:0 6px;border:0;border-left:2px dashed var(--paper);border-radius:0;background:var(--bt);color:var(--on-bt);font:700 14px/1 var(--ui);white-space:nowrap}
-#tkbk .i{flex:none;width:16px;height:16px}
+.tka .tk-chg{gap:5px;min-width:0;min-height:46px;padding:0 6px;border:0;border-left:2px dashed var(--paper);border-radius:0;background:var(--bt);color:var(--on-bt);font:700 14px/1 var(--ui);white-space:nowrap}
+.tk-chg .i{flex:none;width:16px;height:16px}
 .tk-ch{display:none}
 
 /* a station's code tag, as on the map and the official signs: the line's letters over the number */
@@ -345,7 +345,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   /* a computer's stub is wider, with room for the whole "Change ride" */
   #ticket{--sw:100px}
   #tkbk .i{display:none}
-  .tk-ch{display:inline}
+  #ticket .tk-ch{display:inline}
   .rs:nth-child(n+6){display:grid}
   .rs:nth-child(5):not(:last-child)::after{display:block}
   /* where you are: the line you ride alone, to drag, zoom and tap (trip.ts paintWhere) */
