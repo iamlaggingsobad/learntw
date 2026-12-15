@@ -281,10 +281,12 @@
 @media (min-width:1024px){
   /* D2: a 600 by 700 map on the left (shorter in a short window), your lines and Coming soon on the right */
   .trw{display:grid;grid-template-columns:600px minmax(0,1fr);gap:32px;align-items:start}
-  .trw{grid-template-rows:auto 1fr}
-  .tmap{grid-column:1;grid-row:1 / span 2;position:sticky;top:16px;height:min(700px,calc(100vh - 110px));margin:0}
+  /* one row: the map, and the card or the list beside it. Two rows (auto 1fr) let an open card add the map's whole
+     height again under it, so the page grew and the map and card slid up over the header */
+  .trw{grid-template-rows:auto}
+  .tmap{grid-column:1;grid-row:1;position:sticky;top:16px;height:min(700px,calc(100vh - 110px));margin:0}
   .tpan{grid-column:2;grid-row:1;max-height:min(700px,calc(100vh - 110px));overflow:auto}
-  .trl{grid-column:2;grid-row:1 / span 2}
+  .trl{grid-column:2;grid-row:1}
   .trw.tp-open .trl{display:none}
   .trw:has(.tmap.hid){grid-template-columns:minmax(0,1fr)}
   .trw:has(.tmap.hid) .trl{grid-column:1}}

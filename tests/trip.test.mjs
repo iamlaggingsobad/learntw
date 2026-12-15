@@ -161,6 +161,70 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   await context.close();
 });
 
+test("Trip on a computer: opening a station's card keeps the map and header in place", async () => {
+  const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
+  const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone(), { device: "desktop" });
+  await page.evaluate(() => trip());
+  await page.waitForSelector("#tmap[data-mode]");
+  await page.waitForTimeout(400);
+  const where = () => page.evaluate(() => {
+    const y = (id) => document.querySelector(id).getBoundingClientRect();
+    return { map: y("#tmap").top + scrollY, hd: y("#trip header").bottom + scrollY, trw: y("#trw").height, mapH: y("#tmap").height, doc: document.documentElement.scrollHeight };
+  });
+  const a = await where();
+  // a station with a lesson (the tallest card), then one with none
+  for (const sid of ["hongshulin", "xinbeitou"]) {
+    await page.evaluate((s) => openStation(s), sid);
+    await page.waitForTimeout(100);
+    assert.equal(await page.isVisible("#tpan"), true, sid + ": the card shows");
+    const b = await where();
+    assert.equal(b.map, a.map, sid + ": the map stays where it was");
+    assert.ok(b.map >= b.hd, sid + ": the map stays under the header");
+    assert.ok(b.trw <= b.mapH + 1, `${sid}: the card adds no height under the map (${b.trw} vs ${b.mapH})`);
+    assert.ok(b.doc <= a.doc, sid + ": the page grows no taller");
+    await page.locator("#tpan .tp-x").click();
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Trip map: picking a line fits all of it, end to end, in the middle of the map you can see (phone and computer)", async () => {
+  for (const device of ["android", "desktop"]) {
+    const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { device });
+    await page.evaluate(() => trip());
+    await page.waitForSelector("#tmap[data-mode]");
+    await page.waitForTimeout(400);
+    for (const li of [0, 3]) {
+      await page.evaluate((l) => openLine(l), li);
+      await page.waitForTimeout(150);
+      // where each of the line's stations lands, and the part of the map not under the sheet
+      const r = await page.evaluate((l) => {
+        const box = $("tmap").getBoundingClientRect();
+        const v = tm.view;
+        const k = box.width / v.w;
+        const pts = tm.net.routes[l].flat().map(mmXY).map(([x, y]) => [(x - v.x) * k, (y - v.y) * k]);
+        const pan = $("tpan").getBoundingClientRect();
+        const t = pan.top - box.top;
+        const bot = trlDock() && t > 120 && t < box.height ? t : box.height;
+        const xs = pts.map((p) => p[0]);
+        const ys = pts.map((p) => p[1]);
+        return { l: Math.min(...xs), r: box.width - Math.max(...xs), t: Math.min(...ys), b: bot - Math.max(...ys), whole: v.w >= maxW() - 1 };
+      }, li);
+      const tag = `${device}, line ${li}: ${JSON.stringify(r)}`;
+      if (r.whole) {
+        // the map's widest view already: it can't fit any smaller, so only check it isn't zoomed in on the middle
+        continue;
+      }
+      assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 30, "every station in view with room round it, " + tag);
+      // centred: the same room left and right, and above and below
+      assert.ok(Math.abs(r.l - r.r) < 4 && Math.abs(r.t - r.b) < 4, "in the middle, " + tag);
+      assert.ok(Math.min(r.l + r.r, r.t + r.b) <= 2 * 44 + 4 || await page.evaluate(() => tm.view.w <= $("tmap").clientWidth / mmK() + 1), "as big as fits (or as close as the map goes), " + tag);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("Stamps: a card per line, its stations with the 滿分 seal, milestones; every earned stamp shows", async () => {
   const got = { "L:ACICC_Book1:B1L01": "2026-12-01", "M:ACICC_Book1:B1L01": "2026-12-01", first: "2026-11-30", "streak:3": "2026-12-02" };
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());

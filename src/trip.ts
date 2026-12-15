@@ -1070,10 +1070,38 @@ function openLine(li: number) {
     go.onclick = () => departFrom(ml.id, ml.les[ml.at].g);
   }
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
-  // the whole line in view, close enough for its tags
-  const pts = tm.net.routes[li].flat().map(mmXY);
-  const [cx, cy] = midOf(pts);
-  viewAt(cx, cy, Math.max(fitScale(pts), .8 * mmK()));
+  // the whole line in view, end to end with its branches, in the middle of the map you can see
+  fitView(tm.net.routes[li].flat().map(mmXY));
+}
+
+/** fits points (SVG units) in the part of the map you can see, the same room on every side, and centres them there.
+    On a phone a sheet covers the map's foot, so they fit above it; on a computer the card sits beside the map. Never
+    closer than the usual close-in view, so a short line doesn't fill the box */
+function fitView(pts: [number, number][], pad = 44) {
+  const box = $("tmap");
+  const bw = box.clientWidth;
+  const bh = box.clientHeight;
+  if (!bw || !pts.length) {
+    return;
+  }
+  let bot = bh;
+  if (trlDock()) {
+    const t = $("tpan").getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (t > 120 && t < bh) {
+      bot = t;
+    }
+  }
+  const xs = pts.map(p => p[0]);
+  const ys = pts.map(p => p[1]);
+  const spanX = Math.max(...xs) - Math.min(...xs) || 1;
+  const spanY = Math.max(...ys) - Math.min(...ys) || 1;
+  // between the whole map and the usual close-in view, so clampView keeps the scale and only keeps it on the map
+  const s = Math.max(Math.min((bw - 2 * pad) / spanX, (bot - 2 * pad) / spanY, mmK()), bw / maxW());
+  const [mx, my] = midOf(pts);
+  // the line's middle on the middle of what you can see
+  tm.view = { x: mx - bw / 2 / s, y: my - bot / 2 / s, w: bw / s, h: bh / s };
+  clampView();
+  drawMap();
 }
 
 /** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas
