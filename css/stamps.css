@@ -212,6 +212,8 @@
 .trl-add .i{width:15px;height:15px}
 .trl-i,.trl-up{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut)}
 .trl-i .i{width:18px;height:18px}
+/* the chevron only shows on the docked phone bar */
+.trl-up{display:none}
 .trl-i[aria-expanded="true"]{color:var(--ink)}
 .trl-tg:focus-visible,.trl-add:focus-visible,.trl-i:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 /* the next free line and the key, an ink note under the ⓘ */
