@@ -163,6 +163,11 @@ test("the ticket holds the longest station names on a phone and a computer", asy
     $("tkfr").querySelector(".tk-e>span:last-child").textContent = "Taipei 101/World Trade Center";
     $("tkt").textContent = "新北產業園區";
     $("tken").lastElementChild.textContent = "Chiang Kai-shek Memorial Hall";
+    // sized as the app sizes a name (home.ts sets these when it fills the ticket)
+    for (const b of [$("tkfr").querySelector("b"), $("tkt")]) {
+      b.style.setProperty("--sz", stopSize(b.textContent));
+      b.style.setProperty("--n", nameW(b.textContent));
+    }
   });
   const clash = () =>
     page.evaluate(() => {
