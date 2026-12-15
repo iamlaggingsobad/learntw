@@ -113,7 +113,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-k{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 .tk-k [lang]{font-family:var(--tc);letter-spacing:0}
 .tk-to .tk-k{color:var(--ln-tx);font-weight:700}
-.tk-from b,#tkt{display:block;font:700 calc(26px * var(--sz,1))/1.15 var(--tc);white-space:nowrap}
+.tk-from>b,#tkt{display:block;font:700 calc(26px * var(--sz,1))/1.15 var(--tc);white-space:nowrap}
 #tkt{color:var(--ln-tx)}
 #tkt:not([lang]){font-size:22px;white-space:normal;overflow-wrap:anywhere}
 .tk-e{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12.5px;color:var(--mut);white-space:nowrap}
@@ -125,16 +125,16 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-e>span:last-child{min-width:0;white-space:normal}
 .tk-to .tk-e{text-align:right}
 .no-from .tk-to .tk-e{text-align:left}
-/* a phone's ticket is too narrow for two sides: From shrinks to one line on top (its English cut with …), and the next
+/* a phone's ticket is too narrow for two sides: From shrinks to one line on top (name and code, no English), and the next
    station gets the full width, its English wrapping under it */
 @container (max-width:400px){
   .tk-fr{display:block}
   .tk-ar{display:none}
   .tk-from{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 8px;padding:0 0 7px;border-bottom:1px dashed var(--rule);white-space:nowrap}
   .tk-from .tk-k{flex:none}
-  .tk-from b{flex:none;font-size:15px}
-  .tk-from .tk-e{flex:1;min-width:0;margin:0;align-items:center}
-  .tk-from .tk-e>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tk-from>b{flex:none;font-size:15px}
+  .tk-from .tk-e{margin:0;align-items:center}
+  .tk-from .tk-e>span:last-child{display:none}
   .tk-to,.tk-to .tk-e{text-align:left}
   .tk-to .tk-e{justify-content:flex-start}
 }

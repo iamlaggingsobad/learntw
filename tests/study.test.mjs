@@ -154,7 +154,7 @@ test("a finished lesson moves the Today ticket on to the next lesson", async () 
 });
 
 /* the longest names (台北101/世貿, Chiang Kai-shek Memorial Hall) stay on their own side of the ticket and clear of the stub:
-   a phone stacks From over the next station, a computer keeps them side by side with the English wrapping */
+   a phone stacks From (name and code) over the next station, a computer keeps them side by side with the English wrapping */
 test("the ticket holds the longest station names on a phone and a computer", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
@@ -168,7 +168,7 @@ test("the ticket holds the longest station names on a phone and a computer", asy
     page.evaluate(() => {
       /* where an element's text is drawn: a box that cuts its text (…) ends at its edge, any other text where it ends */
       const box = (el) => {
-        const leaves = el.children.length ? [...el.querySelectorAll("*")].filter((e) => !e.children.length) : [el];
+        const leaves = (el.children.length ? [...el.querySelectorAll("*")].filter((e) => !e.children.length) : [el]).filter((e) => e.getClientRects().length);
         const rs = leaves.map((e) => {
           if (getComputedStyle(e).overflow === "hidden") return e.getBoundingClientRect();
           const r = document.createRange();
