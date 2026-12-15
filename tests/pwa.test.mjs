@@ -151,6 +151,7 @@ test("a deploy between releases (same version, new build) is found by itself: Up
       const c = $("updc").getBoundingClientRect(), t = document.querySelector(".tb-brand").getBoundingClientRect();
       return [getComputedStyle(document.querySelector("#updc b")).fontSize, c.right <= t.right + 1, $("updc").scrollWidth <= $("updc").clientWidth + 1];
     }), ["14px", true, true]);
+    assert.equal(await page.isHidden("#updr"), true, "on a computer Settings doesn't show it again: the sidebar has it");
     await page.click("#updc");
     // WebKit can load the page more than once here (the reload, then the new worker taking over), so retry across a navigation
     await settled(page, () => page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld"));

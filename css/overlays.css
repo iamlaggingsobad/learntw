@@ -191,14 +191,14 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #set .sh-h .ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
 #setx{margin-right:-8px}
 #set .sh-b{padding-top:4px;gap:10px}
-/* phone: the full logo and its name at the top of Settings (PC has it in the sidebar) */
+/* phone: the full logo and its name at the top of Settings, and Update ready under it (PC has both in the sidebar) */
 .sbr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 10px;color:var(--ink)}
 .sbr .logo-s{display:block;width:150px;height:48px}
 .sbr-n{display:flex;align-items:center;gap:10px}
 .sbr-n b{font:900 17px/1 var(--tc);letter-spacing:.06em}
 .sbr-n i{width:1.5px;height:16px;background:var(--empty)}
 .sbr-n span{font:700 17px/1 var(--sans);letter-spacing:-.01em}
-@media (min-width:1024px){.sbr{display:none}}
+@media (min-width:1024px){.sbr,#updr{display:none}}
 #sp-main .sp-gh{margin:4px 2px -4px;font-size:11px;line-height:1;letter-spacing:.08em}
 #sp-main .sacc{gap:11px;min-height:50px;padding:6px 12px;border-radius:14px}
 #sp-main .sav{width:28px;height:28px;font-size:13px}
