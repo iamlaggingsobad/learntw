@@ -125,7 +125,17 @@ test("a deploy between releases (same version, new build) is found by itself: Up
     await page.waitForFunction(() => document.getElementById("ver").textContent === "Update ready", null, { timeout: 20000 });
     await waitForCaches(page, [FONTS, LIBS, VERSION]);
     await page.click("#ver");
-    await page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld");
+    // WebKit can load the page twice here (the reload, then the new worker taking over), so wait across a navigation
+    for (let i = 0; ; i++) {
+      try {
+        await page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld");
+        break;
+      } catch (e) {
+        if (i > 3 || !/context was destroyed|navigat/i.test(String(e))) {
+          throw e;
+        }
+      }
+    }
     assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
     assert.deepEqual(errors, []);
     await context.close();
@@ -162,6 +172,7 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     await page.reload();
     await page.waitForFunction(() => typeof home === "function");
     assert.ok((await studyOneCard(page)) >= 1, "offline, an answer is saved");
+    assert.ok(await page.evaluate((f) => caches.open(f).then((c) => c.match("fonts/fonts.css")).then(Boolean), FONTS), "the fonts stay saved");
     assert.deepEqual(errors, []);
     await context.close();
   } finally {

@@ -150,10 +150,12 @@ export async function openSite(site, { device = null, onlyFrom = null, init = nu
   const errors = [];
   /* WebKit also reports, as page errors, a font the service worker couldn't fetch offline (only the common hanzi
      subsets are cached; the rest fall back to a system font, as in Chromium, which doesn't report it) */
+  /* and, when a reload starts while the fonts' style sheet is still loading (Reload app files), that style sheet; the
+     test then checks the fonts are still saved */
   /* It also reports a download that a reload cut short (the list of books, while an update reloads the page) as
      "cannot load … due to access control checks": the app catches it, nothing is wrong */
   page.on("pageerror", (e) => {
-    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*\.woff2|Response served by service worker is an error|cannot load .* due to access control checks/.test(String(e))) {
+    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*(\.woff2|fonts\.css)|Response served by service worker is an error|cannot load .* due to access control checks/.test(String(e))) {
       errors.push(String(e));
     }
   });
