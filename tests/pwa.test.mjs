@@ -138,7 +138,12 @@ test("a deploy between releases (same version, new build) is found by itself: Up
     await page.waitForFunction(() => typeof home === "function");
     await page.waitForFunction(() => document.getElementById("ver").textContent === "Update ready", null, { timeout: 20000 });
     await waitForCaches(page, [FONTS, LIBS, VERSION]);
-    await page.click("#ver");
+    /* on a computer the card under the sidebar's name says it, not the header's pill */
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.waitForSelector("#updc", { state: "visible" });
+    assert.ok(await page.isHidden("#ver"), "no pill in the header beside it");
+    assert.match(await page.innerText("#updc"), /新版\s*Update ready\s*Tap to reload/);
+    await page.click("#updc");
     // WebKit can load the page more than once here (the reload, then the new worker taking over), so retry across a navigation
     await settled(page, () => page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld"));
     assert.equal(await settled(page, () => page.evaluate(() => dbAll("decks").then((d) => d.length))), 1, "the book stays");

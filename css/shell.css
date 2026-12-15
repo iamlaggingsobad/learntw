@@ -34,6 +34,16 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb[aria-current] .i{background:none}
   .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
+  /* a new version waiting: a small card under the name, tap to reload (the header's pill is only a phone's) */
+  .upc{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:9px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;animation:stamp .5s var(--ease) both}
+  .upc.hid{display:none}
+  .upc:hover{border-color:var(--ac)}
+  .upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ln-tx)}
+  .upc-t{display:flex;flex-direction:column;min-width:0}
+  .upc-t b{font:700 14px/1.25 var(--sans)}
+  .upc-t b span{font-family:var(--tc)}
+  .upc-t small{font-size:12px;color:var(--mut)}
+  .tdh-b .ver.upd{display:none}
   /* the 試營運 Next chip under the sign */
   html.preview .tb-brand .pvchip{display:flex;width:max-content;margin:10px auto 0}}
 

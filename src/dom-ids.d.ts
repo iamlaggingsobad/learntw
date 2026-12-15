@@ -210,6 +210,7 @@ interface DomIds {
   "setpv": HTMLElementTagNameMap["button"];
   "splash": HTMLElementTagNameMap["div"];
   "tabs": HTMLElementTagNameMap["nav"];
+  "updc": HTMLElementTagNameMap["button"];
   "tbhome": HTMLElementTagNameMap["button"];
   "tbtrip": HTMLElementTagNameMap["button"];
   "tbbook": HTMLElementTagNameMap["button"];
