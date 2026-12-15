@@ -963,9 +963,10 @@ function paintTrk(n: number) {
   if (!l) {
     return;
   }
-  l.classList.toggle("has-more", n > trkN());
+  l.classList.toggle("has-more", n > 5);
+  l.onscroll = () => trkEnd(l);
   requestAnimationFrame(trkFit);
-  if (n <= trkN()) {
+  if (n <= 5) {
     return;
   }
   const b = document.createElement("button");
@@ -985,23 +986,24 @@ function paintTrk(n: number) {
   };
   l.after(b);
 }
-/* rows shown before "Show all": 5 on a phone, 10 on a computer, where the card sits beside the ticket */
-function trkN() {
-  return matchMedia("(min-width:1024px)").matches ? 10 : 5;
-}
-/* the list's height for those rows (and all of them), measured while it shows: on a computer it can be behind the
-   Trickiest switch when painted, so the switch measures it again (2026-12-16: it ran the whole length before) */
+/* the list's height for five rows (and all of them), measured while it shows: on a computer it can be behind the
+   Trickiest switch when painted, so the switch measures it again. On a computer the list instead fills the card to the
+   ticket's height and scrolls; "end" drops its fade once the last row shows (2026-12-16) */
 function trkFit() {
   const l = document.querySelector<HTMLElement>("#dw .trk-l");
   if (!l) {
     return;
   }
-  const cap = ([...l.children] as HTMLElement[]).slice(0, trkN()).reduce((a, r) => a + r.offsetHeight, 0);
+  const cap = ([...l.children] as HTMLElement[]).slice(0, 5).reduce((a, r) => a + r.offsetHeight, 0);
   if (!cap) {
     return;
   }
   l.style.setProperty("--cap", cap + "px");
   l.style.setProperty("--full", l.scrollHeight + "px");
+  trkEnd(l);
+}
+function trkEnd(l: HTMLElement) {
+  l.classList.toggle("end", l.scrollTop + l.clientHeight >= l.scrollHeight - 2);
 }
 
 /* where the next new word comes from. If the lessons picked on that book have none left, the next lesson that has some

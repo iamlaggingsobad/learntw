@@ -303,34 +303,45 @@ test("trickiest words use the app's sans fonts, not the old serif", async () => 
   await context.close();
 });
 
-/* a long list of missed words stops after a few rows with Show all, also when it was painted behind the computer's switch */
-async function trkCap(device, open) {
-  const { page, context, errors } = await openApp(app, { device });
+/* a long list of missed words: five rows and Show all on a phone; on a computer the card stays the ticket's height on
+   either side of the switch, so the side trips don't move, and the words scroll inside it */
+async function misses(device) {
+  const o = await openApp(app, { device });
   const h = {};
   for (let i = 0; i < 24; i++) {
     h[i] = { b: 1, d: 0, s: 3, r: 1, w: 30 - i, t: 1 };
   }
-  await seed(page, { cards, prog: { m: { h } }, local: { si: "0", ob: "1", mode: "h" } });
-  await page.evaluate(() => openDeck("d1"));
-  await page.waitForTimeout(500);
-  if (open) {
-    await page.click("#lswb");
-    await page.waitForTimeout(600);
-  }
+  await seed(o.page, { cards, prog: { m: { h } }, local: { si: "0", ob: "1", mode: "h" } });
+  await o.page.evaluate(() => openDeck("d1"));
+  await o.page.waitForTimeout(500);
+  return o;
+}
+test("a phone's trickiest words stop at five with Show all", async () => {
+  const { page, context, errors } = await misses("android");
   const shown = () => page.evaluate(() => {
     const l = document.querySelector("#dw .trk-l"), t = l.getBoundingClientRect();
     return [...l.children].filter((r) => { const b = r.getBoundingClientRect(); return b.height && b.top < t.bottom - 4; }).length;
   });
-  const n = device === "desktop" ? 10 : 5;
-  assert.ok((await shown()) <= n + 1, "only about " + n + " rows before Show all");
-  assert.ok((await shown()) >= n, n + " rows show");
+  assert.ok((await shown()) <= 6 && (await shown()) >= 5, "five rows before Show all");
   assert.match(await page.textContent("#dw .trk-m"), /Show all 24/);
   await page.click("#dw .trk-m");
   await page.waitForTimeout(600);
-  assert.ok((await shown()) > n, "Show all shows more");
-  assert.match(await page.textContent("#dw .trk-m"), /Show fewer/);
+  assert.ok((await shown()) > 6, "Show all shows more");
   assert.deepEqual(errors, []);
   await context.close();
-}
-test("a computer's trickiest words stop at ten with Show all", () => trkCap("desktop", true));
-test("a phone's trickiest words stop at five with Show all", () => trkCap("android", false));
+});
+test("a computer's trickiest words keep the ticket's height and scroll; the side trips stay put", async () => {
+  const { page, context, errors } = await misses("desktop");
+  const box = (s) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, s);
+  const trips = (await box(".ltr")).top, card = await box("#lsxw");
+  await page.click("#lswb");
+  await page.waitForTimeout(400);
+  assert.equal((await box(".ltr")).top, trips, "side trips don't move");
+  assert.equal((await box("#lsxw")).bottom, card.bottom, "same card height on both sides");
+  const l = await page.evaluate(() => { const l = document.querySelector("#dw .trk-l"), b = l.getBoundingClientRect(), c = document.querySelector("#lsxw").getBoundingClientRect(); return { sh: l.scrollHeight, ch: l.clientHeight, in: b.bottom <= c.bottom + 0.5 }; });
+  assert.ok(l.sh > l.ch, "the words scroll");
+  assert.ok(l.in, "inside the card");
+  assert.equal(await page.locator("#dw .trk-m").isVisible(), false, "no Show all on a computer");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

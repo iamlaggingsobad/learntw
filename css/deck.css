@@ -198,8 +198,6 @@
 .rd-r .step .ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--ln-soft);color:var(--ln-tx)}
 .rdgo{margin-top:6px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
 @media (min-width:1024px){
-  .trk-l.has-more:not(.all):not([style*="--cap"]) .tw:nth-child(n+6):nth-child(-n+10){display:flex}
-  .trk-l.all{max-height:min(var(--full,999px),640px)}
   /* P2 on a computer (2026-12-16): the whole route across the top in the phone's look, turned on its side; then the
      ticket beside one card that switches between this line's numbers and its trickiest words; side trips in one row */
   .lnb{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"rt rt" "tk sx" "cp sx" "tr tr";gap:16px;max-width:none;align-items:start}
@@ -222,7 +220,18 @@
   .lsxw .tcard{padding:0;border-radius:0;background:none;box-shadow:none}
   .lsxw .tc-h{justify-content:flex-end;min-height:0}
   .lsxw .tc-h h2{display:none}
-  .lsxw.tw .lsx,.lsxw:not(.tw) .ltw{display:none}
+  .lsxw:not(.tw) .ltw{display:none}
+  /* the card is as tall as the ticket (or this line's numbers, if taller) whichever side shows, so the side trips never
+     move: the numbers keep their room unseen, and the trickiest words lie over it and scroll (2026-12-16) */
+  .lsxw{align-self:stretch;position:relative}
+  .lsxw.tw .lsx{visibility:hidden}
+  .lsxw.tw .ltw{display:flex;flex-direction:column;position:absolute;inset:60px 16px 14px}
+  .lsxw #dw{flex:1;min-height:0;display:flex;flex-direction:column}
+  .lsxw .trk-l{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+  .lsxw .trk-l.has-more .tw:nth-child(n+6){display:flex!important}
+  .lsxw .trk-l.has-more:not(.all){-webkit-mask-image:none;mask-image:none}
+  .lsxw .trk-l.has-more:not(.end){-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+  .lsxw .trk-m{display:none}
   .lsxw.one .lsw{display:none}
   .lsxw.one .tc-h{justify-content:space-between}
   .lsxw.one .tc-h h2{display:block}
