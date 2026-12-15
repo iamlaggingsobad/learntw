@@ -464,16 +464,16 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   from{opacity:0;transform:translateX(18px)}}
 @keyframes sll{
   from{opacity:0;transform:translateX(-18px)}}
-/* a printed timetable: heavy rules top and bottom, hairlines between days; each day its date small, its answers
+/* a printed timetable: heavy rules top and bottom, hairlines between days; each day centred, its date small, its answers
    under it (gold under the goal, a line-colour dot when met, — when none), today ringed */
-.cd{position:relative;height:46px;width:100%;min-height:0;padding:3px 5px 0;border:0;border-radius:0;border-bottom:1px solid var(--rule);border-left:1px solid var(--rule);background:none;color:var(--tx);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;font-variant-numeric:tabular-nums}
+.cd{position:relative;height:46px;width:100%;min-height:0;padding:3px 5px 0;border:0;border-radius:0;border-bottom:1px solid var(--rule);border-left:1px solid var(--rule);background:none;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;font-variant-numeric:tabular-nums}
 .cd:nth-child(7n+1){border-left:0}
 .cd .dn{font-size:11px;line-height:1.2;color:var(--mut)}
-.cd b{margin-top:2px;text-align:right;font-size:16px;line-height:1.1;font-weight:700}
+.cd b{margin-top:1px;font-size:16px;line-height:1.1;font-weight:700}
 .cd.met b{color:var(--gold)}
 .cd.off b{color:var(--empty,var(--mut));font-weight:400}
 .cd.now .dn,.cd.now b{color:var(--ln-tx)}
-.cd i{position:absolute;left:5px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.cd i{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold)}
 .cd.now{box-shadow:inset 0 0 0 2px var(--ac)}
 .cd.sel{box-shadow:inset 0 0 0 2px var(--ln-tx);background:color-mix(in srgb,var(--ac) 8%,transparent)}
 @media (hover:hover){.cd:not(.adj):not(.fut):hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}}
