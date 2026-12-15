@@ -162,15 +162,14 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     });
     await page.waitForSelector("#dlg:not(.hid)");
     assert.equal(await page.textContent("#dlgt"), "LearnTW is up to date");
-    const n0 = site.log.filter((r) => r.path === "sw.js").length;
+    const n0 = site.log.filter((r) => r.path === "css/base.css").length;
     const fontsSaved = () => page.evaluate((f) => caches.open(f).then((c) => c.match("fonts/fonts.css")).then(Boolean), FONTS);
     const f0 = await fontsSaved();
-    await Promise.all([page.waitForEvent("load"), page.click("#dlgo")]);
+    await Promise.all([page.waitForEvent("load", { timeout: 60000 }), page.click("#dlgo")]);
     await page.waitForFunction(() => typeof home === "function");
-    // a fresh service worker saves every file again
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
-    await waitForCaches(page, [FONTS, LIBS, VERSION]);
-    assert.ok(site.log.filter((r) => r.path === "sw.js").length > n0, "the service worker came from the site again");
+    // the app's files came from the site again (more than once: the save, then the reload)
+    assert.ok(site.log.filter((r) => r.path === "css/base.css").length > n0 + 1, "the files came from the site again");
     assert.equal(await page.evaluate(() => dbGet("prog", "d1").then((p) => Object.keys((p.m || {}).p || {}).length)), 1, "progress stays");
     assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
     // and it works offline again
@@ -179,7 +178,7 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     await page.reload();
     await page.waitForFunction(() => typeof home === "function");
     assert.ok((await studyOneCard(page)) >= 1, "offline, an answer is saved");
-    assert.equal(await fontsSaved(), f0, "the saved fonts are kept as they were");
+    assert.ok(f0 && (await fontsSaved()), "the saved fonts are kept");
     assert.deepEqual(errors, []);
     await context.close();
   } finally {

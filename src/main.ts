@@ -126,6 +126,24 @@ async function updateApp() {
     return;
   }
   label.textContent = "Updating…";
+  /* up to date: the running service worker saves the app's files again from the site, over the old copies, and keeps
+     the fonts and books (unregistering instead made Safari drop the saved fonts) */
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!newer && sw) {
+    const ok = await new Promise<boolean>(res => {
+      const ch = new MessageChannel();
+      ch.port1.onmessage = (e: MessageEvent) => res(!!(e.data && e.data.refreshed));
+      sw.postMessage("refresh", [ch.port2]);
+      setTimeout(() => res(false), 60000);
+    });
+    if (!ok) {
+      done();
+      toast("Couldn’t reload every file. Try again in a moment.", 2600);
+      return;
+    }
+    location.reload();
+    return;
+  }
   try {
     const ks = await caches.keys();
     await Promise.all(ks.filter(k => /^learntw-(v|libs-)/.test(k)).map(k => caches.delete(k)));

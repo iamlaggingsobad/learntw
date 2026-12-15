@@ -77,10 +77,30 @@ async function install(): Promise<void> {
 self.addEventListener("install", (e: ExtendableEvent) => {
   e.waitUntil(install().then(() => self.skipWaiting()));
 });
-/* the page asks which build is running (Settings > Update app) */
+/* Settings > Update app > Reload app files: the app's files and libraries again from the site, over the saved copies.
+   addAll saves all of them or none, so a dropped connection keeps the working copies; fonts and books stay. */
+async function refresh(): Promise<void> {
+  await (await caches.open(VERSION)).addAll(CORE.map(fresh));
+  const libs = await caches.open(LIBS);
+  await Promise.all(STATIC.map(async u => {
+    try {
+      const x = await fetch(fresh(u));
+      if (x.ok) {
+        await libs.put(u, x);
+      }
+    }
+    catch (e) {
+    }
+  }));
+}
+/* the page asks which build is running, or for its files again (Settings > Update app) */
 self.addEventListener("message", (e: ExtendableMessageEvent) => {
   if (e.data === "build" && e.source) {
     e.source.postMessage({ build: BUILD });
+  }
+  if (e.data === "refresh" && e.ports[0]) {
+    const port = e.ports[0];
+    e.waitUntil(refresh().then(() => port.postMessage({ refreshed: true }), () => port.postMessage({ refreshed: false })));
   }
 });
 self.addEventListener("activate", (e: ExtendableEvent) => {
