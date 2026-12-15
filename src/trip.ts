@@ -372,8 +372,8 @@ function mapSvg(mode: MMMode, only = -1) {
       if (li === sel) {
         o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
       }
-      // right out, a line you don't ride yet is a faint dotted trace, there but behind yours
-      o.push(`<path d="${d}" class="mm-ln${!on && mode === "far" ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
+      // a line you don't ride yet is a faint dotted trace at every zoom, there but behind yours (2026-12-15)
+      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
     });
     const p = net.routes[li][0];
     for (const [e, q] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {
