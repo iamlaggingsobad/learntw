@@ -1102,7 +1102,7 @@ function openLine(li: number) {
   lnRowOn(ml ? ml.id : "");
   pan.querySelectorAll<HTMLElement>(".tp-r button").forEach(b => b.onclick = () => openStation(b.dataset.st!, li));
   // the whole line in view, end to end with its branches, in the middle of the map you can see
-  const fit = () => fitView(tm.net.routes[li].flat().map(mmXY));
+  const fit = () => fitView(tm.net.routes[li].flat().map(mmXY), 44, li);
   if (ml && ml.les.length) {
     pullSheet(pan, fit);
   } else {
@@ -1228,7 +1228,7 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
 /** fits points (SVG units) in the part of the map you can see, the same room on every side, and centres them there.
     On a phone a sheet covers the map's foot, so they fit above it; on a computer the card sits beside the map. Never
     closer than the usual close-in view, so a short line doesn't fill the box */
-function fitView(pts: [number, number][], pad = 44) {
+function fitView(pts: [number, number][], pad = 44, li = -1) {
   const box = $("tmap");
   const bw = box.clientWidth;
   const bh = box.clientHeight;
@@ -1258,6 +1258,59 @@ function fitView(pts: [number, number][], pad = 44) {
   tm.view = { x: mx - (bw - r) / 2 / s, y: my - (top + (bot - top - b) / 2) / s, w: bw / s, h: bh / s };
   clampView();
   drawMap();
+  if (li < 0) {
+    return;
+  }
+  /* names and end badges keep their size on screen while the line scales, so the fit above can leave the end
+     station's name or badge past the edge or under the switch (2026-12-16: 廣慈/奉天宮 cut off on a computer). Measure
+     what was drawn, centre it in the room, and if any of it is still out, zoom out a little; twice, as the names
+     move a little with the zoom */
+  const L = 8;
+  const T = (sw && sw.offsetParent ? sw.getBoundingClientRect().bottom - br.top : 0) + 8;
+  const R = (r && zr ? zr.left - br.left : bw) - 8;
+  const B = (b && zr ? zr.top - br.top : bot) - 8;
+  for (let i = 0; i < 2; i++) {
+    const u = lineBox(li);
+    if (!u) {
+      return;
+    }
+    const [ul, ut, ur, ub] = [u.left - br.left, u.top - br.top, u.right - br.left, u.bottom - br.top];
+    if (ul >= L && ut >= T && ur <= R && ub <= B && Math.abs(ul - L - (R - ur)) < 3 && Math.abs(ut - T - (B - ub)) < 3) {
+      return;
+    }
+    const v = tm.view;
+    const s0 = bw / v.w;
+    const s1 = Math.max(s0 * Math.min(1, (R - L) / (ur - ul), (B - T) / (ub - ut)), bw / maxW());
+    // the drawn box's middle, in map units, on the room's middle at the new scale
+    const cx = v.x + (ul + ur) / 2 / s0;
+    const cy = v.y + (ut + ub) / 2 / s0;
+    tm.view = { x: cx - (L + R) / 2 / s1, y: cy - (T + B) / 2 / s1, w: bw / s1, h: bh / s1 };
+    clampView();
+    drawMap();
+  }
+}
+
+/** the screen box of what the map draws for line li: its stations, their names and its end badges */
+function lineBox(li: number) {
+  const box = $("tmap");
+  const ids = new Set(tm.net.routes[li].flat().filter((p): p is string => typeof p === "string"));
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  const add = (el: Element) => {
+    const q = el.getBoundingClientRect();
+    if (q.width || q.height) {
+      l = Math.min(l, q.left);
+      t = Math.min(t, q.top);
+      r = Math.max(r, q.right);
+      b = Math.max(b, q.bottom);
+    }
+  };
+  box.querySelectorAll(`.mm-end[data-line="${li}"]`).forEach(add);
+  box.querySelectorAll<SVGGElement>(".mm-st").forEach(g => {
+    if (ids.has(g.dataset.st!)) {
+      g.querySelectorAll(":scope > :not(.mm-tap)").forEach(add);
+    }
+  });
+  return l < r ? { left: l, top: t, right: r, bottom: b } : null;
 }
 
 /** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas

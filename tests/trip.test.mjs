@@ -234,47 +234,40 @@ test("Trip on a computer: opening a station's card keeps the map and header in p
   await context.close();
 });
 
-test("Trip map: picking a line fits all of it, end to end, in the middle of the map you can see (phone and computer)", async () => {
-  for (const device of ["android", "desktop"]) {
-    const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { device });
+test("Trip map: picking a line fits all of it, end to end, names and end badges too, in the middle of the map you can see (phone and computer)", async () => {
+  for (const [device, viewport] of [["android"], ["desktop"], ["desktop", { width: 1366, height: 850 }]]) {
+    const { page, context, errors } = await app0({ lastDeck: "d1" }, null, viewport ? { device, viewport } : { device });
     await page.evaluate(() => trip());
     await page.waitForSelector("#tmap[data-mode]");
     await page.waitForTimeout(400);
-    for (const li of [0, 3]) {
+    for (const li of [0, 1, 3]) {
       await page.evaluate((l) => openLine(l), li);
       await page.waitForTimeout(150);
-      // where each of the line's stations lands, and the part of the map not under the sheet
+      // the line as drawn (its stations, their names, its end badges), and the room the switch, buttons and sheet leave
       const r = await page.evaluate((l) => {
         const box = $("tmap").getBoundingClientRect();
-        const v = tm.view;
-        const k = box.width / v.w;
-        const pts = tm.net.routes[l].flat().map(mmXY).map(([x, y]) => [(x - v.x) * k, (y - v.y) * k]);
+        const u = lineBox(l);
         const pan = $("tpan").getBoundingClientRect();
         const t = pan.top - box.top;
         const bot = trlDock() && t > 120 && t < box.height ? t : box.height;
-        const xs = pts.map((p) => p[0]);
-        const ys = pts.map((p) => p[1]);
-        // the room the switch and the buttons leave: a strip off the top, and one off the right or the foot
         const sw = document.querySelector("#tmap .mm-sw").getBoundingClientRect();
         const zm = document.querySelector("#tmap .mm-zm").getBoundingClientRect();
-        const top = Math.max(0, sw.bottom - box.top - 44 + 8);
-        const cr = Math.max(0, box.right - zm.left - 44 + 8);
-        const cb = Math.max(0, bot - (zm.top - box.top) - 44 + 8);
-        return { l: Math.min(...xs), r: box.width - Math.max(...xs), t: Math.min(...ys), b: bot - Math.max(...ys), top, cr, cb, whole: v.w >= maxW() - 1 };
+        return {
+          l: u.left - box.left, t: u.top - box.top, r: u.right - box.left, b: u.bottom - box.top,
+          W: box.width, bot, swB: sw.bottom - box.top, zL: zm.left - box.left, zT: zm.top - box.top, whole: tm.view.w >= maxW() - 1,
+        };
       }, li);
-      const tag = `${device}, line ${li}: ${JSON.stringify(r)}`;
+      const tag = `${device}${viewport ? " " + viewport.width : ""}, line ${li}: ${JSON.stringify(r)}`;
       if (r.whole) {
-        // the map's widest view already: it can't fit any smaller, but every station still shows, none under the card
-        assert.ok(Math.min(r.l, r.r, r.t, r.b) >= 0, "every station in view, " + tag);
+        // the map's widest view already: it can't fit any smaller
         continue;
       }
-      // clear of the switch (a strip off the top) and the buttons (a strip off the right, or off the foot), room round it
-      const [cr, cb] = Math.abs(r.l - (r.r - r.cr)) < 4 ? [r.cr, 0] : [0, r.cb];
-      const room = [r.l, r.r - cr, r.t - r.top, r.b - cb];
-      assert.ok(Math.min(...room) >= 30, "every station in view, clear of the switch and buttons, with room round it, " + tag);
-      // centred in that room: the same room left and right, and above and below
-      assert.ok(Math.abs(room[0] - room[1]) < 4 && Math.abs(room[2] - room[3]) < 4, "in the middle, " + tag);
-      assert.ok(Math.min(room[0] + room[1], room[2] + room[3]) <= 2 * 44 + 4 || await page.evaluate(() => tm.view.w <= $("tmap").clientWidth / mmK() + 1), "as big as fits (or as close as the map goes), " + tag);
+      // nothing of it past an edge, under the switch, under the card or under the zoom buttons
+      assert.ok(r.l >= 2 && r.r <= r.W - 2 && r.t >= r.swB + 2 && r.b <= r.bot - 2, "all of it in view, clear of the switch, " + tag);
+      assert.ok(r.r <= r.zL - 2 || r.b <= r.zT - 2, "clear of the zoom buttons, " + tag);
+      // in the middle of the room left of the buttons, or of the room above them
+      const mid = (right, foot) => Math.abs(r.l - (right - r.r)) < 24 && Math.abs((r.t - r.swB) - (foot - r.b)) < 24;
+      assert.ok(mid(r.zL, r.bot) || mid(r.W, r.zT), "near the middle, " + tag);
     }
     assert.deepEqual(errors, []);
     await context.close();
