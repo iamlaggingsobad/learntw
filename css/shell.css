@@ -7,7 +7,7 @@ html.tabs-on .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;touch-actio
 html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(--kb,0px))}
 /* a new version waiting: a small card, tap to reload. On a computer under the sidebar's name; on a phone at the top of
    Settings, with a dot on the Settings tab. Nothing in the header. */
-.upc{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:9px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;animation:stamp .5s var(--ease) both}
+.upc{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:9px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;animation:stamp .5s var(--ease) both}
 .upc:hover{border-color:var(--ac)}
 .upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ln-tx)}
 .upc-t{display:flex;flex-direction:column;min-width:0}
