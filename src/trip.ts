@@ -282,7 +282,6 @@ function placeLabels(which: string[], en: boolean, fz: number, ext: Record<strin
   return side;
 }
 
-const mmEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const lnFill = (li: number) => "var(--l" + (li + 1) + ")";
 const lnText = (li: number) => "var(--l" + (li + 1) + "-tx)";
 const lnOn = (li: number) => ALL_LINES[li].inkOn ? "var(--on-lt)" : "var(--on-dk)";
@@ -517,9 +516,9 @@ function mapSvg(mode: MMMode, only = -1) {
       const [bx, by, w, , anc] = labelBox(sid, sides[sid], en, fz, ext[sid]);
       const fzh = 13 * fz * mmNameK;
       const zx = anc === "start" ? bx : anc === "end" ? bx + w : bx + w / 2;
-      o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${mmEsc(v.zh)}</text>`);
+      o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${escH(v.zh)}</text>`);
       if (en) {
-        o.push(`<text class="mm-e${lessonSt.has(sid) ? "" : " n"}" x="${f1(zx)}" y="${f1(by + fzh + 8.5 * fz + .5)}" text-anchor="${anc}" font-size="${f1(8.5 * fz)}">${mmEsc(v.en)}</text>`);
+        o.push(`<text class="mm-e${lessonSt.has(sid) ? "" : " n"}" x="${f1(zx)}" y="${f1(by + fzh + 8.5 * fz + .5)}" text-anchor="${anc}" font-size="${f1(8.5 * fz)}">${escH(v.en)}</text>`);
       }
     }
     o.push("</g>");
@@ -828,7 +827,7 @@ function whPick(sid: string) {
   const ml = tm.lines.get(wh.li);
   const i = ml ? ml.les.findIndex(x => x.sid === sid) : -1;
   const st = !ml || i < 0 ? "No lesson here" : "Lesson " + (i + 1) + " of " + ml.les.length + (ml.les[i].ok ? " · stamped" : i === ml.at ? " · next" : "");
-  c.innerHTML = `<div><b lang="zh-TW">${mmEsc(v.zh)}</b><span>${mmEsc(v.en)}</span><small>${st}</small></div>`
+  c.innerHTML = `<div><b lang="zh-TW">${escH(v.zh)}</b><span>${escH(v.en)}</span><small>${st}</small></div>`
     + `<button class="lnk" type="button">Open in Trip</button><button class="ib" type="button" aria-label="Close" title="Close">${ic("x")}</button>`;
   const li = wh.li;
   c.querySelector<HTMLElement>(".lnk")!.onclick = () => trip().then(() => {
@@ -1053,7 +1052,7 @@ function openLine(li: number) {
   const pan = $("tpan");
   const dn = ml ? ml.les.filter(x => x.ok).length : 0;
   // on a phone the card opens short: the grip (as on Your lines) opens its stations and shuts them again
-  let h = `<span class="grip tp-gr" role="button" tabindex="0" aria-controls="tpls" aria-expanded="false" aria-label="Stations"><i></i><i></i></span><div class="tp-h">${lnBadge(li)}<div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + mmEsc(ml.name) : ""}</small></div><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
+  let h = `<span class="grip tp-gr" role="button" tabindex="0" aria-controls="tpls" aria-expanded="false" aria-label="Stations"><i></i><i></i></span><div class="tp-h">${lnBadge(li)}<div class="tp-t"><b lang="zh-TW">${l.zh}</b><small>${l.en}${ml ? " · " + escH(ml.name) : ""}</small></div><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`;
   if (!ml || !ml.les.length) {
     const free = li >= METRO_LINES.length;
     h += `<p class="tp-no">${ml ? "This deck has no lessons to ride as stations." : free ? "No deck rides this line yet. A deck you add gets the next free line." : "No book rides this line yet."}</p>`;
@@ -1074,13 +1073,13 @@ function openLine(li: number) {
         const xf = li < METRO_LINES.length ? "" : xferAt(sid, li);
         if (i < 0) {
           return `<li class="tp-r nw"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, "other")}`
-            + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${mmEsc(s.en)}</small></span><small>New · no lesson${xf ? " · " + xf : ""}</small></span></button></li>`;
+            + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${escH(s.en)}</small></span><small>New · no lesson${xf ? " · " + xf : ""}</small></span></button></li>`;
         }
         const x = ml.les[i];
         const nxt = i === ml.at && !x.ok;
-        const sub = [l.short + String(x.n).padStart(2, "0"), x.title ? `<span lang="zh-TW">${mmEsc(x.title)}</span>` : "", x.words + " words", xf].filter(Boolean).join(" · ");
+        const sub = [l.short + String(x.n).padStart(2, "0"), x.title ? `<span lang="zh-TW">${escH(x.title)}</span>` : "", x.words + " words", xf].filter(Boolean).join(" · ");
         return `<li class="tp-r${x.ok ? " ok" : ""}${nxt ? " nx" : ""}"><button type="button" data-st="${sid}"><span class="tp-rail" aria-hidden="true"></span>${rowTag(sid, li, x.ok ? "done" : "todo")}`
-          + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${mmEsc(s.en)}</small></span><small>${sub}</small></span>`
+          + `<span class="tp-n"><span><b lang="zh-TW">${s.zh}</b> <small>${escH(s.en)}</small></span><small>${sub}</small></span>`
           + `${x.ok ? '<span class="tp-s">Stamped</span>' : nxt ? '<span class="tp-s nx">Next</span>' : ""}</button></li>`;
       }).join("") + "</ol>";
   }
@@ -1333,13 +1332,13 @@ function openStation(sid: string, pick = -1) {
   const tags = ls.map(x => rowTag(sid, x, x === li && ml && i >= 0 ? (ml.les[i].ok ? "done" : "todo") : "other", true)).join("");
   const xf = ls.map(x => x >= METRO_LINES.length ? xferAt(sid, x) : "").join("");
   let h = `<div class="tp-h"><span class="tp-tags">${tags}</span><button class="ib tp-x" type="button" aria-label="Close" title="Close">${ic("x")}</button></div>`
-    + `<div class="tp-sn"><div class="tp-nm"><b class="tp-zh" lang="zh-TW" style="--sz:${stopSize(v.zh)}">${v.zh}</b><span class="tp-en">${mmEsc(v.en)}</span>`;
+    + `<div class="tp-sn"><div class="tp-nm"><b class="tp-zh" lang="zh-TW" style="--sz:${stopSize(v.zh)}">${v.zh}</b><span class="tp-en">${escH(v.en)}</span>`;
   if (ml && i >= 0) {
     const x = ml.les[i];
     const bk = li < METRO_LINES.length ? /^B(\d+)L/.exec(x.g) : null;
-    h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : mmEsc(ml.name)}, lesson ${x.n}${xf ? " · " + xf : ""}</span></div>`
+    h += `<span class="tp-no2">${ALL_LINES[li].short}${String(x.n).padStart(2, "0")} · ${bk ? "Book " + +bk[1] : escH(ml.name)}, lesson ${x.n}${xf ? " · " + xf : ""}</span></div>`
       + `<span class="tp-ring${x.ok ? " ok" : ""}" aria-hidden="true" lang="zh-TW">第${x.n}站</span></div>`
-      + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${mmEsc(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
+      + '<dl class="tp-dl">' + (x.title ? `<div><dt>Lesson</dt><dd lang="zh-TW">${escH(x.title)}</dd></div>` : "") + `<div><dt>Words</dt><dd>${x.words}</dd></div>`
       + `<div class="w"><dt>Stamp</dt><dd>${x.ok ? "Stamped" : "Finish this lesson to stamp it."}</dd></div></dl>`
       + '<div class="tp-b"><button class="btn tp-go" type="button">Depart from here</button><button class="btn2 tp-ln" type="button">Line page</button></div>';
   } else {

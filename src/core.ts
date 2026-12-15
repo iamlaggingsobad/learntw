@@ -115,6 +115,8 @@ const dayDiff = (a: number, b: number) => {
   y.setHours(12, 0, 0, 0);
   return Math.round((y.getTime() - x.getTime()) / DAY);
 };
+/* text going into HTML or SVG markup: & < > " become entities, so a name can't break the page (one copy for every screen) */
+const escH = (t: unknown) => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch as "&" | "<" | ">" | '"']));
 const strip = (s: string | null | undefined) => {
   s = String(s == null ? "" : s).replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " ");
   return (new DOMParser().parseFromString(s, "text/html").body.textContent || "").replace(/\s+/g, " ").trim();

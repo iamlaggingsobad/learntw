@@ -4,7 +4,6 @@
 const INK = { red: "var(--ink-red)", indigo: "var(--ink-black)", jade: "var(--ink-black)", plum: "var(--ink-red)", ochre: "var(--ink-gold)", black: "var(--ink-black)", gold: "var(--ink-gold)" };
 const ZN = "〇一二三四五六七八九";
 const zhNum = (n: number) => n <= 0 ? "〇" : n < 10 ? ZN[n] : n === 10 ? "十" : n < 20 ? "十" + ZN[n - 10] : n < 100 ? ZN[Math.floor(n / 10)] + "十" + (n % 10 ? ZN[n % 10] : "") : String(n);
-const escH = (t: unknown) => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch as "&" | "<" | ">" | '"']));
 const hashRot = (id: string) => {
   let h = 0;
   for (const ch of id) {
