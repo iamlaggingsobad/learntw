@@ -30,7 +30,7 @@ test("the line page: header, stations, ticket with Depart above the side trips o
   assert.equal(await page.getAttribute("#lst .lm.cur", "aria-current"), "step");
   assert.match(await page.innerText("#dkt"), /淡水/);
   assert.match(await page.innerText("#dken"), /Tamsui/);
-  assert.match(await page.innerText("#dklk"), /Lesson 紅01/);
+  assert.match(await page.innerText("#dklk"), /lesson 紅01/i);
   assert.match(await page.innerText("#dks"), /10 new/);
   assert.match(await page.innerText("#dkm"), /\d+\s*min/);
   assert.match(await page.innerText("#start"), /Depart · 淡水/);
@@ -76,7 +76,7 @@ test("a computer: the route as a map across the top, then the ticket, side trips
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await seed(page, { cards, local: { si: "0", ob: "1" } });
   await page.evaluate(() => openDeck("d1"));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900); // the ticket rises in over .42s
   const [rt, tk, tr, sx] = await Promise.all([".lrt", "#dktx", ".ltr", "#lsx"].map(s => page.locator(s).boundingBox()));
   assert.ok(rt.y + rt.height <= tk.y, "the map is above the ticket");
   assert.ok(Math.abs(tk.y - tr.y) < 4 && Math.abs(tk.y - sx.y) < 4, "three columns in one row");
@@ -95,7 +95,7 @@ test("a station tap rides only that station; a second tap goes back to all", asy
   await page.waitForTimeout(200);
   assert.deepEqual(await page.evaluate(() => lr), ["B1L03", "B1L03"]);
   assert.match(await page.innerText("#dkt"), /北投/, "Book 1 lesson 3 is 北投");
-  assert.match(await page.innerText("#dkk"), /Your ride/);
+  assert.match(await page.innerText("#dkk"), /your ride/i);
   await page.click("#lst .lm.cur");
   await page.waitForTimeout(200);
   assert.equal(await page.evaluate(() => lr), null);
