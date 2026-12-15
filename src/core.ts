@@ -161,8 +161,8 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
 function dragClose(sheet: HTMLElement, close: () => void) {
   const p = sheet.querySelector<HTMLElement>(".sh-p")!;
   const bar = p.querySelector<HTMLElement>(".sh-h")!;
-  /* the grip, a down arrow while the sheet is up: it straightens as the pull nears the point where letting go closes
-     it, and bends up past it. A tap on it closes the sheet */
+  /* the grip, a down arrow while the sheet is up: straight halfway down the sheet's own height, an up arrow once it's
+     all the way down, whatever the sheet's height. A tap on it closes the sheet */
   const grip = document.createElement("span");
   grip.className = "grip";
   grip.setAttribute("aria-hidden", "true");
@@ -195,7 +195,7 @@ function dragClose(sheet: HTMLElement, close: () => void) {
     }
     dy = Math.max(0, e.clientY - y0);
     p.style.transform = dy ? `translateY(${dy}px)` : "";
-    grip.style.setProperty("--b", String(Math.max(-1, 1 - dy / 80)));
+    grip.style.setProperty("--b", Math.max(-1, 1 - 2 * dy / Math.max(1, p.offsetHeight)).toFixed(3));
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== id) {
