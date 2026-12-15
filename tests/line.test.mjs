@@ -404,3 +404,21 @@ test("a computer: clicking a station pins its card through the redraw; pointing 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("side trip descriptions are never cut short, on the smallest phone or the narrowest computer", async () => {
+  for (const [device, width, height] of [["android", 360, 740], ["android", 412, 839], ["desktop", 1024, 768], ["desktop", 1366, 800]]) {
+    const { page, context, errors } = await openApp(app, { device });
+    await page.setViewportSize({ width, height });
+    await seed(page, { cards, local: { si: "0", ob: "1" } });
+    await page.evaluate(() => openDeck("d1"));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.fonts.ready);
+    const cut = await page.$$eval(".ltr .td-trg .trp small", els => els.filter(e => e.offsetParent)
+      .map(e => [e.textContent, e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])
+      .filter(([, w, h]) => w > 1 || h > 1).map(([t]) => t));
+    assert.ok(await page.locator(".ltr .td-trg .trp small:visible").count() >= 5, "the side trips are there at " + width);
+    assert.deepEqual(cut, [], "nothing cut at " + width + " wide");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
