@@ -24,7 +24,8 @@
    behind it, the line you ride underlines it instead */
 /* the compact page header (Trip, Stamps; canvas compact T1/S1): 52px, the title with its Chinese name, a count on the
    right, a rule under it from edge to edge, no band. Same type as Today's LearnTW */
-.hd.ph{gap:8px;min-height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;margin:0 -16px 12px;border-image:none;border-bottom:1px solid var(--rule)}
+/* every tab's header ends in your line's colour (B), on phone and PC */
+.hd.ph{gap:8px;min-height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;margin:0 -16px 12px;border-image:none;border-bottom:3px solid var(--ln)}
 html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph h1{flex:none;display:block;font:700 22px/1.1 var(--sans);letter-spacing:-.01em;-webkit-line-clamp:unset;overflow:visible;white-space:nowrap}
 .ph h1 .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:1px;letter-spacing:0}
@@ -32,10 +33,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph .phn b{color:var(--ink);font-weight:700}
 .ph>.ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
 .ph>.ib:first-child{margin-left:-10px}
-.tdh{gap:8px;margin-bottom:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:2px;border-image:none}
+.tdh{gap:8px;min-height:calc(52px + env(safe-area-inset-top));margin:0 -16px 6px;padding:env(safe-area-inset-top) 16px 0;border-image:none;border-bottom:3px solid var(--ln)}
 .tdh-b{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
 /* phone: "Today 今日" like every other tab; the logo lives at the top of Settings (and on the loading screen) */
-.tdh{min-height:52px}
 .tdh .tdh-t{flex:none;display:block;width:auto;-webkit-line-clamp:unset;overflow:visible;white-space:nowrap}
 .tdh-t .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:6px;letter-spacing:0}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
@@ -220,7 +220,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* a little more air under the ticket and between the stations, the same on a phone and a computer */
 .td-rt{background:none;box-shadow:none;padding:0 4px;margin-top:8px}
 /* the line you ride, under the header: its square, its name in the line colour, the book and its stamps (canvas MT5-Today-B) */
-.td-ln{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
+.td-ln{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
 .td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
 .td-ln b{font:700 13px/1.2 var(--tc);color:var(--ln-tx)}
 .td-ln small{min-width:0;margin-left:auto;padding-left:6px;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
@@ -328,7 +328,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 
 @media (min-width:1024px){
   /* D2: the same 60px header row as every screen, a hairline under it */
-  .tdh{min-height:60px;padding:0;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+  .tdh{min-height:60px;padding:0;margin:0 0 16px;border-bottom:3px solid var(--ln)}
   .tdh .tdh-t{font:700 24px/1.1 var(--sans);letter-spacing:-.01em}
   /* two columns (canvas MT5-PC-Today D2): the ride on a 560px left (line, ticket, Coming up, the word of the day); the
      map, the week and side trips on the right */
