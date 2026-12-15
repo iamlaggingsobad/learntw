@@ -310,10 +310,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* where you are on the map: only on a computer */
 .td-mp{display:none}
 
-/* side trips: only on a computer (on a phone they are on the book's page, two taps away) */
-.td-tr{display:none}
-.td-tr h2{font-size:19px}
-.td-tr h2 small{font-size:14px;font-weight:400;color:var(--mut);margin-left:4px}
+/* side trips: on the line's page */
 .td-trg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
 .trp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:124px;padding:16px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--sh);color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s var(--ease)}
 .trp:hover{transform:translateY(-1px)}
@@ -334,7 +331,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .tdh{min-height:60px;padding:0;margin:0 0 16px;border-bottom:3px solid var(--ln)}
   .tdh .tdh-t{font:700 24px/1.1 var(--sans);letter-spacing:-.01em}
   /* two columns (canvas MT5-PC-Today D2): the ride on a 560px left (line, ticket, Coming up, the word of the day); the
-     map, the week and side trips on the right */
+     map and the week on the right */
   .td{display:grid;grid-template-columns:560px minmax(0,1fr);gap:32px;max-width:none;align-items:start}
   .td-a,.td-b{display:flex;flex-direction:column;gap:12px;min-width:0}
   /* the line page's ticket keeps its wide layout */
@@ -353,7 +350,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .rs:nth-child(5):not(:last-child)::after{display:block}
   /* where you are: the line you ride alone, to drag, zoom and tap (trip.ts paintWhere) */
   .td-mp{display:flex;flex-direction:column;gap:8px;min-width:0}
-  .td-mp .tc-h h2,.td-wk .tc-h h2,.td-tr h2{font-size:16px}
+  .td-mp .tc-h h2,.td-wk .tc-h h2{font-size:16px}
   .td-mp .tc-h .lnk{color:var(--ln-tx);font-size:13px;font-weight:600;text-decoration:none}
   .td-mpb{--mapbg:var(--card);position:relative;height:280px;border:1px solid var(--rule);border-radius:14px;background:var(--mapbg);overflow:hidden;touch-action:none;cursor:grab}
   :root[data-theme="dark"] .td-mpb{--mapbg:#181917}
@@ -369,18 +366,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .wh-c .lnk{flex:none;font-size:13px;font-weight:700;color:var(--ln-tx)}
   .wh-c .ib{flex:none;width:30px;height:30px;border:0;background:none;color:var(--mut)}
   /* this week: the board a little roomier */
-  .ws b{font-size:24px}
-  /* side trips: a two-column list */
-  .td-tr{display:block}
-  .td-tr h2 small{display:none}
-  .td-tr .td-trg{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:8px;border:1px solid var(--rule);border-radius:14px;background:var(--card);overflow:hidden}
-  .td-tr .trp{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-areas:"z b" "z s";column-gap:10px;align-items:center;min-height:54px;padding:8px 12px;border-radius:0;background:none;box-shadow:none;border-top:1px solid var(--rule)}
-  .td-tr .trp:nth-child(-n+2){border-top:0}
-  .td-tr .trp:nth-child(odd){border-right:1px solid var(--rule)}
-  .td-tr .trp:hover{transform:none;background:var(--ln-soft)}
-  .td-tr .trp .zi{grid-area:z;width:30px;height:30px;margin:0;font-size:15px;line-height:30px}
-  .td-tr .trp b{grid-area:b;font-size:14px}
-  .td-tr .trp small{grid-area:s;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+  .ws b{font-size:24px}}
 
 /* ---------- books list ---------- */
 .deck{display:flex;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--rule2);cursor:pointer}

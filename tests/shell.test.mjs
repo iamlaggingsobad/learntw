@@ -190,7 +190,8 @@ test("computer Today (D2): two columns; Where you are shows your line alone and 
   const a = await page.locator(".td-a").boundingBox();
   const b = await page.locator(".td-b").boundingBox();
   assert.equal(Math.round(a.width), 560, "a 560px left column");
-  assert.ok(b.x >= a.x + a.width + 24 && Math.abs(b.y - a.y) < 2, "the map, the week and side trips beside it");
+  assert.ok(b.x >= a.x + a.width + 24 && Math.abs(b.y - a.y) < 2, "the map and the week beside it");
+  assert.equal(await page.locator("#today .trp, .td .trp").count(), 0, "no side trips on Today: Change ride opens the line's page, which has them");
   const lines = await page.evaluate(() => [...new Set([...document.querySelectorAll("#tdmpb [data-line]")].map((e) => e.dataset.line))]);
   assert.equal(lines.length, 1, "only the line you ride: " + lines);
   const vb = () => page.evaluate(() => $("tdmpb").querySelector("svg").getAttribute("viewBox").split(" ").map(Number));

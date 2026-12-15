@@ -284,9 +284,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
 }
 
 /* ---------- Today: the ticket for the next station, the line's route with its stamps, the word of the day and
-   this week. On a computer the book's side trips sit beside it too. ---------- */
-/* the side trips of a book (the same as on its page): the button there, its seal character, name and one line */
-const TRIPS: [string, string, string, string][] = [["pfc", "卡", "Flashcards", "Flip and rate yourself"], ["tone", "調", "Tone drill", "Hear it, pick the tones"], ["pmw", "量", "Measure words", "Pick the one that fits: 一＿書"], ["plis", "耳", "Listening", "Type what you hear"], ["psen", "句", "Sentences", "Whole example sentences"], ["pclz", "空", "Fill the blank", "Missing word in a sentence"]];
+   this week. ---------- */
 /* about how long a ride takes: a review is quick, a new word takes about a minute */
 const rideMin = (rev: number, nw: number) => Math.max(1, Math.round(rev / 4 + nw));
 const lessonNum = (g: string | undefined) => +((/L(\d+)/i.exec(g || "") || ["", "0"])[1]);
@@ -508,31 +506,6 @@ function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, 
   cal.L = m;
   paintBoard();
   return tom;
-}
-
-/* the side trips of the ticket's book (shown on a computer; on a phone they are on the book's page) */
-function paintTrips(d: Deck) {
-  const g = $("tdtrg");
-  g.textContent = "";
-  /* only the trips the line's page offers (no measure words in the book: no measure word drill) */
-  TRIPS.filter(([id]) => id !== "pmw" || mwHas(d)).forEach(([id, zi, t, s]) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "trp";
-    b.innerHTML = '<span class="zi" aria-hidden="true"></span><b></b><small></small>';
-    b.querySelector(".zi")!.textContent = zi;
-    b.querySelector("b")!.textContent = t;
-    b.querySelector("small")!.textContent = s;
-    b.onclick = async () => {
-      await openDeck(d.id);
-      const x = $(id);
-      if (x && !x.classList.contains("hid")) {
-        x.click();
-      }
-    };
-    g.appendChild(b);
-  });
-  $("tdtr").classList.remove("hid");
 }
 
 /* Today, or with to "trip" the Trip tab: both are drawn together, they share the list of books */
@@ -795,7 +768,7 @@ async function home(to?: "trip") {
     guideTicket();
   }
   if (!ds.length) {
-    (["tkln", "tdrt", "tdwd", "tdwk", "tdtr", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
+    (["tkln", "tdrt", "tdwd", "tdwk", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");
     ["--ln", "--ln-tx", "--on-ln", "--ln-soft", "--bt", "--on-bt"].forEach(k => document.documentElement.style.removeProperty(k));
     LS.set("rideln", "");
@@ -822,7 +795,6 @@ async function home(to?: "trip") {
   const tom = paintWeek(m, ds, P, mk);
   $("tdwk").classList.remove("hid");
   paintWord(rideD, P.get(rideD.id)!);
-  paintTrips(rideD);
   await stampsReady;
   paintRoute(rideD, P.get(rideD.id)!, rideG, li);
   $("tdmp").classList.remove("hid");

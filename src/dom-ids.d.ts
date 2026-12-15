@@ -276,9 +276,6 @@ interface DomIds {
   "calt": HTMLElementTagNameMap["button"];
   "tdws": HTMLElementTagNameMap["div"];
   "hm": HTMLElementTagNameMap["div"];
-  "tdtr": HTMLElementTagNameMap["section"];
-  "tdtrh": HTMLElementTagNameMap["h2"];
-  "tdtrg": HTMLElementTagNameMap["div"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
   "bm": HTMLElementTagNameMap["div"];
