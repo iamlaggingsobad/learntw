@@ -597,6 +597,7 @@ $("bb").onclick = () => {
 let lstAll = false;
 function paintLessonStrip() {
   const el = $("lst");
+  lmTip(null);
   el.textContent = "";
   if (!deck) {
     return;
@@ -654,10 +655,13 @@ function paintLessonStrip() {
     const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
     b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
     b.querySelector(".lm-c")!.textContent = sp ? sp.no : "";
-    if (sp) {
-      b.title = sp.code + " · " + sp.en;
-    }
-    b.setAttribute("aria-label", nm + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
+    // a computer shows these on a card when the station is pointed at or tabbed to (L3, 2026-12-16)
+    b.dataset.tz = sp ? sp.zh : nm;
+    b.dataset.te = sp ? sp.code + " · " + sp.en : "";
+    b.dataset.tn = sp ? sp.no : "";
+    b.dataset.tt = sp ? sp.title : "";
+    b.dataset.ts = sub;
+    b.setAttribute("aria-label", nm + (sp && sp.title ? ", " + sp.no + " " + sp.title : "") + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
     if (g === cur) {
       b.setAttribute("aria-current", "step");
       curEl = b;
@@ -680,6 +684,59 @@ function paintLessonStrip() {
     const c = curEl as HTMLElement | null;
     if (c && el.scrollWidth > el.clientWidth) {
       el.scrollLeft = Math.max(0, c.offsetLeft - el.offsetLeft - el.clientWidth / 2 + c.offsetWidth / 2);
+    }
+  });
+}
+
+/* L3 on a computer (2026-12-16): pointing at a station on the route, or tabbing to it, opens a small card under it with
+   its name, English, lesson and words. It stays inside the route card at both ends; long lesson names wrap */
+function lmTip(b: HTMLElement | null) {
+  const t = $("lmtip");
+  if (!b || !matchMedia("(min-width:1024px)").matches) {
+    t.classList.add("hid");
+    return;
+  }
+  const d = b.dataset;
+  const set = (c: string, v: string) => {
+    const e = t.querySelector<HTMLElement>("." + c)!;
+    e.textContent = v;
+    e.hidden = !v;
+  };
+  set("lmtip-z", d.tz || "");
+  set("lmtip-e", d.te || "");
+  set("lmtip-n", d.tn || "");
+  set("lmtip-t", d.tt || "");
+  set("lmtip-s", d.ts || "");
+  t.querySelector("p")!.hidden = !d.tn && !d.tt;
+  t.classList.remove("hid");
+  const sec = t.offsetParent as HTMLElement;
+  const s = sec.getBoundingClientRect(), r = b.getBoundingClientRect();
+  const c = r.left + r.width / 2 - s.left;
+  const x = Math.max(8, Math.min(s.width - t.offsetWidth - 8, c - t.offsetWidth / 2));
+  t.style.left = x + "px";
+  t.style.top = (r.bottom - s.top + 6) + "px";
+  t.style.setProperty("--ax", Math.max(14, Math.min(t.offsetWidth - 14, c - x)) + "px");
+}
+{
+  const l = $("lst");
+  const btn = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".lm");
+  l.addEventListener("pointerover", e => {
+    if ((e as PointerEvent).pointerType !== "touch") {
+      lmTip(btn(e));
+    }
+  });
+  l.addEventListener("pointerleave", () => lmTip(l.contains(document.activeElement) && document.activeElement!.matches(":focus-visible") ? document.activeElement as HTMLElement : null));
+  l.addEventListener("focusin", e => {
+    const b = btn(e);
+    if (b && b.matches(":focus-visible")) {
+      lmTip(b);
+    }
+  });
+  l.addEventListener("focusout", () => lmTip(null));
+  l.addEventListener("scroll", () => lmTip(null), { passive: true });
+  l.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      lmTip(null);
     }
   });
 }

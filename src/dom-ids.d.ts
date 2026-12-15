@@ -405,6 +405,7 @@ interface DomIds {
   "lrtd": HTMLElementTagNameMap["span"];
   "lstb": HTMLElementTagNameMap["button"];
   "lst": HTMLElementTagNameMap["div"];
+  "lmtip": HTMLElementTagNameMap["div"];
   "lstall": HTMLElementTagNameMap["button"];
   "ltrh": HTMLElementTagNameMap["h2"];
   "weak": HTMLElementTagNameMap["button"];

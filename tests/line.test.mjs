@@ -346,3 +346,33 @@ test("a computer's trickiest words keep the ticket's height and scroll; the side
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a computer: pointing at or tabbing to a station shows its card with the lesson name, kept inside the route", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#lmtip").isVisible(), false);
+  const st = page.locator("#lst .lm");
+  const n = await st.count();
+  const inside = () => page.evaluate(() => {
+    const t = document.querySelector("#lmtip").getBoundingClientRect(), s = document.querySelector(".lrt").getBoundingClientRect();
+    return t.left >= s.left - 0.5 && t.right <= s.right + 0.5;
+  });
+  for (const i of [0, n - 1]) {
+    await st.nth(i).hover();
+    assert.equal(await page.locator("#lmtip").isVisible(), true);
+    assert.equal(await page.textContent("#lmtip .lmtip-t"), await st.nth(i).getAttribute("data-tt"));
+    assert.ok((await page.textContent("#lmtip .lmtip-t")).length > 0, "a lesson name");
+    assert.ok(await inside(), "stays inside the route at station " + (i + 1));
+  }
+  await page.mouse.move(5, 5);
+  assert.equal(await page.locator("#lmtip").isVisible(), false);
+  await page.keyboard.press("Tab"); // the keyboard in use, so a station's focus shows (WebKit doesn't tab to buttons)
+  await st.nth(2).focus();
+  assert.equal(await page.locator("#lmtip").isVisible(), true, "keyboard focus shows it");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#lmtip").isVisible(), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
