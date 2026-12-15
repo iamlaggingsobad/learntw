@@ -519,7 +519,27 @@ function drawMap(force = false) {
   }
   const v = tm.view;
   svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
-  fadeUnderCtl();
+  if (!mmMoving) {
+    fadeUnderCtl();
+  }
+}
+
+/* while a finger or the wheel moves the map: the view is drawn at most once a frame (a phone sends more moves than
+   that), and the names under the buttons are checked once it stops, as that check measures every name on the map */
+let mmMoving = false, mmQ = 0, mmStill = 0;
+function drawSoon() {
+  mmMoving = true;
+  if (!mmQ) {
+    mmQ = requestAnimationFrame(() => {
+      mmQ = 0;
+      drawMap();
+    });
+  }
+  clearTimeout(mmStill);
+  mmStill = setTimeout(() => {
+    mmMoving = false;
+    fadeUnderCtl();
+  }, 150);
 }
 
 let mmFadeQ = 0;
@@ -583,7 +603,7 @@ function viewAt(x: number, y: number, s: number) {
 }
 
 /** zooms by k round a point of the box (px from its top left; default its middle), which stays put */
-function zoomBy(k: number, px?: number, py?: number) {
+function zoomBy(k: number, px?: number, py?: number, soon = false) {
   const box = $("tmap");
   const v = tm.view;
   const fx = (px ?? box.clientWidth / 2) / box.clientWidth;
@@ -594,7 +614,11 @@ function zoomBy(k: number, px?: number, py?: number) {
   const h = v.h / k;
   tm.view = { x: ax - w * fx, y: ay - h * fy, w, h };
   clampView();
-  drawMap();
+  if (soon) {
+    drawSoon();
+  } else {
+    drawMap();
+  }
 }
 
 /** the scale that fits points (SVG units) in the box, with room round them */
@@ -862,7 +886,7 @@ function mapGestures(svg: SVGSVGElement) {
         tm.view.x -= (e.clientX - p.x) * tm.view.w / r.width;
         tm.view.y -= (e.clientY - p.y) * tm.view.h / r.height;
         clampView();
-        drawMap();
+        drawSoon();
       }
     }
     p.x = e.clientX;
@@ -871,7 +895,7 @@ function mapGestures(svg: SVGSVGElement) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinch) {
-        zoomBy(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        zoomBy(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, true);
       }
       pinch = d;
     }
@@ -906,7 +930,7 @@ function mapGestures(svg: SVGSVGElement) {
   svg.addEventListener("wheel", e => {
     e.preventDefault();
     const r = svg.getBoundingClientRect();
-    zoomBy(Math.exp(-e.deltaY * (e.deltaMode ? 40 : 1) / 400), e.clientX - r.left, e.clientY - r.top);
+    zoomBy(Math.exp(-e.deltaY * (e.deltaMode ? 40 : 1) / 400), e.clientX - r.left, e.clientY - r.top, true);
   }, { passive: false });
 }
 
@@ -1315,31 +1339,68 @@ function trlInfo(on: boolean) {
       trlInfo(false);
     }
   });
-  /* pull the bar up to open it, down to shut it */
+  /* pull the bar up to open it, down to shut it: like a sheet's top bar, the sheet follows the finger, and letting go
+     past 60px (or after a quick flick) settles it open or shut; a shorter pull springs back */
   const h = document.querySelector<HTMLElement>(".trl-h")!;
-  let y0 = -1;
+  const trl = $("trl");
+  let y0 = -1, id = -1, h0 = 0, hi = 0, dy = 0, t0 = 0, moved = false;
+  const top = () => {
+    const st = getComputedStyle($("trip"));
+    const mt = parseFloat(st.getPropertyValue("--mt")) || 180, tabh = parseFloat(st.getPropertyValue("--tabh")) || 64;
+    return Math.max(62, Math.min(62 + $("trlb").scrollHeight, Math.min(innerHeight * .56, innerHeight - mt - tabh - 24)));
+  };
   h.addEventListener("pointerdown", e => {
-    y0 = trlDock() && !(e.target as Element).closest("#new, #trli") ? e.clientY : -1;
-  });
-  // once it is a pull, the bar keeps the pointer, so the release still lands here when it ends over the list or the map
-  h.addEventListener("pointermove", e => {
-    if (y0 >= 0 && Math.abs(e.clientY - y0) > 8 && !h.hasPointerCapture(e.pointerId)) {
-      h.setPointerCapture(e.pointerId);
-    }
-  });
-  h.addEventListener("pointercancel", () => y0 = -1);
-  h.addEventListener("pointerup", e => {
-    if (y0 < 0) {
+    if (!trlDock() || (e.target as Element).closest("#new, #trli") || e.button > 0) {
+      y0 = -1;
       return;
     }
-    const dy = e.clientY - y0;
-    y0 = -1;
-    if (Math.abs(dy) > 30) {
-      pulled = true;
-      setTimeout(() => pulled = false, 400);
-      trlSet(dy < 0);
-    }
+    y0 = e.clientY;
+    id = e.pointerId;
+    dy = 0;
+    moved = false;
+    t0 = performance.now();
   });
+  h.addEventListener("pointermove", e => {
+    if (y0 < 0 || e.pointerId !== id) {
+      return;
+    }
+    dy = e.clientY - y0;
+    if (!moved) {
+      if (Math.abs(dy) <= 8) {
+        return;
+      }
+      // once it is a pull, the bar keeps the pointer, so the release still lands here when it ends over the list or the map
+      moved = true;
+      h.setPointerCapture(id);
+      h0 = trl.getBoundingClientRect().height;
+      hi = top();
+      trl.style.transition = "none";
+    }
+    trl.style.maxHeight = Math.round(Math.max(62, Math.min(hi, h0 - dy))) + "px";
+  });
+  const end = (e: PointerEvent) => {
+    if (y0 < 0 || e.pointerId !== id) {
+      return;
+    }
+    y0 = -1;
+    if (!moved) {
+      return;
+    }
+    const v = dy / Math.max(1, performance.now() - t0);
+    const open = e.type === "pointerup" && (Math.abs(dy) > 60 || (Math.abs(dy) > 24 && Math.abs(v) > .6)) ? dy < 0 : trlO;
+    pulled = true;
+    setTimeout(() => pulled = false, 400);
+    /* settle from where the finger left it: the open height is set for the slide, then handed back to the sheet's own */
+    trl.style.transition = "max-height .22s var(--ease)";
+    trl.style.maxHeight = (open ? hi : 62) + "px";
+    trlSet(open);
+    setTimeout(() => {
+      trl.style.transition = "";
+      trl.style.maxHeight = "";
+    }, 260);
+  };
+  h.addEventListener("pointerup", end);
+  h.addEventListener("pointercancel", end);
   addEventListener("resize", trlSync);
 }
 

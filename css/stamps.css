@@ -117,8 +117,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tmap{--mapbg:#181917}}
 /* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it. It sits over the box rather
    in it, so its viewBox's shape never sizes the box (with the list docked, the box had shrunk to the map's own shape) */
-.tmap svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.tmap svg:active{cursor:grabbing}
+.tmap>svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.tmap>svg:active{cursor:grabbing}
 .mm-hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
 .mm-case{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .mm-glow{fill:none;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
@@ -234,12 +234,14 @@
   .trw.dock .trl:before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
   .trw.dock .trl-h{flex:none;height:62px;margin:0;padding:8px 10px 0 16px;touch-action:none}
   .trw.dock .trl-tg{cursor:pointer}
-  .trw.dock .trl-tg .trl-sq{display:flex;gap:4px;margin-left:4px}
-  .trw.dock .trl-sq .ln-bd{width:20px;height:20px;border-radius:6px;font-size:11px}
+  /* every line's square, in a strip that scrolls sideways when they don't all fit; a fade at its right edge says there's more */
+  .trw.dock .trl-t{display:flex}
+  .trw.dock .trl-tg{width:100%;min-width:0;overflow:hidden}
+  .trw.dock .trl-tg .trl-sq{display:flex;flex:0 1 auto;min-width:0;gap:4px;margin-left:4px;padding:2px 10px 2px 0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}
+  .trw.dock .trl-sq::-webkit-scrollbar{display:none}
+  .trw.dock .trl-sq .ln-bd{flex:none;width:20px;height:20px;border-radius:6px;font-size:11px}
   .trw.dock .trl-sq .ln-bd.z2{font-size:8px}
-  /* three squares at most, so the bar fits a small phone; the title clips before Add deck does */
-  .trw.dock .trl-sq .ln-bd:nth-child(n+4){display:none}
-  .trw.dock .trl-tg{overflow:hidden}
+  .trw.dock .trl-due{flex:none}
   .trw.dock .trl-due{display:inline;font:600 12.5px/1 var(--sans);color:var(--ln-tx)}
   .trw.dock .trl.open .trl-sq,.trw.dock .trl.open .trl-due{display:none}
   .trw.dock .trl-up{display:grid;width:36px;height:36px;color:var(--ink)}

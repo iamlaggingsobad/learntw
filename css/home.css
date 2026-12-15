@@ -175,7 +175,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* the route: the line's stations, the done ones stamped */
 .td-rt{background:none;box-shadow:none;padding:0 4px}
 /* the line you ride, under the header: its square, its name in the line colour, the book and its stamps (canvas MT5-Today-B) */
-.td-ln{display:flex;align-items:center;gap:7px;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
+.td-ln{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
 .td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
 .td-ln b{font:700 13px/1.2 var(--tc);color:var(--ln-tx)}
 .td-ln small{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
@@ -284,7 +284,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .td-mpb{--mapbg:var(--card);position:relative;height:280px;border:1px solid var(--rule);border-radius:14px;background:var(--mapbg);overflow:hidden;touch-action:none;cursor:grab}
   :root[data-theme="dark"] .td-mpb{--mapbg:#181917}
   .td-mpb:active{cursor:grabbing}
-  .td-mpb svg{display:block;width:100%;height:100%;user-select:none}
+  .td-mpb>svg{display:block;width:100%;height:100%;user-select:none}
   .td-mpb .mm-zm .ib{width:32px;height:32px}
   .td-mpb .mm-zm .ib:last-child{color:var(--ln-tx)}
   /* a tapped station: its names and lesson, Open in Trip */
