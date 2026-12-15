@@ -325,10 +325,10 @@ function hereSt() {
 /** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart). only: draw that line
     alone, with its stations (Where you are on Today) */
 function mapSvg(mode: MMMode, only = -1) {
-  const fz = MM_FZ[mode];
+  const fz = MM_FZ[mode] / (mode === "far" ? 1 : mmK());
   /* on a phone, zoomed out and one step in, names shrink a little and any that would still sit on another name or
      station drop out (picked 2026-12-15, option C); a big screen has the room, so it keeps them all */
-  const phone = !matchMedia("(min-width:1024px)").matches;
+  const phone = mmPhone();
   const thin = mode !== "tag" && phone;
   mmNameK = thin ? (mode === "far" ? .86 : .85) : 1;
   const sel = tm.selLine;
@@ -538,7 +538,26 @@ function mapSvg(mode: MMMode, only = -1) {
 const mmScale = () => $("tmap").clientWidth / tm.view.w;
 /** px down the map's right side that the zoom buttons take */
 const MM_CTL = 64;
-const modeAt = (s: number): MMMode => s >= .8 ? "tag" : s >= .4 ? "mini" : "far";
+/* a phone sees less of the city at once, so its closer views start a quarter sooner, drawn a third bigger so they stay
+   as big on screen (2026-12-15: on a phone it took too much zooming to reach them) */
+let mmMq: MediaQueryList | undefined;
+const mmPhone = () => !(mmMq ??= matchMedia("(min-width:1024px)")).matches;
+const mmK = () => mmPhone() ? .75 : 1;
+const modeAt = (s: number): MMMode => s >= .8 * mmK() ? "tag" : s >= .4 * mmK() ? "mini" : "far";
+/** a zoom button's step: 1.6×, and on a phone always far enough to reach the next view, or to leave this one */
+function mmStep(s: number, z: number) {
+  const k = z > 0 ? 1.6 : 1 / 1.6;
+  if (!mmPhone() || tm.tw || !s) {
+    return k;
+  }
+  const t = [.4 * mmK(), .8 * mmK()];
+  if (z > 0) {
+    const n = t.find(x => x > s * 1.001);
+    return n ? Math.min(2.5, Math.max(k, n * 1.05 / s)) : k;
+  }
+  const p = t.filter(x => x <= s).pop();
+  return p ? Math.min(k, p * .95 / s) : k;
+}
 
 /** sets the view, and draws the map again only when the mode or what is picked changed (or force) */
 function drawMap(force = false) {
@@ -868,7 +887,7 @@ function paintWhere() {
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {
-        whZoom(z > 0 ? 1.6 : 1 / 1.6);
+        whZoom(mmStep($("tdmpb").clientWidth / wh.view.w, z));
       } else {
         whHome();
         whDraw();
@@ -1054,7 +1073,7 @@ function openLine(li: number) {
   // the whole line in view, close enough for its tags
   const pts = tm.net.routes[li].flat().map(mmXY);
   const [cx, cy] = midOf(pts);
-  viewAt(cx, cy, Math.max(fitScale(pts), .8));
+  viewAt(cx, cy, Math.max(fitScale(pts), .8 * mmK()));
 }
 
 /** a station's card: its codes, names, which lesson it is on your line, its stamp, Depart from here (canvas
@@ -1493,7 +1512,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {
-        zoomBy(z > 0 ? 1.6 : 1 / 1.6);
+        zoomBy(mmStep(mmScale(), z));
       } else {
         // back to the map you ride, at the station you're at
         const net = tm.cur >= 0 ? netOf(tm.cur) : TAIPEI_NET;

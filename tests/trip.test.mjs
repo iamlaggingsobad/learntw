@@ -85,6 +85,11 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   }
   assert.equal(await page.evaluate(() => Math.abs(tm.view.w - maxW()) < 1 && !tm.tw), true, "out as far as the city goes, no jump to Taiwan");
   assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tag");
+  /* on a phone each tap in reaches the next view: names and tags, then English */
+  await page.tap("#tmap .mm-ctl [data-z='1']");
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini", "one tap in from the whole city");
+  await page.tap("#tmap .mm-ctl [data-z='1']");
+  assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "two taps in");
   await page.tap("#tmap .mm-ctl [data-z='0']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
   await page.tap("#trlup");
