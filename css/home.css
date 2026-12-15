@@ -292,12 +292,15 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .dep-x{display:grid;grid-template-rows:1fr;transition:grid-template-rows .34s var(--ease),opacity .3s}
 .dep-x>div{overflow:hidden;min-height:0}
 .td-wk.x .dep-x{grid-template-rows:0fr;opacity:0}
-.dep{width:100%;margin-top:10px;border-collapse:collapse;border-top:1px dashed color-mix(in srgb,var(--gold) 35%,var(--rule));font-size:14px;font-variant-numeric:tabular-nums}
-.dep th{padding:7px 4px 4px;font-size:11px;font-weight:500;color:var(--mut);text-align:left;white-space:nowrap}
-.dep td{padding:6px 4px;border-top:1px solid var(--rule);white-space:nowrap}
+/* A: even columns, each value centred under its heading, short rows; the day keeps the left edge */
+.dep{width:100%;margin-top:10px;border-collapse:collapse;table-layout:fixed;border-top:1px dashed color-mix(in srgb,var(--gold) 35%,var(--rule));font-size:14px;font-variant-numeric:tabular-nums}
+.dep th{padding:6px 2px 4px;font-size:11px;font-weight:500;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dep td{padding:5px 2px;border-top:1px solid var(--rule);text-align:center;white-space:nowrap}
+.dep th:first-child,.dep td:first-child{width:24%;text-align:left}
 .dep .zh{font-family:var(--tc)}
-.dep .n{text-align:right;width:58px}
-.dep .s{text-align:right;width:104px}
+.dep .s{width:34%}
+.dep td.s .zh{font-weight:700}
+.dep td.s small{font-size:11px}
 .dep tr.fut td,.dep tr.off td{color:var(--mut)}
 .dep tr.met .s{color:var(--ba);font-weight:700}
 .dep tr.lo .s{color:var(--tx)}

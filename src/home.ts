@@ -79,7 +79,7 @@ function paintBoard() {
     const r = L[k] || { n: 0, ok: 0 };
     const [zh, en, c] = dayRun(k, tk, r.n, g);
     const d = +k.slice(8);
-    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh">${zh}</span> ${en}</td></tr>`;
+    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh">${zh}</span> <small>${en}</small></td></tr>`;
   }).join("") + "</tbody>";
 }
 
