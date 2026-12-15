@@ -470,7 +470,7 @@ function codeParts(code: string): [string, string] {
   return [m[1], m[2]];
 }
 
-/* ---------- Taiwan, for the 全臺 view: our own simplified island outline (lon, lat), not traced from any map ---------- */
+/* ---------- Taiwan, for the 全台 view: our own simplified island outline (lon, lat), not traced from any map ---------- */
 const TW_ISLAND: [number, number][] = [[121.52, 25.30], [121.75, 25.15], [121.93, 25.03], [121.85, 24.75], [121.80, 24.45], [121.62, 24.05], [121.50, 23.60], [121.35, 23.15],
   [121.15, 22.75], [120.95, 22.45], [120.88, 22.10], [120.83, 21.90], [120.70, 21.95], [120.62, 22.30], [120.45, 22.48], [120.28, 22.62],
   [120.16, 22.98], [120.10, 23.35], [120.20, 23.75], [120.40, 24.15], [120.62, 24.45], [120.88, 24.78], [121.05, 25.05], [121.30, 25.15], [121.45, 25.22]];

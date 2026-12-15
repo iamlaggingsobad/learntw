@@ -1,7 +1,7 @@
 /* LearnTW · The Trip tab's map: the Taipei Metro, with your books riding its lines (plan/design/METRO-THEME.md,
    canvas MT3 and MT4; ported from plan/design/gen/metro/metro_svg.py). Other decks ride the free lines, each drawn on
-   its own city map the same way (MT13), and 全臺 shows the whole island with every line (MT6-Taiwan). A switch over
-   the map (全臺 / 台北 / the city) moves between them; zooming out stops at the whole map (全臺 only from the switch).
+   its own city map the same way (MT13), and 全台 shows the whole island with every line (MT6-Taiwan). A switch over
+   the map (全台 / 台北 / the city) moves between them; zooming out stops at the whole map (全台 only from the switch).
 
    - Lines run on 45° and 90° only, with rounded bends; a station sitting on a bend keeps a sharp joint so its marker
      sits on the line. Each line ends in a square with its Hanzi, like the station maps.
@@ -296,7 +296,7 @@ const tm = {
   selSt: "",
   view: { x: 0, y: 0, w: 0, h: 0 },
   drawn: "",
-  /** the map on show, and whether 全臺 is on show instead */
+  /** the map on show, and whether 全台 is on show instead */
   net: TAIPEI_NET,
   tw: false,
   /** each map's view, kept when you switch away */
@@ -1321,7 +1321,7 @@ async function departFrom(id: string, g: string) {
   start();
 }
 
-/* ---------- 全臺: the whole island, your lines in colour and the free ones grey (canvas MT6-Taiwan). Our own simplified
+/* ---------- 全台: the whole island, your lines in colour and the free ones grey (canvas MT6-Taiwan). Our own simplified
    outline, in its own units: K per degree of longitude, a little more per degree of latitude ---------- */
 const TW_K = 128;
 const TW_W = 440;
@@ -1455,7 +1455,7 @@ function swCity(): MetroNet | null {
   return li === undefined ? null : netOf(li);
 }
 
-/** 全臺 / 台北 / the city, over the map; and 全臺's key and its card for adding a deck */
+/** 全台 / 台北 / the city, over the map; and 全台's key and its card for adding a deck */
 function paintSwitch() {
   const box = $("tmap");
   const sw = box.querySelector<HTMLElement>(".mm-sw");
@@ -1465,8 +1465,8 @@ function paintSwitch() {
   const city = swCity();
   const on = tm.tw ? "tw" : tm.net.id;
   const it = (id: string, zh: string, en: string) => `<button type="button" data-sw="${id}" aria-pressed="${id === on}"><span lang="zh-TW">${zh}</span> ${en}</button>`;
-  // 全臺 first: the biggest map, and the only way to it (zooming out stops at the city's whole map)
-  sw.innerHTML = it("tw", "全臺", "Taiwan") + it("taipei", ...NET_SW.taipei) + (city ? it(city.id, ...NET_SW[city.id]) : "");
+  // 全台 first: the biggest map, and the only way to it (zooming out stops at the city's whole map)
+  sw.innerHTML = it("tw", "全台", "Taiwan") + it("taipei", ...NET_SW.taipei) + (city ? it(city.id, ...NET_SW[city.id]) : "");
   sw.querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
     const id = b.dataset.sw!;
     if (id === "tw") {

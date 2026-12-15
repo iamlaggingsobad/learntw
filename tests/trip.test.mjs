@@ -339,7 +339,7 @@ test("a perfect ride on a station records its 滿分 seal", async () => {
   await context.close();
 });
 
-test("Trip map: a deck that isn't a book rides a free line on its own city map; 全臺 shows the island", async () => {
+test("Trip map: a deck that isn't a book rides a free line on its own city map; 全台 shows the island", async () => {
   /* its six lessons were put on A1-A3 and A5-A7: A4 opened later, so it sits between them with no lesson */
   const route = JSON.stringify([["A1"], ["A2"], ["A3"], ["A5"], ["A6"], ["A7"]].map(([c]) => [6, "A_" + c]));
   const o = await openApp(app, { device: "android" });
@@ -349,7 +349,7 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await page.waitForTimeout(500);
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /^Taoyuan Airport MRT map\. Your lines: Taoyuan Airport MRT \(My words\)\./);
   assert.equal(await page.locator("#tmap .mm-st").count(), 22, "the airport line's stations");
-  assert.deepEqual(await page.locator("#tmap .mm-sw button").allInnerTexts(), ["全臺 Taiwan", "台北 Taipei", "機場 Airport"]);
+  assert.deepEqual(await page.locator("#tmap .mm-sw button").allInnerTexts(), ["全台 Taiwan", "台北 Taipei", "機場 Airport"]);
   assert.equal(await page.getAttribute("#tmap .mm-sw [data-sw='airport']", "aria-pressed"), "true");
   assert.ok(await page.locator("#tmap .mm-xm").count() >= 2, "changes to the Taipei Metro and the high speed rail");
   /* the line's panel: its lessons, and the new station between them */
@@ -358,7 +358,7 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   assert.equal(await pan.locator(".tp-r").count(), 7);
   assert.match(await pan.locator(".tp-r").nth(3).innerText(), /新莊副都心[\s\S]*New · no lesson/);
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /台北車站[\s\S]*機01 · 7 words · ⇄ 北捷/);
-  /* 全臺: the island, the free lines, Taipei's inset; the inset goes back to Taipei */
+  /* 全台: the island, the free lines, Taipei's inset; the inset goes back to Taipei */
   await page.tap("#tmap .mm-sw [data-sw='tw']");
   await page.waitForTimeout(200);
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tw");
