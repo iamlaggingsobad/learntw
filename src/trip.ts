@@ -1346,6 +1346,9 @@ function trlSync() {
   $("trl").classList.toggle("open", open);
   $("trltg").setAttribute("aria-expanded", String(open));
   $("trlup").classList.toggle("dn", open);
+  // the grip: a down arrow while open (pull down to shut), an up arrow while shut
+  $("trlgr").classList.remove("live");
+  $("trlgr").style.setProperty("--b", open ? "1" : "-1");
   // shut, its rows can't be reached with Tab or a screen reader
   $("trlb").inert = !open;
   trlFit();
@@ -1384,6 +1387,7 @@ function trlInfo(on: boolean) {
   };
   $("trltg").onclick = tap;
   $("trlup").onclick = tap;
+  $("trlgr").onclick = tap;
   $("trli").onclick = e => {
     e.stopPropagation();
     paintFreeLine();
@@ -1430,8 +1434,12 @@ function trlInfo(on: boolean) {
       h0 = trl.getBoundingClientRect().height;
       hi = top();
       trl.style.transition = "none";
+      $("trlgr").classList.add("live");
     }
-    trl.style.maxHeight = Math.round(Math.max(62, Math.min(hi, h0 - dy))) + "px";
+    const ht = Math.max(62, Math.min(hi, h0 - dy));
+    trl.style.maxHeight = Math.round(ht) + "px";
+    // up arrow shut, straight halfway, down arrow open
+    $("trlgr").style.setProperty("--b", (2 * (ht - 62) / Math.max(1, hi - 62) - 1).toFixed(3));
   });
   const end = (e: PointerEvent) => {
     if (y0 < 0 || e.pointerId !== id) {

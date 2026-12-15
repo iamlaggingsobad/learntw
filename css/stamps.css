@@ -222,6 +222,7 @@
 .trl-info:before{content:"";position:absolute;top:-6px;right:12px;width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
 .trl-info b{font:700 14px/1.3 var(--sans)}
 .trl-info b span{font-family:var(--tc);font-weight:900}
+.trl .grip{display:none}
 .trl-info .kl{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;opacity:.85}
 .trl-info .kl i{width:22px;height:4px;border-radius:2px;background:var(--twg)}
 .trl-info .kl i.hsr{background:repeating-linear-gradient(90deg,var(--twg) 0 2px,transparent 2px 6px)}
@@ -231,7 +232,7 @@
   .trw.dock .tmap{width:calc(100% + 32px);height:calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 62px);min-height:240px;margin:-12px -16px 0;border:0;border-radius:0}
   .trw.dock .trl{position:fixed;z-index:15;left:0;right:0;bottom:var(--tabh,64px);display:flex;flex-direction:column;max-height:62px;background:var(--paper);border-top:1px solid var(--rule);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.35);transition:max-height .28s cubic-bezier(.2,.8,.2,1)}
   .trw.dock .trl.open{max-height:max(62px,min(56dvh,calc(100dvh - var(--mt,180px) - var(--tabh,64px) - 24px)))}
-  .trw.dock .trl:before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
+  .trw.dock .trl .grip{display:block;z-index:1}
   .trw.dock .trl-h{flex:none;height:62px;margin:0;padding:8px 10px 0 16px;touch-action:none}
   .trw.dock .trl-tg{cursor:pointer}
   /* every line's square, in a strip that scrolls sideways when they don't all fit; a fade at its right edge says there's more */

@@ -274,6 +274,7 @@ interface DomIds {
   "tmap": HTMLElementTagNameMap["figure"];
   "tpan": HTMLElementTagNameMap["div"];
   "trl": HTMLElementTagNameMap["div"];
+  "trlgr": HTMLElementTagNameMap["span"];
   "trltg": HTMLElementTagNameMap["button"];
   "trlsq": HTMLElementTagNameMap["span"];
   "trldue": HTMLElementTagNameMap["span"];

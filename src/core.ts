@@ -161,10 +161,20 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
 function dragClose(sheet: HTMLElement, close: () => void) {
   const p = sheet.querySelector<HTMLElement>(".sh-p")!;
   const bar = p.querySelector<HTMLElement>(".sh-h")!;
-  let y0 = 0, dy = 0, t0 = 0, id = -1;
+  /* the grip, a down arrow while the sheet is up: it straightens as the pull nears the point where letting go closes
+     it, and bends up past it. A tap on it closes the sheet */
+  const grip = document.createElement("span");
+  grip.className = "grip";
+  grip.setAttribute("aria-hidden", "true");
+  grip.innerHTML = "<i></i><i></i>";
+  bar.prepend(grip);
+  bar.classList.add("gr");
+  let y0 = 0, dy = 0, t0 = 0, id = -1, onGrip = false;
   const reset = () => {
     p.style.transition = "";
     p.style.transform = "";
+    grip.classList.remove("live");
+    grip.style.removeProperty("--b");
   };
   bar.addEventListener("pointerdown", e => {
     if (matchMedia("(min-width:900px)").matches || (e.target as Element).closest("button,a,input") || e.button > 0) {
@@ -174,7 +184,9 @@ function dragClose(sheet: HTMLElement, close: () => void) {
     y0 = e.clientY;
     dy = 0;
     t0 = performance.now();
+    onGrip = e.target === grip;
     p.style.transition = "none";
+    grip.classList.add("live");
     bar.setPointerCapture(id);
   });
   bar.addEventListener("pointermove", e => {
@@ -183,6 +195,7 @@ function dragClose(sheet: HTMLElement, close: () => void) {
     }
     dy = Math.max(0, e.clientY - y0);
     p.style.transform = dy ? `translateY(${dy}px)` : "";
+    grip.style.setProperty("--b", String(Math.max(-1, 1 - dy / 80)));
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== id) {
@@ -190,7 +203,9 @@ function dragClose(sheet: HTMLElement, close: () => void) {
     }
     id = -1;
     const fast = dy > 24 && dy / Math.max(1, performance.now() - t0) > 0.6;
-    if (e.type === "pointerup" && (dy > 80 || fast)) {
+    grip.classList.remove("live");
+    if (e.type === "pointerup" && (dy > 80 || fast || onGrip && dy < 6)) {
+      grip.style.setProperty("--b", "-1");
       /* slide the rest of the way down from where the finger left it, then close without the usual slide */
       p.style.transition = "transform .2s ease-in";
       p.style.transform = "translateY(100%)";
@@ -204,6 +219,7 @@ function dragClose(sheet: HTMLElement, close: () => void) {
     }
     p.style.transition = "transform .22s var(--ease)";
     p.style.transform = "";
+    grip.style.removeProperty("--b");
     setTimeout(reset, 240);
   };
   bar.addEventListener("pointerup", end);
