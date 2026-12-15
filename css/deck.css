@@ -215,7 +215,8 @@
   .lm-d{display:block;order:2;position:relative;z-index:2;width:16px;height:16px;margin:7px 0;border:2px solid var(--card);border-radius:50%;background:var(--ln);box-sizing:border-box}
   .lm.fut .lm-d{border:3px solid var(--empty);background:var(--card)}
   .lm.cur .lm-d{width:22px;height:22px;margin:4px 0;border:6px solid var(--ln);background:var(--card)}
-  .lmap .lm::after,.lmap:not(.all) .lm.end::after{display:block;left:0;right:0;top:57px;width:auto;height:5px;border-radius:0;background:var(--ln)}
+  .lmap .lm::after,.lmap:not(.all) .lm.end::after{display:block}
+  .lmap .lm::after{left:0;right:0;top:57px;width:auto;height:5px;border-radius:0;background:var(--ln)}
   .lmap .lm:first-child::after{left:50%}
   .lmap .lm:last-child::after{right:50%}
   .lmap .lm.fut::after{background:var(--rule)}
@@ -229,6 +230,7 @@
   .lm .st-en,.lm-t small{display:none}
   .lm-c{display:block;order:4;margin-top:5px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
   .lm.cur .lm-c{color:var(--ln-tx);font-weight:700}
+  .lm.cur{background:none}
   .lm:hover{background:var(--ln-soft)}
   .dmenu{top:72px}}
 

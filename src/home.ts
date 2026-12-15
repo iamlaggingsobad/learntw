@@ -916,6 +916,7 @@ function renderDeck() {
     h.appendChild(rubyNode(k.h, k.p) || document.createTextNode(k.h));
     const e = document.createElement("span");
     e.className = "tw-e";
+    e.lang = "en";
     e.textContent = (rubyNode(k.h, k.p) ? "" : k.p + "  ") + k.e;
     const n = document.createElement("span");
     n.className = "tw-c";
