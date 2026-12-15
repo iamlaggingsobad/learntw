@@ -60,8 +60,9 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
 
   /* three cards, right, in pinyin */
   await page.evaluate((id) => localStorage.setItem("mode@" + id, "p"), id);
-  /* the home screen redraws once more after an install: let it settle before tapping the book */
-  await page.waitForTimeout(1500);
+  /* the home screen redraws once more after an install, once the row's tick has shown and the row has left the list
+     (about 1.4 s): let it settle before tapping the book */
+  await page.waitForTimeout(2500);
   /* with a book, Your lines sits shut in a bar over the map */
   await openLines(page);
   await page.click("#decks .deck .dk-op");

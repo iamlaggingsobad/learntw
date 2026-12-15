@@ -434,6 +434,28 @@ async function ghNewDecks() {
   }
 }
 
+/* an installed row: a tick in place of its button for about a second, then it leaves the list */
+function ghDrop(r: HTMLElement | undefined) {
+  if (!r) {
+    return;
+  }
+  const b = r.querySelector<HTMLButtonElement>(".gh-in");
+  if (b) {
+    b.innerHTML = ic("check");
+  }
+  setTimeout(() => {
+    if (!r.isConnected) {
+      return;
+    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      r.remove();
+      return;
+    }
+    r.addEventListener("animationend", () => r.remove(), { once: true });
+    r.classList.add("gone");
+  }, 1000);
+}
+
 /* opt.on: progress for a screen other than the list (the first run); opt.stay: no redraw afterwards, and a failure
    is thrown to the caller instead of shown under Trip */
 async function ghInstall(names: string[], opt: { on?: (t: string, f: number | null) => void; stay?: boolean } = {}) {
@@ -490,8 +512,10 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
       }
       sfx("stamp", .27);
       say(n, "Installed", 1, "done");
-      // the line opens: its badge fills in (the row stays until the list is drawn again)
+      // the line opens: its badge fills in and a tick shows for about a second, then the row leaves the list, so Install
+      // all shortens the list book by book (2026-12-16, option 1). With reduced motion it just goes
       buzz(16);
+      ghDrop(row(n));
     }
     /* a new book may already have progress in your account: the next sync fetches it */
     if (typeof clSignedIn === "function" && clSignedIn()) {
@@ -501,7 +525,7 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
     autoYes = false;
     ghList = null;
     if (!opt.stay) {
-      setTimeout(() => redraw(), 700);
+      setTimeout(() => redraw(), 1400); /* after the last row's tick and drop */
     }
   }
   catch (e: any) {

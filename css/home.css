@@ -418,6 +418,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .gh-row.busy .gh-sl,.gh-row.upd .gh-sl{border-style:solid}
 .gh-row.upd .gh-sl,.gh-row.done .gh-sl{background:var(--c);border-color:var(--c);color:var(--on)}
 .gh-row.done .due{color:var(--ok);font-weight:600}
+.gh-row.done .gh-in{color:var(--ok);background:none;opacity:1}
+.gh-row.gone{animation:ghgo .26s ease forwards}
+@keyframes ghgo{to{opacity:0;transform:scale(.97)}}
 /* Install, Update, Add audio: a 30px pill in the line's soft colour */
 .gh-in{flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 11px;border:0;border-radius:15px;background:var(--ln-soft);color:var(--ln-tx);font:700 12.5px/1 var(--sans);cursor:pointer}
 .gh-in .i{width:15px;height:15px}

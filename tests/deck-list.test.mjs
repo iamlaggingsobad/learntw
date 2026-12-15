@@ -82,6 +82,26 @@ test("More books: each book as the line it opens, as a list or as tiles (kept)",
   await context.close();
 });
 
+test("an installed row shows a tick for about a second, then leaves the list (at once with reduced motion)", async () => {
+  const { page, context, errors } = await openApp(app);
+  await seed(page, { cards: cards.map((c) => ({ ...c, a: "x.mp3" })) });
+  assert.ok(await listed(page));
+  const n = await page.locator("#ghnew .gh-row").count();
+  const drop = (name) => page.evaluate((name) => ghDrop([...document.querySelectorAll("#ghnew .gh-row")].find((r) => r.dataset.n === name)), name);
+  await drop("ACICC_Book2.apkg");
+  const row = page.locator('#ghnew .gh-row[data-n="ACICC_Book2.apkg"]');
+  assert.equal(await row.locator(".gh-in use").getAttribute("href"), "#i-check", "a tick in place of Install");
+  await page.waitForTimeout(400);
+  assert.equal(await row.count(), 1, "still there while the tick shows");
+  await row.waitFor({ state: "detached", timeout: 3000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await drop("ACICC_Book3.apkg");
+  await page.locator('#ghnew .gh-row[data-n="ACICC_Book3.apkg"]').waitFor({ state: "detached", timeout: 1600 });
+  assert.equal(await page.locator("#ghnew .gh-row").count(), n - 2, "the other books stay");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("with no index and GitHub refusing, the last list that worked is shown; with neither, the list stays hidden", async () => {
   const { page, context, errors } = await openApp(app);
   await seed(page, { cards });
