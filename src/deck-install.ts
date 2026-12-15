@@ -451,7 +451,9 @@ function ghDrop(r: HTMLElement | undefined) {
       r.remove();
       return;
     }
+    /* a hidden row runs no animation, so a timer removes it too */
     r.addEventListener("animationend", () => r.remove(), { once: true });
+    setTimeout(() => r.remove(), 400);
     r.classList.add("gone");
   }, 1000);
 }
