@@ -70,10 +70,10 @@ test("This week: a board with a departure row per day; All stats turns its numbe
   assert.match(r[1], /^now\|Tue 1 12 75% 候車 Today$/, "today waits on the platform");
   assert.match(r[2], /^fut\|Wed 2 — — 待發 Upcoming$/);
   const first = () => page.$eval("#tdws .ws", w => w.innerText.replace(/\s+/g, " ").trim());
-  assert.equal(await first(), "本週 37 answers");
-  await page.click("#calt");
+  assert.equal(await first(), "本週 37 Answers");
+  await page.click("#calt>span:last-child");
   await page.waitForTimeout(500);
-  assert.equal(await first(), "本月 12 answers this month", "the month's answers, not the week's");
+  assert.equal(await first(), "本月 12 Answers", "the month's answers, not the week's");
   const m = await page.evaluate(() => {
     const td = document.querySelector("#hm .cd.now");
     const dep = document.querySelector("#tdws .dep-x").getBoundingClientRect();
@@ -83,9 +83,9 @@ test("This week: a board with a departure row per day; All stats turns its numbe
   assert.match(m.ring, /inset/, "today is ringed");
   assert.ok(m.h > 30, `the timetable is open (${m.h})`);
   assert.ok(m.dep < 1, `the week's rows fold away (${m.dep})`);
-  await page.click("#calt");
+  await page.click("#calt>span:first-child");
   await page.waitForTimeout(500);
-  assert.equal(await first(), "本週 37 answers");
+  assert.equal(await first(), "本週 37 Answers");
   assert.ok(await page.$eval("#hm", h => h.getBoundingClientRect().height) < 1, "the timetable folds away again");
   assert.deepEqual(errors, []);
   await context.close();

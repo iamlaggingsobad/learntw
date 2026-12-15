@@ -283,9 +283,15 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 /* this week: a station board (light on light, dark on dark) with four numbers and a departure row per day; All stats
    opens the month as a printed timetable under it and the board's first two numbers become the month's */
 .td-wk .tc-h h2 .zh{font-family:var(--tc);margin-right:2px}
+/* Week | Month: a small two-way switch, the side showing raised like a card */
+.cal-sw{display:flex;flex:none;gap:0;min-height:0;padding:2px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.cal-sw:hover{border-color:var(--rule)}
+.cal-sw>span{padding:6px 11px;border-radius:8px;font-size:13px;font-weight:600;line-height:1.3;color:var(--mut);white-space:nowrap;transition:background .2s,color .2s}
+.cal-sw .zh{font-family:var(--tc)}
+.td-wk:not(.x) .cal-sw>span:first-child,.td-wk.x .cal-sw>span:last-child{background:var(--card);color:var(--tx);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.12)}
 .td-ws{--bk:color-mix(in srgb,var(--gold) 9%,var(--paper));--ba:var(--gold);margin:6px 0 10px;padding:12px 12px 6px;border:1px solid color-mix(in srgb,var(--gold) 22%,var(--rule));border-radius:12px;background:var(--bk)}
 .bst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.ws{display:flex;flex-direction:column;min-width:0}
+.ws{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
 .ws .zh{font:500 11px/1.3 var(--tc);color:var(--mut)}
 .ws b{font-size:23px;line-height:1.1;font-weight:700;color:var(--ba);font-variant-numeric:tabular-nums}
 .ws small{font-size:11.5px;line-height:1.2;color:var(--mut)}
@@ -464,10 +470,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .cd:nth-child(7n+1){border-left:0}
 .cd .dn{font-size:11px;line-height:1.2;color:var(--mut)}
 .cd b{margin-top:2px;text-align:right;font-size:16px;line-height:1.1;font-weight:700}
-.cd.lo b{color:var(--gold)}
+.cd.met b{color:var(--gold)}
 .cd.off b{color:var(--empty,var(--mut));font-weight:400}
 .cd.now .dn,.cd.now b{color:var(--ln-tx)}
-.cd i{position:absolute;left:5px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.cd i{position:absolute;left:5px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
 .cd.now{box-shadow:inset 0 0 0 2px var(--ac)}
 .cd.sel{box-shadow:inset 0 0 0 2px var(--ln-tx);background:color-mix(in srgb,var(--ac) 8%,transparent)}
 @media (hover:hover){.cd:not(.adj):not(.fut):hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}}

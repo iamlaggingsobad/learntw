@@ -23,7 +23,7 @@ function calLabel() {
   $("calh").innerHTML = x ? '<span class="zh">時刻表</span> Timetable' : '<span class="zh">本週</span> This week';
   const t = $("calt");
   t.setAttribute("aria-expanded", x);
-  t.textContent = x ? "Just this week" : "All stats";
+  t.setAttribute("aria-label", x ? "Back to this week" : "Show the whole month");
   $("hm").classList.toggle("collapsed", !x);
   $("tdwk").classList.toggle("x", x);
   paintBoard();
@@ -48,7 +48,7 @@ function paintBoard() {
   const days = [...Array(7)].map((_, i) => new Date(mon.getTime() + i * DAY)).map(d => dkey(d.getFullYear(), d.getMonth(), d.getDate()));
   let keys = days;
   let z = "本週";
-  let lab = "answers";
+  let lab = "this week";
   if (cal.exp) {
     const yr = cal.v === "y";
     keys = [];
@@ -69,8 +69,9 @@ function paintBoard() {
   if (!el.firstElementChild) {
     el.innerHTML = '<div class="bst"></div><div class="dep-x"><div><table class="dep"></table></div></div>';
   }
-  const st = [[n, z, (n === 1 ? "answer" : "answers") + (cal.exp ? " " + lab : "")], [pct(ok, n), "正確", "right"], [wkN.tom, "明日", "due tomorrow"], [wkN.lrn, "已學", "words learned"]];
-  el.firstElementChild!.innerHTML = st.map(([v, zh, l]) => `<div class="ws"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
+  /* short board labels; the whole meaning is the title (a tooltip on a computer) */
+  const st = [[n, z, "Answers", (n === 1 ? "answer " : "answers ") + lab], [pct(ok, n), "正確", "Right", "right"], [wkN.tom, "明日", "Due", "due tomorrow"], [wkN.lrn, "已學", "Learned", "words learned"]];
+  el.firstElementChild!.innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
   el.querySelector("table")!.innerHTML = '<thead><tr><th><span class="zh">日期</span> Day</th><th class="n"><span class="zh">答題</span> Answers</th><th class="n"><span class="zh">正確</span> Right</th><th class="s"><span class="zh">狀態</span> Status</th></tr></thead><tbody>' + days.map((k, i) => {
     const r = L[k] || { n: 0, ok: 0 };
     const [zh, en, c] = dayRun(k, tk, r.n, g);
@@ -251,7 +252,8 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     const d = dt.getDate();
     const run = dayRun(k, tk, r.n, g)[2];
     b.className = "cd " + run + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
-    /* a timetable entry: the date small, the answers under it (gold under the goal, a line-colour dot when met) */
+    /* a timetable entry: the date small, the answers under it (gold with a gold dot when the goal was met, as the
+       goal flame fills gold; plain under it) */
     b.innerHTML = '<span class="dn">' + d + "</span>" + (adj || run === "fut" ? "" : run === "off" ? "<b>—</b>" : (run === "met" ? "<i></i>" : "") + "<b>" + r.n + "</b>");
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
