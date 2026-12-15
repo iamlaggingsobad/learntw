@@ -23,6 +23,11 @@ const show_ = (id: string) => {
       b.removeAttribute("aria-current");
     }
   });
+  /* the streak, the sync cloud and the theme sit in the header of whichever tab is open (Today, Trip, Stamps) */
+  const hd = TAB_OF[id] === id ? $(id)!.querySelector("header.hd") : null;
+  if (hd && $("hdi").parentElement !== hd) {
+    hd.append($("hdi"));
+  }
   scrollTo(0, 0);
 };
 const ic = (n: string) => `<svg class="i"><use href="#i-${n}"/></svg>`;

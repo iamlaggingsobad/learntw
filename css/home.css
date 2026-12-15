@@ -32,7 +32,6 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ph .phn b{color:var(--ink);font-weight:700}
 .ph>.ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
 .ph>.ib:first-child{margin-left:-10px}
-.ph>.setb{margin-right:-8px}
 .tdh{gap:8px;margin-bottom:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:2px;border-image:none}
 .tdh-b{flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
 /* the logo with a small "LearnTW | 學台灣" under it, as wide as the logo (H2): the words sit at its two ends, a hairline
@@ -47,6 +46,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
 /* the version chip shows only when an update is ready (the version itself is in Settings, Help and about) */
 .tdh-b .ver:not(.upd){display:none}
+.hdi{flex:none;display:flex;align-items:center;margin-left:auto}
 .tdh-s{position:relative;flex:none;display:flex;flex-direction:row;align-items:center;font-size:14px;color:var(--mut)}
 /* the streak: a flame that fills from the bottom with today's share of the goal (--p), gold once it's full, and the
    streak's days; a tap opens the goal in a small card under it (2026-12-15) */
@@ -65,7 +65,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .gpop .gl i{display:block;height:100%;background:var(--ln);border-radius:3px;transition:width .25s var(--ease)}
 .gpop small{font-size:12px;font-weight:500}
 .gpop .mini-st{width:18px;height:18px;font-size:10px;margin-right:6px}
-.tdh .ib{width:40px;height:40px;margin-right:-8px;border-color:transparent;background:none;color:var(--mut)}
+.tdh .ib,.hdi .ib{width:40px;height:40px;margin-right:-8px;border-color:transparent;background:none;color:var(--mut)}
 .mini-st{position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:24px;margin-right:6px;color:var(--ink-red);font-size:13px;font-weight:700;line-height:1;transform:rotate(-6deg)}
 .mini-st::before{content:"";position:absolute;inset:0;border:2px solid currentColor;border-radius:4px;filter:url(#ink)}
 
@@ -487,5 +487,5 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ver.chk{animation:pop .5s ease-in-out infinite}
 .ver.upd{background:var(--ac);border-color:var(--ac);color:var(--onac);animation:stamp .5s var(--ease) both}
 /* sync at a glance in Today's header: a quiet cloud while all is well, amber when something needs you; its words on hover */
-.tdh .syc{width:34px;margin-right:-6px}
-.tdh .syc.warn{color:var(--warn)}
+.hdi .syc{width:34px;margin-right:-6px}
+.hdi .syc.warn{color:var(--warn)}

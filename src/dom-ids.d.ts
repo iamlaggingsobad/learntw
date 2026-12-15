@@ -217,6 +217,7 @@ interface DomIds {
   "bnr": HTMLElementTagNameMap["div"];
   "home": HTMLElementTagNameMap["section"];
   "ver": HTMLElementTagNameMap["button"];
+  "hdi": HTMLElementTagNameMap["div"];
   "gset": HTMLElementTagNameMap["button"];
   "tdstk": HTMLElementTagNameMap["b"];
   "gpop": HTMLElementTagNameMap["div"];
@@ -274,7 +275,6 @@ interface DomIds {
   "tdtrg": HTMLElementTagNameMap["div"];
   "trip": HTMLElementTagNameMap["section"];
   "tript": HTMLElementTagNameMap["h1"];
-  "trc": HTMLElementTagNameMap["span"];
   "bm": HTMLElementTagNameMap["div"];
   "trw": HTMLElementTagNameMap["div"];
   "tmap": HTMLElementTagNameMap["figure"];
@@ -497,7 +497,7 @@ interface DomIds {
   "book": HTMLElementTagNameMap["section"];
   "bb": HTMLElementTagNameMap["button"];
   "stph": HTMLElementTagNameMap["h1"];
-  "bkn": HTMLElementTagNameMap["span"];
+  "bkn": HTMLElementTagNameMap["p"];
   "bkl": HTMLElementTagNameMap["div"];
   "bkr": HTMLElementTagNameMap["section"];
   "bkrh": HTMLElementTagNameMap["h2"];

@@ -29,7 +29,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.evaluate(() => trip());
   // the map draws once it has its size, a frame or two later on a slow phone
   await page.waitForSelector("#tmap[data-mode]");
-  assert.equal(await page.innerText("#trc"), "1 of 6 stamps");
+  assert.equal(await page.locator("#trip header #hdi #gset").count(), 1, "the streak, the cloud and the theme sit in Trip's header");
   assert.equal(await page.isVisible("#tmap svg"), true, "the map shows");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "it opens close in, with station tags");
   assert.equal(await page.locator("#tmap .mm-st").count(), await page.evaluate(() => Object.keys(METRO_STATIONS).length), "every station");
@@ -166,8 +166,8 @@ test("Stamps: a card per line, its stations with the 滿分 seal, milestones; ev
   const { page, context, errors } = await app0({ stamps: JSON.stringify(got), lastDeck: "d1" }, lessonOneDone());
   await page.tap("#tbbook");
   await page.waitForTimeout(400);
-  assert.equal(await page.innerText("#bkn"), "1 of 74");
-  assert.equal(await page.getAttribute("#bkn", "aria-label"), "1 of 74 collected · 1 with a 滿分 seal");
+  assert.equal(await page.innerText("#bkn"), "1 of 74 stamps · 1 with a 滿分 seal");
+  assert.equal(await page.locator("#book header #hdi #syc").count(), 1, "the header holds the streak, the cloud and the theme");
   assert.equal(await page.isVisible("#bkx"), false, "not the empty book");
   const lines = page.locator("#bkl .bkln");
   assert.equal(await lines.count(), 2, "the line and the milestones");

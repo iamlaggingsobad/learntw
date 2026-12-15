@@ -367,11 +367,9 @@ async function openBook(target?: string | null) {
     return !d || acicc(d) < 0;
   }).length;
   const total = METRO_BOOKS.reduce((a, b) => a + b.stations.length, 0) + own_;
-  /* the header's count, short (9 of 74); the long form (with the 滿分 seals) for a screen reader and a long press */
+  /* the count of every stamp, over the lines (it was in the header, which now holds the streak, the cloud and the theme) */
   const [hn, ht] = stations.length ? [nSt, total] : [cat.filter(own).length, cat.length];
-  $("bkn").innerHTML = "<b>" + hn + "</b> of " + ht;
-  $("bkn").title = hn + " of " + ht + " collected" + (stations.length && nSeal ? " · " + nSeal + " with a 滿分 seal" : "");
-  $("bkn").setAttribute("aria-label", $("bkn").title);
+  $("bkn").innerHTML = "<b>" + hn + "</b> of " + ht + " stamps" + (stations.length && nSeal ? '<span> · ' + nSeal + ' with a <span lang="zh-TW">滿分</span> seal</span>' : "");
   const list = $("bkl");
   const head = $("bkhd");
   const box = $("bkb");

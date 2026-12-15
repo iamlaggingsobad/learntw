@@ -542,8 +542,6 @@ async function home(to?: "trip") {
   const lastId = LS.get("lastDeck", "");
   /* the line of the next lesson of the deck ridden last */
   let nextLine = -1;
-  let stTot = 0;
-  let stGot = 0;
   // new words still allowed today (the daily cap), for "5 new today" under a line you've started
   const capT = newCap();
   const leftT = capT ? Math.max(0, capT - newCount()) : 0;
@@ -592,8 +590,6 @@ async function home(to?: "trip") {
     el.style.setProperty("--i", $("decks").children.length);
     el.onclick = () => openDeck(d.id);
     $("decks").appendChild(el);
-    stTot += ls.length;
-    stGot += dn;
     /* the map: each lesson at its station, by line (a long deck's carry on onto the next free line); one deck per
        line, the one ridden last when two share it */
     const byLine = new Map<number, MapLine["les"]>();
@@ -619,7 +615,6 @@ async function home(to?: "trip") {
     });
   }
   $("decks").classList.toggle("ln-list", ds.length > 0);
-  $("trc").innerHTML = stTot ? "<b>" + stGot + "</b> of " + stTot + " stamps" : "";
   $("tmap").classList.toggle("hid", !ds.length);
   /* the docked bar over the map (phone Trip A): your lines' squares and what's due, so it says enough shut */
   $("trw").classList.toggle("dock", ds.length > 0);
