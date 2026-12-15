@@ -68,11 +68,10 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
 .bn-a:hover{filter:brightness(1.08)}
 #warn.bn{display:block;margin-top:12px;cursor:pointer;text-align:left;font-size:14.5px}
 
-/* ---------- toasts: an ink slip with a dot (overlays.css places it) ---------- */
-.toast{--tdot:#6fb39c;background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.toast::before{width:8px;height:8px;border-radius:50%;background:var(--tdot);transform:none;opacity:1}
-:root[data-theme="dark"] .toast{--tdot:#3a7765}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast{--tdot:#3a7765}}
+/* ---------- toasts: a card that follows the theme (light card in light mode, dark card in dark), with a dot in the
+   colour of the line you ride (ink before any book); overlays.css places it ---------- */
+.toast{background:var(--card);color:var(--ink);border-color:var(--rule)}
+.toast::before{width:8px;height:8px;border-radius:50%;background:var(--ln);transform:none;opacity:1}
 
 /* ---------- loading screen (the Next preview: construction yellow, an ink seal, a hazard band at the foot) ---------- */
 .splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--paper);color:var(--ink);pointer-events:none;transition:opacity .18s var(--ease)}
