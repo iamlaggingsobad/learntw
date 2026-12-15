@@ -148,6 +148,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .tk-kx{display:none}
   .tk-from>b,#tkt{font-size:calc(min(20px, 8.4cqi) * var(--sz,1))}
   .tk-from .tk-e{margin-top:3px}
+  /* the English a little smaller and at most two lines, broken between words, so the longest names stay calm */
+  .tk-e{font-size:11.5px}
+  .tk-e>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;hyphens:none;overflow-wrap:normal;line-height:1.3}
   .tk-to,.tk-to .tk-e{text-align:right}
   .tk-to .tk-e{justify-content:flex-end}
   .no-from .tk-to,.no-from .tk-to .tk-e{text-align:left}
