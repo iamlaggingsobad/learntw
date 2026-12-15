@@ -94,7 +94,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
   await page.tap("#trlgr");
   await page.waitForTimeout(400);
-  await row.tap();
+  await row.locator(".dk-op").tap();
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => document.querySelector("#tabs [aria-current]")?.dataset.tab), "trip", "a line's page sits under Trip");
   assert.equal(await page.isVisible("#dk"), true);
@@ -418,10 +418,10 @@ test("a book in Your lines shows its line on the map with its card; the chevron 
     if (device === "android") {
       await page.click("#trltg");
       await page.waitForFunction(() => !document.querySelector("#trlb").inert);
+      await page.waitForTimeout(400);
     }
     const row = page.locator("#decks .deck").first();
-    const b = await row.boundingBox();
-    await page.mouse.click(b.x + 60, b.y + b.height / 2);
+    await row.locator(".nm").click();
     await page.waitForTimeout(450);
     assert.equal(await page.evaluate(() => $("dk").classList.contains("hid")), true, device + ": still on Trip");
     assert.ok(await page.evaluate(() => tm.selLine >= 0), device + ": its line is picked");
@@ -437,6 +437,7 @@ test("a book in Your lines shows its line on the map with its card; the chevron 
     if (device === "android") {
       await page.click("#trltg");
       await page.waitForFunction(() => !document.querySelector("#trlb").inert);
+      await page.waitForTimeout(400);
     }
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#tmap .mm-hit")).vectorEffect), "non-scaling-stroke", "a line's tap area keeps its size at every zoom");
     await page.click("#decks .deck .dk-op");
