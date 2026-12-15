@@ -316,9 +316,10 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   const s = deckStop(d, g);
   const review = /複習/.test($("tkk").textContent || "");
   const sg = $("tksg");
-  sg.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><span class="tk-to2"></span>';
+  /* the line's name is on the row above, so the ticket says only the line's badge and where it's headed: 紅 往 Guangci */
+  sg.innerHTML = '<span class="td-sq" role="img"></span><span class="tk-to2"></span>';
   ziSet(sg.querySelector(".td-sq")!, li);
-  sg.querySelector("b")!.textContent = l.zh;
+  sg.querySelector(".td-sq")!.setAttribute("aria-label", l.zh);
   const to = sg.querySelector<HTMLElement>(".tk-to2")!;
   if (s) {
     to.innerHTML = '<span lang="zh-TW"></span> ';
