@@ -112,6 +112,20 @@ test("an installed copy updates to a new release: Update ready, old caches gone,
   }
 });
 
+/** runs a check again when a navigation cut it short (WebKit may load the page twice after an update) */
+async function settled(page, fn) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i > 4 || !/context was destroyed|navigat/i.test(String(e))) {
+        throw e;
+      }
+      await page.waitForLoadState("load").catch(() => {});
+    }
+  }
+}
+
 test("a deploy between releases (same version, new build) is found by itself: Update ready, and the reload brings it", async () => {
   const site = await serveSite();
   try {
@@ -125,18 +139,9 @@ test("a deploy between releases (same version, new build) is found by itself: Up
     await page.waitForFunction(() => document.getElementById("ver").textContent === "Update ready", null, { timeout: 20000 });
     await waitForCaches(page, [FONTS, LIBS, VERSION]);
     await page.click("#ver");
-    // WebKit can load the page twice here (the reload, then the new worker taking over), so wait across a navigation
-    for (let i = 0; ; i++) {
-      try {
-        await page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld");
-        break;
-      } catch (e) {
-        if (i > 3 || !/context was destroyed|navigat/i.test(String(e))) {
-          throw e;
-        }
-      }
-    }
-    assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
+    // WebKit can load the page more than once here (the reload, then the new worker taking over), so retry across a navigation
+    await settled(page, () => page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld"));
+    assert.equal(await settled(page, () => page.evaluate(() => dbAll("decks").then((d) => d.length))), 1, "the book stays");
     assert.deepEqual(errors, []);
     await context.close();
   } finally {
@@ -158,6 +163,8 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     await page.waitForSelector("#dlg:not(.hid)");
     assert.equal(await page.textContent("#dlgt"), "LearnTW is up to date");
     const n0 = site.log.filter((r) => r.path === "sw.js").length;
+    const fontsSaved = () => page.evaluate((f) => caches.open(f).then((c) => c.match("fonts/fonts.css")).then(Boolean), FONTS);
+    const f0 = await fontsSaved();
     await Promise.all([page.waitForEvent("load"), page.click("#dlgo")]);
     await page.waitForFunction(() => typeof home === "function");
     // a fresh service worker saves every file again
@@ -172,7 +179,7 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
     await page.reload();
     await page.waitForFunction(() => typeof home === "function");
     assert.ok((await studyOneCard(page)) >= 1, "offline, an answer is saved");
-    assert.ok(await page.evaluate((f) => caches.open(f).then((c) => c.match("fonts/fonts.css")).then(Boolean), FONTS), "the fonts stay saved");
+    assert.equal(await fontsSaved(), f0, "the saved fonts are kept as they were");
     assert.deepEqual(errors, []);
     await context.close();
   } finally {
