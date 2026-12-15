@@ -146,6 +146,11 @@ test("a deploy between releases (same version, new build) is found by itself: Up
     await page.waitForSelector("#updc", { state: "visible" });
     assert.ok(await page.isHidden("#ver"), "no pill in the header beside it");
     assert.match(await page.innerText("#updc"), /新版\s*Update ready\s*Tap to reload/);
+    /* it fits the sidebar: its title is the card's own 14px, not the sidebar name's 22px (2026-12-15 bug) */
+    assert.deepEqual(await page.evaluate(() => {
+      const c = $("updc").getBoundingClientRect(), t = document.querySelector(".tb-brand").getBoundingClientRect();
+      return [getComputedStyle(document.querySelector("#updc b")).fontSize, c.right <= t.right + 1, $("updc").scrollWidth <= $("updc").clientWidth + 1];
+    }), ["14px", true, true]);
     await page.click("#updc");
     // WebKit can load the page more than once here (the reload, then the new worker taking over), so retry across a navigation
     await settled(page, () => page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld"));
