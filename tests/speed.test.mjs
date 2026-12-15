@@ -6,10 +6,11 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER } from "./helpers/app.mjs";
 
-/* limits, in ms at 4× slower CPU. First set with room over the first CI runs' numbers; tighten as the code gets faster */
+/* limits, in ms at 4× slower CPU, with room over CI's numbers (first run, 2026-12-15: drag 17, zoom 50, worst frames 33
+   and 100); tighten as the code gets faster */
 const LIMIT = {
-  pan: 120, // 95th percentile of the frame gaps while a finger drags the map
-  zoom: 140, // the same while the wheel and the + / − buttons zoom it
+  pan: 60, // 95th percentile of the frame gaps while a finger drags the map
+  zoom: 120, // the same while the wheel and the + / − buttons zoom it
   settings: 450, // the median time from the tap on the Settings tab to the sheet's first frame
 };
 const RATE = 4;
@@ -128,7 +129,7 @@ async function settingsTime(page) {
 
 test("speed: Settings opens on the first tap, soon, from Today and from Trip", { skip }, async () => {
   const { page, context, errors } = await phone();
-  await page.waitForSelector("#today");
+  await page.waitForSelector("#home:not(.hid)");
   const today = [];
   for (let i = 0; i < 5; i++) {
     today.push(await settingsTime(page));

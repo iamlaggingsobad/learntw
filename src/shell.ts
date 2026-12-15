@@ -36,34 +36,32 @@ function goTab(b: HTMLElement) {
 /* on a touch screen a tab answers when the finger lifts. A phone sends no click for a tap that lands while the page is
    still gliding from a scroll (that tap only stops it), or for one whose finger slides a little (read as the start of
    a scroll), so the first tap seemed lost and a second was needed. The bar takes no scrolls of its own (touch-action),
-   so the lift always arrives; the click that may follow is the same tap. A mouse and the keyboard go by the click. */
+   and the lift cancels the click the browser would send after it, which would land on whatever the tab just opened.
+   A mouse and the keyboard go by the click. */
 {
   const bar = $("tabs");
   let down: { id: number; x: number; y: number; b: HTMLElement } | null = null;
-  let lifted = 0;
-  bar.addEventListener("pointerdown", e => {
+  bar.addEventListener("touchstart", e => {
+    const t = e.changedTouches[0];
     const b = (e.target as Element).closest<HTMLElement>("[data-tab]");
-    down = b && e.pointerType !== "mouse" && e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, b } : null;
-  });
-  bar.addEventListener("pointercancel", () => down = null);
-  bar.addEventListener("pointerup", e => {
+    down = b && e.touches.length === 1 ? { id: t.identifier, x: t.clientX, y: t.clientY, b } : null;
+  }, { passive: true });
+  bar.addEventListener("touchcancel", () => down = null);
+  bar.addEventListener("touchend", e => {
     const d = down;
     down = null;
-    if (!d || e.pointerId !== d.id || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 30) {
+    const t = [...e.changedTouches].find(x => d && x.identifier === d.id);
+    if (!d || !t || Math.hypot(t.clientX - d.x, t.clientY - d.y) > 30) {
       return;
     }
-    const at = document.elementFromPoint(e.clientX, e.clientY);
+    const at = document.elementFromPoint(t.clientX, t.clientY);
     if (!at || at.closest("[data-tab]") !== d.b) {
       return;
     }
-    lifted = performance.now();
+    e.preventDefault();
     goTab(d.b);
   });
-  bar.querySelectorAll<HTMLElement>("[data-tab]").forEach(b => b.onclick = () => {
-    if (performance.now() - lifted > 600) {
-      goTab(b);
-    }
-  });
+  bar.querySelectorAll<HTMLElement>("[data-tab]").forEach(b => b.onclick = () => goTab(b));
 }
 
 /* ---------- banners ---------- */
