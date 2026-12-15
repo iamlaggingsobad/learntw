@@ -904,6 +904,10 @@ function renderDeck() {
   const W = w.slice(0, 60);
   /* the words missed most: five, then the rest in their own scroll area */
   $("ltw").classList.toggle("hid", !W.length);
+  $("lsxw").classList.toggle("one", !W.length);
+  if (!W.length) {
+    sxTab(false);
+  }
   $("ltwm").textContent = w.length + " missed";
   $("dw").innerHTML = W.length ? "<div class='trk-l'></div>" : "";
   W.forEach(([k, c], wi) => {
@@ -928,6 +932,26 @@ function renderDeck() {
   paintTrk(W.length);
   paintDkTicket();
 }
+
+/* a computer's numbers card: This line or Trickiest, one at a time (a phone shows both) */
+function sxTab(tw: boolean) {
+  $("lsxw").classList.toggle("tw", tw);
+  ([["lswa", !tw], ["lswb", tw]] as const).forEach(([id, on]) => {
+    const b = $(id);
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+$("lswa").onclick = () => sxTab(false);
+$("lswb").onclick = () => sxTab(true);
+$("lsw").onkeydown = (e: KeyboardEvent) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const tw = !$("lsxw").classList.contains("tw");
+    sxTab(tw);
+    $(tw ? "lswb" : "lswa").focus();
+    e.preventDefault();
+  }
+};
 
 /* show five, then open the rest in its own scroll area */
 

@@ -414,6 +414,10 @@ interface DomIds {
   "plis": HTMLElementTagNameMap["button"];
   "psen": HTMLElementTagNameMap["button"];
   "pclz": HTMLElementTagNameMap["button"];
+  "lsxw": HTMLElementTagNameMap["div"];
+  "lsw": HTMLElementTagNameMap["div"];
+  "lswa": HTMLElementTagNameMap["button"];
+  "lswb": HTMLElementTagNameMap["button"];
   "lsx": HTMLElementTagNameMap["section"];
   "lsxh": HTMLElementTagNameMap["h2"];
   "lsxm": HTMLElementTagNameMap["small"];

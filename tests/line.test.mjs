@@ -72,19 +72,92 @@ test("a phone shows five stations round the next one; All stations opens the res
   await context.close();
 });
 
-test("a computer: the route as a map across the top, then the ticket, side trips and this line side by side (B)", async () => {
+test("a computer: the whole route across the top in the phone's look, then the ticket beside this line, side trips under both (P2)", async () => {
   const { page, context, errors } = await openApp(app, { device: "desktop" });
   await seed(page, { cards, local: { si: "0", ob: "1" } });
   await page.evaluate(() => openDeck("d1"));
   await page.waitForTimeout(900); // the ticket rises in over .42s
-  const [rt, tk, tr, sx] = await Promise.all([".lrt", "#dktx", ".ltr", "#lsx"].map(s => page.locator(s).boundingBox()));
-  assert.ok(rt.y + rt.height <= tk.y, "the map is above the ticket");
-  assert.ok(Math.abs(tk.y - tr.y) < 4 && Math.abs(tk.y - sx.y) < 4, "three columns in one row");
-  assert.ok(tk.x < tr.x && tr.x < sx.x);
+  const [rt, tk, sx, tr] = await Promise.all([".lrt", "#dktx", "#lsxw", ".ltr"].map(s => page.locator(s).boundingBox()));
+  assert.ok(rt.y + rt.height <= tk.y, "the route is above the ticket");
+  assert.ok(Math.abs(tk.y - sx.y) < 4 && tk.x + tk.width < sx.x, "the ticket and this line side by side");
+  assert.ok(tk.width > sx.width, "the ticket is the wider of the two");
+  assert.ok(tr.y >= Math.max(tk.y + tk.height, sx.y + sx.height) - 1, "side trips under both");
+  const trs = await page.locator(".ltr .td-trg .trp").all();
+  const ty = await Promise.all(trs.map(t => t.boundingBox().then(b => b.y)));
+  assert.ok(Math.max(...ty) - Math.min(...ty) < 2, "the six side trips in one row");
   const lm = await page.locator("#lst .lm").all();
   const ys = await Promise.all(lm.map(l => l.boundingBox().then(b => b.y)));
   assert.ok(Math.max(...ys) - Math.min(...ys) < 2, "every station in one row");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#lst .lm .st-zh")).writingMode), "vertical-rl");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#lst .lm .st-zh")).writingMode), "horizontal-tb");
+  assert.equal(await page.locator("#lst .lm .tag").first().isVisible(), true, "each station's tag sits on the rail, as on a phone");
+  assert.equal(await page.locator("#lsw").isVisible(), false, "no switch with no trickiest words");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a computer's route fits 15 stations with the longest names, two lines at most, nothing cut off or overlapping", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, local: { si: "0", ob: "1" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(500);
+  // the longest station names on any line, 15 of them, on copies of the first station
+  await page.evaluate(() => {
+    const N = ["台北101/世貿", "大安森林公園", "廣慈/奉天宮", "南港軟體園區", "新北產業園區", "機場第一航廈", "機場第二航廈", "桃園體育園區", "文心森林公園",
+      "高雄國際機場", "楠梓科技園區", "苓雅運動園區", "新莊副都心", "高鐵桃園站", "中正紀念堂"];
+    const el = document.getElementById("lst");
+    const first = el.querySelector(".lm");
+    el.textContent = "";
+    N.forEach((n, i) => {
+      const b = first.cloneNode(true);
+      b.classList.remove("cur", "end", "far");
+      b.classList.toggle("fut", i > 7);
+      b.querySelector(".st-zh").textContent = n;
+      el.append(b);
+    });
+  });
+  for (const width of [1440, 1366, 1279, 1240, 1100]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => {
+      const el = document.getElementById("lst");
+      const bad = [];
+      let prev = null;
+      el.querySelectorAll(".lm").forEach(b => {
+        const z = b.querySelector(".st-zh");
+        const zr = z.getBoundingClientRect();
+        const br = b.getBoundingClientRect();
+        const lh = parseFloat(getComputedStyle(z).lineHeight);
+        if (z.scrollWidth > z.clientWidth + 1 || z.scrollHeight > z.clientHeight + 1) bad.push(z.textContent + " cut off");
+        if (zr.height > lh * 2 + 1) bad.push(z.textContent + " over two lines");
+        if (zr.left < br.left - .5 || zr.right > br.right + .5) bad.push(z.textContent + " outside its station");
+        if (prev && zr.left < prev.right - .5) bad.push(z.textContent + " overlaps the one before");
+        prev = zr;
+      });
+      return { bad, fits: el.scrollWidth <= el.clientWidth + 1 };
+    });
+    assert.deepEqual(r.bad, [], "at " + width + " wide");
+    if (width >= 1279) {
+      assert.ok(r.fits, "all 15 at once at " + width + " wide");
+    }
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a computer's numbers card switches between this line and its trickiest words", async () => {
+  const { page, context, errors } = await openApp(app, { device: "desktop" });
+  await seed(page, { cards, prog: { m: { h: { 0: { b: 1, d: 0, s: 3, r: 1, w: 2, t: 1 } } } }, local: { si: "0", ob: "1", mode: "h" } });
+  await page.evaluate(() => openDeck("d1"));
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#lsx").isVisible(), true);
+  assert.equal(await page.locator("#ltw").isVisible(), false);
+  await page.click("#lswb");
+  assert.equal(await page.locator("#lsx").isVisible(), false);
+  assert.equal(await page.locator("#ltw").isVisible(), true);
+  assert.equal(await page.getAttribute("#lswb", "aria-selected"), "true");
+  await page.focus("#lswb"); // WebKit doesn't focus a button on a click
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("#lsx").isVisible(), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

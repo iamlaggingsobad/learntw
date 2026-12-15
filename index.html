@@ -314,8 +314,8 @@
 </section>
 
 <section id="dk" class="scr hid">
-  <!-- the line page (2026-12-15, A on a phone / B on a computer): a header like Today's with the line's square and a
-       band in its colour; Today's two-sided ticket; the route; side trips; this line's numbers -->
+  <!-- the line page (2026-12-15, A on a phone; on a computer P2/R1 from 2026-12-16): a header like Today's with the line's
+       square and a band in its colour; Today's two-sided ticket; the route; side trips; this line's numbers -->
   <header class="hd ph lnh" id="dkh"><button class="ib" id="db" type="button" data-i="back" aria-label="Back to Trip"></button>
     <span class="td-sq lnh-sq" id="dsq" aria-hidden="true"></span>
     <h1 class="lnh-t"><span class="lnh-n"><span class="lnh-z" id="dz" lang="zh-TW"></span><span class="lnh-e" id="de"></span></span><small class="lnh-s"><span id="dt"></span><span id="dsb"></span></small></h1>
@@ -353,11 +353,13 @@
     </section>
     <!-- this line's numbers (2026-12-15, S1): the board from Today with this line's four numbers, its words by stage,
          and the words missed most. The week and the calendar are on Today only -->
+    <div class="lsxw" id="lsxw"><div class="lsw" id="lsw" role="tablist" aria-label="This line's numbers or its trickiest words">
+      <button type="button" role="tab" id="lswa" aria-selected="true" aria-controls="lsx"><span lang="zh-TW">本線</span> This line</button><button type="button" role="tab" id="lswb" aria-selected="false" aria-controls="ltw" tabindex="-1"><span lang="zh-TW">最難</span> Trickiest</button></div>
     <section class="tcard lsx" id="lsx" aria-labelledby="lsxh"><div class="tc-h"><h2 id="lsxh"><span lang="zh-TW">本線</span> This line</h2><small class="lsx-m" id="lsxm"></small></div>
       <div class="td-ws lbd"><div class="bst" id="lbd"></div></div>
       <div class="lsg" id="lsg"></div></section>
     <section class="tcard ltw hid" id="ltw" aria-labelledby="ltwh"><div class="tc-h"><h2 id="ltwh"><span lang="zh-TW">最難</span> Trickiest words</h2><small class="lsx-m" id="ltwm"></small></div>
-      <div id="dw" lang="zh-TW"></div></section>
+      <div id="dw" lang="zh-TW"></div></section></div>
   </div>
   <input type="number" id="n" value="20" min="1" class="hid"><input type="number" id="nn" value="10" min="0" class="hid">
   <input type="checkbox" id="ao" class="hid" tabindex="-1" aria-hidden="true"><input type="checkbox" id="sm" class="hid" tabindex="-1" aria-hidden="true"><input type="checkbox" id="cl" class="hid" tabindex="-1" aria-hidden="true">

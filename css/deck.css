@@ -166,6 +166,9 @@
 .trp.wk>span:last-child{display:flex;flex-direction:column}
 /* this line (S1): Today's board with the line's four numbers, its words by stage, the words missed most */
 .lsx-m{font-size:12.5px;color:var(--mut)}
+/* a phone stacks this line and its trickiest words; a computer puts them in one card with a switch */
+.lsxw{display:contents}
+.lsw{display:none}
 .lbd{margin:8px 0 12px;padding:12px 10px 10px}
 .lsg-b{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--rule2)}
 .lsg-b i{display:block;height:100%}
@@ -194,43 +197,58 @@
 .rd-r .step .ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--ln-soft);color:var(--ln-tx)}
 .rdgo{margin-top:6px;border-radius:24px;background:var(--bt);color:var(--on-bt);font-weight:700}
 @media (min-width:1024px){
-  /* B on a computer: the route as the map over a train's doors across the top, then the ticket, side trips and this
-     line in three columns */
-  .lnb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"rt rt rt" "tk tr sx" "cp tr tw" ". tr tw";gap:16px;max-width:none;align-items:start}
+  /* P2 on a computer (2026-12-16): the whole route across the top in the phone's look, turned on its side; then the
+     ticket beside one card that switches between this line's numbers and its trickiest words; side trips in one row */
+  .lnb{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"rt rt" "tk sx" "cp sx" "tr tr";gap:16px;max-width:none;align-items:start}
   #dktx{grid-area:tk}
   #mcap{grid-area:cp;margin:-8px 2px 0}
   .ltr{grid-area:tr}
-  .lsx{grid-area:sx}
-  .ltw{grid-area:tw}
   .ltr .trp.wk{margin-top:8px}
+  .ltr .td-trg{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ltr .td-trg .trp,.ltr .td-trg .trp:nth-child(odd){border-top:0;border-right:1px solid var(--rule);align-items:start}
+  .ltr .td-trg .trp:last-child{border-right:0}
+  .ltr .td-trg .trp small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  /* this line and its trickiest words: one card, a switch on top */
+  .lsxw{grid-area:sx;display:block;padding:12px 16px 14px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+  .lsw{display:flex;padding:3px;margin-bottom:10px;border-radius:18px;background:var(--rule2)}
+  .lsw button{flex:1;min-height:32px;border:0;border-radius:15px;background:none;color:var(--mut);font:700 13.5px/1 var(--sans);cursor:pointer}
+  .lsw button [lang]{font-family:var(--tc);margin-right:3px}
+  .lsw button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+  .lsw button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+  .lsxw .tcard{padding:0;border-radius:0;background:none;box-shadow:none}
+  .lsxw .tc-h{justify-content:flex-end;min-height:0}
+  .lsxw .tc-h h2{display:none}
+  .lsxw.tw .lsx,.lsxw:not(.tw) .ltw{display:none}
+  .lsxw.one .lsw{display:none}
+  .lsxw.one .tc-h{justify-content:space-between}
+  .lsxw.one .tc-h h2{display:block}
+  /* the route: every station at once, the stamp (or its dashed place) over the station's tag on the rail, then its
+     Chinese name across and the lesson number. English on pointing (title). Too many to fit: it scrolls sideways */
   .lrt{grid-area:rt;padding:14px 16px 10px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
   .lrt-d{display:block;margin-left:auto;font:700 14px/1.2 var(--tc);color:var(--ink)}
   .lrt .tc-h .lnk{margin-left:14px}
   .lrt-all{display:none !important}
-  .lmap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(54px,1fr);margin:6px 0 0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-  .lm,.lm.far{display:flex;flex-direction:column;align-items:center;min-height:0;padding:4px 0 8px;border-radius:10px;text-align:center}
-  .lm>.tag,.lm>.rs-n{display:none}
-  .lm-k{order:1;width:40px;height:40px;border:0 !important}
-  .lm-k svg{width:40px;height:40px}
-  .lm-d{display:block;order:2;position:relative;z-index:2;width:16px;height:16px;margin:7px 0;border:2px solid var(--card);border-radius:50%;background:var(--ln);box-sizing:border-box}
-  .lm.fut .lm-d{border:3px solid var(--empty);background:var(--card)}
-  .lm.cur .lm-d{width:22px;height:22px;margin:4px 0;border:6px solid var(--ln);background:var(--card)}
+  .lmap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);margin:8px 0 0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+  .lm,.lm.far{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:6px 2px 8px;border-radius:10px;text-align:center}
+  .lm-k{order:1;width:36px;height:36px}
+  .lm-k svg{width:36px;height:36px}
+  .lm>.tag,.lm>.rs-n{order:2;margin-top:8px;flex:none}
+  .lm .tag{height:28px}
+  .lm-d{display:none}
   .lmap .lm::after,.lmap:not(.all) .lm.end::after{display:block}
-  .lmap .lm::after{left:0;right:0;top:57px;width:auto;height:5px;border-radius:0;background:var(--ln)}
+  .lmap .lm::after{left:0;right:0;top:62px;width:auto;height:4px;border-radius:0;background:var(--ln)}
   .lmap .lm:first-child::after{left:50%}
   .lmap .lm:last-child::after{right:50%}
   .lmap .lm.fut::after{background:var(--rule)}
   .lmap .lm.cur::after{background:linear-gradient(90deg,var(--ln) 50%,var(--rule) 50%)}
   .lmap .lm.cur:first-child::after{background:var(--rule)}
-  .lm-t{order:3;align-items:center}
-  .lm .st-nm{flex-direction:column;align-items:center}
-  .lm .st-nm .st-zh{writing-mode:vertical-rl;text-orientation:upright;font-size:14px;line-height:1.08;letter-spacing:.02em;white-space:nowrap}
-  .lm.nost .st-nm .st-zh{text-orientation:mixed;max-height:132px;overflow:hidden;text-overflow:ellipsis}
+  .lm-t{order:3;width:100%;margin-top:9px;align-items:center}
+  .lm .st-nm{display:block;width:100%}
+  .lm .st-nm .st-zh{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.25;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
   .lm.fut .st-zh{color:var(--mut);font-weight:500}
   .lm .st-en,.lm-t small{display:none}
-  .lm-c{display:block;order:4;margin-top:5px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .lm-c{display:block;order:4;margin-top:3px;font:11px/1.2 var(--tc);color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
   .lm.cur .lm-c{color:var(--ln-tx);font-weight:700}
-  .lm.cur{background:none}
   .lm:hover{background:var(--ln-soft)}
   .dmenu{top:72px}}
 

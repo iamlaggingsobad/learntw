@@ -591,8 +591,8 @@ $("bb").onclick = () => {
   }
 };
 /* the line's route (2026-12-15): on a phone a rail like Today's Coming up, five stations round the next one and the
-   rest behind All stations (A); on a computer the map above a train's doors, every station, its name reading down and
-   its stamp over it (B). Stamped ones carry their stamp, the next (or the one picked) is ringed. Tap one to ride only
+   rest behind All stations (A); on a computer the same look on its side (R1, 2026-12-16): every station, its stamp over
+   its tag on the rail, its name across and its lesson number, the English on pointing. Stamped ones carry their stamp, the next (or the one picked) is ringed. Tap one to ride only
    it, tap it again for all of them. */
 let lstAll = false;
 function paintLessonStrip() {
@@ -653,7 +653,10 @@ function paintLessonStrip() {
     stopName(b.querySelector(".st-nm")!, sp, nm.replace(/^Book \d+ · /, ""));
     const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
     b.querySelector(".lm-t small")!.textContent = sp ? [sp.no, sp.title, sub].filter(Boolean).join(" · ") : sub;
-    b.querySelector(".lm-c")!.textContent = sp ? sp.code : pad2(o.num || i + 1);
+    b.querySelector(".lm-c")!.textContent = sp ? sp.no : "";
+    if (sp) {
+      b.title = sp.code + " · " + sp.en;
+    }
     b.setAttribute("aria-label", nm + (ok ? ", stamped" : ", " + o.prog.l + " of " + o.prog.n + " learned") + (one && g === cur ? ". Picked: tap for all stations" : ". Ride only this station"));
     if (g === cur) {
       b.setAttribute("aria-current", "step");
