@@ -6,12 +6,12 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER } from "./helpers/app.mjs";
 
-/* limits, in ms at 4× slower CPU, with room over CI's numbers (first run, 2026-12-15: drag 17, zoom 50, worst frames 33
-   and 100); tighten as the code gets faster */
+/* limits, in ms at 4× slower CPU, with room over CI's numbers (2026-12-15 runs: drag 17 and 33, zoom 50, worst frames 50
+   and 133; Settings 30); tighten as the code gets faster */
 const LIMIT = {
   pan: 60, // 95th percentile of the frame gaps while a finger drags the map
   zoom: 120, // the same while the wheel and the + / − buttons zoom it
-  settings: 450, // the median time from the tap on the Settings tab to the sheet's first frame
+  settings: 150, // the median time from the tap on the Settings tab to the sheet's first frame
 };
 const RATE = 4;
 
