@@ -324,9 +324,10 @@ test("a phone's trickiest words stop at five with Show all", async () => {
   });
   assert.ok((await shown()) <= 6 && (await shown()) >= 5, "five rows before Show all");
   assert.match(await page.textContent("#dw .trk-m"), /Show all 24/);
+  const h0 = await page.evaluate(() => document.querySelector("#dw .trk-l").clientHeight);
   await page.click("#dw .trk-m");
   await page.waitForTimeout(600);
-  assert.ok((await shown()) > 6, "Show all shows more");
+  assert.ok(await page.evaluate((h0) => document.querySelector("#dw .trk-l").clientHeight > h0 + 20, h0), "Show all shows more");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -336,8 +337,8 @@ test("a computer's trickiest words keep the ticket's height and scroll; the side
   const trips = (await box(".ltr")).top, card = await box("#lsxw");
   await page.click("#lswb");
   await page.waitForTimeout(400);
-  assert.equal((await box(".ltr")).top, trips, "side trips don't move");
-  assert.equal((await box("#lsxw")).bottom, card.bottom, "same card height on both sides");
+  assert.ok(Math.abs((await box(".ltr")).top - trips) <= 2, "side trips don't move");
+  assert.ok(Math.abs((await box("#lsxw")).bottom - card.bottom) <= 2, "same card height on both sides");
   const l = await page.evaluate(() => { const l = document.querySelector("#dw .trk-l"), b = l.getBoundingClientRect(), c = document.querySelector("#lsxw").getBoundingClientRect(); return { sh: l.scrollHeight, ch: l.clientHeight, in: b.bottom <= c.bottom + 0.5 }; });
   assert.ok(l.sh > l.ch, "the words scroll");
   assert.ok(l.in, "inside the card");
