@@ -103,7 +103,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-to2{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 .tk-kd{margin-left:auto;letter-spacing:.04em;opacity:.92}
 .tk-m{display:flex}
-.tk-a{flex:1;min-width:0;padding:10px 12px 10px 14px}
+.tk-a{flex:1;min-width:0;padding:10px 12px 10px 14px;container-type:inline-size}
 .tk-fr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:6px}
 .tk-ar{align-self:center;width:20px;height:20px;margin-top:12px;color:var(--mut)}
 .no-from .tk-fr{grid-template-columns:minmax(0,1fr)}
@@ -120,6 +120,24 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-to .tk-e{justify-content:flex-end}
 .no-from .tk-to .tk-e{justify-content:flex-start}
 .tk-e:empty{display:none}
+/* long English wraps under its own side instead of running into the other side; the code keeps to the first line */
+.tk-e{align-items:flex-start}
+.tk-e>span:last-child{min-width:0;white-space:normal}
+.tk-to .tk-e{text-align:right}
+.no-from .tk-to .tk-e{text-align:left}
+/* a phone's ticket is too narrow for two sides: From shrinks to one line on top (its English cut with …), and the next
+   station gets the full width, its English wrapping under it */
+@container (max-width:400px){
+  .tk-fr{display:block}
+  .tk-ar{display:none}
+  .tk-from{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 8px;padding:0 0 7px;border-bottom:1px dashed var(--rule);white-space:nowrap}
+  .tk-from .tk-k{flex:none}
+  .tk-from b{flex:none;font-size:15px}
+  .tk-from .tk-e{flex:1;min-width:0;margin:0;align-items:center}
+  .tk-from .tk-e>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tk-to,.tk-to .tk-e{text-align:left}
+  .tk-to .tk-e{justify-content:flex-start}
+}
 .tk-e .tag{width:auto;min-width:0;height:17px;padding:0 4px;border-width:1.5px;border-radius:4px;display:inline-flex;gap:1px;background:none}
 .tk-e .tag i,.tk-e .tag b{font-size:10.5px;font-weight:700}
 .tk-from .tag{--ln:var(--empty) !important;--ln-tx:var(--mut) !important}

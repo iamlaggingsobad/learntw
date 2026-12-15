@@ -153,6 +153,52 @@ test("a finished lesson moves the Today ticket on to the next lesson", async () 
   assert.deepEqual(errors, []);
 });
 
+/* the longest names (台北101/世貿, Chiang Kai-shek Memorial Hall) stay on their own side of the ticket and clear of the stub:
+   a phone stacks From over the next station, a computer keeps them side by side with the English wrapping */
+test("the ticket holds the longest station names on a phone and a computer", async () => {
+  const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
+  await page.evaluate(() => {
+    $("tkfr").querySelector("b").textContent = "台北101/世貿";
+    $("tkfr").querySelector(".tk-e>span:last-child").textContent = "Taipei 101/World Trade Center";
+    $("tkt").textContent = "新北產業園區";
+    $("tken").lastElementChild.textContent = "Chiang Kai-shek Memorial Hall";
+  });
+  const clash = () =>
+    page.evaluate(() => {
+      /* where an element's text is drawn: a box that cuts its text (…) ends at its edge, any other text where it ends */
+      const box = (el) => {
+        const leaves = el.children.length ? [...el.querySelectorAll("*")].filter((e) => !e.children.length) : [el];
+        const rs = leaves.map((e) => {
+          if (getComputedStyle(e).overflow === "hidden") return e.getBoundingClientRect();
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect();
+        });
+        return { left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)), top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) };
+      };
+      const fr = box($("tkfr"));
+      const to = box(document.querySelector("#ticket .tk-to"));
+      const stub = document.querySelector("#ticket .tk-s").getBoundingClientRect().left;
+      const a = document.querySelector("#ticket .tk-a").getBoundingClientRect().left;
+      const out = [];
+      if (fr.right > to.left + 0.5 && fr.bottom > to.top + 0.5 && to.bottom > fr.top + 0.5) out.push("From runs into the next station");
+      for (const el of [$("tkfr"), $("tkt"), $("tken")]) {
+        const r = box(el);
+        if (r.right > stub + 0.5 || r.left < a - 0.5) out.push("#" + el.id + " leaves its side of the ticket");
+      }
+      return out;
+    });
+  assert.deepEqual(await clash(), [], "phone");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.waitForTimeout(100);
+  assert.deepEqual(await clash(), [], "small phone");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(100);
+  assert.deepEqual(await clash(), [], "computer");
+  assert.deepEqual(errors, []);
+});
+
 /* Lesson 1 learned (cards 0-6), with "Just Lesson 1" picked on the book. dueL1 / dueL2: which lesson has a review due. */
 const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
   const m = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: dueL1 ? 1 : 9e12, s: 2, r: 2, w: 0, t: 1 }]));
