@@ -267,7 +267,8 @@ test("Trip map: picking a line fits all of it, end to end, names and end badges 
       assert.ok(r.r <= r.zL - 2 || r.b <= r.zT - 2, "clear of the zoom buttons, " + tag);
       // in the middle of the room left of the buttons, or of the room above them
       const mid = (right, foot) => Math.abs(r.l - (right - r.r)) < 24 && Math.abs((r.t - r.swB) - (foot - r.b)) < 24;
-      assert.ok(mid(r.zL, r.bot) || mid(r.W, r.zT), "near the middle, " + tag);
+      // (the buttons can sit under the card, then the room above them ends at the card)
+      assert.ok(mid(r.zL, r.bot) || mid(r.W, Math.min(r.zT, r.bot)), "near the middle, " + tag);
     }
     assert.deepEqual(errors, []);
     await context.close();
