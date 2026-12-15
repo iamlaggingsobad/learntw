@@ -381,8 +381,9 @@ function mapSvg(mode: MMMode, only = -1) {
       + `<rect x="${f1(bx - hs)}" y="${f1(by - hs)}" width="${f1(2 * hs)}" height="${f1(2 * hs)}" rx="${f1(4 * fz)}" style="fill:${col};stroke-width:${f1(1.6 * fz)}"/>`
       + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
-  // which stations are named: with a line picked, its stations; otherwise all, or right out your lessons and changes
-  const which = Object.keys(net.st).filter(sid => keep(sid) && (dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || linesAt(sid).length > 1));
+  /* which stations are named: with a line picked, its stations; otherwise all, or right out only your lessons (a change
+     with no lesson of yours stays unnamed like any other; with no lessons yet, the changes, so the map isn't bare) */
+  const which = Object.keys(net.st).filter(sid => keep(sid) && (dim ? onSel(sid) : mode !== "far" || lessonSt.has(sid) || !lessonSt.size && linesAt(sid).length > 1));
   const en = mode === "tag";
   const avoid = ends.map(e => [e[3] - 13 * fz, e[4] - 13 * fz, 26 * fz, 26 * fz] as [number, number, number, number]);
   /* changes to other systems on a city map: a small square with the other line's Hanzi beside the station */
