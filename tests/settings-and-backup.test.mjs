@@ -329,7 +329,7 @@ test("Today's header shows a sync cloud that opens Settings", async () => {
   assert.match(await page.getAttribute("#syc", "title"), /only saved in this browser/);
   assert.equal(await page.evaluate(() => $("syc").classList.contains("warn")), false, "a new learner isn't warned yet");
   const [s, c] = await page.evaluate(() => [".tdh-s", "#syc"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
-  assert.ok(c.left >= s.right - 0.5 && c.right <= innerWidth, "the cloud sits clear of the goal, on screen: " + JSON.stringify([s, c]));
+  assert.ok(c.left >= s.right - 0.5 && c.right <= 360, "the cloud sits clear of the goal, on screen: " + JSON.stringify([s, c]));
   await page.click("#syc");
   await page.waitForTimeout(400);
   assert.equal(await page.isVisible("#set"), true, "Settings opens");
