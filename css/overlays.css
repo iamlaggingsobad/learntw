@@ -237,7 +237,9 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .syc-w{padding:12px 14px;border-radius:10px;background:var(--ln-soft);font-size:14px;line-height:1.45}
 .syc .btn,.syd .btn{margin-top:6px}
 .syd{align-items:center;text-align:center;padding-top:24px}
-.syd-s,.sab-s{width:170px;height:auto}
+.syd-s{width:170px;height:auto}
+/* Help and about: the app icon as on the Home Screen, a rounded tile with a soft shadow */
+.sab-i{width:96px;height:96px;margin-bottom:10px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px var(--rule)}
 .sab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 0 8px;text-align:center}
 .sab-zh{font:900 22px/1.2 var(--tc)}
 .sab-en{font-weight:600;color:var(--mut)}

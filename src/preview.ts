@@ -68,6 +68,8 @@ function markPreview() {
     l.href = l.sizes.value === "64x64" ? "icons/next-favicon-64.png" : "icons/next-favicon-192.png";
   });
   document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!.href = "icons/next-apple-touch-icon.png";
+  /* Help and about shows the app icon, so the preview's own (picked 2026-12-15, H1) */
+  document.querySelector<HTMLImageElement>(".sab-i")!.src = "icons/next-icon-192.png";
   const t = document.createElement("meta");
   t.name = "apple-mobile-web-app-title";
   t.content = "LearnTW Next";

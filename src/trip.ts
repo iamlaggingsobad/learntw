@@ -133,8 +133,9 @@ const MM_GAP = 2.6;
 const tagParts = codeParts;
 const tagW = (c: string) => MM_TW + Math.max(0, tagParts(c)[1].length - 2) * 4.5;
 
-/* close in: tags; further out: round markers; right out: only key names. Each has its own text size, so names stay
-   readable on screen across its range of zoom */
+/* close in: tags with Chinese and English names; further out: tags with Chinese names only (2026-12-15: the first zoom
+   in already shows codes); right out: round markers and only your lessons named. Each has its own text size, so names
+   stay readable on screen across its range of zoom */
 type MMMode = "tag" | "mini" | "far";
 const MM_FZ: Record<MMMode, number> = { tag: 1.15, mini: 1.6, far: 2.4 };
 const MM_SIDES = ["e", "w", "n", "s", "ne", "nw", "se", "sw", "ne2", "nw2", "se2", "sw2"];
@@ -330,7 +331,7 @@ function mapSvg(mode: MMMode, only = -1) {
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
   const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
-  const tagged = (sid: string) => mode === "tag" && (!dim || onSel(sid));
+  const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid));
   const ext: Record<string, [number, number]> = {};
   const net = tm.net;
   for (const sid of Object.keys(net.st)) {
@@ -450,9 +451,11 @@ function mapSvg(mode: MMMode, only = -1) {
         const tw = tagW(c) * fz;
         const [head, num] = tagParts(c);
         const fill = st === "done" ? lnFill(li) : "var(--card)";
-        /* a station of your line with no lesson is greyed, its edge only a hint of the line, so the lessons stand out */
-        const bd = st === "off" ? "var(--rule)" : st === "other" ? "color-mix(in srgb," + lnFill(li) + " 40%,var(--rule))" : lnFill(li);
-        const tc = st === "done" ? lnOn(li) : st === "todo" ? lnText(li) : "var(--mut)";
+        /* a station of your line with no lesson keeps its line's colour, faded toward the card, on a thin edge, so it
+           still reads as that line while your lessons stand out (2026-12-15); a line you don't ride stays grey */
+        const fade = (c: string, k: number) => "color-mix(in srgb," + c + " " + k + "%,var(--card))";
+        const bd = st === "off" ? "var(--rule)" : st === "other" ? fade(lnFill(li), 50) : lnFill(li);
+        const tc = st === "done" ? lnOn(li) : st === "todo" ? lnText(li) : st === "other" ? fade(lnText(li), 65) : "var(--mut)";
         const bw = st === "done" ? 0 : st === "todo" ? 2.2 * fz : 1.4 * fz;
         o.push(`<rect x="${f1(cx + .6)}" y="${f1(y0 + .6)}" width="${f1(tw - 1.2)}" height="${f1(th - 1.2)}" rx="${f1(3.5 * fz)}" style="fill:${fill};stroke:${bd};stroke-width:${f1(bw)}"/>`
           + (head ? `<text class="mm-tg" x="${f1(cx + tw / 2)}" y="${f1(y0 + th * .42)}" font-size="${f1(6.6 * fz)}" style="fill:${tc}">${head}</text>`

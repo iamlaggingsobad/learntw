@@ -71,7 +71,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.mouse.up();
   await page.waitForTimeout(400);
   assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false", "pulled down: shut");
-  /* zooming out swaps tags for round markers, then names only your stations and changes */
+  /* zooming out drops the English names (tags stay), then swaps tags for round markers and names only your lessons */
   await page.tap("#tmap .mm-ctl [data-z='-1']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
   /* the map now fills the phone, so the whole city has room for round markers: zooming out stops there, still in Taipei */

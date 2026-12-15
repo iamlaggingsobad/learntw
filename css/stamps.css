@@ -144,8 +144,8 @@
 .mm-z{fill:var(--ink);font-family:var(--tc);font-weight:700;paint-order:stroke;stroke:var(--mapbg);stroke-width:3px;stroke-linejoin:round}
 .mm-z.k{font-weight:900}
 /* no lesson here: greyed, so your lessons' stations stand out */
-.mm-z.n{fill:var(--mut);font-weight:500}
-.mm-e.n{opacity:.7}
+.mm-z.n{fill:color-mix(in srgb,var(--mut) 70%,var(--mapbg));font-weight:500}
+.mm-e.n{opacity:.55}
 .mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--mapbg);stroke-width:2.5px;stroke-linejoin:round}
 .mm-ctl{position:absolute;right:10px;bottom:10px}
 /* zoom in and out as one tall card, as on the board, so the pair takes less of the map */

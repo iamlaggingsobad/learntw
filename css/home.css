@@ -178,7 +178,12 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .td-ln{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;min-width:0;margin:0 0 2px;padding:0 0 4px;border:0;border-bottom:3px solid var(--ln);background:none;color:var(--ink);text-align:left;font-size:13px;white-space:nowrap;cursor:pointer}
 .td-sq{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ln);color:var(--on-ln);font:900 10px/1 var(--tc)}
 .td-ln b{font:700 13px/1.2 var(--tc);color:var(--ln-tx)}
-.td-ln small{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
+.td-ln small{min-width:0;margin-left:auto;padding-left:6px;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
+/* the stamps: a chip in the line's colour, filled when the book is done; the arrow says the row opens the book */
+.td-ct{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--ln-soft);color:var(--ln-tx);font-weight:700;font-variant-numeric:tabular-nums}
+.td-ct .i{width:13px;height:13px;stroke-width:2}
+.td-ct.full{background:var(--ln);color:var(--on-ln)}
+.td-ln>.i{flex:none;width:15px;height:15px;margin-right:-3px;color:var(--mut)}
 .td-ln:hover b{text-decoration:underline}
 /* Coming up's header: the title and Open line, the link in the line colour */
 .td-rt .tc-h .lnk{color:var(--ln-tx);font-size:13px;font-weight:700;text-decoration:none}

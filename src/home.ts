@@ -317,10 +317,19 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   const done = (o: { ok: boolean; id: string }) => stamped(o, got);
   /* the line you ride, under Today's header (canvas MT5-Today-B): its square, name, book and stamps; a tap opens it */
   const ln = $("tkln");
-  ln.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><small></small>';
+  /* the book and its stamps sit right: the count in a chip of the line's colour, filled once every station is stamped,
+     and an arrow, as the row opens the book (picked 2026-12-15, B) */
+  const nd = ls.filter(done).length;
+  ln.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><small></small>'
+    + (ls.length ? '<span class="td-ct" aria-hidden="true">' + ic("stamp") + "<span></span></span>" : "") + ic("chev");
   ln.querySelector(".td-sq")!.textContent = l.zi;
   ln.querySelector("b")!.textContent = l.zh;
-  ln.querySelector("small")!.textContent = prettyDeck(d.name) + (ls.length ? " · " + ls.filter(done).length + " of " + ls.length + " stamped" : "");
+  ln.querySelector("small")!.textContent = prettyDeck(d.name);
+  if (ls.length) {
+    ln.querySelector(".td-ct span")!.textContent = nd + "/" + ls.length;
+    ln.querySelector(".td-ct")!.classList.toggle("full", nd === ls.length);
+  }
+  ln.setAttribute("aria-label", l.zh + ", " + prettyDeck(d.name) + (ls.length ? ", " + nd + " of " + ls.length + " stamped" : ""));
   ln.title = "Open " + prettyDeck(d.name);
   ln.onclick = () => openDeck(d.id);
   ln.classList.remove("hid");
