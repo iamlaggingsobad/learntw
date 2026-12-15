@@ -280,7 +280,6 @@ interface DomIds {
   "trldue": HTMLElementTagNameMap["span"];
   "new": HTMLElementTagNameMap["button"];
   "trli": HTMLElementTagNameMap["button"];
-  "trlup": HTMLElementTagNameMap["button"];
   "trlinfo": HTMLElementTagNameMap["div"];
   "trlnx": HTMLElementTagNameMap["span"];
   "trlb": HTMLElementTagNameMap["div"];

@@ -92,7 +92,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "two taps in");
   await page.tap("#tmap .mm-ctl [data-z='0']");
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
-  await page.tap("#trlup");
+  await page.tap("#trlgr");
   await page.waitForTimeout(400);
   await row.tap();
   await page.waitForTimeout(300);

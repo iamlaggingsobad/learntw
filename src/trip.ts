@@ -1345,7 +1345,6 @@ function trlSync() {
   const open = !trlDock() || trlO;
   $("trl").classList.toggle("open", open);
   $("trltg").setAttribute("aria-expanded", String(open));
-  $("trlup").classList.toggle("dn", open);
   // the grip: a down arrow while open (pull down to shut), an up arrow while shut
   $("trlgr").classList.remove("live");
   $("trlgr").style.setProperty("--b", open ? "1" : "-1");
@@ -1386,7 +1385,6 @@ function trlInfo(on: boolean) {
     }
   };
   $("trltg").onclick = tap;
-  $("trlup").onclick = tap;
   $("trlgr").onclick = tap;
   $("trli").onclick = e => {
     e.stopPropagation();

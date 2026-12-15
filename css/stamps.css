@@ -207,13 +207,12 @@
 .trl-t{flex:1;min-width:0;margin:0;font:inherit}
 .trl-tg{display:flex;align-items:center;gap:8px;min-height:36px;max-width:100%;padding:0;border:0;background:none;color:var(--ink);font:700 16px/1 var(--sans);text-align:left;white-space:nowrap;cursor:default}
 .trl-tg .zi{display:inline;width:auto;height:auto;margin-right:-3px;border:0;font:700 13px/1 var(--tc);color:var(--mut)}
-.trl-sq,.trl-due,.trl-up{display:none}
+.trl-sq,.trl-due{display:none}
 .trl-add{flex:none;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border:0;border-radius:16px;background:var(--ln-soft);color:var(--ln-tx);font:700 13px/1 var(--sans);white-space:nowrap}
 .trl-add .i{width:15px;height:15px}
-.trl-i,.trl-up{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut)}
+.trl-i{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut)}
 .trl-i .i{width:18px;height:18px}
 /* the chevron only shows on the docked phone bar */
-.trl-up{display:none}
 .trl-i[aria-expanded="true"]{color:var(--ink)}
 .trl-tg:focus-visible,.trl-add:focus-visible,.trl-i:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 /* the next free line and the key, an ink note under the ⓘ */
@@ -245,9 +244,6 @@
   .trw.dock .trl-due{flex:none}
   .trw.dock .trl-due{display:inline;font:600 12.5px/1 var(--sans);color:var(--ln-tx)}
   .trw.dock .trl.open .trl-sq,.trw.dock .trl.open .trl-due{display:none}
-  .trw.dock .trl-up{display:grid;width:36px;height:36px;color:var(--ink)}
-  .trw.dock .trl-up .i{width:18px;height:18px;transform:rotate(-90deg);transition:transform .2s}
-  .trw.dock .trl-up.dn .i{transform:rotate(90deg)}
   .trw.dock .trl-b{flex:1;min-height:0;padding:0 16px;overflow:auto;overscroll-behavior:contain}
   /* the gap under the last row sits inside the scroll, so the shut bar holds the list at 0 high and nothing hangs under it over the tabs */
   .trw.dock .trl-b:after{content:"";display:block;height:14px}
@@ -261,7 +257,7 @@
   /* the screen arrives with a fade, not the usual rise: an element moved by an animation holds its fixed children
      (the bar, the sheets) to itself instead of the screen, which put the bar a tab bar's height too high */
   #trip:not(.hid):has(.trw.dock){animation-name:fade}}
-@media (prefers-reduced-motion:reduce){.trw.dock .trl,.trl-up .i{transition:none}}
+@media (prefers-reduced-motion:reduce){.trw.dock .trl{transition:none}}
 #decks.ln-list{background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
 .ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .ln-list .deck:last-child{border-bottom:0}
