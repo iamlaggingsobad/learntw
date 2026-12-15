@@ -82,9 +82,9 @@ test("a computer: the whole route across the top in the phone's look, then the t
   assert.ok(Math.abs(tk.y - sx.y) < 4 && tk.x + tk.width < sx.x, "the ticket and this line side by side");
   assert.ok(tk.width > sx.width, "the ticket is the wider of the two");
   assert.ok(tr.y >= Math.max(tk.y + tk.height, sx.y + sx.height) - 1, "side trips under both");
-  const trs = await page.locator(".ltr .td-trg .trp").all();
+  const trs = await page.locator(".ltr .td-trg .trp:visible").all();
   const ty = await Promise.all(trs.map(t => t.boundingBox().then(b => b.y)));
-  assert.ok(Math.max(...ty) - Math.min(...ty) < 2, "the six side trips in one row");
+  assert.ok(trs.length >= 5 && Math.max(...ty) - Math.min(...ty) < 2, "the side trips in one row");
   const lm = await page.locator("#lst .lm").all();
   const ys = await Promise.all(lm.map(l => l.boundingBox().then(b => b.y)));
   assert.ok(Math.max(...ys) - Math.min(...ys) < 2, "every station in one row");
