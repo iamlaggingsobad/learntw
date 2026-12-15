@@ -208,14 +208,44 @@ const lessonOneDone = ({ dueL1 = false, dueL2 = false } = {}) => {
   return { m: { h: m } };
 };
 
-test("the Today ticket names the book and lesson its reviews come from, and what comes next", async () => {
+test("the Today ticket names the station and lesson its reviews come from, and what comes next", async () => {
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true }));
-  assert.equal(await page.innerText("#tkt"), "Lesson 1");
+  assert.equal(await page.innerText("#tkt"), "淡水", "one lesson due: its station");
+  assert.match(await page.innerText("#tkk"), /Review/);
+  assert.equal(await page.innerText("#tklk"), "Station");
+  assert.equal(await page.innerText("#tkl"), "1 · Lesson 1");
   assert.equal(await page.innerText("#tks"), "7 to review");
   assert.equal(await page.textContent("#tkm"), "2min");
   assert.ok(await page.locator("#ticket.no-from").count(), "a review has no From");
   assert.equal(await page.getAttribute("#tks", "title"), "ACICC Book 1, Lesson 1");
-  assert.equal(await page.innerText("#tkn"), "Then new words: Lesson 2");
+  assert.match(await page.innerText("#tkn"), /轉乘\s*Then new words · Lesson 2/);
+  assert.ok(await page.locator("#tkn.tk-xf .td-sq").count(), "the next line's square");
+  assert.deepEqual(errors, []);
+});
+
+/* review ticket A (kleo 2026-12-15): reviews of two or more stations ride as a round trip, From on the left and To on the
+   right, on a phone as well as a computer */
+test("the Today ticket shows reviews of two stations as a round trip, two-sided on a phone too", async () => {
+  const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL1: true, dueL2: true }));
+  assert.ok(await page.locator("#ticket.tk-rt").count(), "a round trip");
+  assert.equal(await page.locator("#ticket.no-from").count(), 0, "with a From");
+  assert.equal(await page.isVisible("#tkkt"), true);
+  assert.match(await page.innerText("#tkfr"), /淡水/);
+  assert.equal(await page.innerText("#tkt"), "紅樹林");
+  assert.equal(await page.innerText("#tklk"), "Stations");
+  assert.equal(await page.innerText("#tkl"), "2 · Lessons 1–2");
+  assert.equal(await page.getAttribute("#tkau", "href"), "#i-rt");
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(100);
+    const r = await page.evaluate(() => {
+      const f = document.querySelector("#tkfr>b").getBoundingClientRect();
+      const t = $("tkt").getBoundingClientRect();
+      const a = document.querySelector("#ticket .tk-a").getBoundingClientRect();
+      return { side: Math.abs(f.top - t.top) < 12 && f.right < t.left, left: f.left - a.left < 30, right: a.right - t.right < 30 };
+    });
+    assert.deepEqual(r, { side: true, left: true, right: true }, "From on the left and To on the right at " + width + "px");
+  }
   assert.deepEqual(errors, []);
 });
 
@@ -245,7 +275,7 @@ test("Today: the line's route with its stamps, the word of the day, and all done
 test("reviews from the Today ticket ignore the book's lesson filter", async () => {
   // only a Lesson 2 card is due, but the book is set to "Just Lesson 1": the old code re-drilled Lesson 1 instead
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, lessonOneDone({ dueL2: true }));
-  assert.equal(await page.innerText("#tkt"), "Lesson 2");
+  assert.equal(await page.innerText("#tkt"), "紅樹林");
   assert.match(await page.innerText("#tks"), /^1 to review/);
   await page.click("#allbtn");
   await page.waitForTimeout(600);

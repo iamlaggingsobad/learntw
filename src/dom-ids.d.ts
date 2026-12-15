@@ -19,6 +19,7 @@ interface DomIds {
   "i-checkc": SVGElementTagNameMap["symbol"];
   "i-eye": SVGElementTagNameMap["symbol"];
   "i-arrow": SVGElementTagNameMap["symbol"];
+  "i-rt": SVGElementTagNameMap["symbol"];
   "i-play": SVGElementTagNameMap["symbol"];
   "i-trash": SVGElementTagNameMap["symbol"];
   "i-reset": SVGElementTagNameMap["symbol"];
@@ -244,7 +245,9 @@ interface DomIds {
   "ticket": HTMLElementTagNameMap["div"];
   "tksg": HTMLElementTagNameMap["div"];
   "tkkd": HTMLElementTagNameMap["div"];
+  "tkkt": HTMLElementTagNameMap["small"];
   "tkfr": HTMLElementTagNameMap["div"];
+  "tkau": SVGElementTagNameMap["use"];
   "tkk": HTMLElementTagNameMap["span"];
   "tkt": HTMLElementTagNameMap["b"];
   "tken": HTMLElementTagNameMap["span"];

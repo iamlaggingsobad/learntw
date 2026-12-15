@@ -256,6 +256,8 @@ function rideLine(li: number) {
 
 /* Today's ride ticket (canvas Today C): the line and where it's headed on top; from the station before to the next one;
    the lesson and its words; a stub with the code and the ride's minutes. Reviews have no From: they go back to a lesson */
+/* a review of one line's lessons rides as a round trip: from the first station due to the last one and back */
+let tkRev: { stops: MetroStop[]; span: string } | null = null;
 function paintSign(li: number, d: Deck, g: string, mins: number) {
   const l = OB_LINES[li];
   const s = deckStop(d, g);
@@ -278,7 +280,9 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   /* From: the lesson before this one, when there is one */
   const gs = deckGroups(d);
   const k = gs.indexOf(g);
-  const pv = st && k > 0 ? deckStop(d, gs[k - 1]) : null;
+  const rt = review ? tkRev : null;
+  const two = !!rt && rt.stops.length > 1;
+  const pv = two ? rt!.stops[0] : st && k > 0 ? deckStop(d, gs[k - 1]) : null;
   const fr = $("tkfr");
   fr.textContent = "";
   if (pv) {
@@ -288,17 +292,26 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
     fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
   }
   $("ticket").classList.toggle("no-from", !pv);
-  const en = $("tken");
-  en.innerHTML = st ? stopTag(s!, "") + "<span></span>" : "";
-  if (st) {
-    en.lastElementChild!.textContent = s!.en;
+  $("ticket").classList.toggle("tk-rt", two);
+  $("tkkt").classList.toggle("hid", !two);
+  $("tkau").setAttribute("href", two ? "#i-rt" : "#i-arrow");
+  /* the station the ride goes to: the next one, or on a review the last station due */
+  const z = rt ? rt.stops[rt.stops.length - 1] : st ? s : null;
+  if (rt) {
+    $("tkk").innerHTML = two ? '<span lang="zh-TW">迄</span> To' : '<span lang="zh-TW">複習</span> Review';
+    $("tkt").textContent = z!.zh;
   }
-  $("tkt").style.setProperty("--sz", st ? stopSize(s!.zh) : "1");
-  $("tkt").lang = st ? "zh-TW" : "";
-  /* the lesson: its number on the label, its title under it */
-  $("tklk").textContent = st && s!.no ? "Lesson " + s!.no : "Lesson";
-  $("tkl").textContent = st ? s!.title || "" : "";
-  $("tkl").lang = "zh-TW";
+  const en = $("tken");
+  en.innerHTML = z ? stopTag(z, "") + "<span></span>" : "";
+  if (z) {
+    en.lastElementChild!.textContent = z.en;
+  }
+  $("tkt").style.setProperty("--sz", z ? stopSize(z.zh) : "1");
+  $("tkt").lang = z ? "zh-TW" : "";
+  /* the lesson: its number on the label, its title under it; a review counts its stations and names its lessons */
+  $("tklk").textContent = rt ? (rt.stops.length === 1 ? "Station" : "Stations") : st && s!.no ? "Lesson " + s!.no : "Lesson";
+  $("tkl").textContent = rt ? rt.stops.length + (rt.span ? " · " + rt.span : "") : st ? s!.title || "" : "";
+  $("tkl").lang = rt ? "" : "zh-TW";
   $("tklw").classList.toggle("hid", !$("tkl").textContent);
   $("tkm").innerHTML = mins ? "<b></b><small>min</small>" : "";
   if (mins) {
@@ -651,6 +664,8 @@ async function home(to?: "trip") {
   let rideG = "";
   let mins = 0;
   chain = [];
+  tkRev = null;
+  $("tkn").classList.remove("tk-xf");
   $("today").textContent = "";
   $("tkn").textContent = "";
   $("ticket").classList.toggle("hid", !ds.length);
@@ -669,7 +684,26 @@ async function home(to?: "trip") {
     $("tkt").textContent = dueList.length > 1 ? "Reviews" : lessonSpan(gs, first) || prettyDeck(first.name);
     mins = rideMin(N, 0);
     $("tks").textContent = N + " to review";
-    $("tkn").textContent = (dueList.length > 1 ? "From " + where.join("; ") + ". " : "") + (last && leftNew > 0 ? "Then new words: " + (last.id === first.id ? "" : prettyDeck(last.name) + ", ") + (lessonName(nextNew(last, P.get(last.id)!, mk)?.g, last) || "next lesson") : "");
+    /* one line's reviews: the stations due, in the line's order */
+    if (dueList.length === 1) {
+      const order = deckGroups(first);
+      const stops = [...new Set(gs)].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(g => deckStop(first, g)).filter((s): s is MetroStop => !!s);
+      tkRev = stops.length ? { stops, span: lessonSpan(gs, first) } : null;
+    }
+    const thenNew = last && leftNew > 0 ? (last.id === first.id ? "" : prettyDeck(last.name) + ", ") + (lessonName(nextNew(last, P.get(last.id)!, mk)?.g, last) || "next lesson") : "";
+    if (tkRev && thenNew) {
+      /* where the new words go after: a change of trains, with the line's square */
+      const nl = lineOf(last!, ds);
+      $("tkn").innerHTML = '<span class="td-sq" aria-hidden="true"></span><span><span lang="zh-TW">轉乘</span> Then new words · <span></span></span>';
+      const sq = $("tkn").firstElementChild as HTMLElement;
+      ziSet(sq, nl);
+      sq.style.setProperty("--ln", OB_LINES[nl].c);
+      sq.style.setProperty("--on-ln", OB_LINES[nl].on);
+      $("tkn").querySelector("span>span:last-child")!.textContent = thenNew;
+    } else {
+      $("tkn").textContent = (dueList.length > 1 ? "From " + where.join("; ") + ". " : "") + (thenNew ? "Then new words: " + thenNew : "");
+    }
+    $("tkn").classList.toggle("tk-xf", !!tkRev && !!thenNew);
     $("tks").title = where.join("; ");
     b.onclick = () => {
       chain = dueList.map(x => x.id);
