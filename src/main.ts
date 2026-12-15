@@ -28,12 +28,14 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
     v.textContent = "Update ready";
     v.classList.add("upd");
     v.title = "Tap to load the new version";
-    /* on a computer: the card under the sidebar's name (the header's pill is a phone's) */
+    /* the card under the sidebar's name (a computer), and on a phone a dot on Settings and the card at its top;
+       nothing in the header */
     $("updc").classList.remove("hid");
-    banner("upd", "ok", "New version ready", "Reload to get the latest version. Takes a second.", { label: "Reload", fn: () => location.reload() });
+    $("updr").classList.remove("hid");
+    $("tbset").classList.add("dot");
   });
 }
-$("updc").onclick = () => location.reload();
+$("updc").onclick = $("updr").onclick = () => location.reload();
 $("ver").onclick = async () => {
   const v = $("ver");
   if (v.classList.contains("upd")) {

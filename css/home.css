@@ -45,7 +45,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tdh-d .tzh{font:500 14px/1 var(--tc);color:var(--mut);margin-left:6px;letter-spacing:0}
 .tdh-b .ver{align-self:center;margin:0 0 0 2px}
 /* the version chip shows only when an update is ready (the version itself is in Settings, Help and about) */
-.tdh-b .ver:not(.upd){display:none}
+.tdh-b .ver{display:none}
 .hdi{flex:none;display:flex;align-items:center;margin-left:auto}
 .tdh-s{position:relative;flex:none;display:flex;flex-direction:row;align-items:center;font-size:14px;color:var(--mut)}
 /* the streak: a flame that fills from the bottom with today's share of the goal (--p), gold once it's full, and the

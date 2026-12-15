@@ -107,6 +107,7 @@ interface DomIds {
   "sett": HTMLElementTagNameMap["h2"];
   "setx": HTMLElementTagNameMap["button"];
   "sp-main": HTMLElementTagNameMap["div"];
+  "updr": HTMLElementTagNameMap["button"];
   "sacc": HTMLElementTagNameMap["button"];
   "sav": HTMLElementTagNameMap["span"];
   "san": HTMLElementTagNameMap["b"];

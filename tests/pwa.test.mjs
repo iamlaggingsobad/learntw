@@ -93,8 +93,11 @@ test("an installed copy updates to a new release: Update ready, old caches gone,
     assert.equal(await page.textContent("#wnt"), "Updated to v99.0.0");
     assert.match(await page.textContent("#wnb"), /Pretend change for the update test\./);
 
-    // tapping "Update ready" loads the new version; the note doesn't come back
-    await page.click("#ver");
+    // a phone: nothing in the header, a dot on Settings; tapping Update ready at the top of Settings loads the new version
+    assert.ok(await page.isHidden("#ver"), "no pill in the header");
+    assert.equal(await page.$eval("#tbset", (b) => b.classList.contains("dot")), true, "a dot on the Settings tab");
+    await page.click("#tbset");
+    await page.click("#updr");
     await page.waitForFunction(() => document.getElementById("ver").textContent === "v99.0.0");
     assert.ok(await page.isHidden("#wn"), "What's new shows once");
 

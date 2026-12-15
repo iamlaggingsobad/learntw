@@ -5,6 +5,17 @@
 .tabs,.tb-brand{display:none}
 html.tabs-on .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;touch-action:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 0 max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--rule)}
 html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(--kb,0px))}
+/* a new version waiting: a small card, tap to reload. On a computer under the sidebar's name; on a phone at the top of
+   Settings, with a dot on the Settings tab. Nothing in the header. */
+.upc{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:9px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;animation:stamp .5s var(--ease) both}
+.upc:hover{border-color:var(--ac)}
+.upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ln-tx)}
+.upc-t{display:flex;flex-direction:column;min-width:0}
+.upc-t b{font:700 14px/1.25 var(--sans)}
+.upc-t b span{font-family:var(--tc)}
+.upc-t small{font-size:12px;color:var(--mut)}
+.tb{position:relative}
+.tb.dot::after{content:"";position:absolute;top:4px;left:calc(50% + 9px);width:9px;height:9px;border:2px solid var(--card);border-radius:50%;background:var(--seal)}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 0;border:0;border-radius:10px;background:none;color:var(--mut);font:600 12px/1.2 var(--sans);cursor:pointer;transition:color .15s,background .15s}
 /* the tab you're on: its icon on a pill of the line's tint, its name in the line's colour (MT5-Today-B) */
 .tb .i{width:56px;height:28px;padding:3px 17px;border-radius:14px;box-sizing:border-box;transition:background .15s}
@@ -34,16 +45,9 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb[aria-current] .i{background:none}
   .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
-  /* a new version waiting: a small card under the name, tap to reload (the header's pill is only a phone's) */
-  .upc{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:9px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;animation:stamp .5s var(--ease) both}
-  .upc.hid{display:none}
-  .upc:hover{border-color:var(--ac)}
-  .upc .i{flex:none;width:30px;height:30px;padding:5px;box-sizing:border-box;border:1.5px solid var(--ac);border-radius:50%;color:var(--ln-tx)}
-  .upc-t{display:flex;flex-direction:column;min-width:0}
-  .upc-t b{font:700 14px/1.25 var(--sans)}
-  .upc-t b span{font-family:var(--tc)}
-  .upc-t small{font-size:12px;color:var(--mut)}
-  .tdh-b .ver.upd{display:none}
+  .tb-brand .upc{margin:14px 0 0}
+  /* the dot is a phone's: a computer has the card under the name */
+  .tb.dot::after{display:none}
   /* the 試營運 Next chip under the sign */
   html.preview .tb-brand .pvchip{display:flex;width:max-content;margin:10px auto 0}}
 
