@@ -50,13 +50,14 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tdh-s{position:relative;flex:none;display:flex;flex-direction:row;align-items:center;font-size:14px;color:var(--mut)}
 /* the streak: a flame that fills from the bottom with today's share of the goal (--p), gold once it's full, and the
    streak's days; a tap opens the goal in a small card under it (2026-12-15) */
-.tdg{display:flex;align-items:center;gap:3px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--ink);font:700 14px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
-.tdf{position:relative;display:block;width:18px;height:18px}
-.tdf .i{position:absolute;inset:0;width:18px;height:18px}
+.tdg{display:flex;align-items:center;gap:3px;height:40px;padding:0 10px;border:0;background:none;color:var(--ink);font:700 14px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+/* the flame drawn as large as the cloud and the theme (20px), lifted 1px as its round base sits low in its box */
+.tdf{position:relative;display:block;width:20px;height:20px;margin-top:-2px}
+.tdf .i{position:absolute;inset:0;width:20px;height:20px}
 .tdf .i:first-child{color:var(--empty)}
 .tdf .i+.i{color:var(--gold);fill:var(--gold);clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);transition:clip-path .3s var(--ease)}
 .tdg b:empty{display:none}
-.gpop{position:absolute;z-index:20;top:calc(100% + 6px);right:-46px;width:232px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);color:var(--mut);font:600 13px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.gpop{position:absolute;z-index:20;top:calc(100% + 6px);right:-66px;width:232px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);color:var(--mut);font:600 13px/1.3 var(--sans);font-variant-numeric:tabular-nums}
 .gp-t{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gp-t>span{display:flex;align-items:center}
 .gp-t b{color:var(--ink);font-weight:700}
@@ -487,5 +488,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ver.chk{animation:pop .5s ease-in-out infinite}
 .ver.upd{background:var(--ac);border-color:var(--ac);color:var(--onac);animation:stamp .5s var(--ease) both}
 /* sync at a glance in Today's header: a quiet cloud while all is well, amber when something needs you; its words on hover */
-.hdi .syc{width:34px;margin-right:-6px}
+/* three 40px slots side by side, the same gap between each icon; the last one's edge lines up with the page */
+.hdi .ib{margin:0}
+.hdi .ib:last-child{margin-right:-10px}
 .hdi .syc.warn{color:var(--warn)}
