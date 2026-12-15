@@ -1038,6 +1038,27 @@ function openStation(sid: string, pick = -1) {
     pan.querySelector<HTMLElement>(".tp-ln")!.onclick = () => openDeck(ml.id);
   }
   drawMap();
+  clearOfSheet(sid);
+}
+
+/* on a phone the card is a sheet over the map: if the station sits under it, the map moves so it shows above it */
+function clearOfSheet(sid: string) {
+  const g = trlDock() && document.querySelector(`#tmap .mm-st[data-st="${CSS.escape(sid)}"]`);
+  if (!g) {
+    return;
+  }
+  const box = $("tmap").getBoundingClientRect();
+  const top = $("tpan").getBoundingClientRect().top;
+  const r = g.getBoundingClientRect();
+  const y = r.top + r.height / 2;
+  if (y < top - 32 && y > box.top + 56) {
+    return;
+  }
+  // the middle of what the sheet leaves of the map
+  const want = (Math.max(box.top, 0) + top) / 2;
+  tm.view.y += (y - want) * tm.view.h / box.height;
+  clampView();
+  drawMap();
 }
 
 function showPanel() {
