@@ -146,7 +146,9 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 @container (max-width:400px){
   .tk-ar{width:18px;height:18px}
   .tk-kx{display:none}
-  .tk-from>b,#tkt{font-size:calc(min(20px, 8.4cqi) * var(--sz,1))}
+  /* each name fits half the ticket: no bigger than 20px (smaller for 5 or 6 characters), and no wider than its side
+     (--n, its width in characters, from home.ts) */
+  .tk:not(.no-from) :is(.tk-from>b,#tkt){font-size:min(calc(20px * var(--sz,1)), calc((50cqi - 17px) / var(--n,4)))}
   .tk-from .tk-e{margin-top:3px}
   /* the English a little smaller and at most two lines, broken between words, so the longest names stay calm */
   .tk-e{font-size:11.5px}

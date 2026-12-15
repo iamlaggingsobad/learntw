@@ -144,6 +144,8 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.equal(await page.locator('#tmap .mm-st[data-st="beitou"] .mm-pl:not(.here)').count(), 1, "the picked one in its own look");
   assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "and one, in the line's colour, where you are");
   /* the picked station's tag is lifted onto its plate, which hugs it: no ring or oval round it */
+  // the line opened whole, zoomed out past the tags: come in close on the station to see its tag
+  await page.evaluate(() => viewAt(...mmXY("beitou"), 1));
   const fit = await page.evaluate(() => {
     const pl = document.querySelector("#tmap .mm-pl .mm-pl-b").getBoundingClientRect();
     const tg = document.querySelector('#tmap .mm-st[data-st="beitou"] g[transform] rect').getBoundingClientRect();

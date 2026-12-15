@@ -289,6 +289,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
     fr.innerHTML = '<span class="tk-k"><span lang="zh-TW">起</span> From</span><b lang="zh-TW"></b><span class="tk-e">' + stopTag(pv) + "<span></span></span>";
     fr.querySelector("b")!.textContent = pv.zh;
     fr.querySelector("b")!.style.setProperty("--sz", stopSize(pv.zh));
+    fr.querySelector("b")!.style.setProperty("--n", nameW(pv.zh));
     fr.querySelector(".tk-e>span:last-child")!.textContent = pv.en;
   }
   $("ticket").classList.toggle("no-from", !pv);
@@ -307,6 +308,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
     en.lastElementChild!.textContent = z.en;
   }
   $("tkt").style.setProperty("--sz", z ? stopSize(z.zh) : "1");
+  $("tkt").style.setProperty("--n", z ? nameW(z.zh) : "4");
   $("tkt").lang = z ? "zh-TW" : "";
   /* the lesson: its number on the label, its title under it; a review counts its stations and names its lessons */
   $("tklk").textContent = rt ? (rt.stops.length === 1 ? "Station" : "Stations") : st && s!.no ? "Lesson " + s!.no : "Lesson";
@@ -317,6 +319,12 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   if (mins) {
     $("tkm").querySelector("b")!.textContent = String(mins);
   }
+}
+
+/** a station name's width in characters for a phone ticket's side: a Chinese character counts 1, a letter, digit or
+    sign about half that (台北101/世貿 is about 6) */
+function nameW(zh: string): string {
+  return String(Math.max(3, [...zh].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 1 : .6), 0)));
 }
 
 /* Where you are (a computer's Today): its link opens Trip; the map itself moves and zooms (trip.ts). trip.js, loaded after this, redraws it when its box changes size */
