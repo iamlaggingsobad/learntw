@@ -229,8 +229,16 @@ html[data-py=b] .prompt .rb{line-height:1.2}
 /* ================= the practice screen (style guide: PR-Practice, PR-Right, PR-Wrong, PC-Practice) =================
    The ride's header (line badge, "Toward" the station, a track that ends at the station's stamp ring), one white card
    with the word in bold sans, the answer box with what to type over it, then Hint and Check. Right is a quiet line in
-   the line colour; wrong is a soft red box with the answer and, for a tone, the tone's shape. */
-:is(#quiz,#tn,#mw){--ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ok:var(--ln-tx,var(--ln));--ln-tx:var(--ln)}
+   green with a 對 stamp; wrong is a soft red box with a 錯 stamp, with the answer and, for a tone, the tone's shape. */
+:is(#quiz,#tn,#mw){--ac:var(--ln);--acs:var(--ln-soft);--onac:var(--on-ln);--ln-tx:var(--ln)}
+/* right and wrong keep their own colours on every line (green and red), each with a stamp, 對 or 錯 (stamps.ts markSVG),
+   so the red line's red never reads as a mistake */
+.mk{position:absolute;top:50%;pointer-events:none;overflow:visible;animation:stamp .42s var(--ease) both}
+.mk text{font-family:var(--tc);stroke:none}
+.fb>.mk{right:8px;width:46px;height:46px;margin-top:-23px}
+.topt{position:relative}
+.topt>.mk{right:10px;width:34px;height:34px;margin-top:-17px}
+.topt.ok,.topt.bad{padding-inline:50px}
 :is(#quiz,#tn,#mw) :is(.prompt,.fb,.qex,.intro,.al,.topt,.info){font-family:var(--zh);font-size-adjust:none}
 #quiz .top.qtop{position:relative;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding:max(8px,env(safe-area-inset-top)) 0 8px}
 /* the sign band: the line colour faintly behind the whole width, with a 4px line-colour rule under it */

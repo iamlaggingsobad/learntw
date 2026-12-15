@@ -44,6 +44,18 @@ test("right: a quiet line with when the word comes back", async () => {
   await page.keyboard.press("Enter");
   await page.waitForSelector("#fb.ok");
   assert.match(await page.innerText("#fb"), /^Right/);
+  /* a green 對 stamp, never the line's colour (on the red line red would read as wrong) */
+  await page.waitForSelector("#fb.ok > svg.mk");
+  assert.equal(await page.textContent("#fb > svg.mk text"), "對");
+  const [okc, green] = await page.evaluate(() => {
+    const i = document.createElement("i");
+    i.style.color = "var(--logo)";
+    $("quiz").append(i);
+    const g = getComputedStyle(i).color;
+    i.remove();
+    return [getComputedStyle($("fb")).borderTopColor, g];
+  });
+  assert.equal(okc, green, "right is the app's green, not the line colour");
   await page.waitForFunction(() => /Next review (in \d+ days|tomorrow)/.test(document.querySelector("#fb").innerText));
   assert.match(await page.innerText("#go"), /Next word/);
   assert.ok(await page.isHidden("#qhelp"), "the typing tip goes once answered");
@@ -58,6 +70,7 @@ test("wrong tone: names the character, shows the answer and how the tone sounds"
   await page.keyboard.press("Enter");
   await page.waitForSelector("#fb.bad");
   const t = await page.innerText("#fb");
+  assert.equal(await page.textContent("#fb > svg.mk text"), "錯", "a red 錯 stamp");
   assert.match(t, /Almost: check the tone on 美/);
   assert.match(t, /Answer\s+chén yuè měi/);
   assert.match(t, /Tone 3 dips low, then rises\. You typed tone 2\./);

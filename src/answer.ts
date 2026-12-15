@@ -137,6 +137,10 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   const L = [...sess.a];
   f.className = "fb " + (r === "ok" ? "ok" : r === "warn" ? "warn" : "bad");
   f.textContent = "";
+  /* the mark goes in once the title is first (the title is styled as the first child); none for "tones missing" */
+  if (r !== "warn") {
+    queueMicrotask(() => markOn(f, r === "ok"));
+  }
   const hd = document.createElement("div");
   if (r === "ok" && litHit && L.includes("e")) {
     const n = document.createElement("div");
@@ -379,6 +383,7 @@ async function override() {
   const b = document.createElement("b");
   b.textContent = L.card.c.h + (L.card.c.p ? "  (" + L.card.c.p + ")" : "") + "  " + L.card.c.e;
   fb.appendChild(b);
+  markOn(fb, true);
   L.r = "ok";
   L.h = false;
   L.ins = null;

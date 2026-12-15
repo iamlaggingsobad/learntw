@@ -214,8 +214,10 @@ async function tnAnswer(i: number) {
     b.disabled = true;
     if (tn!.opts![j].ok) {
       b.classList.add("ok");
+      markOn(b, true);
     } else if (j === i) {
       b.classList.add("bad");
+      markOn(b, false);
     }
   });
   tn!.k++;
@@ -240,6 +242,7 @@ async function tnAnswer(i: number) {
   t.style.cssText = "font-weight:700;margin-bottom:4px";
   t.textContent = good ? "Right!" : "Not quite. It was:";
   f.appendChild(t);
+  markOn(f, good);
   const hz = document.createElement("div");
   hz.style.fontSize = "30px";
   hz.style.lineHeight = "1.9";

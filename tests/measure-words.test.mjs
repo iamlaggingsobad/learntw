@@ -124,6 +124,8 @@ test("a drill asks each noun once, offers only choices that don't fit, and ends 
     }
     await page.waitForTimeout(80);
     assert.equal(await page.evaluate(() => $("mwo").querySelectorAll("button.ok").length), 1, "the right one is marked");
+    assert.equal(await page.evaluate(() => $("mwo").querySelectorAll("button.ok > .mk").length), 1, "with a 對 stamp");
+    assert.equal(await page.evaluate(() => $("mwfb").querySelectorAll(".mk").length), 1, "and the answer box too");
     assert.match(await page.innerText("#mwfb"), /一/);
     if (q.left === 1) {
       break;
