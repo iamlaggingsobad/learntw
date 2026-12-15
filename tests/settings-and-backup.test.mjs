@@ -320,3 +320,18 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
   assert.equal(m.color_scheme_dark.background_color, "#131412");
   assert.equal(m.color_scheme_dark.theme_color, "#131412");
 });
+
+/* sync at a glance: a cloud in Today's header, clear of the streak and goal, its words on hover, a tap opens Settings */
+test("Today's header shows a sync cloud that opens Settings", async () => {
+  const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
+  await seed(page, { cards });
+  await page.waitForSelector("#syc:not(.hid)");
+  assert.match(await page.getAttribute("#syc", "title"), /only saved in this browser/);
+  assert.equal(await page.evaluate(() => $("syc").classList.contains("warn")), false, "a new learner isn't warned yet");
+  const [s, c] = await page.evaluate(() => [".tdh-s", "#syc"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
+  assert.ok(c.left >= s.right - 0.5 && c.right <= innerWidth, "the cloud sits clear of the goal, on screen: " + JSON.stringify([s, c]));
+  await page.click("#syc");
+  await page.waitForTimeout(400);
+  assert.equal(await page.isVisible("#set"), true, "Settings opens");
+  assert.deepEqual(errors, []);
+});

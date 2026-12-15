@@ -460,8 +460,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ob .i{width:17px;height:17px;color:var(--ln-tx)}
 .form .sw{margin-top:8px}
 .form .dact{margin-top:4px}
-#sync.stale{color:var(--warn)}
-#bm:empty,#sync:empty{display:none}
+#bm:empty{display:none}
 /* What's new after an update: a slip on the home page, once per version, until closed */
 .wn{margin:12px 0 0;padding:6px 8px 4px 14px;background:var(--page);border:1px solid var(--rule);border-top:4px solid var(--ac);border-radius:6px;box-shadow:var(--sh);animation:rise .3s var(--ease) both}
 .wn-h{display:flex;align-items:center;gap:9px}
@@ -483,4 +482,6 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .ver:hover{color:var(--ln-tx);border-color:var(--ac)}
 .ver.chk{animation:pop .5s ease-in-out infinite}
 .ver.upd{background:var(--ac);border-color:var(--ac);color:var(--onac);animation:stamp .5s var(--ease) both}
-#sync.nudge{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+/* sync at a glance in Today's header: a quiet cloud while all is well, amber when something needs you; its words on hover */
+.tdh .syc{width:34px;margin-right:-6px}
+.tdh .syc.warn{color:var(--warn)}

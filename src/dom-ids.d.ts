@@ -35,6 +35,9 @@ interface DomIds {
   "i-moon": SVGElementTagNameMap["symbol"];
   "i-sun": SVGElementTagNameMap["symbol"];
   "i-cloud": SVGElementTagNameMap["symbol"];
+  "i-cloud-ok": SVGElementTagNameMap["symbol"];
+  "i-cloud-warn": SVGElementTagNameMap["symbol"];
+  "i-cloud-off": SVGElementTagNameMap["symbol"];
   "i-undo": SVGElementTagNameMap["symbol"];
   "i-link": SVGElementTagNameMap["symbol"];
   "i-copy": SVGElementTagNameMap["symbol"];
@@ -218,8 +221,8 @@ interface DomIds {
   "gset": HTMLElementTagNameMap["button"];
   "tdgb": HTMLElementTagNameMap["i"];
   "tdgt": HTMLElementTagNameMap["span"];
+  "syc": HTMLElementTagNameMap["button"];
   "thm": HTMLElementTagNameMap["button"];
-  "sync": HTMLElementTagNameMap["div"];
   "wn": HTMLElementTagNameMap["section"];
   "wnt": HTMLElementTagNameMap["b"];
   "wnx": HTMLElementTagNameMap["button"];

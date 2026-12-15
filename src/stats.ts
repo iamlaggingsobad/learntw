@@ -138,36 +138,38 @@ function streak(m: Record<string, LogDay>): number {
 }
 const pct = (a: number, b: number) => b ? Math.round(100 * a / b) + "%" : "–";
 
+/* sync at a glance (Today's header): a cloud with a tick while your account is in step, amber with ! when changes are
+   stuck offline, still waiting after 10 minutes, or never synced; crossed out when progress lives only in this browser,
+   amber once you've studied a while (2+ stamps) with no backup for two weeks. Its words show on hover; a tap opens Settings */
 function updSync(): void {
-  const el = $("sync");
-  if (!el) {
+  const b = $("syc");
+  if (!b) {
     return;
   }
-  el.onclick = null;
+  const set = (icon: string, tip: string, warn: boolean) => {
+    b.innerHTML = ic(icon);
+    b.title = b.ariaLabel = tip;
+    b.className = "ib syc" + (warn ? " warn" : "");
+  };
+  b.onclick = () => openSettings("sync");
+  b.onmouseenter = updSync;
   if (typeof clSignedIn !== "function" || !clSignedIn()) {
-    /* not signed in: once you've been studying a while (2+ stamps) and have no recent backup, a quiet reminder that links to Settings */
     const bk = +LS.get("bkLast", "0");
     const studied = Object.keys(stampsGot()).length >= 2;
-    if (studied && Date.now() - bk > 14 * 864e5) {
-      el.textContent = (typeof clOn === "function" && clOn() ? "Your progress is only saved in this browser. Sign in, or save a backup, in Settings." : "Your progress is only saved in this browser. Save a backup in Settings.");
-      el.className = "pv c stale nudge";
-      el.onclick = () => openSettings("sync");
-    } else {
-      el.classList.add("hid");
-    }
+    set("cloud-off", typeof clOn === "function" && clOn() ? "Your progress is only saved in this browser. Sign in, or save a backup, in Settings." : "Your progress is only saved in this browser. Save a backup in Settings.", studied && Date.now() - bk > 14 * 864e5);
     return;
   }
   const last = +LS.get("clLast", "0");
   const edit = +LS.get("lastEdit", "0");
   const off = !navigator.onLine;
   const dirty = edit > last;
-  const where = "your account";
   const ago = (t: number) => {
     const m = Math.round((Date.now() - t) / 6e4);
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
   };
-  el.textContent = (off ? "Offline. " : "") + (last ? "Last synced with " + where + " " + ago(last) + "." : "Not synced with " + where + " yet.") + (dirty ? " You have unsaved changes." : "");
-  el.className = "pv c" + (dirty || off ? " stale" : "");
+  const stuck = !last || (dirty && (off || Date.now() - edit > 6e5));
+  set(stuck ? "cloud-warn" : "cloud-ok", (off ? "Offline. " : "") + (last ? "Last synced with your account " + ago(last) + "." : "Not synced with your account yet.") + (dirty ? " You have unsaved changes." : ""), stuck);
 }
 addEventListener("online", updSync);
 addEventListener("offline", updSync);
+setInterval(updSync, 6e4);
