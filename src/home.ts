@@ -714,7 +714,8 @@ async function home(to?: "trip") {
     rideD = last;
     rideG = (nx && nx.g) || "";
     const k = Math.min(+LS.get("nn@" + last.id, LS.get("nn", "10")) || 10, leftNew, newInRide(last, P.get(last.id)!, mk));
-    $("tkk").innerHTML = '<span lang="zh-TW">下一站</span> Next station';
+    // a phone's two-sided ticket has room for "Next" only (.tk-kx hides " station")
+    $("tkk").innerHTML = '<span lang="zh-TW">下一站</span> Next<span class="tk-kx"> station</span>';
     $("tkt").textContent = deckStop(last, rideG)?.zh || lessonName(rideG, last) || prettyDeck(last.name);
     mins = rideMin(0, k);
     $("tks").textContent = k + " new word" + (k === 1 ? "" : "s");

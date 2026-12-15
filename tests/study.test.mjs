@@ -154,7 +154,7 @@ test("a finished lesson moves the Today ticket on to the next lesson", async () 
 });
 
 /* the longest names (台北101/世貿, Chiang Kai-shek Memorial Hall) stay on their own side of the ticket and clear of the stub:
-   a phone stacks From (name and code) over the next station, a computer keeps them side by side with the English wrapping */
+   both keep From on the left and the next station on the right, like the review ticket, with the English wrapping */
 test("the ticket holds the longest station names on a phone and a computer", async () => {
   const done = Object.fromEntries([...Array(7).keys()].map((i) => [i, { b: 2, d: 9e12, s: 2, r: 2, w: 0, t: 1 }]));
   const { page, errors } = await fresh({ "lr_d1": "B1L01|B1L01", "mode@d1": "h" }, { m: { h: done } });
@@ -183,16 +183,23 @@ test("the ticket holds the longest station names on a phone and a computer", asy
       const a = document.querySelector("#ticket .tk-a").getBoundingClientRect().left;
       const out = [];
       if (fr.right > to.left + 0.5 && fr.bottom > to.top + 0.5 && to.bottom > fr.top + 0.5) out.push("From runs into the next station");
-      for (const el of [$("tkfr"), $("tkt"), $("tken")]) {
+      for (const el of [$("tkfr"), $("tkk"), $("tkt"), $("tken")]) {
         const r = box(el);
         if (r.right > stub + 0.5 || r.left < a - 0.5) out.push("#" + el.id + " leaves its side of the ticket");
       }
       return out;
     });
   assert.deepEqual(await clash(), [], "phone");
+  const sides = () => page.evaluate(() => {
+    const f = document.querySelector("#tkfr>b").getBoundingClientRect();
+    const t = $("tkt").getBoundingClientRect();
+    return Math.abs(f.top - t.top) < 12 && f.right < t.left;
+  });
+  assert.equal(await sides(), true, "a phone keeps From on the left and the next station on the right");
   await page.setViewportSize({ width: 360, height: 800 });
   await page.waitForTimeout(100);
   assert.deepEqual(await clash(), [], "small phone");
+  assert.equal(await sides(), true, "a small phone too");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForTimeout(100);
   assert.deepEqual(await clash(), [], "computer");

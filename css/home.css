@@ -141,27 +141,17 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-e>span:last-child{min-width:0;white-space:normal}
 .tk-to .tk-e{text-align:right}
 .no-from .tk-to .tk-e{text-align:left}
-/* a phone's ticket is too narrow for two sides: From shrinks to one line on top (name and code, no English), and the next
-   station gets the full width, its English wrapping under it */
+/* a phone's ticket, every kind, keeps two sides like a review's round trip (2026-12-15): From on the left, the next
+   station on the right, names a size smaller and smaller still on a narrow phone, the English wrapping under each */
 @container (max-width:400px){
-  .tk-fr{display:block}
-  .tk-ar{display:none}
-  .tk-from{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 8px;padding:0 0 7px;border-bottom:1px dashed var(--rule);white-space:nowrap}
-  .tk-from .tk-k{order:-2;flex:none}
-  .tk-from>b{flex:none;font-size:15px}
-  .tk-from .tk-e{order:-1;margin:0;align-items:center}
-  .tk-from .tk-e>span:last-child{display:none}
-  .tk-to,.tk-to .tk-e{text-align:left}
-  .tk-to .tk-e{justify-content:flex-start}
-  /* a review's round trip stays two-sided on a phone: From on the left, To on the right, names a size smaller */
-  .tk-rt .tk-fr{display:grid}
-  .tk-rt .tk-ar{display:block;width:18px;height:18px}
-  .tk-rt .tk-from{display:block;margin:0;padding:0;border:0}
-  .tk-rt .tk-from .tk-e{margin-top:3px;align-items:flex-start}
-  .tk-rt .tk-from .tk-e>span:last-child{display:inline}
-  .tk-rt .tk-from>b,.tk-rt #tkt{font-size:calc(20px * var(--sz,1))}
-  .tk-rt .tk-to,.tk-rt .tk-to .tk-e{text-align:right}
-  .tk-rt .tk-to .tk-e{justify-content:flex-end}
+  .tk-ar{width:18px;height:18px}
+  .tk-kx{display:none}
+  .tk-from>b,#tkt{font-size:calc(min(20px, 8.4cqi) * var(--sz,1))}
+  .tk-from .tk-e{margin-top:3px}
+  .tk-to,.tk-to .tk-e{text-align:right}
+  .tk-to .tk-e{justify-content:flex-end}
+  .no-from .tk-to,.no-from .tk-to .tk-e{text-align:left}
+  .no-from .tk-to .tk-e{justify-content:flex-start}
 }
 .tk-e .tag{width:auto;min-width:0;height:17px;padding:0 4px;border-width:1.5px;border-radius:4px;display:inline-flex;gap:1px;background:none}
 .tk-e .tag i,.tk-e .tag b{font-size:10.5px;font-weight:700}
