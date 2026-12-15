@@ -471,7 +471,10 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
   try {
     for (const n of names) {
       say(n, "Downloading…", 0);
-      const buf = await fetchDeck(n, (a, t) => say(n, "Downloading " + Math.round(a / 1048576) + (t ? " / " + Math.round(t / 1048576) : "") + " MB", t ? .85 * a / t : null));
+      /* once every byte is in, the parts are read back and put together before unpacking: that pause gets its own words,
+         not a full bar still saying Downloading (2026-12-15) */
+      const buf = await fetchDeck(n, (a, t) => t && a >= t ? say(n, "Preparing files…", .85)
+        : say(n, "Downloading " + Math.round(a / 1048576) + (t ? " / " + Math.round(t / 1048576) : "") + " MB", t ? .85 * a / t : null));
       say(n, "Unpacking audio and strokes…", .88);
       await ($("file").onchange as unknown as FilePick)({ target: { files: [new File([buf], n)] } });
       if ($("map").classList.contains("hid")) {
