@@ -95,7 +95,6 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 #tkn{color:var(--mut);font-size:13.5px;line-height:1.35}
 .tix-b{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
 #allbtn{height:48px;border-radius:24px;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
-#tkbk{display:none}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);font:700 15.5px/1.2 var(--sans);cursor:pointer}
 .btn2:hover{border-color:var(--ln)}
 
@@ -110,9 +109,15 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .tk-t b{font:700 13px/1 var(--tc)}
 .tk-t [lang]{font-family:var(--tc)}
 .tk-to2{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.92}
-.tk-kd{margin-left:auto;letter-spacing:.04em;opacity:.92}
-.tk-m{display:flex}
-.tk-a{flex:1;min-width:0;padding:10px 12px 10px 14px;container-type:inline-size}
+/* ticket A (kleo 2026-12-15): main part and a stub, cut by one dashed line from the top edge to the bottom one, with a
+   notch at each end; the stub holds the kind of ticket, the code and minutes, and Change ride under them */
+#ticket{--sw:84px;display:grid;grid-template-columns:minmax(0,1fr) var(--sw)}
+#ticket::before,#ticket::after{content:"";position:absolute;z-index:2;right:calc(var(--sw) - 10px);width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box;pointer-events:none}
+#ticket::before{top:-10px}
+#ticket::after{bottom:-10px}
+.tk-kd{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px;border-left:2px dashed var(--paper);background:var(--ln);color:var(--on-ln);font-size:11px;line-height:1.15;letter-spacing:.04em;text-align:center}
+.tk-kd [lang]{display:block;font-family:var(--tc);letter-spacing:0}
+.tk-a{min-width:0;padding:10px 12px 10px 14px;container-type:inline-size}
 .tk-fr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:6px}
 .tk-ar{align-self:center;width:20px;height:20px;margin-top:12px;color:var(--mut)}
 .no-from .tk-fr{grid-template-columns:minmax(0,1fr)}
@@ -159,18 +164,17 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 #tks{color:var(--ink);font-size:13px}
 #tkn{display:block;margin-top:6px;color:var(--mut);font-size:12.5px;line-height:1.35}
 #tkn.hid{display:none}
-.tk-s{position:relative;flex:none;width:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0;border-left:2px dashed var(--rule)}
-.tk-s::before,.tk-s::after{content:"";position:absolute;left:-10px;width:18px;height:18px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);box-sizing:border-box}
-.tk-s::before{top:-10px}
-.tk-s::after{bottom:-10px}
+.tk-s{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0;border-left:2px dashed var(--rule)}
 /* the code on the stub: a real QR code, on white so a phone can read it in dark mode too */
 .tk-qr{display:block;width:64px;height:64px}
 .tk-min{display:flex;align-items:baseline;gap:2px}
 .tk-min b{font:700 20px/1 var(--sans);font-variant-numeric:tabular-nums}
 .tk-min small{font-size:11px;font-weight:600;color:var(--mut)}
-.tk-b{display:flex}
-#ticket #allbtn{flex:1;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
-#ticket #tkbk{border:0;border-radius:0;background:var(--bt);color:var(--on-bt);border-left:1px solid color-mix(in srgb,var(--on-bt) 35%,transparent)}
+#ticket #allbtn{min-width:0;height:46px;border-radius:0;background:var(--bt);color:var(--on-bt);font:700 16px/1 var(--ui)}
+/* Change ride on the stub's foot: "↻ Change" on a phone, "Change ride" on a computer */
+#ticket #tkbk{gap:5px;min-width:0;min-height:46px;padding:0 6px;border:0;border-left:2px dashed var(--paper);border-radius:0;background:var(--bt);color:var(--on-bt);font:700 14px/1 var(--ui);white-space:nowrap}
+#tkbk .i{flex:none;width:16px;height:16px}
+.tk-ch{display:none}
 
 /* a station's code tag, as on the map and the official signs: the line's letters over the number */
 .tag{flex:none;display:inline-grid;grid-template-rows:1fr 1.2fr;place-items:center;width:34px;height:40px;padding:2px 0;border:2px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ln-tx);font-family:var(--sans);line-height:1;box-sizing:border-box}
@@ -305,8 +309,10 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .tix-m{padding:24px 26px;border-radius:0;box-shadow:none}
   .tix-b{grid-column:auto;justify-content:center;padding:0 26px;background:var(--card);border-radius:0 14px 14px 0;min-width:252px}
   .tix{box-shadow:var(--sh);border-radius:14px}
-  /* a computer has room for Change ride beside Depart (the phone keeps it on the line page) */
-  #tkbk{display:flex;min-height:46px}
+  /* a computer's stub is wider, with room for the whole "Change ride" */
+  #ticket{--sw:100px}
+  #tkbk .i{display:none}
+  .tk-ch{display:inline}
   .rs:nth-child(n+6){display:grid}
   .rs:nth-child(5):not(:last-child)::after{display:block}
   /* where you are: the line you ride alone, to drag, zoom and tap (trip.ts paintWhere) */

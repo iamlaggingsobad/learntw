@@ -261,7 +261,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   const s = deckStop(d, g);
   const review = /複習/.test($("tkk").textContent || "");
   const sg = $("tksg");
-  sg.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><span class="tk-to2"></span><span class="tk-kd"></span>';
+  sg.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><span class="tk-to2"></span>';
   ziSet(sg.querySelector(".td-sq")!, li);
   sg.querySelector("b")!.textContent = l.zh;
   const to = sg.querySelector<HTMLElement>(".tk-to2")!;
@@ -272,7 +272,8 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   } else {
     to.textContent = prettyDeck(d.name);
   }
-  sg.querySelector(".tk-kd")!.innerHTML = review ? '<span lang="zh-TW">複習</span> Review' : '<span lang="zh-TW">單程票</span> Single';
+  /* the stub's top: what kind of ticket, the Chinese over the English */
+  $("tkkd").innerHTML = review ? '<span lang="zh-TW">複習</span> Review' : '<span lang="zh-TW">單程票</span> Single';
   const st = s && !review;
   /* From: the lesson before this one, when there is one */
   const gs = deckGroups(d);

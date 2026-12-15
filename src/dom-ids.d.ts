@@ -243,6 +243,7 @@ interface DomIds {
   "tkln": HTMLElementTagNameMap["button"];
   "ticket": HTMLElementTagNameMap["div"];
   "tksg": HTMLElementTagNameMap["div"];
+  "tkkd": HTMLElementTagNameMap["div"];
   "tkfr": HTMLElementTagNameMap["div"];
   "tkk": HTMLElementTagNameMap["span"];
   "tkt": HTMLElementTagNameMap["b"];
