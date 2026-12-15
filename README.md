@@ -25,7 +25,7 @@ installs as an app on iPhone, Android and PC)
 - **Drills:** a tone ear drill, a measure word drill (一＿書 → 本), listening, writing new words by hand.
 - **Offline first:** everything runs and saves on the device; the six books install from the site.
 - **Optional sync:** sign in with Google, or use a sync code (no account anywhere else needed), to keep progress on all your devices, or move it with a backup file.
-- **Trip and Stamps:** a metro map of your lines; a stamp for each finished station (with a 滿分 seal on a perfect ride), milestones, a streak, a calendar, light and dark themes.
+- **Trip and Stamps:** each book is a real Taipei Metro line and each lesson a real station, on a map you can pan and zoom; a stamp for each finished station (with a 滿分 seal on a perfect ride), milestones, a streak, a calendar, light and dark themes.
 - **Private:** no ads, no tracking; see [PRIVACY.md](PRIVACY.md).
 
 ## Tech stack
@@ -96,10 +96,14 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   anki-import.ts    reading .apkg / .txt / .csv / .tsv decks
   stats.ts          audio playback, quiz modes, per-deck statistics
   word-info.ts      word types (part of speech) and their legend, the People's names setting
+  metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
+                    station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
+  landmarks.ts      landmark stamps: our own drawing for each lesson station
   home.ts           Today and Trip (the books), calendar, deck screen
   dialog.ts         in-app dialogs (instead of alert / confirm / prompt)
   stamps.ts         stamps and the Stamps tab
-  trip.ts           the Trip tab's map of the six lines
+  trip.ts           the Trip tab's map: the Taipei Metro (pan, zoom, a line's card, a station's card, Depart), each
+                    free line's city map, and 全台 for all of Taiwan
   session-end.ts    end-of-session screen
   answer-help.ts    answer breakdown, pick-the-hanzi, practice modes, note drawer
   session.ts        starting a session: lessons, pinyin over hanzi, theme, strokes, examples
