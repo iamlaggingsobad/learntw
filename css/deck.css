@@ -270,7 +270,7 @@
   .lmtip{display:block;position:absolute;z-index:6;width:232px;padding:10px 12px;border-radius:10px;background:var(--card);box-shadow:0 6px 22px #0000003d,0 0 0 1px var(--rule);text-align:left;pointer-events:none}
   .lmtip::before{content:"";position:absolute;top:-6px;left:var(--ax,50%);width:10px;height:10px;margin-left:-5px;background:var(--card);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--rule)}
   .lmtip-z{font:700 15px/1.3 var(--tc);color:var(--ink)}
-  .lmtip-e{margin-left:6px;font-size:12.5px;color:var(--mut)}
+  .lmtip-e{display:inline-block;margin-left:6px;font-size:12.5px;color:var(--mut)}
   .lmtip p{margin:4px 0 0;font:14px/1.4 var(--tc);color:var(--ink);overflow-wrap:anywhere}
   .lmtip-n{margin-right:6px;font-style:normal;font-weight:700;color:var(--ln-tx)}
   .lmtip-s{display:block;margin-top:3px;font-size:12px;color:var(--mut)}
