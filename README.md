@@ -1,20 +1,48 @@
-# LearnTW · 學台灣
+<div align="center">
+
+<img src="docs/readme/logo.svg" alt="LearnTW logo: six Taipei Metro lines running through a 學 seal" width="320">
+
+# 學台灣 · LearnTW
+
+**Learn Traditional Chinese one metro stop at a time.**
+
+See a word, type its hanzi, pinyin or English, and spaced repetition brings it back at the right time.<br>
+Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6), each book a real Taipei Metro line.
 
 [![Tests](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml)
 [![Version](https://img.shields.io/github/v/tag/iamlaggingsobad/learntw?label=version&sort=semver)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Open the app](https://img.shields.io/badge/open-the%20app-b22222)](https://learntw.iamlaggingsobad.workers.dev/)
 
-Typing practice for Traditional Chinese. See a word, type its hanzi, pinyin or English, and let spaced repetition
-bring it back at the right time. Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6).
+### [Open the app →](https://learntw.iamlaggingsobad.workers.dev/)
 
-**Try it: https://learntw.iamlaggingsobad.workers.dev/** (free, no account needed, works offline once loaded;
-installs as an app on iPhone, Android and PC)
+Free · no account needed · works offline · installs on iPhone, Android and PC
 
-<p>
-  <img src="tests/screenshots/linux-chromium/answer-card.png" alt="Answer card: 李明華 with tone-coloured pinyin, an example sentence and the typed answer graded" width="260">
-  <img src="tests/screenshots/linux-chromium/measure-word-drill.png" alt="Measure word drill: which measure word fits 一＿書" width="260">
-</p>
+<img src="docs/readme/lines.svg" alt="" width="100%" height="6">
+
+<br>
+
+<img src="docs/readme/today-phone-light.png" alt="Today on a phone, light theme: the ticket for 淡水 R28 on the red line, and the next stations" width="250">&nbsp;
+<img src="docs/readme/trip-phone-light.png" alt="Trip on a phone: the Taipei Metro map with the red line you ride" width="250">&nbsp;
+<img src="docs/readme/today-phone-dark.png" alt="Today on a phone, dark theme" width="250">
+
+<img src="docs/readme/today-pc.png" alt="Today on a computer, dark theme: the ticket, the next stations, the map round where you are and this week's answers" width="780">
+
+</div>
+
+## Six books, six lines
+
+Each book rides a real Taipei Metro line in its real colour, and each lesson is a real station with its code.
+
+| Book | Line | |
+|:-:|---|---|
+| 1 | <img src="docs/readme/line-R.svg" alt="紅 R" height="22" align="absmiddle"> **淡水信義線** | Tamsui-Xinyi Line |
+| 2 | <img src="docs/readme/line-G.svg" alt="綠 G" height="22" align="absmiddle"> **松山新店線** | Songshan-Xindian Line |
+| 3 | <img src="docs/readme/line-BL.svg" alt="藍 BL" height="22" align="absmiddle"> **板南線** | Bannan Line |
+| 4 | <img src="docs/readme/line-O.svg" alt="橘 O" height="22" align="absmiddle"> **中和新蘆線** | Zhonghe-Xinlu Line |
+| 5 | <img src="docs/readme/line-Y.svg" alt="黃 Y" height="22" align="absmiddle"> **環狀線** | Circular Line |
+| 6 | <img src="docs/readme/line-BR.svg" alt="棕 BR" height="22" align="absmiddle"> **文湖線** | Wenhu Line |
+
+Other decks you import ride free lines with their own city maps.
 
 ## Features
 
@@ -57,6 +85,9 @@ The rest of this file is the map of the code, how to make a change, and the test
 
 ### Folders
 
+<details>
+<summary>The map of every folder and file</summary>
+
 The top level is what the site serves (CI publishes the built copy in `dist/` to Cloudflare, with the same paths),
 plus the account server, the build and the tests. Unfinished work lives on local `wip/<topic>` branches, not in folders.
 
@@ -64,6 +95,7 @@ plus the account server, the build and the tests. Unfinished work lives on local
 README.md, CHANGELOG.md   this file; every version's changes (the app's What's new is made from it)
 LICENSE, THIRD_PARTY_NOTICES.md, PRIVACY.md
                           licences, and what the account feature stores (published with the site)
+docs/readme/              this file's logo, line strip and screenshots (not part of the site)
 
 ── the site ──
 index.html        the page: markup only, loads the styles and scripts below
@@ -163,6 +195,8 @@ tests/            the app's tests (see the table below); helpers/, fixtures/ (a 
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
+</details>
+
 ### Making changes
 
 1. Edit the file you need, then `npm run typecheck` (the app, its service worker, and the API types it shares with
@@ -196,6 +230,9 @@ first run. After a change to a screen on purpose, run with `UPDATE_SCREENSHOTS=1
 run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test machine; the screenshot tests run on one). Every picture and any difference image also land in
 `test-results/screenshots/`.
 
+<details>
+<summary>What each test file checks</summary>
+
 | File | What it checks |
 |---|---|
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
@@ -225,6 +262,8 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/preview-mark.test.mjs` | The preview link shows "LearnTW Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
 | `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
+
+</details>
 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 The app tests are split over several machines per browser, picked each run from how long each file took last time

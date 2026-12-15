@@ -15,7 +15,7 @@
 # first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
 name: CI
 
-# A change to the notes only (READMEs, the private plan and Claude's notes) starts no run: nothing in the app changed.
+# A change to the notes only (READMEs and their pictures in docs/, the private plan and Claude's notes) starts no run: nothing in the app changed.
 # Icons, CHANGELOG.md, PRIVACY.md and THIRD_PARTY_NOTICES.md are part of the site, so they still run everything.
 # A draft pull request (still changing) runs the app tests in Chromium only; marking it "Ready for review" runs them in
 # WebKit (iPhone) too, and every push to a ready one and to main runs both. A pull request merges only after both pass.
@@ -26,6 +26,7 @@ on:
       - README.md
       - server/README.md
       - CLAUDE.md
+      - docs/**
       - plan/**
       - .claude/**
   pull_request:
@@ -34,6 +35,7 @@ on:
       - README.md
       - server/README.md
       - CLAUDE.md
+      - docs/**
       - plan/**
       - .claude/**
 
