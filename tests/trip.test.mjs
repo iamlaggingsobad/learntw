@@ -136,6 +136,18 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.match(await pan.locator(".tp-r").nth(0).innerText(), /淡水[\s\S]*紅01 · 歡迎你來臺灣！ · 7 words[\s\S]*Stamped/);
   assert.match(await pan.locator(".tp-r").nth(1).innerText(), /Next/);
   assert.equal(await page.locator("#tmap .mm-glow").count() > 0, true, "the line is lit on the map");
+  assert.equal(await page.isVisible("#tmap [data-z='1']") || await page.isVisible("#tmap [data-z='-1']"), false, "no + or − over a line in focus");
+  assert.equal(await page.isVisible("#tmap [data-z='0']"), true, "Where you are stays");
+  /* the line fits clear of the 全台 / 台北 switch and the button left on the map */
+  assert.equal(await page.evaluate(() => {
+    const sw = document.querySelector("#tmap .mm-sw").getBoundingClientRect();
+    const zm = document.querySelector("#tmap .mm-zm").getBoundingClientRect();
+    return [...document.querySelectorAll("#tmap .mm-glow")].every((g) => {
+      const b = g.getBoundingClientRect();
+      const hit = (r) => b.left < r.right && r.left < b.right && b.top < r.bottom && r.top < b.bottom;
+      return !hit(sw) && !hit(zm);
+    });
+  }), true, "nothing of the line under the switch or the buttons");
   /* on a phone the card opens short, down to Depart, so the line shows on the map above it; its grip (an up arrow)
      opens it over the map with its stations (a down arrow), and shuts it again */
   const gr = pan.locator(".tp-gr");
@@ -150,6 +162,14 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   assert.equal(await gr.getAttribute("aria-expanded"), "true");
   assert.equal(await arrow(), "1", "a down arrow while open");
   assert.ok(await ht() > shortH + 100, "the grip opens the card up");
+  /* open, only the stations scroll: the line's name, stamped and Depart stay put; the rows touch, so the line runs on
+     unbroken from tag to tag */
+  const goTop = () => pan.evaluate((e) => e.querySelector(".tp-go").getBoundingClientRect().top);
+  const go0 = await goTop();
+  await pan.evaluate((e) => { e.querySelector(".tp-ls").scrollTop = 200; });
+  assert.ok(Math.abs(await goTop() - go0) < 1, "Depart stays put while the stations scroll");
+  assert.equal(await pan.evaluate((e) => { const r = [...e.querySelectorAll(".tp-r")].map((x) => x.getBoundingClientRect()); return r.every((b, i) => !i || Math.abs(b.top - r[i - 1].bottom) < 1); }), true, "no gap between rows");
+  await pan.evaluate((e) => { e.querySelector(".tp-ls").scrollTop = 0; });
   await gr.tap();
   await page.waitForTimeout(350);
   assert.ok(Math.abs(await ht() - shortH) < 2, "and shuts it again");

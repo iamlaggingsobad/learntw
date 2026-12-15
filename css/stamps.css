@@ -158,6 +158,9 @@
 .mm-zm .ib+.ib{border-top:1px solid var(--rule)}
 /* "where you are" in the colour of the line you ride, on Today's map and on Trip */
 .mm-zm .ib[data-z="0"]{color:var(--ln-tx)}
+/* a line in focus: + and − go, so they don't sit on it; Where you are stays */
+.tmap.ln-on .mm-zm .ib:is([data-z="1"],[data-z="-1"]){display:none}
+.tmap.ln-on .mm-zm .ib[data-z="0"]{border-top:0}
 /* a line's panel and a station's card: under the map on a phone, beside it on a PC */
 .tpan{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:var(--sh)}
 .tp-h{display:flex;align-items:center;gap:12px}
@@ -175,6 +178,12 @@
 /* the grip that opens a line's short card on a phone; a computer's card is always whole */
 .tpan>.grip{display:none}
 .tp-ls{list-style:none;margin:10px 0 0;padding:0}
+/* the head (name, stamped, Depart) stays put; only the stations scroll (2026-12-15) */
+.tpan:has(>.tp-ls){display:flex;flex-direction:column}
+.tpan:has(>.tp-ls)>*{flex:none}
+.tpan:has(>.tp-ls)>.tp-ls{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+/* rows touch, so the line runs on unbroken from tag to tag (li's 3px margin left a gap) */
+.tp-r{margin:0}
 .tp-r button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .tp-r button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
 /* the line runs down behind the tags, from the first station to the last */

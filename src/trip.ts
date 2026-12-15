@@ -1036,6 +1036,8 @@ function openLine(li: number) {
   netFor(li);
   tm.selLine = li;
   tm.selSt = "";
+  // a line in focus: no + and − over it (Where you are stays)
+  $("tmap").classList.add("ln-on");
   const l = ALL_LINES[li];
   const ml = tm.lines.get(li);
   const pan = $("tpan");
@@ -1108,7 +1110,9 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
   const hi = () => {
     const st = getComputedStyle($("trip"));
     const mt = parseFloat(st.getPropertyValue("--mt")) || 180, tabh = parseFloat(st.getPropertyValue("--tabh")) || 64;
-    return Math.max(lo(), Math.min(pan.scrollHeight, innerHeight * .6, innerHeight - mt - tabh - 24));
+    // the whole card's height: the head, then every station (only the list scrolls, so the card's own scrollHeight is short)
+    const full = lo() + pan.querySelector(".tp-ls")!.scrollHeight + parseFloat(getComputedStyle(pan).paddingBottom);
+    return Math.max(lo(), Math.min(full, innerHeight * .6, innerHeight - mt - tabh - 24));
   };
   const set = (open: boolean) => {
     pan.classList.toggle("pk", !open);
@@ -1118,6 +1122,7 @@ function pullSheet(pan: HTMLElement, fit: () => void) {
     gr.setAttribute("aria-label", open ? "Show the map" : "Show the stations");
     pan.querySelector<HTMLElement>(".tp-ls")!.inert = !open;
     pan.scrollTop = 0;
+    pan.querySelector(".tp-ls")!.scrollTop = 0;
     if (!open) {
       fit();
     }
@@ -1223,11 +1228,22 @@ function fitView(pts: [number, number][], pad = 44) {
   const ys = pts.map(p => p[1]);
   const spanX = Math.max(...xs) - Math.min(...xs) || 1;
   const spanY = Math.max(...ys) - Math.min(...ys) || 1;
+  /* clear of what sits on the map (2026-12-15: the line ran under them): the 全台 / 台北 switch takes a strip off the
+     top; the zoom buttons take a strip off the right or off the foot, whichever leaves the line bigger */
+  const br = box.getBoundingClientRect();
+  const sw = box.querySelector<HTMLElement>(".mm-sw");
+  const top = sw && sw.offsetParent ? Math.max(0, sw.getBoundingClientRect().bottom - br.top - pad + 8) : 0;
+  const zm = box.querySelector<HTMLElement>(".mm-zm");
+  const zr = zm && zm.offsetParent ? zm.getBoundingClientRect() : null;
+  const cutR = zr ? Math.max(0, br.right - zr.left - pad + 8) : 0;
+  const cutB = zr ? Math.max(0, bot - (zr.top - br.top) - pad + 8) : 0;
+  const sc = (r: number, b: number) => Math.min((bw - 2 * pad - r) / spanX, (bot - 2 * pad - top - b) / spanY);
+  const [r, b] = sc(cutR, 0) >= sc(0, cutB) ? [cutR, 0] : [0, cutB];
   // between the whole map and the usual close-in view, so clampView keeps the scale and only keeps it on the map
-  const s = Math.max(Math.min((bw - 2 * pad) / spanX, (bot - 2 * pad) / spanY, mmK()), bw / maxW());
+  const s = Math.max(Math.min(sc(r, b), mmK()), bw / maxW());
   const [mx, my] = midOf(pts);
-  // the line's middle on the middle of what you can see
-  tm.view = { x: mx - bw / 2 / s, y: my - bot / 2 / s, w: bw / s, h: bh / s };
+  // the line's middle on the middle of the room left
+  tm.view = { x: mx - (bw - r) / 2 / s, y: my - (top + (bot - top - b) / 2) / s, w: bw / s, h: bh / s };
   clampView();
   drawMap();
 }
@@ -1304,6 +1320,7 @@ function showPanel() {
 
 function closePanel() {
   tm.selLine = -1;
+  $("tmap").classList.remove("ln-on");
   tm.selSt = "";
   $("tpan").classList.add("hid");
   $("tpan").classList.remove("pk");
@@ -1411,6 +1428,7 @@ function setNet(net: MetroNet) {
 /** hides the panel without drawing (a switch draws next) */
 function dropPanel() {
   tm.selLine = -1;
+  $("tmap").classList.remove("ln-on");
   tm.selSt = "";
   $("tpan").classList.add("hid");
   $("trw").classList.remove("tp-open");
