@@ -328,6 +328,12 @@ test("Today's streak flame opens the daily goal in a small card", async () => {
   await page.waitForSelector("#gset:not(.hid)");
   assert.equal(await page.isVisible("#gpop"), false, "the goal stays out of the header");
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".tdf")).getPropertyValue("--p").trim()), "0%");
+  // outline until the goal is reached, then the flame fills in gold (header icons C)
+  const fill = () => page.evaluate(() => getComputedStyle(document.querySelector(".tdf .i+.i")).fill);
+  assert.equal(await fill(), "none", "an outline while the goal is open");
+  await page.evaluate(() => $("gset").classList.add("full"));
+  assert.notEqual(await fill(), "none", "filled once the goal is reached");
+  await page.evaluate(() => $("gset").classList.remove("full"));
   await page.click("#gset");
   assert.equal(await page.isVisible("#gpop"), true, "a tap shows the goal");
   assert.match(await page.textContent("#gpop"), /0 \/ 20 answers/);

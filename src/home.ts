@@ -514,6 +514,7 @@ async function home(to?: "trip") {
     $("tdstk").textContent = sk ? String(sk) : "";
     (g.firstElementChild as HTMLElement).style.setProperty("--p", pc + "%");
     g.classList.toggle("hid", !ds.length);
+    g.classList.toggle("full", t.n >= goal);
     g.title = g.ariaLabel = (sk ? sk + "-day streak. " : "") + t.n + " of " + goal + " answers today" + (t.n >= goal ? ". Goal reached" : "");
     $("tdgb").style.width = pc + "%";
     $("tdgt").innerHTML = (t.n >= goal ? '<span class="mini-st">達</span>' : "") + "<span><b>" + t.n + "</b> / " + goal + " answers</span>";
