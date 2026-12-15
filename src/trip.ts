@@ -328,7 +328,8 @@ function mapSvg(mode: MMMode, only = -1) {
   const fz = MM_FZ[mode];
   /* on a phone, zoomed out and one step in, names shrink a little and any that would still sit on another name or
      station drop out (picked 2026-12-15, option C); a big screen has the room, so it keeps them all */
-  const thin = mode !== "tag" && !matchMedia("(min-width:1024px)").matches;
+  const phone = !matchMedia("(min-width:1024px)").matches;
+  const thin = mode !== "tag" && phone;
   mmNameK = thin ? (mode === "far" ? .86 : .85) : 1;
   const sel = tm.selLine;
   const dim = sel >= 0;
@@ -337,9 +338,9 @@ function mapSvg(mode: MMMode, only = -1) {
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
   const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
-  /* tags close in; further out only your lessons, the rest round markers on the line so the map stays calm (picked
-     2026-12-15); before any lesson, all tags */
-  const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid)) && (mode === "tag" || !lessonSt.size || lessonSt.has(sid));
+  /* tags close in; one step out on a phone only your lessons, the rest round markers on the line so the map stays calm
+     (picked 2026-12-15); a big screen keeps every tag there, the empty ones faded; before any lesson, all tags */
+  const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid)) && (mode === "tag" || !phone || !lessonSt.size || lessonSt.has(sid));
   const ext: Record<string, [number, number]> = {};
   const net = tm.net;
   for (const sid of Object.keys(net.st)) {
