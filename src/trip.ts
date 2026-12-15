@@ -331,7 +331,9 @@ function mapSvg(mode: MMMode, only = -1) {
   tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
   const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
   const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
-  const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid));
+  /* tags close in; further out only your lessons, the rest round markers on the line so the map stays calm (picked
+     2026-12-15); before any lesson, all tags */
+  const tagged = (sid: string) => mode !== "far" && (!dim || onSel(sid)) && (mode === "tag" || !lessonSt.size || lessonSt.has(sid));
   const ext: Record<string, [number, number]> = {};
   const net = tm.net;
   for (const sid of Object.keys(net.st)) {
