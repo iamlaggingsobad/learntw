@@ -20,18 +20,75 @@ let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: 
 
 function calLabel() {
   const x = !!cal.exp;
-  $("calh").textContent = x ? "Calendar" : "This week";
+  $("calh").innerHTML = x ? '<span class="zh">時刻表</span> Timetable' : '<span class="zh">本週</span> This week';
   const t = $("calt");
   t.setAttribute("aria-expanded", x);
   t.textContent = x ? "Just this week" : "All stats";
   $("hm").classList.toggle("collapsed", !x);
+  $("tdwk").classList.toggle("x", x);
+  paintBoard();
+}
+
+/* due tomorrow and words learned, from the last paintWeek (they don't change with the month shown) */
+const wkN = { tom: 0, lrn: 0 };
+/* a day's run against the goal, as a departures board says it: today waits, later days are coming, a day that met
+   the goal ran on time, one with some answers ran short, a day with none had no service */
+function dayRun(k: string, tk: string, n: number, g: number): [string, string, string] {
+  return k === tk ? ["候車", "Today", "now"] : k > tk ? ["待發", "Upcoming", "fut"] : n >= g ? ["準點", "On time", "met"] : n ? ["區間", "Short run", "lo"] : ["停駛", "No service", "off"];
+}
+
+/* the board on top of the card: four numbers (this week's, or the month's in All stats), then this week's days */
+function paintBoard() {
+  const el = $("tdws");
+  const L = cal.L || {};
+  const g = Math.max(1, cal.g || 20);
+  const now = new Date();
+  const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7, 12);
+  const days = [...Array(7)].map((_, i) => new Date(mon.getTime() + i * DAY)).map(d => dkey(d.getFullYear(), d.getMonth(), d.getDate()));
+  let keys = days;
+  let z = "本週";
+  let lab = "answers";
+  if (cal.exp) {
+    const yr = cal.v === "y";
+    keys = [];
+    for (let q = yr ? 0 : cal.m; q <= (yr ? 11 : cal.m); q++) {
+      for (let d = 1; d <= new Date(cal.y, q + 1, 0).getDate(); d++) {
+        keys.push(dkey(cal.y, q, d));
+      }
+    }
+    z = yr ? "本年" : "本月";
+    lab = yr ? "in " + cal.y : "this month";
+  }
+  let n = 0;
+  let ok = 0;
+  keys.forEach(k => {
+    n += (L[k] && L[k].n) || 0;
+    ok += (L[k] && L[k].ok) || 0;
+  });
+  if (!el.firstElementChild) {
+    el.innerHTML = '<div class="bst"></div><div class="dep-x"><div><table class="dep"></table></div></div>';
+  }
+  const st = [[n, z, (n === 1 ? "answer" : "answers") + (cal.exp ? " " + lab : "")], [pct(ok, n), "正確", "right"], [wkN.tom, "明日", "due tomorrow"], [wkN.lrn, "已學", "words learned"]];
+  el.firstElementChild!.innerHTML = st.map(([v, zh, l]) => `<div class="ws"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
+  el.querySelector("table")!.innerHTML = '<thead><tr><th><span class="zh">日期</span> Day</th><th class="n"><span class="zh">答題</span> Answers</th><th class="n"><span class="zh">正確</span> Right</th><th class="s"><span class="zh">狀態</span> Status</th></tr></thead><tbody>' + days.map((k, i) => {
+    const r = L[k] || { n: 0, ok: 0 };
+    const [zh, en, c] = dayRun(k, tk, r.n, g);
+    const d = +k.slice(8);
+    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh">${zh}</span> ${en}</td></tr>`;
+  }).join("") + "</tbody>";
 }
 
 function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   cal.L = L;
   cal.g = goal;
   calLabel();
-  const el = $("hm");
+  const hm = $("hm");
+  hm.textContent = "";
+  /* one box inside, so the card can fold the whole calendar away (grid rows 1fr to 0fr) */
+  const el = document.createElement("div");
+  el.className = "hm-in";
+  hm.append(el);
   const now = new Date();
   const tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
   const g = Math.max(1, goal);
@@ -87,7 +144,6 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     cal.sel = null;
     paintCal(L, goal, d);
   };
-  el.textContent = "";
   const top = document.createElement("div");
   top.className = "cal-x";
   const topIn = document.createElement("div");
@@ -167,9 +223,9 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   }
   const w = document.createElement("div");
   w.className = "cal-w";
-  WD.forEach(x => {
+  WD.forEach((x, i) => {
     const s2 = document.createElement("span");
-    s2.textContent = x;
+    s2.innerHTML = '<span class="zh">' + "一二三四五六日"[i] + "</span>" + x;
     w.append(s2);
   });
   el.append(w);
@@ -184,11 +240,6 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     }
     cells.push(d);
   }
-  const rows = cells.length / 7;
-  const ti = cells.findIndex(d => dkey(d.getFullYear(), d.getMonth(), d.getDate()) === tk);
-  const clip = document.createElement("div");
-  clip.className = "cal-clip";
-  clip.style.cssText = "--rows:" + rows + ";--wk:" + (ti >= 0 ? Math.floor(ti / 7) : 0);
   const gr = document.createElement("div");
   gr.className = "cal-g" + (dir ? " slide" + (dir > 0 ? "r" : "l") : "");
   cells.forEach(dt => {
@@ -198,12 +249,10 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     const b = document.createElement("button");
     b.type = "button";
     const d = dt.getDate();
-    b.className = "cd" + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === tk ? " now" : "") + (k > tk ? " fut" : "") + (k === cal.sel ? " sel" : "");
-    b.textContent = d as unknown as string;
-    if (r.n) {
-      const a = Math.min(1, .28 + .72 * r.n / g) * (adj ? .45 : 1);
-      b.style.cssText = "--o:" + a.toFixed(2) + ";--r:" + (k === tk ? 0 : (d * 37 % 7) - 3) + "deg;" + (a > .7 ? "color:var(--onac);" : "");
-    }
+    const run = dayRun(k, tk, r.n, g)[2];
+    b.className = "cd " + run + (r.n ? " on" : "") + (adj ? " adj" : "") + (k === cal.sel ? " sel" : "");
+    /* a timetable entry: the date small, the answers under it (gold under the goal, a line-colour dot when met) */
+    b.innerHTML = '<span class="dn">' + d + "</span>" + (adj || run === "fut" ? "" : run === "off" ? "<b>—</b>" : (run === "met" ? "<i></i>" : "") + "<b>" + r.n + "</b>");
     b.setAttribute("aria-label", k + ": " + r.n + " answers");
     if (adj) {
       b.tabIndex = -1;
@@ -217,8 +266,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
     };
     gr.append(b);
   });
-  clip.appendChild(gr);
-  el.append(clip);
+  el.append(gr);
   if (cal.sel) {
     const r = info(cal.sel);
     const dt = new Date(cal.sel + "T12:00:00");
@@ -434,17 +482,8 @@ function paintWord(d: Deck, p: Prog) {
   }
 }
 
-/* this week in four numbers: answers, how many right, due tomorrow, words learned */
+/* due tomorrow and words learned for the board (paintBoard counts the answers) */
 function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, mk: string) {
-  let n = 0;
-  let ok = 0;
-  for (let i = 0; i < 7; i++) {
-    const r = m[new Date(addDays(Date.now(), -i)).toLocaleDateString("sv")];
-    if (r) {
-      n += r.n || 0;
-      ok += r.ok || 0;
-    }
-  }
   let tom = 0;
   let lrn = 0;
   for (const d of ds) {
@@ -458,7 +497,10 @@ function paintWeek(m: Record<string, LogDay>, ds: Deck[], P: Map<string, Prog>, 
     }
     lrn += learnedSet(p).size;
   }
-  $("tdws").innerHTML = [[n, n === 1 ? "answer" : "answers"], [pct(ok, n), "right"], [tom, "due tomorrow"], [lrn, "words learned"]].map(([v, l]) => `<div class="ws"><b>${v}</b><small>${l}</small></div>`).join("");
+  wkN.tom = tom;
+  wkN.lrn = lrn;
+  cal.L = m;
+  paintBoard();
   return tom;
 }
 

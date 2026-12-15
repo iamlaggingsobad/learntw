@@ -280,11 +280,29 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 .wd-k2{color:var(--ln-tx);font-weight:600}
 .wd-a{grid-area:a;width:40px;height:40px;border:0;border-radius:50%;background:var(--ln-soft);color:var(--ln-tx)}
 
-/* this week: four numbers, then the week (it opens out to the whole calendar) */
-.td-ws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+/* this week: a station board (light on light, dark on dark) with four numbers and a departure row per day; All stats
+   opens the month as a printed timetable under it and the board's first two numbers become the month's */
+.td-wk .tc-h h2 .zh{font-family:var(--tc);margin-right:2px}
+.td-ws{--bk:color-mix(in srgb,var(--gold) 9%,var(--paper));--ba:var(--gold);margin:6px 0 10px;padding:12px 12px 6px;border:1px solid color-mix(in srgb,var(--gold) 22%,var(--rule));border-radius:12px;background:var(--bk)}
+.bst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ws{display:flex;flex-direction:column;min-width:0}
-.ws b{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
-.ws small{font-size:12.5px;line-height:1.25}
+.ws .zh{font:500 11px/1.3 var(--tc);color:var(--mut)}
+.ws b{font-size:23px;line-height:1.1;font-weight:700;color:var(--ba);font-variant-numeric:tabular-nums}
+.ws small{font-size:11.5px;line-height:1.2;color:var(--mut)}
+.dep-x{display:grid;grid-template-rows:1fr;transition:grid-template-rows .34s var(--ease),opacity .3s}
+.dep-x>div{overflow:hidden;min-height:0}
+.td-wk.x .dep-x{grid-template-rows:0fr;opacity:0}
+.dep{width:100%;margin-top:10px;border-collapse:collapse;border-top:1px dashed color-mix(in srgb,var(--gold) 35%,var(--rule));font-size:14px;font-variant-numeric:tabular-nums}
+.dep th{padding:7px 4px 4px;font-size:11px;font-weight:500;color:var(--mut);text-align:left;white-space:nowrap}
+.dep td{padding:6px 4px;border-top:1px solid var(--rule);white-space:nowrap}
+.dep .zh{font-family:var(--tc)}
+.dep .n{text-align:right;width:58px}
+.dep .s{text-align:right;width:104px}
+.dep tr.fut td,.dep tr.off td{color:var(--mut)}
+.dep tr.met .s{color:var(--ba);font-weight:700}
+.dep tr.lo .s{color:var(--tx)}
+.dep tr.now td{font-weight:700}
+.dep tr.now .s{color:var(--ln-tx)}
 
 /* where you are on the map: only on a computer */
 .td-mp{display:none}
@@ -350,9 +368,8 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
   .wh-c small{flex-basis:100%;font-size:12px;color:var(--ln-tx);font-weight:600}
   .wh-c .lnk{flex:none;font-size:13px;font-weight:700;color:var(--ln-tx)}
   .wh-c .ib{flex:none;width:30px;height:30px;border:0;background:none;color:var(--mut)}
-  /* this week: four numbers in a row */
-  .td-ws{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .ws b{font-size:20px}
+  /* this week: the board a little roomier */
+  .ws b{font-size:24px}
   /* side trips: a two-column list */
   .td-tr{display:block}
   .td-tr h2 small{display:none}
@@ -431,44 +448,43 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
 #ghnew.tiles .gh-bar{width:100%}
 #ghnew.tiles .gh-in{align-self:flex-start;margin-top:10px}
 
-/* ---------- this week + calendar ---------- */
-.cal-x{display:grid;grid-template-rows:1fr;transition:grid-template-rows .34s var(--ease),opacity .3s}
-.cal-x>div{overflow:hidden;min-height:0}
-#hm.collapsed .cal-x{grid-template-rows:0fr;opacity:0}
-.cal-clip{overflow:hidden;height:calc(var(--rows)*46px - 4px);transition:height .34s var(--ease)}
-.cal-g{transition:transform .34s var(--ease)}
-#hm.collapsed .cal-clip{height:42px}
-#hm.collapsed .cal-g{transform:translateY(calc(var(--wk)*-46px))}
-#hm.collapsed .cd{pointer-events:none}
-.cd.adj{color:var(--mut);pointer-events:none}
+/* ---------- the timetable (All stats): it folds away under the board on This week ---------- */
+#hm{display:grid;grid-template-rows:1fr;transition:grid-template-rows .34s var(--ease),opacity .3s}
+#hm>.hm-in{overflow:hidden;min-height:0}
+#hm.collapsed{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .slider{animation:slr .3s var(--ease)}
 .slidel{animation:sll .3s var(--ease)}
 @keyframes slr{
   from{opacity:0;transform:translateX(18px)}}
 @keyframes sll{
   from{opacity:0;transform:translateX(-18px)}}
-.cd{position:relative;isolation:isolate;height:42px;width:100%;min-height:0;padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--tx);font-size:14px;font-weight:500;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-/* a day's ink dab and the today / picked ring share one square in the middle of the cell. Today is .now: as .td it
-   also took the Today screen's own .td style (margin-top 6px), sat low in the week strip and lost its bottom edge */
-.cd::before,.cd::after{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:min(var(--sq,32px),80%);aspect-ratio:1;box-sizing:border-box;border-radius:6px;translate:-50% -50%;pointer-events:none}
-.cd:not(.on)::before{display:none}
-/* today's dab isn't tilted (home.ts sets no --r), so it sits square in the ring */
-.cd.on::before{background:var(--ac);opacity:var(--o,.5);transform:rotate(var(--r,0deg))}
-.cd::after{display:none;border:2px solid var(--ac)}
-.cd.now::after,.cd.sel::after{display:block}
-.cd.sel::after{border-color:var(--ln-tx)}
-@media (hover:hover){.cd:hover::after{display:block}}
-.cd.z{pointer-events:none;border:0}
-.cd.fut{color:var(--mut);pointer-events:none}
-.cd.now{font-weight:800}
+/* a printed timetable: heavy rules top and bottom, hairlines between days; each day its date small, its answers
+   under it (gold under the goal, a line-colour dot when met, — when none), today ringed */
+.cd{position:relative;height:46px;width:100%;min-height:0;padding:3px 5px 0;border:0;border-radius:0;border-bottom:1px solid var(--rule);border-left:1px solid var(--rule);background:none;color:var(--tx);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;font-variant-numeric:tabular-nums}
+.cd:nth-child(7n+1){border-left:0}
+.cd .dn{font-size:11px;line-height:1.2;color:var(--mut)}
+.cd b{margin-top:2px;text-align:right;font-size:16px;line-height:1.1;font-weight:700}
+.cd.lo b{color:var(--gold)}
+.cd.off b{color:var(--empty,var(--mut));font-weight:400}
+.cd.now .dn,.cd.now b{color:var(--ln-tx)}
+.cd i{position:absolute;left:5px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.cd.now{box-shadow:inset 0 0 0 2px var(--ac)}
+.cd.sel{box-shadow:inset 0 0 0 2px var(--ln-tx);background:color-mix(in srgb,var(--ac) 8%,transparent)}
+@media (hover:hover){.cd:not(.adj):not(.fut):hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}}
+.cd.adj .dn{opacity:.5}
+.cd:hover{border-color:var(--rule)}
+.cd.adj,.cd.fut{pointer-events:none}
 .cal-h{display:flex;align-items:center;gap:8px;padding:4px 0 2px}
 .cal-n{width:36px;height:36px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
 .cal-t{flex:1;text-align:left;font-size:17px;font-weight:650;border:0;background:none;padding:6px 2px}
 .cal-t:hover{color:var(--ln-tx)}
 .cal-td{font-size:13px;padding:6px 10px;color:var(--ln-tx);border-color:var(--ac);flex:none}
-.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.cal-w{margin-top:8px}
-.cal-w span{font-size:12px;color:var(--mut);text-align:center;padding-bottom:4px}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-w{margin-top:8px;border-top:2px solid var(--tx);border-bottom:1px solid var(--tx)}
+.cal-w>span{display:flex;flex-direction:column;align-items:center;padding:4px 0 5px;font-size:11px;font-weight:600;line-height:1.2;color:var(--mut)}
+.cal-w .zh{font-family:var(--tc)}
+.cal-g{border-bottom:2px solid var(--tx)}
+.cal-g .cd:nth-last-child(-n+7){border-bottom:0}
 .cal-s{font-size:14px;color:var(--mut);text-align:center;margin-top:10px;line-height:1.5;min-height:2.6em}
 .cal-s b{color:var(--tx)}
 .cal-y{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;margin-top:12px}

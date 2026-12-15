@@ -58,31 +58,35 @@ test("home: the book, its counts and Start", async () => {
   await context.close();
 });
 
-test("This week: today's mark sits whole inside the week strip, its ring and ink one square in the middle", async () => {
-  /* a phone cut the bottom edge off today's box: it was the day's own border, flush with the strip's clip */
+test("This week: a board with a departure row per day; All stats turns its numbers to the month and opens the timetable", async () => {
   const o = await openApp(app, { device: PHONE, clock: NOW, init: SEEDED, reducedMotion: "reduce" });
-  await seed(o.page, { cards, logs: [{ id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
+  await seed(o.page, { cards, logs: [{ id: "2026-11-30", n: 25, ok: 20 }, { id: "2026-12-01", n: 12, ok: 9 }], local: { si: "0", aa: "0", rb: "0", seenV: "v999.0.0", iosTip: "1" } });
   const { page, context, errors } = o;
   await settle(page);
+  const rows = () => page.$$eval("#tdws .dep tbody tr", trs => trs.map(t => t.className + "|" + t.innerText.replace(/\s+/g, " ").trim()));
+  const r = await rows();
+  assert.equal(r.length, 7, "Monday to Sunday");
+  assert.match(r[0], /^met\|Mon 30 25 80% 準點 On time$/, "last Monday met the goal");
+  assert.match(r[1], /^now\|Tue 1 12 75% 候車 Today$/, "today waits on the platform");
+  assert.match(r[2], /^fut\|Wed 2 — — 待發 Upcoming$/);
+  const first = () => page.$eval("#tdws .ws", w => w.innerText.replace(/\s+/g, " ").trim());
+  assert.equal(await first(), "本週 37 answers");
+  await page.click("#calt");
+  await page.waitForTimeout(500);
+  assert.equal(await first(), "本月 12 answers this month", "the month's answers, not the week's");
   const m = await page.evaluate(() => {
-    const td = document.querySelector("#tdwk .cd.now");
-    const c = td.getBoundingClientRect();
-    const clip = td.closest(".cal-clip").getBoundingClientRect();
-    const ring = getComputedStyle(td, "::after");
-    const ink = getComputedStyle(td, "::before");
-    const w = parseFloat(ring.width);
-    const mid = c.top + c.height / 2;
-    const g = td.parentElement.getBoundingClientRect();
-    const where = `cell ${c.top - clip.top}..${c.bottom - clip.top} (h ${c.height}), grid at ${g.top - clip.top}, strip h ${clip.height}, ring ${ring.width}×${ring.height}, wk ${getComputedStyle(td.closest(".cal-clip")).getPropertyValue("--wk")}, grid ${getComputedStyle(td.parentElement).transform}`;
-    return { where, cellIn: c.top >= clip.top - .5 && c.bottom <= clip.bottom + .5, on: td.classList.contains("on"), ring: ring.display, w, ink: parseFloat(ink.width), tilt: ink.transform, top: mid - w / 2 - clip.top, bottom: clip.bottom - (mid + w / 2), border: getComputedStyle(td).borderBottomWidth === "0px" || getComputedStyle(td).borderBottomColor === "rgba(0, 0, 0, 0)" };
+    const td = document.querySelector("#hm .cd.now");
+    const dep = document.querySelector("#tdws .dep-x").getBoundingClientRect();
+    return { b: td.querySelector("b").textContent, ring: getComputedStyle(td).boxShadow, h: td.getBoundingClientRect().height, dep: dep.height };
   });
-  assert.ok(m.cellIn, `today's day sits whole inside the week strip: ${m.where}`);
-  assert.equal(m.on, true, "today has answers, so it has its ink");
-  assert.equal(m.ring, "block", "and the today ring");
-  assert.equal(m.ink, m.w, "the same square");
-  assert.ok(["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(m.tilt), `today's ink isn't tilted inside its ring (${m.tilt})`);
-  assert.ok(m.top >= 3 && m.bottom >= 3, `the ring has room above and below inside the strip (${m.top}, ${m.bottom})`);
-  assert.equal(m.border, true, "the cell draws no box of its own");
+  assert.equal(m.b, "12", "today's answers in the timetable");
+  assert.match(m.ring, /inset/, "today is ringed");
+  assert.ok(m.h > 30, `the timetable is open (${m.h})`);
+  assert.ok(m.dep < 1, `the week's rows fold away (${m.dep})`);
+  await page.click("#calt");
+  await page.waitForTimeout(500);
+  assert.equal(await first(), "本週 37 answers");
+  assert.ok(await page.$eval("#hm", h => h.getBoundingClientRect().height) < 1, "the timetable folds away again");
   assert.deepEqual(errors, []);
   await context.close();
 });
