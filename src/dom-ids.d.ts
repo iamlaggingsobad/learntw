@@ -217,10 +217,13 @@ interface DomIds {
   "bnr": HTMLElementTagNameMap["div"];
   "home": HTMLElementTagNameMap["section"];
   "ver": HTMLElementTagNameMap["button"];
-  "tdstk": HTMLElementTagNameMap["span"];
   "gset": HTMLElementTagNameMap["button"];
-  "tdgb": HTMLElementTagNameMap["i"];
+  "tdstk": HTMLElementTagNameMap["b"];
+  "gpop": HTMLElementTagNameMap["div"];
   "tdgt": HTMLElementTagNameMap["span"];
+  "gchg": HTMLElementTagNameMap["button"];
+  "tdgb": HTMLElementTagNameMap["i"];
+  "tdgr": HTMLElementTagNameMap["small"];
   "syc": HTMLElementTagNameMap["button"];
   "thm": HTMLElementTagNameMap["button"];
   "wn": HTMLElementTagNameMap["section"];

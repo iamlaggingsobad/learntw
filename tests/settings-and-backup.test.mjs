@@ -321,6 +321,27 @@ test("B17/B19: the phone's bars follow the theme from the first paint, and the m
   assert.equal(m.color_scheme_dark.theme_color, "#131412");
 });
 
+/* the streak in Today's header: a flame filled by today's share of the goal, the goal itself in a small card on a tap */
+test("Today's streak flame opens the daily goal in a small card", async () => {
+  const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });
+  await seed(page, { cards });
+  await page.waitForSelector("#gset:not(.hid)");
+  assert.equal(await page.isVisible("#gpop"), false, "the goal stays out of the header");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".tdf")).getPropertyValue("--p").trim()), "0%");
+  await page.click("#gset");
+  assert.equal(await page.isVisible("#gpop"), true, "a tap shows the goal");
+  assert.match(await page.textContent("#gpop"), /0 \/ 20 answers/);
+  const r = await page.evaluate(() => document.querySelector("#gpop").getBoundingClientRect().toJSON());
+  assert.ok(r.left >= 0 && r.right <= 360, "the card stays on screen: " + JSON.stringify(r));
+  await page.mouse.click(4, 4);
+  assert.equal(await page.isVisible("#gpop"), false, "a tap elsewhere closes it");
+  await page.click("#gset");
+  await page.click("#gchg");
+  assert.equal(await page.isVisible("#gpop"), false);
+  await page.keyboard.press("Escape");
+  assert.deepEqual(errors, []);
+});
+
 /* sync at a glance: a cloud in Today's header, clear of the streak and goal, its words on hover, a tap opens Settings */
 test("Today's header shows a sync cloud that opens Settings", async () => {
   const { page, errors } = await openApp(app, { viewport: { width: 360, height: 760 } });

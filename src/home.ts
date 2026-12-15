@@ -485,16 +485,39 @@ async function home(to?: "trip") {
   const goal = Math.max(1, +LS.get("goal", "20") || 20);
   {
     const sk = streak(m);
-    /* the streak as a flame and its days, said in full to a screen reader */
-    $("tdstk").innerHTML = sk ? ic("flame") + "<b>" + sk + "</b>" : "";
-    $("tdstk").title = sk ? sk + "-day streak" : "";
-    $("tdstk").ariaLabel = sk ? sk + "-day streak" : "";
-    $("tdgb").style.width = Math.min(100, 100 * t.n / goal) + "%";
-    $("tdgt").innerHTML = (t.n >= goal ? '<span class="mini-st">達</span>' : "") + "<b>" + t.n + "</b> / " + goal + '<span class="tdg-w"> answers</span>';
-    const g = $("gset");
+    const pc = Math.min(100, 100 * t.n / goal);
+    const g = $("gset"), pop = $("gpop");
+    /* the streak's days by a flame that fills with today's share of the goal; a tap shows the goal under it */
+    $("tdstk").textContent = sk ? String(sk) : "";
+    (g.firstElementChild as HTMLElement).style.setProperty("--p", pc + "%");
     g.classList.toggle("hid", !ds.length);
-    g.title = g.ariaLabel = t.n + " of " + goal + " answers today" + (t.n ? ", " + pct(t.ok, t.n) + " right" : "") + (t.n >= goal ? ". Goal reached" : "") + ". Change your daily goal";
-    g.onclick = async () => {
+    g.title = g.ariaLabel = (sk ? sk + "-day streak. " : "") + t.n + " of " + goal + " answers today" + (t.n >= goal ? ". Goal reached" : "");
+    $("tdgb").style.width = pc + "%";
+    $("tdgt").innerHTML = (t.n >= goal ? '<span class="mini-st">達</span>' : "") + "<span><b>" + t.n + "</b> / " + goal + " answers</span>";
+    $("tdgr").textContent = t.n ? pct(t.ok, t.n) + " right today" : "No answers yet today";
+    const shut = (e?: Event) => {
+      if (e && e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") {
+        return;
+      }
+      if (e && e.type === "pointerdown" && (pop.contains(e.target as Node) || g.contains(e.target as Node))) {
+        return;
+      }
+      pop.classList.add("hid");
+      g.ariaExpanded = "false";
+      document.removeEventListener("pointerdown", shut, true);
+      document.removeEventListener("keydown", shut);
+    };
+    g.onclick = () => {
+      if (!pop.classList.contains("hid")) {
+        return shut();
+      }
+      pop.classList.remove("hid");
+      g.ariaExpanded = "true";
+      document.addEventListener("pointerdown", shut, true);
+      document.addEventListener("keydown", shut);
+    };
+    $("gchg").onclick = async () => {
+      shut();
       const r = await uiPrompt("Daily goal", "How many answers a day? Reaching it earns the 達 stamp.", goal, { type: "number", zi: "達" });
       const v = Math.round(+r!);
       if (r != null && v > 0) {
