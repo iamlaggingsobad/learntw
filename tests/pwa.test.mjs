@@ -112,6 +112,63 @@ test("an installed copy updates to a new release: Update ready, old caches gone,
   }
 });
 
+test("a deploy between releases (same version, new build) is found by itself: Update ready, and the reload brings it", async () => {
+  const site = await serveSite();
+  try {
+    const { page, context, errors } = await openSite(site);
+    await seed(page, { cards, local: { si: "0", aa: "0" } });
+    // the same app-version, another commit: before, sw.js stayed the same, so the browser kept the old app until it was reinstalled
+    site.set("sw.js", (await site.get("sw.js")).replace(/const BUILD = "[^"]*";/, 'const BUILD = "nextbld";'));
+    site.set("index.html", (await site.get("index.html")).replace(/<meta name="app-build" content="[^"]*">/, '<meta name="app-build" content="nextbld">'));
+    await page.reload();
+    await page.waitForFunction(() => typeof home === "function");
+    await page.waitForFunction(() => document.getElementById("ver").textContent === "Update ready", null, { timeout: 20000 });
+    await waitForCaches(page, [FONTS, LIBS, VERSION]);
+    await page.click("#ver");
+    await page.waitForFunction(() => typeof home === "function" && APP_BUILD === "nextbld");
+    assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    await site.close();
+  }
+});
+
+test("Settings > Update app: up to date says so; Reload app files saves the app again from the site, books and progress kept", async () => {
+  const site = await serveSite();
+  try {
+    const { page, context, errors } = await openSite(site);
+    await seed(page, { cards, local: { si: "0", aa: "0" } });
+    assert.equal(await studyOneCard(page), 1);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.evaluate(() => home());
+    await page.evaluate(() => {
+      updateApp();
+    });
+    await page.waitForSelector("#dlg:not(.hid)");
+    assert.equal(await page.textContent("#dlgt"), "LearnTW is up to date");
+    const n0 = site.log.filter((r) => r.path === "sw.js").length;
+    await Promise.all([page.waitForEvent("load"), page.click("#dlgo")]);
+    await page.waitForFunction(() => typeof home === "function");
+    // a fresh service worker saves every file again
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+    await waitForCaches(page, [FONTS, LIBS, VERSION]);
+    assert.ok(site.log.filter((r) => r.path === "sw.js").length > n0, "the service worker came from the site again");
+    assert.equal(await page.evaluate(() => dbGet("prog", "d1").then((p) => Object.keys((p.m || {}).p || {}).length)), 1, "progress stays");
+    assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 1, "the book stays");
+    // and it works offline again
+    site.down = true;
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() => typeof home === "function");
+    assert.ok((await studyOneCard(page)) >= 1, "offline, an answer is saved");
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    await site.close();
+  }
+});
+
 test("a release with a file missing from the deploy keeps installed copies working on the old version", async () => {
   const site = await serveSite();
   try {

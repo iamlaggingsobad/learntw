@@ -116,6 +116,7 @@ interface BgFetchReg extends EventTarget {
 interface BgFetchMgr {
   fetch(id: string, urls: string[], opt: { title: string }): Promise<BgFetchReg>;
   get(id: string): Promise<BgFetchReg | undefined>;
+  getIds(): Promise<string[]>;
 }
 const abs = (u: string) => new URL(u, location.href).href;
 const onSite = () => /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);

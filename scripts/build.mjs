@@ -19,6 +19,7 @@ import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from "node:fs/promi
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import blank from "ts-blank-space";
 import { build as changelog } from "./changelog.mjs";
 
@@ -162,7 +163,13 @@ export async function build({ decks = false, out = DIST } = {}) {
   const data = (await files("data")).map((f) => "data/" + f);
   const core = ["./", "index.html", "manifest.json", ...styles, ...scripts, ...data];
   const libs = [...(await files("icons")).map((f) => "icons/" + f), ...(await files("vendor")).map((f) => "vendor/" + f), ...(await files("sounds")).map((f) => "sounds/" + f)];
-  const sw = strip(fillSw(await readFile(join(ROOT, "src", "sw.ts"), "utf8"), { VERSION: "learntw-" + version, CORE: core, STATIC: libs }), "src/sw.ts");
+  /* the libraries, icons and sounds' cache is named for what they hold: a changed icon makes a new one, an unchanged
+     set is kept across updates (it used to be a number bumped by hand) */
+  const lh = createHash("sha256");
+  for (const f of libs) {
+    lh.update(f + "\0").update(await readFile(join(ROOT, f))).update("\0");
+  }
+  const sw = strip(fillSw(await readFile(join(ROOT, "src", "sw.ts"), "utf8"), { VERSION: "learntw-" + version, BUILD: buildId(), LIBS: "learntw-libs-" + lh.digest("hex").slice(0, 10), CORE: core, STATIC: libs }), "src/sw.ts");
   await writeFile(join(out, "sw.js"), sw);
 
   /* the last check: a file the service worker caches on install but the site doesn't have fails the install, and

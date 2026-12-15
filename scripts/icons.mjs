@@ -9,8 +9,8 @@
    bottom, so the preview app never looks like the live one. Admin icons (the admin panel's own installable app,
    server/src/admin/icons.ts): charcoal tile, metro-blue seal, white 管. The admin Worker has no static files, so they
    are written into that module as base64.
-   Run: node scripts/icons.mjs (needs Playwright's Chromium). Then bump LIBS in src/sw.ts.
-   node scripts/icons.mjs admin: only the admin icons (no LIBS bump: the app doesn't use them).
+   Run: node scripts/icons.mjs (needs Playwright's Chromium). The service worker's LIBS cache is named for the icons' contents, so a new set is fetched by itself.
+   node scripts/icons.mjs admin: only the admin icons (the app doesn't use them).
    node scripts/icons.mjs svg <dir>: writes each icon as an SVG file instead (no browser), to check or convert. */
 import { readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { join, dirname } from "node:path";

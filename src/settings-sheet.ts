@@ -153,7 +153,7 @@ $("setx").onclick = closeSettings;
 dragClose($("set"), closeSettings);
 $("setbk").onclick = setBack;
 document.querySelectorAll<HTMLElement>("#set [data-go]").forEach(b => b.onclick = () => setPage(b.dataset.go as SetPage));
-$("setupd").onclick = () => $("ver").click();
+$("setupd").onclick = () => updateApp();
 $("setpv").onclick = () => {
   setPvLook(!pvLook());
   paintSettings();

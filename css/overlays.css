@@ -242,6 +242,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .sab-zh{font:900 22px/1.2 var(--tc)}
 .sab-en{font-weight:600;color:var(--mut)}
 .sab .ob{margin-top:14px}
+.sab .ob.busy{opacity:.65;pointer-events:none}
 #sp-new .sg{padding-top:4px}
 @media (min-width:1024px){
   .syc,.syd{max-width:380px;margin:0 auto;width:100%}}

@@ -1,8 +1,11 @@
 /* LearnTW service worker: keeps the app working offline.
-   VERSION, CORE and STATIC are filled in by the build (scripts/build.mjs) from what it built: VERSION from app-version
-   in index.html, so a new version is a new cache; CORE and STATIC from the files themselves, so no file is ever missing.
-   Bump LIBS only when a library in vendor/, an icon or a sound in sounds/ changes: those are kept across app updates, so a release
-   doesn't download them again. Bump FONTS only when fonts/ changes (after `npm run fonts`). */
+   VERSION, BUILD, LIBS, CORE and STATIC are filled in by the build (scripts/build.mjs) from what it built: VERSION from
+   app-version in index.html, so a new version is a new cache; BUILD, the commit, so every deploy is a new service worker
+   that the browser installs and the page offers as an update (before, a deploy between versions left this file the
+   same, so the browser kept the old one and only reinstalling the app brought the new files); LIBS from what the
+   libraries, icons and sounds hold, so a changed icon is a new cache and the same files are kept across updates; CORE
+   and STATIC from the files themselves, so no file is ever missing. Bump FONTS only when fonts/ changes (after `npm
+   run fonts`). */
 /* TypeScript's lib types `self` as any kind of worker; this file only ever runs as a service worker */
 interface WorkerGlobalScope {
   readonly clients: Clients;
@@ -10,7 +13,8 @@ interface WorkerGlobalScope {
   addEventListener<K extends keyof ServiceWorkerGlobalScopeEventMap>(type: K, listener: (this: ServiceWorkerGlobalScope, ev: ServiceWorkerGlobalScopeEventMap[K]) => unknown): void;
 }
 declare const VERSION: string; /* "learntw-v1.2.3" */
-const LIBS = "learntw-libs-7";
+declare const BUILD: string; /* "f5f76f0" */
+declare const LIBS: string; /* "learntw-libs-" and a hash of vendor/, icons/ and sounds/ */
 /* a book's files while it downloads (deck-install.ts), kept across app updates so a download carries on */
 const DL = "learntw-dl-1";
 const FONTS = "learntw-fonts-3";
@@ -72,6 +76,12 @@ async function install(): Promise<void> {
 }
 self.addEventListener("install", (e: ExtendableEvent) => {
   e.waitUntil(install().then(() => self.skipWaiting()));
+});
+/* the page asks which build is running (Settings > Update app) */
+self.addEventListener("message", (e: ExtendableMessageEvent) => {
+  if (e.data === "build" && e.source) {
+    e.source.postMessage({ build: BUILD });
+  }
 });
 self.addEventListener("activate", (e: ExtendableEvent) => {
   const keep = [VERSION, LIBS, FONTS, DL];

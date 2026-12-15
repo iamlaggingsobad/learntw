@@ -52,6 +52,91 @@ $("ver").onclick = async () => {
     }
   }, 700);
 };
+
+/* Settings > Update app: the newest copy of the app, without reinstalling it. A new deploy is normally found by
+   itself (the service worker changes with every build, and the browser looks when the app comes back to the
+   screen): then it's "Update ready" and this reloads. Otherwise it asks the site which build is newest; when it's
+   newer, or when you ask for it anyway, it removes the saved copy of the app's files and the service worker and
+   reloads, which saves them again from the site. Books, progress and settings live in the browser's database and
+   localStorage, which this doesn't touch; the fonts are kept too. */
+async function updateApp() {
+  const b = $("setupd");
+  const label = b.lastChild!;
+  if (b.classList.contains("busy")) {
+    return;
+  }
+  if ($("ver").classList.contains("upd")) {
+    location.reload();
+    return;
+  }
+  if (!navigator.onLine) {
+    toast("You’re offline. Connect to the internet to update.", 2600);
+    return;
+  }
+  b.classList.add("busy");
+  label.textContent = "Checking…";
+  const done = () => {
+    b.classList.remove("busy");
+    label.textContent = "Update app";
+  };
+  let live = "";
+  try {
+    /* the browser's own check first: a new service worker installs, then "Update ready" */
+    if (swReg) {
+      await swReg.update().catch(() => {});
+      if ($("ver").classList.contains("upd")) {
+        location.reload();
+        return;
+      }
+      if (swReg.installing || swReg.waiting) {
+        label.textContent = "Updating…";
+        await new Promise(ok => {
+          navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true });
+          setTimeout(ok, 15000);
+        });
+        location.reload();
+        return;
+      }
+    }
+    const r = await fetch("index.html?u=" + Date.now(), { cache: "no-store" });
+    live = r.ok ? await r.text() : "";
+  }
+  catch (e) {
+  }
+  if (!live) {
+    done();
+    toast("Couldn’t reach the site. Try again in a moment.", 2600);
+    return;
+  }
+  const meta = (n: string) => (new RegExp('<meta name="' + n + '" content="([^"]*)"').exec(live) || [])[1] || "";
+  const newer = meta("app-version") !== APPV || meta("app-build") !== APP_BUILD;
+  if (!newer) {
+    done();
+    const go = await uiDialog({ title: "LearnTW is up to date", body: "You have " + APPV + " (" + APP_BUILD + "). If something still looks old or broken, reload the app’s files from the site. Your books, progress and settings stay.", ok: "Reload app files", cancel: "Close", zi: "新" });
+    if (!go) {
+      return;
+    }
+    b.classList.add("busy");
+  }
+  /* a book still downloading would lose its download with the service worker */
+  const bg = await bgFetchMgr().then(m => (m ? m.getIds() : [])).catch(() => [] as string[]);
+  if (ghInst || bg.length) {
+    done();
+    toast("A book is still installing. Update once it’s in.", 2600);
+    return;
+  }
+  label.textContent = "Updating…";
+  try {
+    const ks = await caches.keys();
+    await Promise.all(ks.filter(k => /^learntw-(v|libs-)/.test(k)).map(k => caches.delete(k)));
+    const rs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(rs.map(x => x.unregister()));
+  }
+  catch (e) {
+  }
+  location.reload();
+}
+
 boot();
 /* the What's new note, once after an update; then, on an iPhone's browser, the Home Screen tip (once) */
 whatsNew(APPV, swHad).catch(() => {
