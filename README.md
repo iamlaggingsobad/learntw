@@ -193,8 +193,8 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
 tests/            the app's tests (see the table below); helpers/, fixtures/ (a small deck), screenshots/ (CI's)
-.github/          CI: typecheck, tests, then deploy the server, tag the release, preview dist/ on Cloudflare, smoke-test
-                  the preview on phones, and make it live
+.github/          CI: typecheck, tests, Next API, preview of dist/ on Cloudflare smoke-tested on phones; a release goes
+                  live after Approve, then is tagged
 dist/             the built site (`npm run build`, not in git): what CI publishes and the tests serve
 ```
 
@@ -272,15 +272,18 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 GitHub runs all of them on every push (`.github/workflows/test.yml`); results show on the repo's Actions tab.
 The app tests are split over several machines per browser, picked each run from how long each file took last time
 (`scripts/test-shards.mjs`), so a run takes about as long as the slowest file plus setup. No setting to keep up: new
-files are timed on their first run. Every browser test runs in Playwright's own image, browsers ready
+files are timed on their first run. Each machine runs two test files at once (the speed check alone). Every browser test runs in Playwright's own image, browsers ready
 (`scripts/in-browsers.mjs`, the version from `package.json`, kept in GitHub's cache), so no machine waits on
 installing them. A test file that fails runs once more (`scripts/test-ci.mjs`); if it passes then, the run passes
 with a "Flaky test" warning naming it. A draft pull request runs the app tests in Chromium only; marking it ready
 runs WebKit (iPhone) too, and it merges only after both pass. A change to READMEs only starts no run.
-When they pass on `main`, CI also deploys the account server, tags the release `vX.Y.Z`, uploads the site as a
-preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
-then makes that same version live. See the comments at
-the top of the workflow.
+A newer push to `main` stops the older commit's app tests. Before a push, `scripts/hooks/pre-push` runs lint,
+typecheck and only the affected tests (`npm run test:changed`; turn it on once per clone:
+`git config core.hooksPath scripts/hooks`). `npm run ci:why` shows why CI is red.
+When the tests pass on `main`, CI deploys the admin panel and the Next API, uploads the site as a preview
+(https://next-learntw.iamlaggingsobad.workers.dev) and smoke-tests it on phones (`tests/preview.smoke.mjs`). A new
+`app-version` also releases (`release.yml`): after the owner's Approve the API and that same site version go live,
+then it is tagged `vX.Y.Z`. See the comments at the top of the workflows.
 If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
 from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one commit on `main`, or opens an issue
 (needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push). Cheaper ways first: a failure already
