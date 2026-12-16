@@ -193,6 +193,30 @@ test("push records last sync and app version", async () => {
   assert.ok(usage.versions.some((v: any) => v.app === "v1.11.0"));
 });
 
+test("push records the build; the admin tells Next and previews from live errors", async () => {
+  const s = await google("carol");
+  assert.equal((await push(s.body.token, { build: "v1.12.0-next.7+abc1234" })).status, 200);
+  const u = (await adm("GET", "/api/users?q=carol")).body.users[0];
+  assert.equal(u.app, "v1.12.0-next.7+abc1234");
+  assert.equal(u.channel, "live", "the page's address decides the channel (this one is the live site)");
+  await env.DB.prepare("DELETE FROM errors").run();
+  const ins = env.DB.prepare("INSERT INTO errors (sig, version, kind, message, source, stack, browser, count, first_seen, last_seen, channel, build) VALUES (?, 'v1.11.0', 'error', ?, '', '', '', 1, ?, ?, ?, ?)");
+  const t = Date.now();
+  await ins.bind("a", "live bug", t, t, "live", "v1.11.0+abc1234").run();
+  await ins.bind("b", "old bug", t, t, null, null).run();
+  await ins.bind("c", "next bug", t, t, "next", "v1.12.0-next.7+abc1234").run();
+  await ins.bind("d", "wip bug", t, t, "wip", "v1.12.0-wip.a").run();
+  const live = (await adm("GET", "/api/errors?channel=live")).body;
+  assert.deepEqual(live.errors.map((x: any) => x.message).sort(), ["live bug", "old bug"], "rows from before the channel count as live");
+  assert.deepEqual(live.counts, { live: 2, next: 1, wip: 1 });
+  assert.deepEqual((await adm("GET", "/api/errors?channel=next")).body.errors.map((x: any) => x.build), ["v1.12.0-next.7+abc1234"]);
+  assert.equal((await adm("GET", "/api/errors")).body.errors.length, 4);
+  assert.equal((await adm("GET", "/api/errors?channel=nope")).body.errors.length, 4, "an unknown filter shows all");
+  const o = (await adm("GET", "/api/overview")).body;
+  assert.equal(o.errorsWeek, 2);
+  assert.equal(o.previewErrorsWeek, 2);
+});
+
 test("POST needs the header and same Origin, and ADMIN_ACTIONS on", async () => {
   const id = await idOf("alice");
   assert.equal((await adm("POST", `/api/users/${id}/signout`, {}, { header: false })).status, 403);

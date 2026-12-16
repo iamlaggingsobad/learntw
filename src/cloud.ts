@@ -294,7 +294,7 @@ async function clPush() {
   const sent = sentGet();
   for (let i = 0; i < ch.length; i += 1500) {
     const part = ch.slice(i, i + 1500);
-    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { device: devId(), clock: Date.now(), app: APP_V, cards: [], notes: [], days: [], stamps: [] };
+    const body: PushBody & Required<Pick<PushBody, ClChange["kind"]>> = { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, cards: [], notes: [], days: [], stamps: [] };
     part.forEach(c => (body[c.kind] as ClChange["item"][]).push(c.item));
     const r = await api<PushResult>("POST", "/sync/push", body);
     const fixed = await clFixTimes(part, r);
@@ -474,7 +474,7 @@ async function clPushRevs() {
     /* while these are on their way, Undo marks them undone instead of deleting them (revUndo in db.js) */
     part.forEach(x => revSending.add(x.id));
     try {
-      const r = await api<PushResult>("POST", "/sync/push", { device: devId(), clock: Date.now(), app: APP_V, reviews: part } satisfies PushBody);
+      const r = await api<PushResult>("POST", "/sync/push", { device: devId(), clock: Date.now(), app: APP_V, build: APP_FULL, reviews: part } satisfies PushBody);
       /* an older server ignores the log: keep the answers for when it is updated */
       if (!r || typeof r.reviews !== "number") {
         return pushed;

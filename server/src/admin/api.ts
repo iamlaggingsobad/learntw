@@ -40,6 +40,8 @@ interface Row {
   used: number;
   seen_at: number | null;
   app_version: string | null;
+  app_build: string | null;
+  app_channel: string | null;
   blocked_at: number | null;
   deleted_at: number | null;
   last_used: number | null;
@@ -48,7 +50,7 @@ interface Row {
 }
 
 const USER_SQL = `SELECT u.id, u.google_sub, u.email, u.name, u.nickname, u.code_hash, u.code_at, u.created_at, u.used, u.seen_at,
-    u.app_version, u.blocked_at, u.deleted_at,
+    u.app_version, u.app_build, u.app_channel, u.blocked_at, u.deleted_at,
     (SELECT MAX(last_used) FROM sessions WHERE user_id = u.id) AS last_used,
     (SELECT COUNT(*) FROM sessions WHERE user_id = u.id) AS sessions,
     (SELECT COUNT(*) FROM cards WHERE user_id = u.id) AS cards
@@ -65,7 +67,8 @@ const userOut = (r: Row) => ({
   created: r.created_at,
   seen: Math.max(r.seen_at ?? 0, r.last_used ?? 0) || null,
   synced: r.seen_at,
-  app: r.app_version,
+  app: r.app_build ?? r.app_version,
+  channel: r.app_channel,
   used: r.used,
   cards: r.cards,
   sessions: r.sessions,
@@ -82,6 +85,10 @@ async function getUser(env: Env, id: string): Promise<Row> {
 
 /* ---------------- views (read only) ---------------- */
 
+/* rows sent before errors had a channel (NULL) count as live: that's where they were reported until then */
+const LIVE_ERR = "COALESCE(channel, 'live') = 'live'";
+const CHANNELS = ["live", "next", "wip", "dev"];
+
 export async function overview(env: Env): Promise<Response> {
   const now = Date.now();
   const week = dayStr(now - 6 * DAY_MS);
@@ -95,7 +102,11 @@ export async function overview(env: Env): Promise<Response> {
      FROM users`,
   ).first<Record<string, number | null>>();
   const active = await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM days WHERE day >= ?").bind(week).first<{ n: number }>();
-  const errors = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(count), 0) AS times FROM errors WHERE last_seen >= ?").bind(now - 7 * DAY_MS).first<{ n: number; times: number }>();
+  // the live app's errors; the Next site's and phone previews' are counted apart, so testing doesn't look like an outage
+  const errors = await env.DB.prepare(
+    `SELECT SUM(${LIVE_ERR}) AS n, COALESCE(SUM(CASE WHEN ${LIVE_ERR} THEN count END), 0) AS times, SUM(NOT ${LIVE_ERR}) AS preview
+     FROM errors WHERE last_seen >= ?`,
+  ).bind(now - 7 * DAY_MS).first<{ n: number | null; times: number; preview: number | null }>();
   const fails = await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM api_fails WHERE day >= ?").bind(week).first<{ n: number }>();
   const paused = await env.DB.prepare("SELECT v FROM flags WHERE k = 'sync_paused'").all<{ v: string }>();
   const size = (paused.meta as { size_after?: number } | undefined)?.size_after ?? null;
@@ -108,6 +119,7 @@ export async function overview(env: Env): Promise<Response> {
     activeWeek: active?.n ?? 0,
     errorsWeek: errors?.n ?? 0,
     errorTimesWeek: errors?.times ?? 0,
+    previewErrorsWeek: errors?.preview ?? 0,
     failsWeek: fails?.n ?? 0,
     syncPaused: paused.results?.[0]?.v === "1",
     dbBytes: size,
@@ -125,9 +137,15 @@ export async function users(url: URL, env: Env): Promise<Response> {
   return json({ users: (rows.results ?? []).map(userOut) });
 }
 
-export async function errors(env: Env): Promise<Response> {
-  const r = await env.DB.prepare("SELECT version, kind, message, source, stack, browser, count, first_seen, last_seen FROM errors ORDER BY last_seen DESC LIMIT 50").all();
-  return json({ errors: r.results ?? [] });
+/** ?channel=live|next|wip|dev filters; anything else is all of them. counts: rows per channel, for the filter. */
+export async function errors(url: URL, env: Env): Promise<Response> {
+  const c = url.searchParams.get("channel") ?? "";
+  const cols = "version, build, COALESCE(channel, 'live') AS channel, kind, message, source, stack, browser, count, first_seen, last_seen";
+  const r = CHANNELS.includes(c)
+    ? await env.DB.prepare(`SELECT ${cols} FROM errors WHERE COALESCE(channel, 'live') = ? ORDER BY last_seen DESC LIMIT 50`).bind(c).all()
+    : await env.DB.prepare(`SELECT ${cols} FROM errors ORDER BY last_seen DESC LIMIT 50`).all();
+  const counts = await env.DB.prepare("SELECT COALESCE(channel, 'live') AS channel, COUNT(*) AS n FROM errors GROUP BY 1").all<{ channel: string; n: number }>();
+  return json({ errors: r.results ?? [], counts: Object.fromEntries((counts.results ?? []).map((x) => [x.channel, x.n])) });
 }
 
 export async function fails(env: Env): Promise<Response> {
@@ -144,7 +162,7 @@ export async function usage(env: Env): Promise<Response> {
     `SELECT date(created_at / 1000, 'unixepoch') AS day, SUM(google_sub LIKE 'code:%') AS code, SUM(google_sub NOT LIKE 'code:%') AS google
      FROM users WHERE created_at >= ? GROUP BY day ORDER BY day`,
   ).bind(now - 29 * DAY_MS).all();
-  const versions = await env.DB.prepare("SELECT COALESCE(app_version, '?') AS app, COUNT(*) AS users FROM users WHERE deleted_at IS NULL GROUP BY app ORDER BY users DESC").all();
+  const versions = await env.DB.prepare("SELECT COALESCE(app_version, '?') AS app, COALESCE(app_channel, 'live') AS channel, COUNT(*) AS users FROM users WHERE deleted_at IS NULL GROUP BY app, channel ORDER BY users DESC").all();
   return json({ perDay: perDay.results ?? [], books: books.results ?? [], signups: signups.results ?? [], versions: versions.results ?? [] });
 }
 

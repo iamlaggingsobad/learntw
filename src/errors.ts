@@ -2,7 +2,8 @@
    (POST /errors, server/src/errors.ts), so bugs that only happen on someone's phone still get seen and fixed.
    Loaded right after config.js, so it also catches errors while the other scripts load.
 
-   - Sent: the error message, the file and line, the stack, the app version and the browser (e.g. "Chrome 131 Android").
+   - Sent: the error message, the file and line, the stack, the app version and build (v1.12.0-next.7+abc1234) and
+     the browser (e.g. "Chrome 131 Android").
      Never progress, decks, answers, the account or a device id. Emails, tokens, long numbers and URL queries are
      cut out first (errScrub; the server does it again).
    - The same error is counted, not sent twice; at most ERR_MAX errors per visit; the same error is sent again from
@@ -16,6 +17,8 @@ const ERR_WAIT = 4000;
 /* the same error is sent again from this device at most once a day */
 const ERR_AGAIN = 864e5;
 const ERR_V = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
+/* the build (preview.ts), so the admin panel tells Next and phone previews from live: v1.12.0-next.7+abc1234 */
+const ERR_L = typeof APP_FULL === "string" ? APP_FULL : ERR_V;
 /* "https://learntw.iamlaggingsobad.workers.dev/": cut from file names, so they read js/answer.js */
 const ERR_BASE = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 /* errors waiting to be sent, by hash (h); n: how many times it happened */
@@ -116,7 +119,7 @@ function errAdd(k: ErrorItem["k"], msg: string, file: string, line: number, col:
     s = f ? f[1] : "";
   }
   const m = errScrub(msg).slice(0, 300) || "(no message)";
-  const h = errHash([ERR_V, k, m, s].join("|"));
+  const h = errHash([ERR_L, k, m, s].join("|"));
   const q = errQ.get(h);
   if (q) {
     q.n = Math.min(q.n + 1, 1000);
@@ -140,7 +143,7 @@ function errFlush(): void {
   }
   const list = [...errQ.values()];
   errQ.clear();
-  const body: ErrorReport = { v: ERR_V, b: errBrowser(), e: list.map(({ k, m, s, st, n }) => ({ k, m, s, st, n })) };
+  const body: ErrorReport = { v: ERR_V, l: ERR_L, b: errBrowser(), e: list.map(({ k, m, s, st, n }) => ({ k, m, s, st, n })) };
   /* keepalive: the report still goes out when the app is being closed */
   fetch(CLOUD.api.replace(/\/$/, "") + "/errors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "omit" })
     .then(r => {

@@ -35,11 +35,38 @@ export const json = (data: unknown, status = 200): Response =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-/** CORS: only the sites listed in ALLOWED_ORIGINS may call the API from a browser. */
-export function corsHeaders(origin: string | null, env: Env): Record<string, string> {
+/** A phone preview of an allowed site (scripts/preview-phone.mjs: https://wip-<name>-learntw.<sub>.workers.dev).
+    Only error reports are taken from these: they can't sign in or sync. Only the account owner can make such an
+    address. */
+export function wipOrigin(origin: string | null, env: Env): boolean {
+  if (!origin) return false;
+  const m = /^https:\/\/wip-[a-z0-9]+(?:-[a-z0-9]+)*-([a-z0-9-]+\.[a-z0-9.-]+)$/.exec(origin);
+  if (!m) return false;
+  return env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).some((a) => a === "https://" + m[1]);
+}
+
+export type Channel = "live" | "next" | "wip" | "dev";
+
+/** Which build a request came from, by the page's address (browsers set Origin; the app can't change it). */
+export function originChannel(origin: string | null): Channel | null {
+  if (!origin) return null;
+  let host: string;
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    return null;
+  }
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) return "dev";
+  if (host.startsWith("next-")) return "next";
+  if (host.startsWith("wip-")) return "wip";
+  return "live";
+}
+
+/** CORS: only the sites listed in ALLOWED_ORIGINS may call the API from a browser; phone previews only POST /errors. */
+export function corsHeaders(origin: string | null, env: Env, errorsRoute = false): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
   const h: Record<string, string> = { Vary: "Origin" };
-  if (origin && allowed.includes(origin)) {
+  if (origin && (allowed.includes(origin) || (errorsRoute && wipOrigin(origin, env)))) {
     h["Access-Control-Allow-Origin"] = origin;
     h["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS";
     h["Access-Control-Allow-Headers"] = "Authorization, Content-Type";

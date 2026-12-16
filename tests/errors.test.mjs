@@ -44,6 +44,9 @@ test("an error in the app is reported once, counted, with its file and line and 
   assert.match(bug.source, /^js\/whats-new\.js:\d+:\d+$/, "the file is named without the site's address");
   assert.match(bug.stack, /js\/whats-new\.js/);
   assert.equal(bug.version, await page.evaluate(() => APPV));
+  assert.equal(bug.build, await page.evaluate(() => APP_FULL), "the build too, so Next and previews can be told from live");
+  assert.match(bug.build, /^v\d+\.\d+\.\d+(\+[0-9a-f]{7})?$/);
+  assert.equal(bug.channel, "dev", "a copy on this computer");
   assert.match(bug.browser, /^(Chrome|Safari) \d+ \w+/);
   const rej = r.find((x) => x.kind === "rejection");
   assert.equal(rej.message, "sync failed for <email> with token <token>");

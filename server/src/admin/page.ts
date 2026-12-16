@@ -201,7 +201,7 @@ const bar = (v, max) => h("div", { cls: "barbg" }, h("div", { cls: "bar", style:
 
 const VIEWS = {
   async overview() {
-    const [o, u, e] = await Promise.all([api("/api/overview"), api("/api/usage").catch(() => null), api("/api/errors").catch(() => null)]);
+    const [o, u, e] = await Promise.all([api("/api/overview"), api("/api/usage").catch(() => null), api("/api/errors?channel=live").catch(() => null)]);
     syncPill(o.syncPaused);
     const pct = o.dbBytes ? ((100 * o.dbBytes) / o.dbFreeBytes).toFixed(2) + "% of free 5 GB" : "size shows once deployed";
     const errs = e ? e.errors.slice(0, 3) : [];
@@ -209,7 +209,7 @@ const VIEWS = {
       h("div", { cls: "tiles" },
         tile(fmtN(o.users), "accounts"), tile(fmtN(o.google), "with Google"), tile(fmtN(o.code), "with sync code"),
         tile(fmtN(o.activeWeek), "active this week"), tile(fmtN(o.blocked), "blocked", o.blocked),
-        tile(fmtN(o.deleted), "deleted, wipe pending"), tile(fmtN(o.errorsWeek), "app errors this week (" + fmtN(o.errorTimesWeek) + " times)", o.errorsWeek),
+        tile(fmtN(o.deleted), "deleted, wipe pending"), tile(fmtN(o.errorsWeek), "app errors this week (" + fmtN(o.errorTimesWeek) + " times)" + (o.previewErrorsWeek ? ", +" + fmtN(o.previewErrorsWeek) + " on Next/previews" : ""), o.errorsWeek),
         tile(fmtN(o.failsWeek), "failed syncs this week", o.failsWeek), tile(fmtB(o.dbBytes), "database, " + pct)),
       h("div", { cls: "ovrow" },
         h("section", { cls: "card" }, h("h3", {}, "Answers per day"), u ? chart(u.perDay) : h("p", { cls: "mut" }, "Couldn't load usage.")),
@@ -218,12 +218,12 @@ const VIEWS = {
           h("button", { cls: "act" + (o.syncPaused ? " main" : " bad"), disabled: !ME.actions, onclick: () => pauseSync(!o.syncPaused) }, o.syncPaused ? "Resume sync" : "Pause sync"),
           h("p", { cls: "mut" }, "Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."),
           h("p", {}, h("button", { cls: "act", onclick: sandboxLink }, "Sandbox on Next"), " ", h("span", { cls: "mut" }, "opens the testing panel on this device")))),
-      h("section", { cls: "pc-only" }, h("h2", {}, "Newest app errors"),
-        errs.length ? table(["Last seen", "Times", "Version", "Error"], errs.map((x) => h("tr", {}, h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.version), h("td", { cls: "mono" }, x.message))))
+      h("section", { cls: "pc-only" }, h("h2", {}, "Newest live app errors"),
+        errs.length ? table(["Last seen", "Times", "Version", "Error"], errs.map((x) => h("tr", {}, h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.build || x.version), h("td", { cls: "mono" }, x.message))))
           : h("p", { cls: "mut" }, e ? "None." : "Couldn't load errors.")),
       h("a", { cls: "card errlink ph-only", href: "#health" },
         h("div", {}, h("b", { cls: o.errorsWeek ? "bad" : "" }, o.errorsWeek ? fmtN(o.errorsWeek) + (o.errorsWeek === 1 ? " new app error" : " new app errors") : "No new app errors"),
-          h("span", { cls: "mut" }, errs.length ? "Newest " + ago(errs[0].last_seen) + ", v" + errs[0].version : "This week")),
+          h("span", { cls: "mut" }, errs.length ? "Newest " + ago(errs[0].last_seen) + ", " + (errs[0].build || errs[0].version) : "This week")),
         icon("m9 18 6-6-6-6")),
     );
   },
@@ -270,17 +270,25 @@ const VIEWS = {
       h("h2", {}, "New accounts per day (30 days)"),
       u.signups.length ? table(["Day", "Sync code", "Google"], u.signups.slice().reverse().map((d) => h("tr", {}, h("td", {}, d.day), h("td", { cls: "n" }, d.code), h("td", { cls: "n" }, d.google)))) : h("p", { cls: "mut" }, "None."),
       h("h2", {}, "App versions (last push)"),
-      table(["Version", "Accounts"], u.versions.map((v) => h("tr", {}, h("td", {}, v.app === "?" ? "unknown (no push since the admin panel)" : v.app), h("td", { cls: "n" }, v.users)))),
+      table(["Version", "Accounts"], u.versions.map((v) => h("tr", {}, h("td", {}, (v.app === "?" ? "unknown (no push since the admin panel)" : v.app) + (v.channel !== "live" ? " · " + v.channel : "")), h("td", { cls: "n" }, v.users)))),
     );
   },
   async health() {
-    const [e, f] = await Promise.all([api("/api/errors"), api("/api/fails")]);
+    /* which build the errors came from: live, the Next site (each push), phone previews (wip), or a copy on a computer */
+    const ch = new URLSearchParams(location.hash.split("?")[1] || "").get("channel") || "";
+    const [e, f] = await Promise.all([api("/api/errors?channel=" + encodeURIComponent(ch)), api("/api/fails")]);
+    const n = (c) => e.counts[c] || 0;
+    const all = Object.values(e.counts).reduce((a, b) => a + b, 0);
+    const pick = h("select", { "aria-label": "Show errors from", onchange: (ev) => (location.hash = "health" + (ev.target.value ? "?channel=" + ev.target.value : "")) },
+      [["", "All builds (" + all + ")"], ["live", "Live (" + n("live") + ")"], ["next", "Next (" + n("next") + ")"], ["wip", "Phone previews (" + n("wip") + ")"], ["dev", "This computer (" + n("dev") + ")"]]
+        .map(([v, t]) => h("option", { value: v, selected: v === ch }, t)));
     main(
       h("h2", {}, "Failed syncs (14 days)"),
       f.fails.length ? table(["Day", "Route", "Status", "Times"], f.fails.map((x) => h("tr", {}, h("td", {}, x.day), h("td", {}, x.route), h("td", {}, x.status), h("td", { cls: "n" }, x.n)))) : h("p", { cls: "mut" }, "None."),
       h("h2", {}, "App error reports (newest 50)"),
-      e.errors.length ? table(["Last seen", "Times", "Version", "Error"], e.errors.map((x) => h("tr", {},
-        h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.version),
+      h("p", {}, pick),
+      e.errors.length ? table(["Last seen", "Times", "Build", "Error"], e.errors.map((x) => h("tr", {},
+        h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.build || x.version, x.channel !== "live" ? h("div", { cls: "mut" }, x.channel) : null),
         h("td", {}, h("details", {}, h("summary", {}, x.message), h("pre", {}, x.source + "\\n" + x.browser + "\\nfirst seen " + date(x.first_seen) + "\\n\\n" + x.stack))))))
         : h("p", { cls: "mut" }, "None."),
     );
@@ -339,7 +347,7 @@ function userTable(list, withActions) {
     const tags = [u.google && h("span", { cls: "tag" }, "Google"), u.code && h("span", { cls: "tag" }, "code"), u.blocked && h("span", { cls: "tag bad" }, "blocked"), u.deleted && h("span", { cls: "tag bad" }, "deleted " + ago(u.deleted))];
     return h("tr", {},
       h("td", {}, h("b", {}, u.nickname || u.name || "(no name)"), " ", u.email ? h("button", { cls: "act", title: "Show the full email (logged)", onclick: async () => { try { email.textContent = (await api("/api/users/" + u.id + "/email")).email; } catch (e) { toast(e.message); } } }, email) : null, h("div", { cls: "mut" }, u.id)),
-      h("td", {}, tags, h("div", { cls: "mut" }, u.sessions + " devices")), h("td", {}, date(u.created)), h("td", {}, ago(u.seen)), h("td", {}, u.app || "–"),
+      h("td", {}, tags, h("div", { cls: "mut" }, u.sessions + " devices")), h("td", {}, date(u.created)), h("td", {}, ago(u.seen)), h("td", {}, u.app || "–", u.channel && u.channel !== "live" ? h("div", { cls: "mut" }, u.channel) : null),
       h("td", { cls: "n" }, fmtN(u.cards)), h("td", { cls: "n" }, fmtB(u.used)),
       h("td", {}, withActions ? actions(u) : null));
   }));

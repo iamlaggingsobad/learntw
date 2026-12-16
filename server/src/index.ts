@@ -96,7 +96,7 @@ async function countFail(req: Request, env: Env, status: number): Promise<void> 
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const cors = corsHeaders(req.headers.get("Origin"), env);
+    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/errors\/*$/.test(new URL(req.url).pathname));
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       return withHeaders(await route(req, env), cors);

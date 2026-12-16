@@ -461,11 +461,41 @@ test("error reports: the same error adds to one row; nothing about the user is s
   assert.equal(x.browser, "Firefox 133 Windows", "keeps the last browser seen");
   assert.equal(x.source, "js/answer.js:10:5");
   assert.equal(rows.find((r) => r.kind === "rejection").message, "fetch failed");
-  assert.deepEqual(Object.keys(x).sort(), ["browser", "count", "first_seen", "kind", "last_seen", "message", "sig", "source", "stack", "version"], "no user, device or IP column");
+  assert.deepEqual(Object.keys(x).sort(), ["browser", "build", "channel", "count", "first_seen", "kind", "last_seen", "message", "sig", "source", "stack", "version"], "no user, device or IP column");
   assert.ok(!JSON.stringify(rows).includes("5.5.5.5"));
   // a new version is a new row: a fixed error that comes back shows up again
   await report({ v: "v1.7.1", e: [oops("x is undefined")] });
   assert.equal(errRows().length, 3);
+});
+
+test("error reports: Next and phone previews are kept apart from live, by the page's address", async () => {
+  env.DB.db.exec("DELETE FROM errors");
+  const NEXT = ORIGIN.replace("https://", "https://next-");
+  const WIP = ORIGIN.replace("https://", "https://wip-option-a-");
+  const was = env.ALLOWED_ORIGINS;
+  env.ALLOWED_ORIGINS = was + "," + NEXT;
+  try {
+    assert.equal((await report({ v: "v1.11.0", l: "v1.11.0+abc1234", e: [oops("same bug")] })).status, 200);
+    assert.equal((await report({ v: "v1.11.0", l: "v1.12.0-next.7+def5678", e: [oops("same bug")] }, NEXT)).status, 200);
+    // an older Next app sends no build: its address still tells
+    assert.equal((await report({ v: "v1.11.0", e: [oops("same bug")] }, NEXT)).status, 200);
+    const w = await report({ v: "v1.11.0", l: "v1.12.0-wip.option-a+abc1234", e: [oops("same bug")] }, WIP);
+    assert.equal(w.status, 200, "phone previews may report errors");
+    assert.equal(w.headers.get("Access-Control-Allow-Origin"), WIP);
+    const rows = errRows();
+    assert.deepEqual(rows.map((r) => r.channel + " " + r.build).sort(), ["live v1.11.0+abc1234", "next null", "next v1.12.0-next.7+def5678", "wip v1.12.0-wip.option-a+abc1234"]);
+    assert.ok(rows.every((r) => r.version === "v1.11.0" && r.count === 1));
+    // a bad build is left out, not refused; a look-alike address of another site is refused
+    assert.equal((await report({ v: "v1.11.0", l: "<script>", e: [oops("x")] })).status, 200);
+    assert.equal(errRows().find((r) => r.message === "x").build, null);
+    assert.equal((await report({ v: "v1.11.0", e: [oops("a")] }, "https://wip-a-evil.example")).status, 403);
+    assert.equal((await report({ v: "v1.11.0", e: [oops("a")] }, "https://wip-a-x" + ORIGIN.slice(8))).status, 403);
+    // phone previews still can't sign in or sync
+    const pre = await worker.fetch(new Request("https://api.test/me", { method: "OPTIONS", headers: { Origin: WIP } }), env);
+    assert.equal(pre.headers.get("Access-Control-Allow-Origin"), null);
+  } finally {
+    env.ALLOWED_ORIGINS = was;
+  }
 });
 
 test("error reports: emails, tokens, long numbers and URL queries are removed, and fields are capped", async () => {
@@ -526,7 +556,7 @@ test("error reports: at most ERROR_NEW_PER_DAY new errors a day; known ones stil
 test("error reports: only the newest rows are kept, and none older than 90 days", async () => {
   env.DB.db.exec("DELETE FROM errors");
   const old = Date.now() - 91 * 86_400_000;
-  const ins = env.DB.db.prepare("INSERT INTO errors VALUES (?, 'v1.0.0', 'error', 'm', '', '', '', 1, ?, ?)");
+  const ins = env.DB.db.prepare("INSERT INTO errors (sig, version, kind, message, source, stack, browser, count, first_seen, last_seen) VALUES (?, 'v1.0.0', 'error', 'm', '', '', '', 1, ?, ?)");
   ins.run("old", old, old);
   // first seen days ago (so today's quota of new rows is free), last seen just now; one clock reading, so every row
   // has its own time (a millisecond passing during the loop gave two rows the same one, and either could be dropped)

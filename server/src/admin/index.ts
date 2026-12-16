@@ -4,7 +4,7 @@
    Pages:  GET /  (the panel), /admin.js, /admin.css
    App:    GET /manifest.webmanifest, /icons/*.png  (installable as "LearnTW Admin"; behind Access like everything else,
            so the page links the manifest with crossorigin="use-credentials")
-   API:    GET  /api/overview | /api/users?q= | /api/errors | /api/fails | /api/usage | /api/junk | /api/log
+   API:    GET  /api/overview | /api/users?q= | /api/errors?channel= | /api/fails | /api/usage | /api/junk | /api/log
            GET  /api/users/:id/email      the full email (logged)
            GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
            GET  /api/users/:id/recovery   what only the owner would know, to check a lost-code request (logged)
@@ -80,7 +80,7 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (path === "/api/me") return json({ admin, actions: env.ADMIN_ACTIONS === "on", graceDays: api.DELETE_GRACE_DAYS });
     if (path === "/api/overview") return api.overview(env);
     if (path === "/api/users") return api.users(url, env);
-    if (path === "/api/errors") return api.errors(env);
+    if (path === "/api/errors") return api.errors(url, env);
     if (path === "/api/fails") return api.fails(env);
     if (path === "/api/usage") return api.usage(env);
     if (path === "/api/junk") return api.junk(env);

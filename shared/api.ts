@@ -80,6 +80,8 @@ export interface PushBody {
   clock?: number;
   /** the app's version, e.g. v1.11.0 (shown in the admin panel; older apps leave it out) */
   app?: string;
+  /** the build as the app shows it, e.g. v1.12.0-next.7+abc1234 (tells Next and previews from live; older apps leave it out) */
+  build?: string;
   cards?: SyncCard[];
   notes?: SyncNote[];
   days?: SyncDay[];
@@ -210,5 +212,7 @@ export interface ErrorReport {
   v: string;
   /** browser, "Chrome 131 Android" */
   b: string;
+  /** the build as the app shows it, e.g. v1.12.0-next.7+abc1234 (older apps leave it out) */
+  l?: string;
   e: ErrorItem[];
 }

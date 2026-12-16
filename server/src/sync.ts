@@ -15,7 +15,8 @@
    its own copy (fixTime in src/cloud.ts), so device and server agree. */
 
 import type { CardRec, PulledDay, PullResult, PushBody, PushResult, SyncCard, SyncDay, SyncNote, SyncStamp } from "../../shared/api";
-import { Env, HttpError, device, int, json, list, obj, readJson, str } from "./http";
+import { buildOf } from "./errors";
+import { Env, HttpError, device, int, json, list, obj, originChannel, readJson, str } from "./http";
 import { MODE_RE, REVIEW_ROOM, reviewStatements } from "./reviews";
 
 const MAX_ITEMS = 2000; // per push; the app sends bigger changes in several requests
@@ -55,9 +56,9 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
     reviews = list(b.reviews, "reviews");
   if (cards.length + notes.length + days.length + stamps.length + reviews.length > MAX_ITEMS) throw new HttpError(413, "too many items in one push");
 
-  const used = await env.DB.prepare("SELECT used, seen_at, app_version, (SELECT v FROM flags WHERE k = 'sync_paused') AS paused FROM users WHERE id = ?")
+  const used = await env.DB.prepare("SELECT used, seen_at, app_version, app_build, (SELECT v FROM flags WHERE k = 'sync_paused') AS paused FROM users WHERE id = ?")
     .bind(userId)
-    .first<{ used: number; seen_at: number | null; app_version: string | null; paused: string | null }>();
+    .first<{ used: number; seen_at: number | null; app_version: string | null; app_build: string | null; paused: string | null }>();
   // the admin's switch for risky database work: pulls still work, nothing is written
   if (used?.paused === "1") throw new HttpError(503, "sync is paused for maintenance, try again later", { "Retry-After": "600" });
   if (used && used.used >= USAGE_CAP) throw new HttpError(413, "this account's online storage is full");
@@ -162,10 +163,13 @@ export async function push(req: Request, env: Env, userId: string): Promise<Resp
       if (day && !changes) skipped.push(day);
     });
   }
-  // for the admin panel: when the account last synced, and from which app version (at most one write an hour)
+  // for the admin panel: when the account last synced, and from which app version and build (at most one write an
+  // hour, or when the build changes). The channel comes from the page's address, so older Next apps are told too.
   const app = typeof b.app === "string" && /^v\d+\.\d+\.\d+$/.test(b.app) ? b.app : null;
-  if (stored && used && (!used.seen_at || now - used.seen_at > SEEN_EVERY || (app && app !== used.app_version))) {
-    await db.prepare("UPDATE users SET seen_at = ?, app_version = COALESCE(?, app_version) WHERE id = ?").bind(now, app, userId).run();
+  const build = buildOf(b.build);
+  if (stored && used && (!used.seen_at || now - used.seen_at > SEEN_EVERY || (app && app !== used.app_version) || (build && build !== used.app_build))) {
+    await db.prepare("UPDATE users SET seen_at = ?, app_version = COALESCE(?, app_version), app_build = ?, app_channel = ? WHERE id = ?")
+      .bind(now, app, build, originChannel(req.headers.get("Origin")), userId).run();
   }
   return json({ stored, skew, now, skipped, reviews: storedReviews, reviewsFull } satisfies PushResult);
 }

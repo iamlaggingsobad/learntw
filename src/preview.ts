@@ -52,9 +52,11 @@ function setPvLook(on: boolean) {
 }
 /* the commit the build came from (scripts/build.mjs), "dev" when built without git */
 const APP_BUILD = (document.querySelector<HTMLMetaElement>('meta[name="app-build"]') || {} as { content?: string }).content || "dev";
-/* the version as shown: a Next or phone preview build's own (v1.12.0-next.7), else app-version. Only for display:
-   updates, sync and error reports go by app-version */
+/* the version as shown: a Next or phone preview build's own (v1.12.0-next.7), else app-version. For display, and sent
+   (as APP_FULL) with error reports and syncs so the admin panel can tell Next from live; updates go by app-version */
 const APP_LABEL = (document.querySelector<HTMLMetaElement>('meta[name="app-label"]') || {} as { content?: string }).content || (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
+/* APP_LABEL and the commit: v1.12.0-next.7+abc1234 (a build without git, or "dev", has no commit) */
+const APP_FULL = APP_LABEL + (/^[0-9a-f]{7,40}$/.test(APP_BUILD.split(" ")[0]) ? "+" + APP_BUILD.split(" ")[0] : "");
 
 function markPreview() {
   if (!PREVIEW) {
