@@ -4,7 +4,7 @@
 const APPV = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
 let swReg: ServiceWorkerRegistration | null = null;
 let swHad = false;
-$("ver").textContent = APPV;
+$("ver").textContent = APP_LABEL;
 if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
   swHad = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").then(r => {
@@ -117,7 +117,7 @@ async function updateApp() {
   const newer = meta("app-version") !== APPV || meta("app-build") !== APP_BUILD;
   if (!newer) {
     done();
-    const go = await uiDialog({ title: "LearnTW is up to date", body: "You have " + APPV + " (" + APP_BUILD + "). If something still looks old or broken, reload the app’s files from the site. Your books, progress and settings stay.", ok: "Reload app files", cancel: "Close", zi: "新" });
+    const go = await uiDialog({ title: "LearnTW is up to date", body: "You have " + APP_LABEL + " (" + APP_BUILD + "). If something still looks old or broken, reload the app’s files from the site. Your books, progress and settings stay.", ok: "Reload app files", cancel: "Close", zi: "新" });
     if (!go) {
       return;
     }

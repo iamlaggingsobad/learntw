@@ -25,6 +25,7 @@ async function main(name) {
   const out = await mkdtemp(join(tmpdir(), "learntw-preview-"));
   /* shown on the preview's strip: the commit and the time, so an updated link can be told from the old one */
   process.env.BUILD_ID = buildId() + " " + new Date().toTimeString().slice(0, 5);
+  process.env.BUILD_CHANNEL = alias.replace("-", ".");
   try {
     await build({ decks: true, out });
     const wrangler = join(ROOT, "server", "node_modules", "wrangler", "bin", "wrangler.js");

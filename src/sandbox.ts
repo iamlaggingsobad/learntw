@@ -216,7 +216,7 @@ async function sbxDiag() {
   } catch {
     /* none */
   }
-  return ["LearnTW " + ((document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || { content: "" }).content) + " (" + APP_BUILD + ") on " + location.hostname,
+  return ["LearnTW " + APP_LABEL + " (" + APP_BUILD + ") on " + location.hostname,
     navigator.userAgent,
     "Sandbox: " + sbxStatus() + " · network " + sbxNet + (sbxFull ? " · storage full" : ""),
     sbxCountText(await sbxCount()),

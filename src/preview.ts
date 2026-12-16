@@ -52,6 +52,9 @@ function setPvLook(on: boolean) {
 }
 /* the commit the build came from (scripts/build.mjs), "dev" when built without git */
 const APP_BUILD = (document.querySelector<HTMLMetaElement>('meta[name="app-build"]') || {} as { content?: string }).content || "dev";
+/* the version as shown: a Next or phone preview build's own (v1.12.0-next.7), else app-version. Only for display:
+   updates, sync and error reports go by app-version */
+const APP_LABEL = (document.querySelector<HTMLMetaElement>('meta[name="app-label"]') || {} as { content?: string }).content || (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
 
 function markPreview() {
   if (!PREVIEW) {
@@ -79,7 +82,6 @@ function markPreview() {
   if (m && pvLook()) {
     m.content = PREVIEW_BAR;
   }
-  const v = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
   const bar = document.createElement("div");
   bar.id = "pvbar";
   bar.setAttribute("role", "note");
@@ -90,7 +92,7 @@ function markPreview() {
   tag.lang = "zh-Hant";
   tag.textContent = "施工中";
   const rest = document.createElement("span");
-  rest.textContent = ` Under construction · Next ${v} · ${APP_BUILD}`;
+  rest.textContent = ` Under construction · Next ${APP_LABEL} · ${APP_BUILD}`;
   const real = document.createElement("span");
   real.className = "pvw";
   real.textContent = WIP ? " · no sync" : " · syncs your real account";

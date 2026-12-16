@@ -80,7 +80,7 @@ function paintSumm() {
     const t = n >= GD.length ? "All five read" : n ? n + " of 5 read" : "Five short reads, about a minute each";
     $("sum-guide").textContent = $("sum-guide2").textContent = t;
   }
-  $("sum-new").textContent = document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "";
+  $("sum-new").textContent = APP_LABEL;
 }
 
 function openSettings(pg?: SetPage) {
@@ -146,7 +146,7 @@ function paintSettings() {
   /* the preview's strip, chips and yellow can be hidden to see it as the live app looks (preview.ts) */
   $("setpv").classList.toggle("hid", !PREVIEW);
   $("setpv").lastChild!.textContent = pvLook() ? "Hide preview strip" : "Show preview strip";
-  $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + (document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content || "") + " (" + APP_BUILD + ")";
+  $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + APP_LABEL + " (" + APP_BUILD + ")";
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", () => openSettings()));
 $("setx").onclick = closeSettings;

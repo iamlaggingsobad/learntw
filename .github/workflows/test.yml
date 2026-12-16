@@ -371,7 +371,11 @@ jobs:
       name: preview
       url: ${{ steps.upload.outputs.url }}
     steps:
+      # the tags and every commit (no old file contents): the preview's version counts commits since the last release
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - name: Check for the Cloudflare token
         id: token
         run: |
@@ -394,6 +398,8 @@ jobs:
         run: npm install --no-audit --no-fund --ignore-scripts
       - name: Build the site
         if: steps.token.outputs.ok == 'true'
+        env:
+          BUILD_CHANNEL: next
         run: npm run build -- --decks
       # wrangler comes from server/'s lockfile, the same one that deploys the API
       - name: Install wrangler

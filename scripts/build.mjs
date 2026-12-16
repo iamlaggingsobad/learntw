@@ -14,7 +14,8 @@
    - _headers: response headers Cloudflare adds to every file.
 
    npm run build             builds dist/
-   npm run build -- --decks  the same, with decks/ (what CI publishes) */
+   npm run build -- --decks  the same, with decks/ (what CI publishes)
+   BUILD_CHANNEL=next        labels the version as unreleased (CI's preview job; needs the tags and history) */
 import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +42,27 @@ export function buildId() {
     return "dev";
   }
 }
+/* The version a Next or phone preview build shows, so it can be told from the release it comes after: v1.12.0-next.7
+   (the next minor release, 7th commit since v1.11.0), v1.12.0-wip.<name> on a phone link. "" shows app-version as it
+   is: any other build, and a release, which goes live exactly as the preview built it. since: commits since the
+   app-version tag, null when there is no such tag yet (a release being made). */
+export function versionLabel(version, channel, since) {
+  if (!channel || (channel === "next" && !since)) {
+    return "";
+  }
+  const [major, minor] = version.slice(1).split(".").map(Number);
+  const base = since === null ? version : `v${major}.${minor + 1}.0`;
+  return `${base}-${channel === "next" ? "next." + since : channel}`;
+}
+
+function commitsSince(tag) {
+  try {
+    return Number(execSync(`git rev-list --count refs/tags/${tag}..HEAD`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim());
+  } catch {
+    return null;
+  }
+}
+
 /* the largest part of a book: under Cloudflare's 25 MiB limit for one file, with room to spare */
 export const DECK_PART = 20 * 1024 * 1024;
 const STATIC_DIRS = ["css", "icons", "vendor", "fonts", "data", "sounds"];
@@ -142,7 +164,10 @@ export async function build({ decks = false, out = DIST } = {}) {
   for (const d of STATIC_DIRS) {
     await cp(join(ROOT, d), join(out, d), { recursive: true });
   }
-  await writeFile(join(out, "index.html"), html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`));
+  const channel = process.env.BUILD_CHANNEL || "";
+  const label = versionLabel(version, channel, channel ? commitsSince(version) : null);
+  await writeFile(join(out, "index.html"), html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`)
+    .replace('<meta name="app-label" content="">', `<meta name="app-label" content="${label}">`));
   if (decks) {
     await copyDecks(join(ROOT, "decks"), join(out, "decks"));
   }
