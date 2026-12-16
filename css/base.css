@@ -184,3 +184,6 @@ html:not(.preview) #pvbar{display:none}
 html.preview .app{min-height:calc(100dvh - 52px - env(safe-area-inset-top))}
 html.preview .hd{padding-top:14px}
 html.preview .top{padding-top:12px}
+/* the owner's Next app (markAdmin): the same strip, ink with yellow lettering */
+html.admin #pvbar{background:var(--pv-ink);color:var(--pv-haz)}
+html.admin #pvbar .pvx{color:var(--pv-haz)}

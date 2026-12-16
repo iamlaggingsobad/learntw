@@ -94,6 +94,15 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
   assert.equal(await next.page.$("#setsbx"), null, "a link with a made-up signature opens nothing");
   assert.equal(await next.page.evaluate(() => location.hash), "", "the link's token leaves the address bar");
   assert.equal(await next.page.evaluate(() => sbxTokenOk(null)), false);
+  assert.equal(await next.page.evaluate(() => document.documentElement.classList.contains("admin")), false, "a tester's Next is plain");
+
+  /* the signing key is private, so the signature check is stubbed to stand in for the owner's link */
+  await next.page.addInitScript(() => (crypto.subtle.verify = async () => true));
+  await next.page.goto("https://next-learntw.iamlaggingsobad.workers.dev/?n=2#sbx=" + forged);
+  await next.page.waitForSelector("html.admin");
+  assert.match(await next.page.textContent("#pvbar"), /管理 Admin · Next/);
+  assert.equal(await next.page.title(), "LearnTW Next · Admin");
+  assert.equal(await next.page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#24231f");
   assert.deepEqual([...plain.errors, ...live.errors, ...next.errors], []);
 });
 

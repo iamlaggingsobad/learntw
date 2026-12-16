@@ -105,7 +105,8 @@ html.preview .sp-bar{height:4px;background:rgba(36,35,31,.2)}
 /* the yellow pass on the yellow screen keeps an ink edge */
 html.preview .sp-bar i{box-shadow:inset 0 0 0 1px #24231f}
 /* a hazard edge over the tab bar: the preview's tabs never look like the live app's */
-@media (max-width:1023.98px){html.preview.tabs-on .tabs{box-shadow:0 -4px 0 0 #ffd100,0 -5px 0 0 #24231f}}
+@media (max-width:1023.98px){html.preview.tabs-on .tabs{box-shadow:0 -4px 0 0 #ffd100,0 -5px 0 0 #24231f}
+  html.preview.admin.tabs-on .tabs{box-shadow:0 -4px 0 0 #24231f,0 -5px 0 0 #ffd100}}
 
 /* ---------- first run and the error screen: one centred column, on a phone and a computer ---------- */
 #ob,.crash{width:100%;max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom))}

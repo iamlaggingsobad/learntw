@@ -1166,6 +1166,9 @@ async function sbxInit() {
   if (!SBX || (!(await sbxUnlocked()) && !sbxOn())) {
     return;
   }
+  if (SBX_NEXT) {
+    markAdmin();
+  }
   sbxStyle();
   if (sbxOn()) {
     sbxWatchSync();

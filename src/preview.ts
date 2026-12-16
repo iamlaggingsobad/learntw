@@ -18,6 +18,10 @@ const PREVIEW = /^(next|pr-\d+|wip-[a-z0-9-]+)-learntw\./.test(location.hostname
   }
 })();
 const PREVIEW_BAR = "#ffd100";
+/* the owner's Next app (markAdmin): the strip's colours swapped, so it can't be taken for a tester's */
+const ADMIN_BAR = "#24231f";
+let pvAdmin = false;
+const pvBar = () => (pvAdmin ? ADMIN_BAR : PREVIEW_BAR);
 /* the strip, yellow status bar and hazard edges can be hidden, to see the preview just as the live app will look;
    the × on the strip hides them, Settings › Help and about brings them back. The tab title and icons stay "Next". */
 function pvHidden() {
@@ -43,7 +47,7 @@ function setPvLook(on: boolean) {
   document.documentElement.classList.toggle("preview", on);
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
   if (m && on) {
-    m.content = PREVIEW_BAR;
+    m.content = pvBar();
   }
   /* only ever runs from a tap, once session.ts (paintTheme: the live colour) has loaded */
   if (!on) {
@@ -113,5 +117,22 @@ function markPreview() {
   };
   bar.append(t1, t2, x);
   document.body.prepend(bar);
+}
+/* Next on a device with the owner's unlock (sandbox.ts, sbxInit): a dark 管理 Admin strip, status bar, tab bar edge and
+   tab title. Hiding the preview strip hides these too (the title stays). */
+function markAdmin() {
+  const tag = document.querySelector("#pvbar .pvz");
+  if (!tag || pvAdmin) {
+    return;
+  }
+  pvAdmin = true;
+  document.documentElement.classList.add("admin");
+  document.title = "LearnTW Next · Admin";
+  tag.textContent = "管理";
+  tag.nextElementSibling!.textContent = ` Admin · Next ${APP_LABEL} · ${APP_BUILD}`;
+  const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
+  if (m && pvLook()) {
+    m.content = ADMIN_BAR;
+  }
 }
 markPreview();
