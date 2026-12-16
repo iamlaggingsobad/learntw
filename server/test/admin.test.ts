@@ -217,6 +217,31 @@ test("push records the build; the admin tells Next and previews from live errors
   assert.equal(o.previewErrorsWeek, 2);
 });
 
+test("feedback tab: lists messages, shows the screenshot, marks handled and deletes (logged)", async () => {
+  await env.DB.prepare("DELETE FROM feedback").run();
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const ins = env.DB.prepare("INSERT INTO feedback (qid, created, kind, message, version, channel, browser, details, image) VALUES (?, ?, ?, ?, 'v1.11.0', 'live', 'Safari 18 iOS', '', ?)");
+  await ins.bind("q1", Date.now(), "bug", "stamp missing", "data:image/png;base64," + png).run();
+  await ins.bind("q2", Date.now(), "idea", "dark map", null).run();
+  const list = (await adm("GET", "/api/feedback?open=1")).body;
+  assert.equal(list.open, 2);
+  assert.deepEqual(list.feedback.map((x: any) => x.message), ["dark map", "stamp missing"]);
+  assert.ok(!("image" in list.feedback[0]), "the list leaves screenshots out");
+  const id = list.feedback[1].id;
+  const img = await adm("GET", "/api/feedback/" + id + "/image");
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get("Content-Type"), "image/png");
+  assert.equal((await adm("GET", "/api/feedback/" + list.feedback[0].id + "/image")).status, 404);
+  assert.equal((await adm("POST", "/api/feedback/" + id + "/done", {})).status, 200);
+  assert.equal((await adm("GET", "/api/feedback?open=1")).body.feedback.length, 1);
+  assert.equal((await adm("GET", "/api/feedback")).body.total, 2);
+  assert.equal((await adm("POST", "/api/feedback/" + id + "/delete", {})).status, 200);
+  assert.equal((await adm("GET", "/api/feedback")).body.total, 1);
+  assert.equal((await adm("POST", "/api/feedback/" + id + "/done", {})).status, 404);
+  const log = (await adm("GET", "/api/log")).body.log.map((x: any) => x.action);
+  assert.ok(log.includes("feedback done") && log.includes("feedback delete"));
+});
+
 test("POST needs the header and same Origin, and ADMIN_ACTIONS on", async () => {
   const id = await idOf("alice");
   assert.equal((await adm("POST", `/api/users/${id}/signout`, {}, { header: false })).status, 403);

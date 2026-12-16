@@ -15,12 +15,14 @@
      GET    /sync/pull       get changes made elsewhere
      GET    /sync/reviews    get the review log from the other devices
      POST   /errors          an error report from the app (no sign-in needed; see errors.ts)
+     POST   /feedback        a message from Settings › Send feedback (no sign-in needed; see feedback.ts)
    Too many requests in a minute get 429 with Retry-After (see signedIn below).                                                  */
 
 import type { ErrorResult, OkResult } from "../../shared/api";
 import { deleteAccount, me, requireUser, signInWithGoogle, signOut } from "./auth";
 import { changeCode, linkGoogle, newCodeAccount, removeCode, signInWithCode } from "./code";
 import { reportErrors } from "./errors";
+import { sendFeedback } from "./feedback";
 import { Env, HttpError, clientIp, corsHeaders, json, rateLimit, withHeaders } from "./http";
 import { pullReviews } from "./reviews";
 import { pull, push } from "./sync";
@@ -73,6 +75,9 @@ async function route(req: Request, env: Env): Promise<Response> {
     case "POST /errors":
       await rateLimit(env.ERROR_LIMIT, `ip:${clientIp(req)}`);
       return reportErrors(req, env);
+    case "POST /feedback":
+      await rateLimit(env.FEEDBACK_LIMIT, `ip:${clientIp(req)}`);
+      return sendFeedback(req, env);
     default:
       throw new HttpError(404, "not found");
   }
@@ -96,7 +101,7 @@ async function countFail(req: Request, env: Env, status: number): Promise<void> 
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/errors\/*$/.test(new URL(req.url).pathname));
+    const cors = corsHeaders(req.headers.get("Origin"), env, /^\/(errors|feedback)\/*$/.test(new URL(req.url).pathname));
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       return withHeaders(await route(req, env), cors);

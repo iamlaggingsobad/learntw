@@ -10,6 +10,7 @@ import { USAGE_CAP } from "../src/sync.ts";
 import { REVIEW_ROOM } from "../src/reviews.ts";
 import { CODE_ABC, CODE_NEW_PER_DAY, CODE_NEW_PER_IP, checkChar, codeState, fmtCode, newCode, normCode } from "../src/code.ts";
 import { ERROR_BATCH, ERROR_NEW_PER_DAY, ERROR_ROWS, scrub } from "../src/errors.ts";
+import { FEEDBACK_NEW_PER_DAY, IMAGE_ROWS } from "../src/feedback.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -746,4 +747,74 @@ test("codes: the limits hold even for requests that passed the checks at the sam
   } finally {
     env.DB = real;
   }
+});
+
+/* ---- feedback (POST /feedback) ---- */
+
+const fbSend = (body: unknown, origin = ORIGIN, ip = "6.6.6.6") =>
+  worker.fetch(new Request("https://api.test/feedback", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify(body) }), env);
+const fbRows = () => env.DB.db.prepare("SELECT * FROM feedback ORDER BY id").all() as any[];
+const TINY_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+const fb = (extra: object = {}) => ({ q: "fb-" + Math.random().toString(36).slice(2, 12), k: "bug", m: "The stamp didn't show", v: "v1.11.0", l: "v1.11.0+abc1234", b: "Safari 18 iOS", d: "Screen 390x844", ...extra });
+
+test("feedback: stored with what the person typed and chose to send; nothing else about them", async () => {
+  env.DB.db.exec("DELETE FROM feedback");
+  const r = await fbSend(fb({ m: "Reach me at kleo@example.com", i: TINY_PNG, d: "token Bearer abc.def kleo@example.com" }));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGIN);
+  const [row] = fbRows();
+  assert.equal(row.message, "Reach me at kleo@example.com", "typed text is kept as written");
+  assert.ok(!row.details.includes("kleo@example.com"), "app details are scrubbed");
+  assert.equal(row.channel, "live");
+  assert.equal(row.build, "v1.11.0+abc1234");
+  assert.equal(row.image, TINY_PNG);
+  assert.deepEqual(Object.keys(row).sort(), ["browser", "build", "channel", "created", "details", "done", "id", "image", "kind", "message", "qid", "version"], "no user, device or IP column");
+  assert.ok(!JSON.stringify(row).includes("6.6.6.6"));
+});
+
+test("feedback: a retry of the same message is stored once", async () => {
+  env.DB.db.exec("DELETE FROM feedback");
+  const one = fb();
+  assert.equal((await fbSend(one)).status, 200);
+  assert.equal((await fbSend(one)).status, 200);
+  assert.equal(fbRows().length, 1);
+});
+
+test("feedback: refuses other sites, bad fields and images that aren't images", async () => {
+  env.DB.db.exec("DELETE FROM feedback");
+  assert.equal((await fbSend(fb(), "https://evil.example")).status, 403);
+  assert.equal((await fbSend(fb({ k: "rant" }))).status, 400);
+  assert.equal((await fbSend(fb({ m: "   " }))).status, 400);
+  assert.equal((await fbSend(fb({ m: "x".repeat(4001) }))).status, 400);
+  assert.equal((await fbSend(fb({ v: "1.11" }))).status, 400);
+  assert.equal((await fbSend(fb({ q: "bad id!" }))).status, 400);
+  assert.equal((await fbSend(fb({ i: "data:text/html;base64,PHNjcmlwdD4=" }))).status, 400);
+  assert.equal((await fbSend(fb({ i: "javascript:alert(1)" }))).status, 400);
+  assert.equal(fbRows().length, 0);
+  // a phone preview may send feedback (tagged wip)
+  const was = env.ALLOWED_ORIGINS;
+  const WIP = "https://wip-a-learntw.iamlaggingsobad.workers.dev";
+  const w = await fbSend(fb(), WIP);
+  assert.equal(w.status, 200);
+  assert.equal(w.headers.get("Access-Control-Allow-Origin"), WIP);
+  assert.equal(fbRows()[0].channel, "wip");
+  env.ALLOWED_ORIGINS = was;
+});
+
+test("feedback: at most FEEDBACK_NEW_PER_DAY a day; screenshots only on the newest IMAGE_ROWS", async () => {
+  env.DB.db.exec("DELETE FROM feedback");
+  const ins = env.DB.db.prepare("INSERT INTO feedback (qid, created, kind, message, version, channel, browser, details, image) VALUES (?, ?, 'idea', 'm', 'v1.0.0', 'live', '', '', ?)");
+  for (let i = 0; i < FEEDBACK_NEW_PER_DAY; i++) {
+    ins.run("old-" + i, Date.now(), TINY_PNG);
+  }
+  const r = await fbSend(fb());
+  assert.equal(r.status, 429, "the app keeps it and tries again later");
+  env.DB.db.exec(`UPDATE feedback SET created = created - ${2 * 86_400_000}`);
+  for (let i = 0; i < IMAGE_ROWS; i++) {
+    ins.run("older-" + i, 1, TINY_PNG);
+  }
+  assert.equal((await fbSend(fb({ i: TINY_PNG }))).status, 200);
+  const rows = fbRows();
+  assert.equal(rows.filter((x) => x.image).length, IMAGE_ROWS);
+  assert.ok(rows[rows.length - 1].image, "the newest keeps its screenshot");
 });

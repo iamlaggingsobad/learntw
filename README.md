@@ -152,6 +152,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   save-file.ts      export / import save files
   deck-install.ts   installing the books: the list from decks/index.json, the files from the site
   cloud.ts          accounts (Sign in with Google, or a sync code with its QR link) and syncing progress with the server
+  feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
   preview.ts        marks the preview link (next-…, pr-N-…): "LearnTW Next", its own icons, a gold strip with
@@ -185,7 +186,8 @@ server/           the account server: a Cloudflare Worker + D1 database. Setup g
 
 ── build, tests ──
 scripts/          build.mjs: builds the site into dist/ (`npm run build`)
-                  changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only)
+                  changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only); a Next
+                  build adds "Since v1.x.y" from the commits since the release (release-notes.mjs unreleased())
                   dom-ids.mjs: makes src/dom-ids.d.ts from index.html
                   deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
@@ -246,6 +248,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/review-log.test.mjs` | Every answer is logged with grade, timing and FSRS state; Undo, Mark correct, flashcards, backup and restore |
 | `tests/measure-words.test.mjs` | Measure word drill: the noun list matches the books, only lessons so far are used, no wrong choice that also fits |
 | `tests/settings-and-backup.test.mjs` | Settings redraws, tone colours and zhuyin, saving and restoring a backup file |
+| `tests/feedback.test.mjs` | Send feedback: message, kind, screenshot and the app details shown reach the server; empty refused; offline it waits and goes out once online |
 | `tests/settings-pages.test.mjs` | Settings as pages: every setting one or two taps away, back and Esc step back a page, the use-a-sync-code page checks the code as you type, centred and dark on PC |
 | `tests/guide.test.mjs` | Beginner's guide: the 4 first-ride tips show once, Skip tips turns them all off, the ticket and Change ride tips, the guide's chapters two taps from Settings, read ones marked, tips shown again |
 | `tests/sync.test.mjs` | Two devices and a second person syncing through the real server code, the review log included |
@@ -262,7 +265,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
 | `tests/preview-mark.test.mjs` | The preview link shows "LearnTW Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
 | `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
-| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports |
+| `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports, feedback |
 
 </details>
 

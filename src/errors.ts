@@ -102,8 +102,16 @@ function errMark(list: { h: string }[]): void {
   }
 }
 
+/* the last few errors this visit, scrubbed, for Settings › Send feedback (src/feedback.ts) to offer with a message;
+   kept even where reports are off, since the person sees them before sending */
+const errRecent: string[] = [];
+
 /* k: "error" or "rejection"; file/line/col: where it happened, when the browser says */
 function errAdd(k: ErrorItem["k"], msg: string, file: string, line: number, col: number, stack: unknown): void {
+  errRecent.push(new Date().toTimeString().slice(0, 8) + " " + errScrub(msg).slice(0, 160) + (file ? " (" + errScrub(file) + ":" + (line || 0) + ")" : ""));
+  if (errRecent.length > 8) {
+    errRecent.shift();
+  }
   if (!errOn()) {
     return;
   }

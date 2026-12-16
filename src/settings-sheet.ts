@@ -20,7 +20,7 @@ let setCloseT = 0;
 
 /* Settings is one sheet of pages: the first page (account, look, goal, sounds, then a row per group) and a page per group.
    openSettings("sync") opens straight at a group's page. */
-type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5";
+type SetPage = "main" | "plan" | "py" | "card" | "snd" | "sync" | "code" | "done" | "new" | "help" | "fb" | "guide" | "g1" | "g2" | "g3" | "g4" | "g5";
 let setPg: SetPage = "main";
 
 function setPage(pg: SetPage) {
@@ -45,6 +45,9 @@ function setPage(pg: SetPage) {
   }
   if (pg === "sync" && typeof paintAcct === "function") {
     paintAcct();
+  }
+  if (pg === "fb" && typeof paintFeedback === "function") {
+    void paintFeedback();
   }
   const b = $("set").querySelector(".sh-b");
   if (b) {

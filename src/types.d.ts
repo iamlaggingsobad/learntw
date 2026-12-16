@@ -25,6 +25,8 @@ type OkResult = import("../shared/api").OkResult;
 type ErrorResult = import("../shared/api").ErrorResult;
 type ErrorItem = import("../shared/api").ErrorItem;
 type ErrorReport = import("../shared/api").ErrorReport;
+type FeedbackReport = import("../shared/api").FeedbackReport;
+type FeedbackKind = import("../shared/api").FeedbackKind;
 
 /** vendor/qrcode.min.js (qrcode-generator), loaded the first time a sync code is shown */
 declare function qrcode(type: number, level: "L" | "M" | "Q" | "H"): { addData(s: string): void; make(): void; createSvgTag(o: { cellSize?: number; margin?: number; scalable?: boolean }): string };
@@ -206,6 +208,8 @@ interface Change {
   s: [string, string[]][];
 }
 declare const CHANGES: Change[];
+/** Next builds only: the work since the last release, from the commit messages (scripts/build.mjs) */
+declare const UNRELEASED: { since: string; s: [string, string[]][] } | null;
 
 /* ---------- libraries in vendor/ (loaded on demand) and Google sign-in ---------- */
 interface ZipFile {

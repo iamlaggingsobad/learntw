@@ -67,6 +67,7 @@
       <button class="snr" type="button" data-go="guide"><span class="zi" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="sync"><span class="zi" aria-hidden="true">同</span><span class="snr-t"><b>Sync and backup</b><small id="sum-sync">Account, backup file</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="new"><span class="zi" aria-hidden="true">新</span><span class="snr-t"><b>What’s new</b><small id="sum-new"></small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="snr" type="button" data-go="fb" id="setfb"><span class="zi" aria-hidden="true">意</span><span class="snr-t"><b>Send feedback</b><small>Problems, ideas, questions</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="snr" type="button" data-go="help"><span class="zi" aria-hidden="true">助</span><span class="snr-t"><b>Help and about</b><small>Version, updates</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
     </div>
     <div class="spg hid" id="sp-plan" data-t="Study plan">
@@ -180,6 +181,20 @@
     <ul class="sg gd-s"><li><b>Sign in with Google,</b> or</li><li><b>Make a sync code:</b> one code links all your devices, no email needed.</li><li><b>Save a backup file</b> now and then.</li></ul>
     <button class="ob gd-sy" type="button" id="gdsync">Open Sync and backup</button>
     <button class="btn gd-nx" type="button" data-gnext="guide">Back to the guide</button>
+    </div>
+<div class="spg hid" id="sp-fb" data-t="Send feedback">
+    <form class="sg sgp fb" id="fbf" novalidate>
+      <p class="fh"><small>A problem, an idea or a question? It goes straight to the person who makes LearnTW. To get an answer, add your email.</small></p>
+      <div class="seg seg-s" role="radiogroup" aria-label="Kind of feedback"><label><input type="radio" name="fbk" value="bug" checked><small>Problem</small></label><label><input type="radio" name="fbk" value="idea"><small>Idea</small></label><label><input type="radio" name="fbk" value="other"><small>Other</small></label></div>
+      <textarea id="fbm" class="fb-m" rows="6" maxlength="4000" placeholder="What happened, or what would help?" aria-label="Your message"></textarea>
+      <div class="brow"><button class="ob" id="fbadd" type="button" data-i="plus">Add a screenshot</button></div>
+      <input type="file" id="fbfile" accept="image/*" class="hid">
+      <div class="fb-shot hid" id="fbshot"><img id="fbimg" alt="Your screenshot"><button class="ib" id="fbrm" type="button" data-i="x" aria-label="Remove screenshot"></button></div>
+      <label class="sw"><span>Include app details<small>Version, device and recent errors. No progress or account.</small></span><input type="checkbox" id="fbd" checked></label>
+      <details class="fb-dt"><summary>See what’s sent</summary><pre id="fbdp"></pre></details>
+      <button class="btn" id="fbgo" type="submit">Send</button>
+      <p class="fb-st" id="fbst" aria-live="polite"></p>
+    </form>
     </div>
 <div class="spg hid" id="sp-help" data-t="Help and about">
     <nav class="sg sg-nav" aria-label="Help"><button class="snr" type="button" data-go="guide"><span class="zi" aria-hidden="true">導</span><span class="snr-t"><b>Beginner’s guide</b><small id="sum-guide2">Five short reads, about a minute each</small></span><svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>
@@ -479,6 +494,7 @@
 <script src="js/save-file.js"></script>
 <script src="js/deck-install.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/feedback.js"></script>
 <script src="js/changelog.js"></script>
 <script src="js/whats-new.js"></script>
 <script src="js/ios-tip.js"></script>

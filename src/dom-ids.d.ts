@@ -124,6 +124,7 @@ interface DomIds {
   "sum-guide": HTMLElementTagNameMap["small"];
   "sum-sync": HTMLElementTagNameMap["small"];
   "sum-new": HTMLElementTagNameMap["small"];
+  "setfb": HTMLElementTagNameMap["button"];
   "sp-plan": HTMLElementTagNameMap["div"];
   "scseg": HTMLElementTagNameMap["div"];
   "ln": HTMLElementTagNameMap["input"];
@@ -204,6 +205,18 @@ interface DomIds {
   "sp-g4": HTMLElementTagNameMap["div"];
   "sp-g5": HTMLElementTagNameMap["div"];
   "gdsync": HTMLElementTagNameMap["button"];
+  "sp-fb": HTMLElementTagNameMap["div"];
+  "fbf": HTMLElementTagNameMap["form"];
+  "fbm": HTMLElementTagNameMap["textarea"];
+  "fbadd": HTMLElementTagNameMap["button"];
+  "fbfile": HTMLElementTagNameMap["input"];
+  "fbshot": HTMLElementTagNameMap["div"];
+  "fbimg": HTMLElementTagNameMap["img"];
+  "fbrm": HTMLElementTagNameMap["button"];
+  "fbd": HTMLElementTagNameMap["input"];
+  "fbdp": HTMLElementTagNameMap["pre"];
+  "fbgo": HTMLElementTagNameMap["button"];
+  "fbst": HTMLElementTagNameMap["p"];
   "sp-help": HTMLElementTagNameMap["div"];
   "sum-guide2": HTMLElementTagNameMap["small"];
   "setv": HTMLElementTagNameMap["p"];

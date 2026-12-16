@@ -112,6 +112,9 @@ input[type=search]{font:inherit;font-size:16px;height:44px;padding:0 14px;border
 pre{white-space:pre-wrap;font-size:12px;margin:4px 0 0;color:var(--mut)}details summary{cursor:pointer}
 .code{font:700 22px ui-monospace,monospace;letter-spacing:1px;padding:14px 18px;background:var(--card);border:2px solid var(--adm);border-radius:12px;display:inline-block;user-select:all}
 ol{padding-left:20px}li{margin:4px 0}
+.fb{margin:0 0 12px}.fb p{margin:0 0 8px}.fb.done{opacity:.6}
+.fb-m{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.fb-i{display:block;max-width:100%;max-height:360px;border-radius:8px;border:1px solid var(--rule);margin:0 0 8px}
 `;
 
 export const JS = `"use strict";
@@ -146,7 +149,7 @@ async function api(path, body) {
 const main = (...kids) => $("main").replaceChildren(...kids);
 const fail = (e) => main(h("p", { cls: "bad" }, String(e.message || e)));
 
-const TABS = { overview: "Overview", users: "Users", recover: "Recover code", usage: "Usage", health: "Health", junk: "Junk", log: "Audit log" };
+const TABS = { overview: "Overview", users: "Users", recover: "Recover code", usage: "Usage", health: "Health", feedback: "Feedback", junk: "Junk", log: "Audit log" };
 /* sidebar icons (24-unit, stroked), as on the AD boards */
 const ICONS = {
   overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -154,6 +157,7 @@ const ICONS = {
   recover: "M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h3v2h2.1",
   usage: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   health: "M3 12h4l3-8 4 16 3-8h4",
+  feedback: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5",
   junk: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4h8v2",
   log: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
 };
@@ -312,6 +316,30 @@ const VIEWS = {
   async log() {
     const r = await api("/api/log");
     main(table(["When", "Who", "Action", "Account", "Detail"], r.log.map((x) => h("tr", {}, h("td", {}, date(x.at)), h("td", {}, x.admin), h("td", {}, x.action), h("td", { cls: "mut" }, x.user_id || ""), h("td", {}, x.detail || "")))));
+  },
+  /* messages from Settings › Send feedback: what they typed, the screenshot, and the app details they chose to send */
+  async feedback() {
+    const all = new URLSearchParams(location.hash.split("?")[1] || "").get("all") === "1";
+    const r = await api("/api/feedback" + (all ? "" : "?open=1"));
+    const KIND = { bug: "Bug", idea: "Idea", other: "Other" };
+    const fbAct = async (x, what) => {
+      if (what === "delete" && !confirm("Delete this feedback for good?")) return;
+      try { await api("/api/feedback/" + x.id + "/" + what, {}); show(); } catch (e) { toast(e.message); }
+    };
+    main(
+      h("p", {}, h("a", { cls: "act", href: all ? "#feedback" : "#feedback?all=1" }, all ? "Show open only" : "Show all (" + r.total + ")"), " ",
+        h("span", { cls: "mut" }, r.open + " open")),
+      r.feedback.length ? r.feedback.map((x) => h("div", { cls: "card fb" + (x.done ? " done" : "") },
+        h("p", { cls: "fb-h" }, h("span", { cls: "tag" + (x.kind === "bug" ? " bad" : "") }, KIND[x.kind] || x.kind), " ", h("b", {}, date(x.created)), " ",
+          h("span", { cls: "mut" }, (x.build || x.version) + (x.channel !== "live" ? " · " + x.channel : "") + " · " + x.browser)),
+        h("p", { cls: "fb-m" }, x.message),
+        x.has_image ? h("a", { href: "/api/feedback/" + x.id + "/image", target: "_blank", rel: "noopener" }, h("img", { cls: "fb-i", src: "/api/feedback/" + x.id + "/image", alt: "Screenshot", loading: "lazy" })) : null,
+        x.details ? h("details", {}, h("summary", {}, "App details"), h("pre", {}, x.details)) : null,
+        h("p", {}, x.done ? h("button", { cls: "act", disabled: !ME.actions, onclick: () => fbAct(x, "reopen") }, "Reopen")
+          : h("button", { cls: "act main", disabled: !ME.actions, onclick: () => fbAct(x, "done") }, "Mark handled"),
+          h("button", { cls: "act bad", disabled: !ME.actions, onclick: () => fbAct(x, "delete") }, "Delete"))))
+        : h("p", { cls: "mut" }, all ? "No feedback yet." : "Nothing open."),
+    );
   },
 };
 

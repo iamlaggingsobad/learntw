@@ -95,7 +95,8 @@ https://next-learntw-api.iamlaggingsobad.workers.dev (`preview_urls`, alias `nex
 other route, 300 a minute per IP address, checked before the session so made-up tokens can't hammer the database
 (`IP_LIMIT`); and 120 a minute per user (`API_LIMIT`). Over the limit the API answers 429 with `Retry-After: 60`,
 and the app shows "Couldn't sync: too many requests". `/health` is never limited. Error reports (`POST /errors`,
-no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`).
+no sign-in) have their own limit: 10 a minute per IP address (`ERROR_LIMIT`); feedback (`POST /feedback`) 5 a minute
+per IP address (`FEEDBACK_LIMIT`).
 
 ### Error reports
 
@@ -108,6 +109,15 @@ URL queries are removed on the device and again on the server. The same error ad
 newest 500 rows are kept, none older than 90 days, and at most 100 new ones a day (so junk can't push real errors
 out); no user, device or IP address is stored. Only the app's own site
 may send them (`ALLOWED_ORIGINS`). Read them with `npm run errors` (needs `npx wrangler login`).
+
+### Feedback
+
+Settings › Send feedback (`src/feedback.ts`) posts to `POST /feedback` (`src/feedback.ts`), no sign-in: kind (bug,
+idea, other), the message as typed, an optional screenshot (JPEG data URL the app made small, at most ~700 kB), app
+version, build, browser and the app details the person left on (scrubbed). Same origins as error reports (phone
+previews too, tagged `wip`). At most 50 new messages a day in all (429 after that; the app keeps it and retries), the
+newest 1000 rows kept, screenshots only on the newest 100; the app's id per message makes retries a no-op. Table
+`feedback` (migration 0009); read in the admin panel's Feedback tab (mark handled, delete; logged).
 
 ### Storage limit
 

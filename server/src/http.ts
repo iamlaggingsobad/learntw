@@ -9,6 +9,7 @@ export interface Env {
   API_LIMIT?: RateLimit;
   IP_LIMIT?: RateLimit;
   ERROR_LIMIT?: RateLimit;
+  FEEDBACK_LIMIT?: RateLimit;
 }
 
 /** An error with an HTTP status. Anything else that is thrown becomes a 500 with no details leaked. */
@@ -62,7 +63,8 @@ export function originChannel(origin: string | null): Channel | null {
   return "live";
 }
 
-/** CORS: only the sites listed in ALLOWED_ORIGINS may call the API from a browser; phone previews only POST /errors. */
+/** CORS: only the sites listed in ALLOWED_ORIGINS may call the API from a browser; phone previews only POST /errors
+    and /feedback (errorsRoute). */
 export function corsHeaders(origin: string | null, env: Env, errorsRoute = false): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
   const h: Record<string, string> = { Vary: "Origin" };

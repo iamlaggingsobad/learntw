@@ -216,3 +216,25 @@ export interface ErrorReport {
   l?: string;
   e: ErrorItem[];
 }
+
+/* ---- feedback: POST /feedback (src/feedback.ts, server/src/feedback.ts) ---- */
+
+export type FeedbackKind = "bug" | "idea" | "other";
+
+export interface FeedbackReport {
+  /** the app's random id for this message: a retry of the same message is stored once */
+  q: string;
+  k: FeedbackKind;
+  /** what the person typed */
+  m: string;
+  /** app version, "v1.2.3" */
+  v: string;
+  /** the build as the app shows it, e.g. v1.12.0-next.7+abc1234 */
+  l?: string;
+  /** browser, "Chrome 131 Android" */
+  b: string;
+  /** app details the person chose to send (build, screen, recent errors); "" when they didn't */
+  d: string;
+  /** a screenshot as a data:image/jpeg;base64 URL, made small by the app; left out when none */
+  i?: string;
+}

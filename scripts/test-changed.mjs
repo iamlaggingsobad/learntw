@@ -23,6 +23,7 @@ export const SRC = {
   "dialog": ["shell", "data-safety"],
   "draw": ["draw"],
   "errors": ["errors"],
+  "feedback": ["feedback"],
   "fsrs": ["study", "review-log"],
   "grading": ["grading", "practice"],
   "guide": ["guide"],
@@ -63,7 +64,7 @@ const OTHER = [
   [/^decks\//, ["deck-list", "grading", "measure-words"]],
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release"]],
-  [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors"]],
+  [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors", "feedback"]],
   [/^server\//, []],
 ];
 

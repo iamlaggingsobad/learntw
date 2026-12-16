@@ -9,9 +9,11 @@
            GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
            GET  /api/users/:id/recovery   what only the owner would know, to check a lost-code request (logged)
            GET  /api/sandbox-link        a link that opens the app's sandbox on Next for this device (sandbox.ts)
+           GET  /api/feedback?open=1     messages from Settings › Send feedback; /api/feedback/:id/image its screenshot
            POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, signout
            POST /api/junk/remove          { ids }
            POST /api/flags                { syncPaused }
+           POST /api/feedback/:id/:action done, reopen, delete
    Actions (POST) only work when ADMIN_ACTIONS = "on" (wrangler.admin.toml), so the panel can go live read-only first.
    Cron (daily): wipes accounts deleted DELETE_GRACE_DAYS ago (api.ts). */
 
@@ -86,6 +88,9 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (path === "/api/junk") return api.junk(env);
     if (path === "/api/log") return api.auditLog(env);
     if (path === "/api/sandbox-link") return sandboxLink(env);
+    if (path === "/api/feedback") return api.feedback(url, env);
+    const fi = /^\/api\/feedback\/(\d+)\/image$/.exec(path);
+    if (fi) return api.feedbackImage(env, fi[1]);
     const m = /^\/api\/users\/([^/]+)\/(email|export|recovery)$/.exec(path);
     if (m) return m[2] === "email" ? api.showEmail(env, admin, m[1]) : m[2] === "export" ? api.exportUser(env, admin, m[1]) : api.recovery(env, admin, m[1]);
     throw new HttpError(404, "not found");
@@ -98,6 +103,8 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (env.ADMIN_ACTIONS !== "on") throw new HttpError(403, "actions are switched off (ADMIN_ACTIONS)");
     if (path === "/api/junk/remove") return api.removeJunk(req, env, admin);
     if (path === "/api/flags") return api.setFlags(req, env, admin);
+    const fb = /^\/api\/feedback\/(\d+)\/([a-z]+)$/.exec(path);
+    if (fb) return api.feedbackAction(req, env, admin, fb[1], fb[2]);
     const m = /^\/api\/users\/([^/]+)\/([a-z-]+)$/.exec(path);
     if (m) return api.action(req, env, admin, m[1], m[2]);
   }

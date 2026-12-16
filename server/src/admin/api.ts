@@ -337,3 +337,40 @@ export async function daily(env: Env, now = Date.now()): Promise<number> {
   await env.DB.prepare("DELETE FROM api_fails WHERE day < ?").bind(dayStr(now - 30 * DAY_MS)).run();
   return ids.length;
 }
+
+/** GET /api/feedback?open=1: the newest 100 messages from Settings › Send feedback (server/src/feedback.ts), without
+    their screenshots (one each, from /api/feedback/:id/image). open=1: only those not marked handled. */
+export async function feedback(url: URL, env: Env): Promise<Response> {
+  const open = url.searchParams.get("open") === "1";
+  const r = await env.DB.prepare(
+    `SELECT id, created, kind, message, version, build, channel, browser, details, image IS NOT NULL AS has_image, done
+       FROM feedback ${open ? "WHERE done = 0" : ""} ORDER BY id DESC LIMIT 100`,
+  ).all();
+  const n = await env.DB.prepare("SELECT count(*) AS total, coalesce(sum(done = 0), 0) AS open FROM feedback").first<{ total: number; open: number }>();
+  return json({ feedback: r.results ?? [], total: n?.total ?? 0, open: n?.open ?? 0 });
+}
+
+/** GET /api/feedback/:id/image: the screenshot as an image (checked to be JPEG, PNG or WebP when it was sent) */
+export async function feedbackImage(env: Env, id: string): Promise<Response> {
+  const row = await env.DB.prepare("SELECT image FROM feedback WHERE id = ?").bind(Number(id)).first<{ image: string | null }>();
+  const m = row?.image ? /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(row.image) : null;
+  if (!m) throw new HttpError(404, "no screenshot");
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  return new Response(bytes, { headers: { "Content-Type": m[1], "Content-Disposition": `inline; filename="feedback-${Number(id)}"` } });
+}
+
+/** POST /api/feedback/:id/done { done }: mark a message handled, or not; DELETE: POST /api/feedback/:id/delete */
+export async function feedbackAction(req: Request, env: Env, admin: string, id: string, what: string): Promise<Response> {
+  const n = Number(id);
+  if (!Number.isInteger(n) || n < 1) throw new HttpError(400, "invalid id");
+  const row = await env.DB.prepare("SELECT id FROM feedback WHERE id = ?").bind(n).first();
+  if (!row) throw new HttpError(404, "no such feedback");
+  if (what === "done" || what === "reopen") {
+    await env.DB.batch([log(env, admin, "feedback " + what, null, "#" + n), env.DB.prepare("UPDATE feedback SET done = ? WHERE id = ?").bind(what === "done" ? 1 : 0, n)]);
+  } else if (what === "delete") {
+    await env.DB.batch([log(env, admin, "feedback delete", null, "#" + n), env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(n)]);
+  } else {
+    throw new HttpError(404, "not found");
+  }
+  return json({ ok: true });
+}
