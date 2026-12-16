@@ -329,7 +329,7 @@ async function clPull() {
     byKey[deckKey(d)] = d;
   }
   do {
-    const r: PullResult = await api<PullResult>("GET", "/sync/pull?device=" + encodeURIComponent(devId()) + "&since=" + since + (after ? "&after=" + encodeURIComponent(after) : ""));
+    const r: PullResult = await api<PullResult>("GET", "/sync/pull?device=" + encodeURIComponent(devId()) + "&since=" + since + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
     if (!after) {
       now = r.now;
       /* the account box warns when this device's clock is far off (the server fixes the times either way) */
@@ -525,7 +525,7 @@ async function clPullRevs() {
   do {
     let r: ReviewsResult;
     try {
-      r = await api<ReviewsResult>("GET", "/sync/reviews?device=" + encodeURIComponent(devId()) + "&since=" + since + (after ? "&after=" + encodeURIComponent(after) : ""));
+      r = await api<ReviewsResult>("GET", "/sync/reviews?device=" + encodeURIComponent(devId()) + "&since=" + since + "&app=" + encodeURIComponent(APP_V) + (after ? "&after=" + encodeURIComponent(after) : ""));
     }
     catch (e: any) {
       /* an older server: nothing to pull yet */

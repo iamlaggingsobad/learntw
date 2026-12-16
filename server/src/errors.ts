@@ -8,6 +8,7 @@
      v1.12.0-next.7+abc1234), so the Next site's and phone previews' errors stay apart from the live app's;
    - the same error (version, or a preview's build; kind, message, source) adds to one row's count, and only the
      newest ERROR_ROWS rows are kept, so the table can't grow without end. No user, device or IP address is stored.
+   - the Next site's and phone previews' rows have their own caps (PREVIEW_ROWS, PREVIEW_NEW_PER_DAY);
    - at most ERROR_NEW_PER_DAY new rows a day (errors already seen still count up), so a script sending junk from many
      addresses can't push the real errors out: with 500 rows, a flood leaves at least four days of them.
 
@@ -19,6 +20,12 @@ import { Env, HttpError, int, json, list, obj, originChannel, readJson, str, wip
 export const ERROR_BATCH = 5;
 export const ERROR_ROWS = 500;
 export const ERROR_NEW_PER_DAY = 100;
+/* the Next site's and phone previews' errors have their own, smaller room, so testing never pushes the live app's
+   errors out */
+export const PREVIEW_ROWS = 200;
+export const PREVIEW_NEW_PER_DAY = 50;
+/* SQL: the row is the live app's (rows from before channels were kept count as live) */
+const LIVE = "(COALESCE(channel, 'live') = 'live')";
 /* a full report is about 10,000 characters; hanzi take 3 bytes each, and the limit counts bytes */
 const MAX_BYTES = 40_000;
 const KEEP_MS = 90 * 86_400_000;
@@ -84,17 +91,18 @@ export async function reportErrors(req: Request, env: Env): Promise<Response> {
     `INSERT INTO errors (sig, version, kind, message, source, stack, browser, count, first_seen, last_seen, channel, build)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?11, ?12
         WHERE EXISTS (SELECT 1 FROM errors WHERE sig = ?1)
-           OR (SELECT count(*) FROM errors WHERE first_seen > ?9 - 86400000) < ?10
+           OR (SELECT count(*) FROM errors WHERE first_seen > ?9 - 86400000 AND ${LIVE} = (?11 = 'live')) < ?10
      ON CONFLICT (sig) DO UPDATE
        SET count = min(errors.count + excluded.count, 1000000000), last_seen = excluded.last_seen, browser = excluded.browser,
            build = COALESCE(excluded.build, errors.build)`,
   );
   await env.DB.batch([
-    ...rows.map((r) => insert.bind(r.sig, version, r.kind, r.message, r.source, r.stack, browser, r.count, now, ERROR_NEW_PER_DAY, channel, build)),
+    ...rows.map((r) => insert.bind(r.sig, version, r.kind, r.message, r.source, r.stack, browser, r.count, now, channel === "live" ? ERROR_NEW_PER_DAY : PREVIEW_NEW_PER_DAY, channel, build)),
     env.DB.prepare(
       `DELETE FROM errors WHERE last_seen < ?1
-          OR sig NOT IN (SELECT sig FROM errors ORDER BY last_seen DESC LIMIT ?2)`,
-    ).bind(now - KEEP_MS, ERROR_ROWS),
+          OR (${LIVE} AND sig NOT IN (SELECT sig FROM errors WHERE ${LIVE} ORDER BY last_seen DESC LIMIT ?2))
+          OR (NOT ${LIVE} AND sig NOT IN (SELECT sig FROM errors WHERE NOT ${LIVE} ORDER BY last_seen DESC LIMIT ?3))`,
+    ).bind(now - KEEP_MS, ERROR_ROWS, PREVIEW_ROWS),
   ]);
   return json({ ok: true } satisfies OkResult);
 }

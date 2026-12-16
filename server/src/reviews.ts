@@ -13,6 +13,7 @@
 
 import type { ReviewsResult, SyncReview } from "../../shared/api";
 import { Env, HttpError, device, int, json, obj, str } from "./http";
+import { checkApp } from "./app-version";
 
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
 export const MODE_RE = /^(c|(s:)?[hpe]{1,3})$/;
@@ -93,6 +94,7 @@ interface ReviewRow {
     Reviews stored or edited after `since`, from the other devices (a device has its own), or every review when since
     is 0 (a fresh start, e.g. after signing in again on a device whose storage was cleared). Paged like the cards. */
 export async function pullReviews(url: URL, env: Env, userId: string): Promise<Response> {
+  checkApp(url.searchParams.get("app"), env);
   const now = Date.now();
   const dev = device(url.searchParams.get("device"));
   const since = int(Number(url.searchParams.get("since") ?? "0"), "since");

@@ -71,17 +71,23 @@ what is decided by the server, from the signed-in session.
 
 ### Deploying from CI
 
-Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes the tests applies new
-migrations and deploys the Worker (`.github/workflows/test.yml`, job "Deploy API"). Without the secret that job is
-skipped with a note, and `npm run deploy` by hand still works (run `npm run db:migrate` before it, as CI does).
+Once the repo has a `CLOUDFLARE_API_TOKEN` secret, every push to `main` that passes the tests applies new (add-only)
+migrations and uploads the API as the Next API (`.github/workflows/test.yml`); a release deploys it live after the
+owner's Approve (`.github/workflows/release.yml`). Without the secret those jobs are skipped with a note, and `npm run deploy` by hand still works (run `npm run db:migrate` before it, as CI does).
 
 To make the token: Cloudflare dashboard › My Profile › API Tokens › Create Token › template **Edit Cloudflare
 Workers**, then add the permission **Account › D1 › Edit**. Limit it to your account. Copy it into GitHub: repo
 Settings › Secrets and variables › Actions › New repository secret, name `CLOUDFLARE_API_TOKEN`. If the token can
 see more than one account, also add `CLOUDFLARE_ACCOUNT_ID` (shown on the Workers overview page).
 
-The same token publishes the site (jobs "Preview site" and "Make site live"): the site is a Worker with only
-static assets, which **Edit Cloudflare Workers** covers.
+The same token publishes the site (CI's "Preview site", then `release.yml` after the Approve): the site is a Worker
+with only static assets, which **Edit Cloudflare Workers** covers. Optional narrower tokens: `CLOUDFLARE_SITE_TOKEN`
+(Workers Scripts Edit only) for the preview and its cleanup, `CLOUDFLARE_D1_TOKEN` (D1 Edit only) for the backup and
+the error digest; each falls back to `CLOUDFLARE_API_TOKEN`.
+
+Each push to main also uploads this API as a version that is never live, on
+https://next-learntw-api.iamlaggingsobad.workers.dev (`preview_urls`, alias `next`): the Next site talks to it.
+`MIN_APP` (`[vars]`) turns away apps older than it with 426 (`src/app-version.ts`); empty by default.
 
 ### Rate limits
 

@@ -15,6 +15,7 @@
    its own copy (fixTime in src/cloud.ts), so device and server agree. */
 
 import type { CardRec, PulledDay, PullResult, PushBody, PushResult, SyncCard, SyncDay, SyncNote, SyncStamp } from "../../shared/api";
+import { checkApp } from "./app-version";
 import { buildOf } from "./errors";
 import { Env, HttpError, device, int, json, list, obj, originChannel, readJson, str } from "./http";
 import { MODE_RE, REVIEW_ROOM, reviewStatements } from "./reviews";
@@ -48,6 +49,7 @@ export function fixTime(t: number, skew: number, now: number): number {
     many reviews were stored (an app that sees no number knows the server doesn't keep the review log yet). */
 export async function push(req: Request, env: Env, userId: string): Promise<Response> {
   const b = await readJson<PushBody>(req, 2_000_000);
+  checkApp(b.app, env);
   const dev = device(b.device);
   const cards = list(b.cards, "cards"),
     notes = list(b.notes, "notes"),
@@ -185,6 +187,7 @@ interface CardRow {
 /** GET /sync/pull?device=…&since=…[&after=…]
     Everything changed after `since`. Cards come in pages: when `next` is set, call again with after=next. */
 export async function pull(url: URL, env: Env, userId: string): Promise<Response> {
+  checkApp(url.searchParams.get("app"), env);
   const now = Date.now(); // taken first, so a change that lands while we read is picked up next time
   const dev = device(url.searchParams.get("device"));
   const since = int(Number(url.searchParams.get("since") ?? "0"), "since");
