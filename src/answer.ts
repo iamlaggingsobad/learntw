@@ -257,7 +257,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   $("ov").classList.toggle("hid", r === "ok");
   $("hint").classList.add("hid");
   if (c.a && $("ap").checked && !playedShow) {
-    play();
+    void play();
   }
   if (r !== "ok") {
     const o = { i: cur!.i, c: cur!.c };
@@ -324,7 +324,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
         }
       }, 1400);
     }
-    guideRight();
+    void guideRight();
   }
 }
 
@@ -341,7 +341,7 @@ function nextNote() {
     return n;
   }
   const me = cur;
-  L.p.then(() => {
+  void L.p.then(() => {
     const R = getRec(prog!, L.m, me!.i);
     if (cur === me && checked && R && R.d) {
       n.textContent = "Next review " + dueIn(R.d);
@@ -500,7 +500,7 @@ $("new").onclick = () => {
   zipRef = null;
   media = {};
   lastFile = null;
-  ghListDecks();
+  void ghListDecks();
   paintFreeLine();
   show_("imp");
 };

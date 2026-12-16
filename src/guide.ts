@@ -203,7 +203,7 @@ function guideTicket() {
     const rev = /to review/.test($("tks").textContent || "");
     const body = rev ? tipText(["b", "To review"], ": words you've met that are due today. Reviews always come first, then new words from the next station.")
       : tipText(["b", "New"], ": words you haven't seen yet, from the next station. Words you've met come back as reviews on later days.");
-    tipShow({ k: "ticket", at: t, kick: "What's on the ticket", title: ($("tks").textContent || "").split(" · ")[0], body });
+    void tipShow({ k: "ticket", at: t, kick: "What's on the ticket", title: ($("tks").textContent || "").split(" · ")[0], body });
   }, 700);
 }
 
@@ -222,7 +222,7 @@ function guideModes() {
       s.append(tipText(["b", b], t));
       body.append(s);
     });
-    tipShow({ k: "modes", at: $("seg"), kick: "Change ride", title: "What do you type?", body });
+    void tipShow({ k: "modes", at: $("seg"), kick: "Change ride", title: "What do you type?", body });
   }, 380);
 }
 

@@ -160,7 +160,7 @@ async function updateApp() {
   location.reload();
 }
 
-boot();
+void boot();
 /* the What's new note, once after an update; then, on an iPhone's browser, the Home Screen tip (once) */
 whatsNew(APPV, swHad).catch(() => {
 }).then(() => iosTip()).catch(() => {
@@ -168,7 +168,7 @@ whatsNew(APPV, swHad).catch(() => {
 /* word types and people's names for books installed before v1.4.0 */
 deckMetaAll().catch(() => {
 });
-(async () => {
+void (async () => {
   try {
     await dbPut("prog", { id: "_selftest", c: {}, m: {} });
     await dbDel("prog", "_selftest");
@@ -196,11 +196,11 @@ deckMetaAll().catch(() => {
 });
 
 /* a sync code link (#code=…) */
-clFromLink();
+void clFromLink();
 
 /* account sync: on start, when coming back to the app (at most once a minute), when leaving it with changes, when back online */
 if (clSignedIn()) {
-  cloudSync(true);
+  void cloudSync(true);
 }
 document.addEventListener("visibilitychange", () => {
   if (!clSignedIn()) {
@@ -208,14 +208,14 @@ document.addEventListener("visibilitychange", () => {
   }
   if (document.visibilityState === "hidden") {
     if (clDirty()) {
-      cloudSync(true);
+      void cloudSync(true);
     }
   } else if (Date.now() - (+LS.get("clLast", "0")) > 6e4) {
-    cloudSync(true);
+    void cloudSync(true);
   }
 });
 addEventListener("online", () => {
   if (clSignedIn()) {
-    cloudSync(true);
+    void cloudSync(true);
   }
 });

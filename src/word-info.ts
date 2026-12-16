@@ -65,7 +65,7 @@ function posExplain(ps: string): void {
   clearTimeout(autoT);
   const one = L.length === 1;
   const line = (x: string) => (one ? "" : x + ": ") + POS[x][1] + (POS[x][2] ? "\nLike " + POS[x][2] + "." : "");
-  uiDialog({ title: ps + " · " + L.map(x => POS[x][0]).join(" or "), body: L.map(line).join("\n\n"), note: true, zi: "詞" });
+  void uiDialog({ title: ps + " · " + L.map(x => POS[x][0]).join(" or "), body: L.map(line).join("\n\n"), note: true, zi: "詞" });
 }
 document.addEventListener("click", e => {
   const t = e.target && (e.target as Element).closest && (e.target as Element).closest<HTMLElement>(".pos[data-ps]");

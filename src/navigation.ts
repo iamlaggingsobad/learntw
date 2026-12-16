@@ -77,11 +77,13 @@ async function appBack() {
       return true;
     case "trip":
     case "crash":
-      home();
+      void home();
       return true;
     case "ob":
       /* a step of the first run goes back one step; its first step leaves the app */
       return obBack();
+    case undefined:
+      break;
   }
   return false;
 }
@@ -112,9 +114,9 @@ const backFromSession = () => {
   chain = [];
   if (fromHome) {
     fromHome = false;
-    home();
+    void home();
   } else {
-    openDeck(deck!.id);
+    void openDeck(deck!.id);
   }
 };
 $("again").onclick = backFromSession;
@@ -124,7 +126,7 @@ $("quit").onclick = () => {
   /* the drawing pad stays in the hidden quiz screen otherwise, its quiz still listening until the next card */
   drawStop();
   backFromSession();
-  cloudSync(true);
+  void cloudSync(true);
 };
 
 /* "More help" before you answer: the rest of the card, with what you are asked for still half blanked out

@@ -68,7 +68,7 @@ const SFX = (() => {
   const unlock = () => {
     const c = init();
     if (c && c.state === "suspended") {
-      c.resume();
+      void c.resume();
     }
   };
   addEventListener("pointerdown", unlock, { passive: true });
@@ -177,7 +177,7 @@ const SFX = (() => {
       return;
     }
     if (c.state === "suspended") {
-      c.resume();
+      void c.resume();
     }
     out = c.createGain();
     out.gain.value = level() * (MIX[name] || 1);

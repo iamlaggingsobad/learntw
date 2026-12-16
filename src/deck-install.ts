@@ -521,7 +521,7 @@ async function ghInstall(names: string[], opt: { on?: (t: string, f: number | nu
     }
     /* a new book may already have progress in your account: the next sync fetches it */
     if (typeof clSignedIn === "function" && clSignedIn()) {
-      cloudSync(true);
+      void cloudSync(true);
     }
     ghInst = false;
     autoYes = false;

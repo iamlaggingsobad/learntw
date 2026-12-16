@@ -155,12 +155,11 @@ test("banners: offline, sync failed and update ready say what to do; hidden duri
   assert.match(await page.textContent("#bnr"), /You’re offline/);
   await context.setOffline(false);
   await page.waitForSelector('#bnr [data-b="off"]', { state: "detached" });
-  let n = 0;
   await page.evaluate(() => banner("t", "bad", "Couldn’t sync", "Safe here.", { label: "Try again", fn: () => (window.tried = (window.tried || 0) + 1) }));
   await page.evaluate(() => banner("t", "bad", "Couldn’t sync", "Safe here, still.", { label: "Try again", fn: () => (window.tried = (window.tried || 0) + 1) }));
   assert.equal(await page.locator("#bnr .bn").count(), 1, "the same banner is updated, not repeated");
   await page.click("#bnr .bn-a");
-  n = await page.evaluate(() => window.tried);
+  const n = await page.evaluate(() => window.tried);
   assert.equal(n, 1);
   await page.evaluate(() => openDeck("d1").then(() => start()));
   await page.waitForTimeout(400);

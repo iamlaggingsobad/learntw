@@ -92,8 +92,8 @@ function stampSVG(s: StampLook) {
   const tc = s.fill ? paper : col;
   const dash = s.empty ? ' stroke-dasharray="3 3.5"' : "";
   const T = (t: string, y: number, sz: number, w?: number) => `<text x="50" y="${y}" font-size="${sz}" font-weight="${w || 700}" text-anchor="middle" dominant-baseline="central" fill="${tc}">${escH(t)}</text>`;
-  let sh = "";
-  let tx = "";
+  let sh: string;
+  let tx: string;
   if (s.shape === "circle") {
     sh = `<circle cx="50" cy="50" r="45" fill="${s.fill ? col : "none"}" stroke-width="3.6"${dash}/>` + (s.empty ? "" : `<circle cx="50" cy="50" r="38.5" fill="none" stroke-width="1.3" stroke="${s.fill ? paper : col}"/>`);
     tx = `<defs><path id="${id}a" d="M 19 50 A 31 31 0 0 1 81 50"/><path id="${id}b" d="M 13 50 A 37 37 0 0 0 87 50"/></defs>` + T(big, 50, n <= 2 ? fs * .9 : fs * .78)
@@ -189,7 +189,7 @@ function lessonStamps(d: Deck, p: Pick<Prog, "c" | "m">) {
     if (!k.g) {
       return;
     }
-    ((gs[k.g] || (gs[k.g] = { n: 0, l: 0 })) as unknown as unknown[])[0];
+    gs[k.g] ||= { n: 0, l: 0 };
     gs[k.g].n++;
     if (L.has(i)) {
       gs[k.g].l++;
@@ -584,9 +584,9 @@ $("calt").onclick = () => {
 };
 $("bb").onclick = () => {
   if (bookFrom === "dk" && deck) {
-    openDeck(deck.id);
+    void openDeck(deck.id);
   } else {
-    home();
+    void home();
   }
 };
 /* the line's route (2026-12-15): on a phone a rail like Today's Coming up, five stations round the next one and the

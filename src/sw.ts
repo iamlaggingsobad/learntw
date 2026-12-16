@@ -128,7 +128,7 @@ function networkFirst(e: FetchEvent, r: Request): Promise<Response> {
   const net = fetch(r, { cache: "no-cache" }).then(x => {
     if (x.ok) {
       const y = x.clone();
-      caches.open(VERSION).then(c => c.put(key, y));
+      void caches.open(VERSION).then(c => c.put(key, y));
     }
     return x;
   });
@@ -165,7 +165,7 @@ self.addEventListener("fetch", (e: FetchEvent) => {
   if (/\/fonts\//.test(u.pathname)) {
     e.respondWith(caches.open(FONTS).then(c => c.match(r).then(x => x || fetch(r).then(y => {
       if (y.ok) {
-        c.put(r, y.clone());
+        void c.put(r, y.clone());
       }
       return y;
     }))));
@@ -180,7 +180,7 @@ self.addEventListener("fetch", (e: FetchEvent) => {
   e.respondWith(caches.match(r).then(x => x || fetch(r).then(y => {
     if (y.ok && lib) {
       const z = y.clone();
-      caches.open(LIBS).then(c => c.put(r, z));
+      void caches.open(LIBS).then(c => c.put(r, z));
     }
     return y;
   })));

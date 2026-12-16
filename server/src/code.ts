@@ -61,6 +61,8 @@ export const codeHash = (c: string) => sha256hex("learntw-code:" + normCode(c));
 
 const nick = (v: unknown): string | null => {
   if (v == null || v === "") return null;
+  // control characters are what this strips
+  // eslint-disable-next-line no-control-regex
   const n = str(v, "nickname", 40).replace(/[\u0000-\u001f\u007f]/g, "").trim();
   return n || null;
 };

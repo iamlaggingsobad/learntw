@@ -567,7 +567,7 @@ async function home(to?: "trip") {
       const v = Math.round(+r!);
       if (r != null && v > 0) {
         LS.set("goal", String(v));
-        home();
+        void home();
       }
     };
   }
@@ -577,7 +577,7 @@ async function home(to?: "trip") {
   const newN: Record<string, number> = {};
   setTimeout(() => {
     if (!ghInst) {
-      ghNewDecks();
+      void ghNewDecks();
     }
   }, 50);
   const P = new Map((await Promise.all(ds.map(d => dbGet("prog", d.id)))).map((x, i) => [ds[i].id, x || { id: ds[i].id, c: {} }]));
@@ -632,7 +632,7 @@ async function home(to?: "trip") {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         if (!showDeckLine(d.id)) {
-          openDeck(d.id);
+          void openDeck(d.id);
         }
       }
     };
@@ -640,7 +640,7 @@ async function home(to?: "trip") {
     el.style.setProperty("--i", $("decks").children.length);
     el.onclick = e => {
       if ((e.target as Element).closest(".dk-op") || !showDeckLine(d.id)) {
-        openDeck(d.id);
+        void openDeck(d.id);
       }
     };
     $("decks").appendChild(el);
@@ -746,7 +746,7 @@ async function home(to?: "trip") {
     $("tks").title = where.join("; ");
     b.onclick = () => {
       chain = dueList.map(x => x.id);
-      runChain();
+      void runChain();
     };
   } else if (last && leftNew > 0) {
     const nx = nextNew(last, P.get(last.id)!, mk);

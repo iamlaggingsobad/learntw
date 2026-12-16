@@ -5,6 +5,7 @@
   "description": "Typing practice for Traditional Chinese, built on Anki decks. Static PWA + Cloudflare Worker.",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "lint": "eslint .",
     "typecheck": "node scripts/dom-ids.mjs && tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
     "test": "node scripts/build.mjs && node --import tsx --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "test:ci": "node scripts/build.mjs && node scripts/test-ci.mjs",
@@ -26,9 +27,13 @@
     "node": ">=22.5"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "playwright": "1.65.2",
     "ts-blank-space": "0.10.1",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
   }
 }

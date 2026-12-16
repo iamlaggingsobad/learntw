@@ -393,7 +393,7 @@ function moreStrokes(on: boolean) {
 /* links to outside dictionaries for the word on the card */
 
 function paintLookup(c: Card) {
-  const w = String(c.h || "").split(/[\/／（(,，;；、]/)[0].replace(/[＿\s]/g, "").trim();
+  const w = String(c.h || "").split(/[/／（(,，;；、]/)[0].replace(/[＿\s]/g, "").trim();
   const k = $("lk");
   k.textContent = "";
   const has = CJK.test(w);

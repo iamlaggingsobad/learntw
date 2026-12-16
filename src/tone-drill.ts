@@ -128,7 +128,7 @@ let tn: ToneDrill | null = null;
 function tnStart() {
   const pool = deck!.cards.map((c, i) => ({ c, i, w: tnWord(c) })).filter(x => x.w) as TnQ[];
   if (pool.length < 4) {
-    uiAlert("Not enough audio", "The tone drill needs at least four cards with audio and pinyin.");
+    void uiAlert("Not enough audio", "The tone drill needs at least four cards with audio and pinyin.");
     return;
   }
   const TC = toneConfTop();
@@ -176,7 +176,7 @@ function tnNext() {
   $("tleft").textContent = (tn!.qs.length - tn!.k) + " left";
   $("tscore").textContent = tn!.ok + " / " + tn!.k + " right";
   $("tpb").style.width = (100 * tn!.k / tn!.qs.length) + "%";
-  tnPlay(1);
+  void tnPlay(1);
 }
 
 async function tnPlay(rate: number) {
@@ -287,7 +287,7 @@ function tnFinish() {
   chain = [];
   const t = tn!;
   tn = null;
-  finishSession({ right: t.ok, total: t.qs.length, missed: t.missed.map(q => ({ i: q.i, c: q.c })), kind: "tone", title: msg });
+  void finishSession({ right: t.ok, total: t.qs.length, missed: t.missed.map(q => ({ i: q.i, c: q.c })), kind: "tone", title: msg });
 }
 $("tone").onclick = tnStart;
 $("tplay").onclick = () => tnPlay(1);
@@ -296,7 +296,7 @@ $("tnext").onclick = () => tnNext();
 $("tq").onclick = () => {
   aud.pause();
   tn = null;
-  openDeck(deck!.id);
+  void openDeck(deck!.id);
 };
 document.addEventListener("keydown", e => {
   if ($("tn").classList.contains("hid") || !tn || e.ctrlKey || e.metaKey) {
@@ -305,13 +305,13 @@ document.addEventListener("keydown", e => {
   if (/^[1-4]$/.test(e.key) && !tn.answered) {
     e.preventDefault();
     if (tn.opts![+e.key - 1]) {
-      tnAnswer(+e.key - 1);
+      void tnAnswer(+e.key - 1);
     }
   } else if (e.key === "Enter" && tn.answered) {
     e.preventDefault();
     tnNext();
   } else if (e.key === " " || e.key === "r") {
     e.preventDefault();
-    tnPlay(e.shiftKey ? SLOW : 1);
+    void tnPlay(e.shiftKey ? SLOW : 1);
   }
 });

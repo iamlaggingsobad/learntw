@@ -134,6 +134,8 @@ const LIBS = { import: ["vendor/jszip.min.js", "vendor/fzstd.js", "vendor/sql-wa
 const libP: Record<string, Promise<unknown>> = {};
 
 function loadJS(src: string): Promise<unknown> {
+  // the cached promise itself is the test
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
   return libP[src] || (libP[src] = new Promise((ok, bad) => {
     const e = document.createElement("script");
     e.src = src;

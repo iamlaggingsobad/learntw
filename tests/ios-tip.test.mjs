@@ -140,5 +140,6 @@ test("signed in: the tip has no Sign in", async () => {
   await settle(page);
   assert.equal(await shown(page), true);
   assert.equal(await page.isVisible("#iotin"), false);
+  assert.deepEqual(errors, []);
   await context.close();
 });

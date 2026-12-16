@@ -310,5 +310,5 @@ async function finishSession(o: SessionResult) {
       dn.appendChild(m);
     }
   }
-  cloudSync(true);
+  void cloudSync(true);
 }

@@ -162,7 +162,7 @@ function rubyNode(h: string, p: string | undefined) {
   let syl = pySyls(p);
   if (syl.length !== n) {
     /* not plain pinyin: fall back to one annotation per space-separated chunk */
-    syl = p.trim().split(/[\s'’\-]+/).filter(t => /[\p{L}\p{N}]/u.test(t)).map(t => t.replace(/[^\p{L}\p{M}\p{N}]/gu, "")).map(t => ({ s: t, t: toneOf(t), z: toZhuyin(t) || t }));
+    syl = p.trim().split(/[\s'’-]+/).filter(t => /[\p{L}\p{N}]/u.test(t)).map(t => t.replace(/[^\p{L}\p{M}\p{N}]/gu, "")).map(t => ({ s: t, t: toneOf(t), z: toZhuyin(t) || t }));
   }
   if (!syl.length || syl.length !== n) {
     return null;
@@ -333,7 +333,7 @@ function exampleFor(c: Card, a: string) {
   if (!a.includes("h")) {
     return s;
   }
-  const segs = String(c.h || "").split(/[\/／、,，;；…⋯～〜~·（）()＝=－\-＋+\s]+/).filter(Boolean).sort((p, q) => q.length - p.length);
+  const segs = String(c.h || "").split(/[/／、,，;；…⋯～〜~·（）()＝=－\-＋+\s]+/).filter(Boolean).sort((p, q) => q.length - p.length);
   let out = s;
   for (const g of segs) {
     out = out.split(g).join("＿".repeat([...g].length));
@@ -439,7 +439,7 @@ function startCloze() {
   clz = new Map();
   const pool = viewOf(deck!, isSent()).map((c, i) => ({ i, c })).filter(x => inL(x.c, deck) && (x.c.h.match(/[\u3400-\u9fff]/g) || []).length >= 3);
   if (!pool.length) {
-    uiAlert("Nothing to fill in", "No sentences in these lessons are long enough for fill-the-blank.");
+    void uiAlert("Nothing to fill in", "No sentences in these lessons are long enough for fill-the-blank.");
     return;
   }
   pool.sort(() => Math.random() - .5);
@@ -510,7 +510,7 @@ function offerNextLesson(weak: boolean | undefined, fc: boolean) {
   }
   const from = lr[0] === lr[1] ? lessonName(lr[0]) : lessonName(lr[0]) + " to " + lessonName(lr[1]);
   const to = lessonName(n.g);
-  uiConfirm(from + " is done", "Every word in " + from + " has been started. Learn new words from " + to + " now?", { ok: "Go to " + to.replace(/^Book \d+ · /, ""), cancel: lr[0] === lr[1] ? "Stay on " + from.replace(/^Book \d+ · /, "") : "Stay on these", zi: "課" }).then(go => {
+  void uiConfirm(from + " is done", "Every word in " + from + " has been started. Learn new words from " + to + " now?", { ok: "Go to " + to.replace(/^Book \d+ · /, ""), cancel: lr[0] === lr[1] ? "Stay on " + from.replace(/^Book \d+ · /, "") : "Stay on these", zi: "課" }).then(go => {
     if (go) {
       /* a single lesson moves on to the next one; a range grows to take it in (as the Today ticket does) */
       $("lf").value = lr![0] === lr![1] ? n.g : lr![0];
@@ -558,14 +558,14 @@ function start(weak?: boolean) {
   const nn = !$("ln").checked ? 0 : Number.isFinite(nv) ? Math.max(0, nv) : 10;
   const all = viewOf(deck!, sent).map((c, i) => ({ i, c })).filter(x => usable(x.c, a, ao) && inL(x.c, deck) && wordOn(x.c, a, ao, sent));
   if (!all.length) {
-    uiAlert("No cards for this mode", sent ? "No sentences have all the fields this mode needs. Re-import the deck (same name keeps your progress) so its sentences, translations and pinyin are loaded. Listening mode doesn’t work for sentences, since the audio is for the words." : promptOf(a, ao) === "a" ? "No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked." : "No cards have all the fields this mode needs.");
+    void uiAlert("No cards for this mode", sent ? "No sentences have all the fields this mode needs. Re-import the deck (same name keeps your progress) so its sentences, translations and pinyin are loaded. Listening mode doesn’t work for sentences, since the audio is for the words." : promptOf(a, ao) === "a" ? "No cards have audio plus every field this mode needs. Turn off listening mode, untick a field, or re-import with “Include media” ticked." : "No cards have all the fields this mode needs.");
     return;
   }
   const rec = (x: Item) => getRec(prog!, mk, x.i);
   if (weak === true) {
     queue = all.filter(x => isWeak(rec(x))).sort((x, y) => weakScore(rec(y)!) - weakScore(rec(x)!)).slice(0, n);
     if (!queue.length) {
-      uiAlert("No weak spots yet", "Cards you miss in this mode will show up here.");
+      void uiAlert("No weak spots yet", "Cards you miss in this mode will show up here.");
       return;
     }
     reviewAhead = false;
@@ -592,9 +592,9 @@ function start(weak?: boolean) {
   const pool = $("ln").checked && left > 0 ? all : all.filter(x => rec(x));
   if (!queue.length && !pool.length) {
     if (capped || (cap && !left)) {
-      uiAlert("Daily limit reached", "You’ve started " + newCount() + " new words today, the limit set in Settings. More can start tomorrow, or raise the limit.");
+      void uiAlert("Daily limit reached", "You’ve started " + newCount() + " new words today, the limit set in Settings. More can start tomorrow, or raise the limit.");
     } else {
-      uiAlert("Nothing to review yet", "Turn on “Learn new words” in Settings to start learning.");
+      void uiAlert("Nothing to review yet", "Turn on “Learn new words” in Settings to start learning.");
     }
     return;
   }

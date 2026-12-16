@@ -120,7 +120,7 @@ function toZhuyin(p: string): string {
   let prevSyl = false;
   for (const x of pyParts(p)) {
     if (typeof x === "string") {
-      o.push(x.replace(/['’\-]/g, " "));
+      o.push(x.replace(/['’-]/g, " "));
       prevSyl = false;
     } else {
       if (prevSyl) {
@@ -197,7 +197,7 @@ function pyNode(p: string, cls?: string): HTMLSpanElement {
     let prev = false;
     for (const x of parts) {
       if (typeof x === "string") {
-        l.append(zy ? x.replace(/['’\-]/g, " ") : x);
+        l.append(zy ? x.replace(/['’-]/g, " ") : x);
         prev = false;
         continue;
       }

@@ -250,7 +250,7 @@ $("mrg").onclick = async () => {
     deck = null;
     prog = null;
     $("bm").textContent = m;
-    redraw();
+    void redraw();
   }
   catch (e: any) {
     $("bm").textContent = "Merge failed: " + e.message;
@@ -448,7 +448,7 @@ $("imf").onchange = async (e) => {
     sfx("stamp");
     toast("Backup restored");
     if (typeof cloudSync === "function") {
-      cloudSync(true);
+      void cloudSync(true);
     }
   }
   catch (err: any) {

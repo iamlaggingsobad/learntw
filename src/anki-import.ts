@@ -260,7 +260,7 @@ $("save").onclick = async () => {
     return k;
   }).filter(x => x.h && (x.p || x.e));
   if (!cards.length) {
-    uiAlert("No usable cards", "None of the notes have both a hanzi field and a pinyin or English field. Check the field choices above.");
+    void uiAlert("No usable cards", "None of the notes have both a hanzi field and a pinyin or English field. Check the field choices above.");
     return;
   }
   const name = $("dn").value || "My deck";
@@ -358,7 +358,7 @@ $("save").onclick = async () => {
     if (!$("imp").classList.contains("hid")) {
       impDone(nd, upd);
     } else {
-      redraw();
+      void redraw();
     }
   }
   catch (err: any) {

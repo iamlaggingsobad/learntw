@@ -23,7 +23,7 @@ const drawOn = () => LS.get("dr", "0") === "1";
 
 /* the characters to draw: the first form of the hanzi field ("一點兒/一點" → 一點兒), hanzi only */
 function drawChars(h: string | undefined) {
-  const w = String(h || "").split(/[\/／（(,，;；、]/)[0];
+  const w = String(h || "").split(/[/／（(,，;；、]/)[0];
   return [...w].filter(ch => CJK.test(ch));
 }
 

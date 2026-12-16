@@ -122,7 +122,7 @@ function closeSettings() {
     r.classList.add("calm");
     try {
       if (!$("dk").classList.contains("hid") && deck) {
-        await renderDeck();
+        renderDeck();
       }
       if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
         await redraw();

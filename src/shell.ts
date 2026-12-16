@@ -26,11 +26,11 @@ function goTab(b: HTMLElement) {
   if (t === "set") {
     openSettings();
   } else if (t === "book") {
-    openBook();
+    void openBook();
   } else if (t === "trip") {
-    trip();
+    void trip();
   } else {
-    home();
+    void home();
   }
 }
 /* on a touch screen a tab answers when the finger lifts. A phone sends no click for a tap that lands while the page is
@@ -497,11 +497,11 @@ $("ob3b").onclick = () => obStep(3);
 /* your own Anki deck, or no book yet: the list of books under Trip */
 $("obown").onclick = $("obskip").onclick = () => {
   obDone();
-  trip();
+  void trip();
 };
 $("obcode").onclick = () => {
   obDone();
-  trip();
+  void trip();
   $("achave").click();
 };
 /* Depart: install the book (it downloads once), keep the pace, and start the first ride */

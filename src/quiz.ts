@@ -3,7 +3,7 @@
 function onKey(e: KeyboardEvent) {
   if (e.key === "Enter" && e.ctrlKey) {
     e.preventDefault();
-    play(e.shiftKey ? SLOW : 1);
+    void play(e.shiftKey ? SLOW : 1);
     return;
   }
   if (e.key === "Enter" && !e.isComposing) {
@@ -27,7 +27,7 @@ function next() {
   closePeek(true);
   if (!queue.length) {
     clearTimeout(autoT);
-    finishSession({ right, total, missed: missed.slice() });
+    void finishSession({ right, total, missed: missed.slice() });
     return;
   }
   cur = queue.shift()!;
@@ -162,7 +162,7 @@ function next() {
   $("prow").classList.toggle("hid", !c.a);
   if (c.a && $("ap").checked && !sess.cl && (cur.intro || pr === "a" || !a.includes("p"))) {
     playedShow = true;
-    play();
+    void play();
   }
   clearTimeout(autoT);
   paintMore(!!cur.intro && !flash);
@@ -191,7 +191,7 @@ function next() {
   paintBack();
   flashDock();
   paintRide();
-  guideCard();
+  void guideCard();
 }
 
 let goT = 0;
@@ -598,7 +598,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   e.preventDefault();
-  appBack();
+  void appBack();
 }, true);
 
 /* the card's tag under the instruction: 新 New for a word you haven't learned yet (it stays "new" for the rest of this session), and its lesson */
@@ -704,7 +704,7 @@ function flip() {
   sfx("tick");
   if (c.a && $("ap").checked && !playedShow) {
     playedShow = true;
-    play();
+    void play();
   }
   paintMore(true);
   flashDock();

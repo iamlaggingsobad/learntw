@@ -67,14 +67,14 @@ $("sb").onchange = () => {
 };
 $("start").onclick = () => start();
 $("play").onclick = () => {
-  play();
+  void play();
   const t = ins().find(i => !i.disabled);
   if (t) {
     t.focus();
   }
 };
 $("slow").onclick = () => {
-  play(SLOW);
+  void play(SLOW);
   const t = ins().find(i => !i.disabled);
   if (t) {
     t.focus();
@@ -99,7 +99,7 @@ $("reset").onclick = async () => {
     const old = ((prog && prog.id === deck!.id) ? prog : await dbGet("prog", deck!.id)) || {} as Partial<Prog>;
     await dbPut("prog", { id: deck!.id, c: {}, m: {}, u: old.u || {}, rs: Date.now() });
     LS.set("lastEdit", String(Date.now()));
-    openDeck(deck!.id);
+    void openDeck(deck!.id);
   }
 };
 $("ren").onclick = async () => {
@@ -109,7 +109,7 @@ $("ren").onclick = async () => {
   }
   const dup = (await dbAll("decks")).find(d => d.id !== deck!.id && d.name.toLowerCase() === n.toLowerCase());
   if (dup) {
-    uiAlert("Name taken", "Another deck is already named “" + dup.name + "”.");
+    void uiAlert("Name taken", "Another deck is already named “" + dup.name + "”.");
     return;
   }
   const was = deck!.name;
@@ -124,7 +124,7 @@ $("del").onclick = async () => {
   if (await uiConfirm("Delete “" + deck!.name + "”?", "The deck, its audio and its progress are removed from this device.", { ok: "Delete", danger: true })) {
     markDel(deck!.name);
     await removeDeck(deck!);
-    trip();
+    void trip();
   }
 };
 ["m_h", "m_p", "m_e", "ao"].forEach(id => $(id)!.addEventListener("change", e => {

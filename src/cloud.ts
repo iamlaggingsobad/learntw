@@ -50,7 +50,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
   }
   catch (e) {
     /* the browser's own words differ ("Failed to fetch" in Chrome, "Load failed" on an iPhone): say it plainly */
-    throw new Error(stop.signal.aborted ? "the server didn’t answer" : "can’t reach the server");
+    throw new Error(stop.signal.aborted ? "the server didn’t answer" : "can’t reach the server", { cause: e });
   }
   finally {
     clearTimeout(timer);
@@ -568,9 +568,9 @@ async function cloudSync(quiet?: boolean) {
     const busy = !$("quiz").classList.contains("hid") || !$("tn").classList.contains("hid");
     if (pulled && !busy) {
       if (!$("home").classList.contains("hid") || !$("trip").classList.contains("hid")) {
-        redraw();
+        void redraw();
       } else if (!$("dk").classList.contains("hid") && deck) {
-        openDeck(deck.id);
+        void openDeck(deck.id);
       }
     }
     return { pushed, pulled };
@@ -710,7 +710,7 @@ function paintAcct(msg?: string) {
     const link = !google && !!CL.gid;
     $("aclink").classList.toggle("hid", !link);
     if (link) {
-      gButton("gbtn2");
+      void gButton("gbtn2");
     }
     const last = +LS.get("clLast", "0");
     const ago = (t: number) => {
@@ -728,7 +728,7 @@ function paintAcct(msg?: string) {
     $("acs").textContent = msg || "";
     $("gbtn").classList.toggle("hid", !CL.gid);
     $("acnog").innerHTML = CL.gid ? "<b>No Google account?</b> Use a sync code: one code links all your devices." : "Use a sync code: one code links all your devices.";
-    gButton();
+    void gButton();
   }
 }
 
@@ -836,7 +836,7 @@ async function codeDone() {
 }
 $("sydgo").onclick = () => {
   closeSettings();
-  home();
+  void home();
 };
 
 $("acnew").onclick = async () => {
@@ -852,7 +852,7 @@ $("acnew").onclick = async () => {
     LS.set("clCode", r.code);
     paintAcct();
     codeDlg(true);
-    cloudSync();
+    void cloudSync();
   }
   catch (e: any) {
     paintAcct("Couldn’t make a code: " + e.message);
@@ -908,7 +908,7 @@ function codeDlg(fresh?: boolean) {
   $("cdlgo").textContent = fresh ? "I saved it" : "Done";
   $("cdlgc").textContent = code;
   if (shown) {
-    codeQr(code);
+    void codeQr(code);
   }
   if (!d.classList.contains("hid")) {
     return;
@@ -949,7 +949,7 @@ $("accode").onclick = () => codeDlg();
 $("cdlgs").onclick = () => {
   $("cdlgv").classList.remove("hid");
   $("cdlgs").classList.add("hid");
-  codeQr(LS.get("clCode", ""));
+  void codeQr(LS.get("clCode", ""));
 };
 $("cdlgcp").onclick = () => copyText(LS.get("clCode", ""), "Code");
 $("cdlgl").onclick = () => copyText(codeLink(LS.get("clCode", "")), "Link");

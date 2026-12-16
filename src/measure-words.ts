@@ -308,7 +308,7 @@ async function mwStart() {
   const all = [...pool.ms, ...pool.other];
   const qs = mwQuestions(pool, 15).filter(q => all.some(m => mwWrong(q, m)));
   if (!qs.length) {
-    uiAlert("No measure words yet", "The lessons picked don’t have measure words with nouns to go with them yet. Pick more lessons, or later ones.");
+    void uiAlert("No measure words yet", "The lessons picked don’t have measure words with nouns to go with them yet. Pick more lessons, or later ones.");
     return;
   }
   mw = { pool, qs, k: 0, ok: 0, missed: [], answered: true };
@@ -426,7 +426,7 @@ function mwFinish() {
   const t = mw!;
   mw = null;
   const missed = t.missed.map(q => ({ i: -1, c: { ...mwPhrase(q.m, q.noun), e: q.noun.e, a: q.m.a } }));
-  finishSession({ right: t.ok, total: t.qs.length, missed, kind: "mw", title: "Measure words" });
+  void finishSession({ right: t.ok, total: t.qs.length, missed, kind: "mw", title: "Measure words" });
 }
 
 /* the drill is offered only for books that have measure words */
@@ -437,7 +437,7 @@ $("pmw").onclick = mwStart;
 $("mwnext").onclick = () => mwNext();
 $("mwq").onclick = () => {
   mw = null;
-  openDeck(deck!.id);
+  void openDeck(deck!.id);
 };
 document.addEventListener("keydown", e => {
   if ($("mw").classList.contains("hid") || !mw || e.ctrlKey || e.metaKey || e.altKey) {
@@ -446,7 +446,7 @@ document.addEventListener("keydown", e => {
   if (/^[1-4]$/.test(e.key) && !mw.answered) {
     e.preventDefault();
     if (mw.opts![+e.key - 1]) {
-      mwAnswer(+e.key - 1);
+      void mwAnswer(+e.key - 1);
     }
   } else if (e.key === "Enter" && mw.answered) {
     e.preventDefault();
