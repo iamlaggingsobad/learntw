@@ -134,6 +134,10 @@ export async function openApp(app, { cloud = { api: "", googleClientId: "" }, co
       const res = await route.fetch({ url: app.url + u.slice(at.length) });
       return route.fulfill({ response: res });
     }
+    // a picked file's blob: address never leaves the browser, but Playwright's WebKit sends it through this route too
+    if (u.startsWith("blob:")) {
+      return route.continue();
+    }
     if (u.startsWith(app.url) || (cloud.api && u.startsWith(cloud.api))) return route.continue();
     return route.abort();
   });
