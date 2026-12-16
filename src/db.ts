@@ -116,7 +116,8 @@ const putMany = <S extends StoreName>(s: S, a: Stores[S][]) => tx(s, "readwrite"
    rs    1 when restored from a backup file: its time was set on whatever device answered, so sync never moves it.
    el and iv are lengths of time, not clock times, so only t needs the sync's clock fix. */
 const REV_MS_MAX = 600000;
-const newId = () => Date.now().toString(36) + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join("");
+/* % 32 (not 36): 256 divides evenly, so every character is equally likely */
+const newId = () => Date.now().toString(36) + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 32).toString(32)).join("");
 const revPut = (r: Rev) => dbPut("revs", r);
 const revGet = (id: string) => dbGet("revs", id);
 const revInt = (v: unknown) => Math.max(0, Math.round(Number.isFinite(+(v as number)) ? +(v as number) : 0));

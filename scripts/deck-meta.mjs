@@ -41,7 +41,16 @@ const NOT_ASKS = ["天氣這麼好，我們不妨去公園散步。"];
 
 /* the same cleaning as strip() in js/core.js (these decks hold no HTML entities apart from a bare "&") */
 const ENT = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
-const strip = s => String(s ?? "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " ").replace(/<[^>]*>/g, "")
+/* tags removed until none is left, so a nested one like "<<b>i>" can't leave a tag behind */
+const untag = s => {
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]*>/g, "");
+  } while (s !== prev);
+  return s;
+};
+const strip = s => untag(String(s ?? "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<\/div>|<\/p>/gi, " "))
   .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m)
   .replace(/\s+/g, " ").trim();
 
