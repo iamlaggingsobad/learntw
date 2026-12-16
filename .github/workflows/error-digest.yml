@@ -47,11 +47,13 @@ jobs:
         run: |
           since=$(( ($(date +%s) - 86400) * 1000 ))
           day=$(date -u -d yesterday +%F)
+          # live and Next errors count; phone previews' (wip) and local copies' (dev) are only mentioned: unfinished work
           out=$(npx wrangler d1 execute learntw --remote --json --command \
-            "SELECT (SELECT COUNT(*) FROM errors WHERE first_seen >= $since) AS new_errors,
-                    (SELECT COALESCE(SUM(count), 0) FROM errors WHERE last_seen >= $since) AS error_times,
+            "SELECT (SELECT COUNT(*) FROM errors WHERE first_seen >= $since AND COALESCE(channel, 'live') IN ('live', 'next')) AS new_errors,
+                    (SELECT COALESCE(SUM(count), 0) FROM errors WHERE last_seen >= $since AND COALESCE(channel, 'live') IN ('live', 'next')) AS error_times,
+                    (SELECT COUNT(*) FROM errors WHERE first_seen >= $since AND channel IN ('wip', 'dev')) AS wip_errors,
                     (SELECT COALESCE(SUM(n), 0) FROM api_fails WHERE day = '$day') AS failed_syncs")
-          read -r e t f < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0];console.log(r.new_errors,r.error_times,r.failed_syncs)' <<< "$out")
-          echo "New error kinds: $e, error reports: $t (last 24 h); failed syncs: $f (yesterday, UTC)"
-          echo "### Last 24 h: $e new error kinds, $t error reports. Yesterday (UTC): $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
+          read -r e t w f < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].results[0];console.log(r.new_errors,r.error_times,r.wip_errors,r.failed_syncs)' <<< "$out")
+          echo "New error kinds: $e, error reports: $t, phone previews: $w (last 24 h); failed syncs: $f (yesterday, UTC)"
+          echo "### Last 24 h: $e new error kinds, $t error reports (live and Next; $w more from phone previews). Yesterday (UTC): $f failed syncs. Details: admin panel › Health." >> "$GITHUB_STEP_SUMMARY"
           if [ "$e" -gt 0 ] || [ "$f" -gt 0 ]; then echo "::error::New errors or failed syncs: see the admin panel (Health)"; exit 1; fi
