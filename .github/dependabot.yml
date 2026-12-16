@@ -1,0 +1,32 @@
+# Weekly dependency updates. Each ecosystem's updates come as one grouped PR a week (security fixes too), so there
+# are at most three open at a time; CI runs the full suite on each. Merge from GitHub, then `git pull`.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/server"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+    groups:
+      npm:
+        patterns:
+          - "*"
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns:
+          - "*"

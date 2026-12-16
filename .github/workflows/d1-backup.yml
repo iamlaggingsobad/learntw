@@ -3,7 +3,8 @@
 # only the owner's offline private key can read it. Plain SQL never leaves the runner and is never printed or uploaded
 # as an artifact: this repo is public, so its logs are too.
 # Needs: secrets CLOUDFLARE_API_TOKEN (already used by CI; it has D1 Edit) and BACKUP_DEPLOY_KEY (an SSH key whose
-# public half is a write deploy key on learntw-private only), and the variable BACKUP_AGE_RECIPIENT (age1...).
+# public half is a write deploy key on learntw-private only), and the variable BACKUP_AGE_RECIPIENT (age1..., or several
+# space-separated: the owner's key and the monthly restore test's).
 # Without them the job skips with a note. A failed run emails the owner (GitHub's default for scheduled runs).
 # Restore: plan/OPERATIONS.md > D1 backup.
 name: D1 backup
@@ -73,7 +74,12 @@ jobs:
             echo "::error::The export looks empty ($lines lines)"
             exit 1
           fi
-          gzip -9 -c "$plain" | age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/$name"
+          # one or more public keys, space-separated: the owner's, plus the restore test's (d1-restore-test.yml)
+          recipients=()
+          for r in $AGE_RECIPIENT; do
+            recipients+=(-r "$r")
+          done
+          gzip -9 -c "$plain" | age "${recipients[@]}" -o "$RUNNER_TEMP/$name"
           rm -f "$plain"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "Exported $lines lines, encrypted $(stat -c %s "$RUNNER_TEMP/$name") bytes"

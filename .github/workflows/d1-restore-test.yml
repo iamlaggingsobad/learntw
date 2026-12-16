@@ -1,0 +1,82 @@
+# Monthly restore test of the D1 backup (d1-backup.yml): takes the newest encrypted backup from learntw-private,
+# decrypts it, loads it into a throwaway local D1 on the runner and checks every table's row count against the dump
+# (server/scripts/restore-check.mjs). Never touches the live database: no Cloudflare token here, and --local only.
+# Fails loudly (a red run emails the owner) when: the newest backup is over 8 days old, it can't be decrypted, the
+# import fails, or a count is off. Logs print pass/fail, not data (this repo is public).
+# Needs: secrets BACKUP_DEPLOY_KEY (already there) and BACKUP_AGE_IDENTITY (the restore test's own age key, whose
+# public half is added to the variable BACKUP_AGE_RECIPIENT; the owner's key stays offline). Setup:
+# plan/OPERATIONS.md › D1 backup.
+name: D1 restore test
+
+on:
+  schedule:
+    # the 2nd of each month, 04:29 UTC
+    - cron: "29 4 2 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: d1-restore-test
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    name: Restore the newest backup and check it
+    runs-on: ubuntu-latest
+    if: github.repository == 'iamlaggingsobad/learntw'
+    defaults:
+      run:
+        working-directory: server
+    env:
+      BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+      AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+    steps:
+      - name: Check the secrets
+        working-directory: .
+        run: |
+          if [ -z "$BACKUP_DEPLOY_KEY" ] || [ -z "$AGE_IDENTITY" ]; then
+            echo "::error::Restore test not set up: needs secrets BACKUP_DEPLOY_KEY and BACKUP_AGE_IDENTITY (plan/OPERATIONS.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: server
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Install age
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/...@v1.4.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Fetch and decrypt the newest backup
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          printf '%s\n' "$BACKUP_DEPLOY_KEY" > deploy_key
+          printf '%s\n' "$AGE_IDENTITY" > age_key
+          export GIT_SSH_COMMAND="ssh -i $PWD/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q --depth 1 --branch d1-backup git@github.com:iamlaggingsobad/learntw-private.git private
+          rm -f deploy_key
+          newest="$(ls -1 private/d1/*.age | sort | tail -n 1)"
+          day="$(basename "$newest" | sed -E 's/learntw-([0-9-]+)\..*/\1/')"
+          age_days=$(( ( $(date -u +%s) - $(date -u -d "$day" +%s) ) / 86400 ))
+          echo "Newest backup: $day ($age_days days old)"
+          if [ "$age_days" -gt 8 ]; then
+            echo "::error::The newest backup is $age_days days old: the weekly D1 backup isn't running"
+            exit 1
+          fi
+          if ! age -d -i age_key "$newest" | gzip -d > dump.sql; then
+            echo "::error::The newest backup can't be decrypted with the restore test's key (is its public key in BACKUP_AGE_RECIPIENT?)"
+            exit 1
+          fi
+          rm -f age_key
+      - name: Restore into a throwaway local D1 and compare
+        run: |
+          set -euo pipefail
+          node scripts/restore-check.mjs "$RUNNER_TEMP/dump.sql" || { echo "::error::D1 restore test failed (see above)"; exit 1; }
+          rm -f "$RUNNER_TEMP/dump.sql"

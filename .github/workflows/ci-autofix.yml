@@ -1,13 +1,20 @@
 # CI auto-fix: when CI (test.yml) goes red on main, try to fix it, cheaply, and never loop.
 #   1. Red on its first attempt: re-run only the failed jobs once (flakes, e.g. a runner's apt mirror). No Claude.
-#   2. Still red: trim the logs to the failed jobs' error lines (scripts/ci-failure-summary.mjs), then Claude (Sonnet,
-#      few turns) fixes it from that page, the files it names and the map below; no crawl of the repo.
+#   2. Still red: trim the logs to the failed jobs' error lines, deduped across browsers and shards, with ~10 code lines
+#      around each error (scripts/ci-failure-summary.mjs). Then, cheapest first:
+#      - an open issue already has this failure's signature: comment on it, stop (no Claude);
+#      - only the runner, network or a registry failed: one more re-run, then an issue (never Claude);
+#      - only the Lint step failed: `eslint --fix`, commit if it changed anything (no Claude);
+#      - else Claude (Sonnet, few turns) fixes it from that page, the files it names and the map below; no crawl.
 #      Opus instead when the failure or Sonnet's fix touches sync, sign-in, storage, the server or security.
 #   3. The fix is one commit on main, authored as the owner, no AI lines, marked [autofix:sonnet] or [autofix:opus];
 #      it then starts CI itself (a push with GITHUB_TOKEN starts no workflow, a dispatch does).
 #   4. That fix still red: a Sonnet fix gets one Opus try; an Opus fix, or Claude unsure, or anything off: a GitHub issue,
 #      and stop. So at most two automatic commits per red push.
 # A newer push to main than the red run: do nothing (its own CI decides).
+# Known fixes: when a Claude fix turns CI green, job "remember" adds one line to .github/autofix-known.tsv (signature,
+# commit, message; newest 50 kept). The same signature later shows Claude that commit's diff as a hint only: the new
+# fix is still made, checked and gated the same way.
 # Needs: secret CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`; uses the Claude plan, no API billing). Without it,
 # step 2 skips to an issue.
 name: CI auto-fix
@@ -80,6 +87,7 @@ jobs:
           fi
           msg="$(git log -1 --format=%s)"
           case "$msg" in
+            *"[autofix:lint]"*) echo "mode=fix" >> "$GITHUB_OUTPUT"; echo "tier=sonnet" >> "$GITHUB_OUTPUT"; echo "retry=true" >> "$GITHUB_OUTPUT"; echo "nolint=true" >> "$GITHUB_OUTPUT" ;;
             *"[autofix:opus]"*) echo "mode=issue" >> "$GITHUB_OUTPUT"; echo "why=the Opus fix is still red" >> "$GITHUB_OUTPUT" ;;
             *"[autofix:sonnet]"*) echo "mode=fix" >> "$GITHUB_OUTPUT"; echo "tier=opus" >> "$GITHUB_OUTPUT"; echo "retry=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "mode=fix" >> "$GITHUB_OUTPUT"; echo "tier=sonnet" >> "$GITHUB_OUTPUT"; echo "retry=false" >> "$GITHUB_OUTPUT" ;;
@@ -97,13 +105,91 @@ jobs:
           echo ".autofix/" >> .git/info/exclude
           node scripts/ci-failure-summary.mjs "$RUN" "$ATTEMPT" .autofix/failure.md
 
+      # cheapest way out first; "claude" only for a code failure nothing cheaper fixes
+      - name: Route
+        id: route
+        if: steps.plan.outputs.mode != 'skip'
+        env:
+          MODE: ${{ steps.plan.outputs.mode }}
+          KIND: ${{ steps.trim.outputs.kind }}
+          SIG: ${{ steps.trim.outputs.sig }}
+          NOLINT: ${{ steps.plan.outputs.nolint }}
+        run: |
+          dup="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "autofix-sig-$SIG in:body" --json number --jq '.[0].number')"
+          if [ -n "$dup" ]; then
+            gh issue comment "$dup" --repo "$GITHUB_REPOSITORY" --body "Same failure again at $SHA: $RUN_URL"
+            echo "::notice::Same failure as open issue #$dup: commented, no fix."
+            echo "action=skip" >> "$GITHUB_OUTPUT"
+          elif [ "$KIND" = "infra" ] && [ "$ATTEMPT" -lt 3 ]; then
+            echo "action=rerun" >> "$GITHUB_OUTPUT"
+          elif [ "$KIND" = "infra" ]; then
+            echo "action=issue" >> "$GITHUB_OUTPUT"
+            echo "why=the runner, network or a registry failed three times (not the code)" >> "$GITHUB_OUTPUT"
+          elif [ "$MODE" = "issue" ]; then
+            echo "action=issue" >> "$GITHUB_OUTPUT"
+          elif [ "$KIND" = "lint" ] && [ "$NOLINT" != "true" ]; then
+            echo "action=lint" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=claude" >> "$GITHUB_OUTPUT"
+          fi
+
+      # a failure fixed before: that fix's diff goes on the page as a hint (never applied as it is)
+      - name: Known fix
+        id: known
+        if: steps.route.outputs.action == 'claude' || steps.route.outputs.action == 'lint'
+        env:
+          SIG: ${{ steps.trim.outputs.sig }}
+        run: |
+          line="$(grep -P "^$SIG\t" .github/autofix-known.tsv 2>/dev/null | tail -n 1 || true)"
+          if [ -z "$line" ]; then
+            exit 0
+          fi
+          sha="$(echo "$line" | cut -f2)"
+          git fetch -q --depth=1 origin "$sha" || exit 0
+          {
+            echo
+            echo "## Known fix (a hint only: check it fits before reusing it)"
+            echo
+            echo "This failure's signature was fixed before by $sha: $(echo "$line" | cut -f3)"
+            echo
+            echo '```diff'
+            git show --format= "$sha" -- . ':!.github' | head -n 80
+            echo '```'
+          } >> .autofix/failure.md
+          echo "::notice::Known fix for this signature: $sha (given to Claude as a hint)."
+
+      - name: Re-run (runner or network)
+        if: steps.route.outputs.action == 'rerun'
+        run: gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
+
       - name: Install the build tools
-        if: steps.plan.outputs.mode == 'fix'
+        if: steps.route.outputs.action == 'claude' || steps.route.outputs.action == 'lint'
         run: npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+
+      # lint's rules know their own fixes: no Claude. Nothing fixable: Claude after all.
+      - name: Lint fix
+        id: lint
+        if: steps.route.outputs.action == 'lint'
+        run: |
+          (cd server && npm ci --no-audit --no-fund)
+          npx eslint . --fix || true
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "::notice::eslint --fix changed nothing: Claude fixes it."
+            echo "claude=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "iamlaggingsobad"
+          git config user.email "358224546+iamlaggingsobad@users.noreply.github.com"
+          git add -A
+          git commit -q -m "chore: eslint --fix [autofix:lint]"
+          git push -q origin HEAD:main
+          gh workflow run test.yml --ref main --repo "$GITHUB_REPOSITORY"
+          echo "::notice::Pushed $(git rev-parse --short HEAD): eslint --fix; CI started."
+          echo "claude=false" >> "$GITHUB_OUTPUT"
 
       - name: Prompt
         id: prompt
-        if: steps.plan.outputs.mode == 'fix'
+        if: steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true'
         env:
           RETRY: ${{ steps.plan.outputs.retry }}
         run: |
@@ -139,7 +225,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Claude (Sonnet)
-        if: steps.plan.outputs.mode == 'fix' && steps.plan.outputs.tier == 'sonnet' && steps.trim.outputs.sensitive != 'true'
+        if: (steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true') && steps.plan.outputs.tier == 'sonnet' && steps.trim.outputs.sensitive != 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -152,7 +238,7 @@ jobs:
       # Opus when: the earlier Sonnet fix is still red, the failure is in a sensitive area, or Sonnet's change is
       - name: Check Sonnet's change
         id: check
-        if: steps.plan.outputs.mode == 'fix'
+        if: steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true'
         env:
           TIER: ${{ steps.plan.outputs.tier }}
           SENSITIVE: ${{ steps.trim.outputs.sensitive }}
@@ -172,7 +258,7 @@ jobs:
           fi
 
       - name: Claude (Opus)
-        if: steps.plan.outputs.mode == 'fix' && steps.check.outputs.opus == 'true'
+        if: (steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true') && steps.check.outputs.opus == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -184,9 +270,10 @@ jobs:
 
       - name: Commit and push the fix
         id: push
-        if: steps.plan.outputs.mode == 'fix'
+        if: steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true'
         env:
           MARK: ${{ steps.check.outputs.opus == 'true' && 'opus' || 'sonnet' }}
+          SIG: ${{ steps.trim.outputs.sig }}
         run: |
           set -e
           changed="$(git status --porcelain | cut -c4-)"
@@ -210,7 +297,7 @@ jobs:
           git config user.name "iamlaggingsobad"
           git config user.email "358224546+iamlaggingsobad@users.noreply.github.com"
           git add -A
-          git commit -q -m "$msg [autofix:$MARK]"
+          git commit -q -m "$msg [autofix:$MARK] (sig $SIG)"
           if ! git push -q origin HEAD:main; then
             echo "why=push refused (main moved or is protected)" >> "$GITHUB_OUTPUT"
             exit 1
@@ -221,9 +308,11 @@ jobs:
       - name: Open an issue
         if: >-
           always() && steps.plan.outputs.mode != 'skip'
-          && (steps.plan.outputs.mode == 'issue' || steps.push.outcome != 'success')
+          && steps.route.outputs.action != 'skip' && steps.route.outputs.action != 'rerun'
+          && !(steps.route.outputs.action == 'lint' && steps.lint.outcome == 'success' && steps.lint.outputs.claude == 'false')
+          && (steps.route.outputs.action == 'issue' || steps.push.outcome != 'success')
         env:
-          WHY: ${{ steps.push.outputs.why || steps.plan.outputs.why || 'the auto-fix failed' }}
+          WHY: ${{ steps.push.outputs.why || steps.route.outputs.why || steps.plan.outputs.why || 'the auto-fix failed' }}
         run: |
           {
             echo "CI is red on main at $SHA and the auto-fix stopped: $WHY."
@@ -235,3 +324,43 @@ jobs:
             fi
           } > issue.md
           gh issue create --repo "$GITHUB_REPOSITORY" --title "CI red on main: ${SHA:0:7}" --body-file issue.md
+
+  # A Claude fix that turned CI green: one line in .github/autofix-known.tsv (signature, commit, message), newest 50 kept.
+  remember:
+    name: Remember the fix
+    if: >-
+      github.repository == 'iamlaggingsobad/learntw'
+      && github.event.workflow_run.conclusion == 'success'
+      && contains(github.event.workflow_run.head_commit.message, '[autofix:')
+      && contains(github.event.workflow_run.head_commit.message, '(sig ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      MSG: ${{ github.event.workflow_run.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Add the line
+        run: |
+          set -e
+          sig="$(echo "$MSG" | head -n 1 | sed -nE 's/.*\(sig ([0-9a-f]{12})\).*/\1/p')"
+          if [ -z "$sig" ]; then
+            exit 0
+          fi
+          text="$(echo "$MSG" | head -n 1 | sed -E 's/ \[autofix:[a-z]+\].*//' | tr '\t' ' ' | cut -c1-120)"
+          f=.github/autofix-known.tsv
+          touch "$f"
+          { grep -vP "^$sig\t" "$f" || true; printf '%s\t%s\t%s\n' "$sig" "$SHA" "$text"; } | tail -n 50 > "$f.new"
+          mv "$f.new" "$f"
+          if [ -z "$(git status --porcelain)" ]; then
+            exit 0
+          fi
+          git config user.name "iamlaggingsobad"
+          git config user.email "358224546+iamlaggingsobad@users.noreply.github.com"
+          git add "$f"
+          git commit -q -m "chore: remember the fix for CI failure $sig"
+          # main moved meanwhile: skip this time, it costs only the hint
+          git push -q origin HEAD:main || echo "::notice::main moved: fix not remembered."

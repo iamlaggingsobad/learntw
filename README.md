@@ -280,7 +280,14 @@ then makes that same version live. See the comments at
 the top of the workflow.
 If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
 from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one commit on `main`, or opens an issue
-(needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push).
+(needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push). Cheaper ways first: a failure already
+in an open issue gets a comment, a runner or network failure only re-runs, a lint-only failure gets `eslint --fix`;
+a fix that turns CI green is remembered by its failure's signature (`.github/autofix-known.tsv`, newest 50) and
+shown to Claude as a hint if that failure comes back.
+Other workflows: CodeQL code scanning (`codeql.yml`, each push and weekly), Dependabot (`.github/dependabot.yml`, one
+grouped PR a week per ecosystem), Lighthouse on the Next preview (`lighthouse.yml`, weekly and after a release),
+removal of phone previews older than 14 days (`preview-cleanup.yml`), and the D1 backup and its monthly restore test
+(`d1-backup.yml`, `d1-restore-test.yml`). `npm run release-notes` drafts the next CHANGELOG section from the commits.
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
 
 ## License

@@ -1,0 +1,58 @@
+# Lighthouse on the Next preview, as a phone (scripts/lighthouse.mjs): Today (3 loads, median), Trip and Practice
+# (snapshots). Accessibility may not fall (and never under 90); performance fails only on a drop of more than 10.
+# Weekly, after each release's CI goes green, or by hand. Not part of CI, so a red run here never starts the auto-fix.
+# The last run's scores live in this repo's Actions cache.
+name: Lighthouse
+
+on:
+  schedule:
+    # Thursdays 05:37 UTC
+    - cron: "37 5 * * 4"
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: lighthouse
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: Lighthouse (Next preview)
+    runs-on: ubuntu-latest
+    # after CI: only a green release commit
+    if: >-
+      github.repository == 'iamlaggingsobad/learntw'
+      && (github.event_name != 'workflow_run'
+        || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_commit.message, 'release:')))
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund --no-package-lock lighthouse@13.8.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: lighthouse-last.json
+          key: lighthouse-${{ github.run_id }}
+          restore-keys: lighthouse-
+      - name: Run
+        run: |
+          set -o pipefail
+          node scripts/lighthouse.mjs lighthouse-last.json lighthouse-now.json | tee -a "$GITHUB_STEP_SUMMARY"
+      # this run's scores become the next run's baseline (even a failed run, so one real drop fails once, not forever)
+      - name: Keep the scores
+        if: always() && hashFiles('lighthouse-now.json') != ''
+        run: mv lighthouse-now.json lighthouse-last.json
+      - uses: actions/cache/save@v6
+        if: always() && hashFiles('lighthouse-last.json') != ''
+        with:
+          path: lighthouse-last.json
+          key: lighthouse-${{ github.run_id }}

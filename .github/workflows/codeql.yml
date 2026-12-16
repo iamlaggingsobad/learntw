@@ -1,0 +1,50 @@
+# CodeQL code scanning (free on a public repo): the app, server and scripts (JavaScript/TypeScript), and the
+# workflows themselves. Findings: Security › Code scanning. Runs on each push to main and weekly, so new rules catch
+# old code too.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Wednesdays 04:41 UTC: off the top of the hour, away from the Monday backup
+    - cron: "41 4 * * 3"
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # the books, fonts, third-party code and build output aren't ours to scan
+          config: |
+            paths-ignore:
+              - decks
+              - data
+              - fonts
+              - vendor
+              - dist
+              - node_modules
+              - server/node_modules
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
