@@ -166,6 +166,7 @@ test("every preset runs; tutorials, removing books and the save check work", asy
   await page.evaluate(() => hideWhatsNew());
 
   await page.click("#sbx [data-a=snap]");
+  await page.waitForFunction(() => !/No snapshot/.test(document.querySelector("#sbxcmp").textContent));
   await page.click("#sbx [data-a=check]");
   await page.waitForFunction(() => /IndexedDB OK · localStorage OK/.test(document.querySelector("#sbxchk").textContent));
   assert.match(await page.textContent("#sbxcmp"), /Same as the snapshot/);
@@ -196,6 +197,7 @@ test("sync with a test account: two sandbox devices share it, the real account s
   await act(A.page, "[data-a=tmake]");
   assert.equal(await A.page.evaluate(() => sbxTestIn()), true, "signed in to a test account");
   assert.match(await A.page.evaluate(() => clUser().nickname), /^sandbox-test/);
+  await A.page.waitForFunction(() => !clBusy && localStorage.getItem("clLast"));
   assert.deepEqual(await A.page.evaluate(() => cloudSync()), { pushed: 0, pulled: 0 }, "the start-up sync already sent it");
   const testCode = await A.page.evaluate(() => localStorage.getItem("clCode"));
 
@@ -258,9 +260,9 @@ test("network, device and failures are faked; load test, midnight, events and di
   assert.equal(after - before, 500, "500 answers in the day log");
   assert.equal(await page.evaluate(() => dbAll("revs").then((r) => r.filter((x) => x.q).length)), 500, "and the review log, to sync");
 
+  await page.evaluate(() => (window.__old = 1));
   await page.selectOption("#sbxdev", "iphone");
-  await page.waitForFunction(() => !document.querySelector("#sbx #sbxdev") || typeof iosDevice === "function");
-  await page.waitForFunction(() => typeof appReady !== "undefined" && appReady && document.querySelector("#sbx #sbxst"));
+  await page.waitForFunction(() => !window.__old && typeof appReady !== "undefined" && appReady && document.querySelector("#sbx #sbxst"));
   assert.equal(await page.evaluate(() => iosDevice()), true, "looks like an iPhone");
 
   await act(page, "[data-a=midn]");
