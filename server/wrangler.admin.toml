@@ -1,7 +1,8 @@
 # The admin panel (src/admin/): a second Worker on the same database, on its own workers.dev address, behind Cloudflare
 # Access. Set up once by hand (plan/OPERATIONS.md › Admin panel); CI deploys it with each release, after the API.
-#   Secrets (npx wrangler secret put NAME --config wrangler.admin.toml): ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAILS.
-#   Without all three, every request is refused.
+#   Secrets (npx wrangler secret put NAME --config wrangler.admin.toml): ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAILS;
+#   SANDBOX_KEY (optional: the private key that signs sandbox links for Next, src/admin/sandbox.ts).
+#   Without the first three, every request is refused.
 name = "learntw-admin"
 main = "src/admin/index.ts"
 compatibility_date = "2025-06-01"

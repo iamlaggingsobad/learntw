@@ -36,6 +36,10 @@ const deckKey = (d: Deck) => d.src || d.name;
 
 /* T: what the route answers (shared/api.ts, the same types the server is checked against) */
 async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /* the sandbox's test data must never reach an account (sandbox.ts): nothing goes to the server while it is on */
+  if (sbxOn()) {
+    throw new Error("sync is paused in the sandbox");
+  }
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), CL.ms);
   let r: Response;
@@ -545,7 +549,7 @@ let clBusy = false;
 const clDirty = () => +LS.get("lastEdit", "0") > +LS.get("clLast", "0");
 
 async function cloudSync(quiet?: boolean) {
-  if (!clSignedIn() || clBusy) {
+  if (!clSignedIn() || clBusy || sbxOn()) {
     return;
   }
   if (!navigator.onLine) {

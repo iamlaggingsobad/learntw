@@ -8,6 +8,7 @@
            GET  /api/users/:id/email      the full email (logged)
            GET  /api/users/:id/export     everything stored for the account, as a JSON download (logged)
            GET  /api/users/:id/recovery   what only the owner would know, to check a lost-code request (logged)
+           GET  /api/sandbox-link        a link that opens the app's sandbox on Next for this device (sandbox.ts)
            POST /api/users/:id/:action    reset-code, unlink-google, delete, undelete, block, unblock, signout
            POST /api/junk/remove          { ids }
            POST /api/flags                { syncPaused }
@@ -17,10 +18,11 @@
 import { Env, HttpError, json, rateLimit, withHeaders } from "../http";
 import { AccessEnv, requireAdmin } from "./access";
 import * as api from "./api";
+import { SandboxEnv, sandboxLink } from "./sandbox";
 import { CSS, HTML, JS } from "./page";
 import * as icons from "./icons";
 
-export interface AdminEnv extends Env, AccessEnv {
+export interface AdminEnv extends Env, AccessEnv, SandboxEnv {
   ADMIN_LIMIT?: RateLimit;
   ADMIN_ACTIONS?: string;
   /** the app's address, for the sign-in link sent with a new sync code */
@@ -83,6 +85,7 @@ async function route(req: Request, env: AdminEnv): Promise<Response> {
     if (path === "/api/usage") return api.usage(env);
     if (path === "/api/junk") return api.junk(env);
     if (path === "/api/log") return api.auditLog(env);
+    if (path === "/api/sandbox-link") return sandboxLink(env);
     const m = /^\/api\/users\/([^/]+)\/(email|export|recovery)$/.exec(path);
     if (m) return m[2] === "email" ? api.showEmail(env, admin, m[1]) : m[2] === "export" ? api.exportUser(env, admin, m[1]) : api.recovery(env, admin, m[1]);
     throw new HttpError(404, "not found");

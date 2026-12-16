@@ -132,6 +132,10 @@ const date = (t) => (t ? new Date(t).toLocaleString() : "–");
 let ME = { actions: false, graceDays: 7 };
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 4000); }
+/* the app's sandbox on Next: a signed link (sandbox.ts) that unlocks the testing panel on the device that opens it */
+async function sandboxLink() {
+  try { location.href = (await api("/api/sandbox-link")).link; } catch (e) { toast(e.message); }
+}
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-LearnTW-Admin": "1" }, body: JSON.stringify(body) };
   const r = await fetch(path, opt);
@@ -212,7 +216,8 @@ const VIEWS = {
         h("section", { cls: "card sync" }, h("h3", {}, "Sync"),
           h("p", {}, o.syncPaused ? h("b", { cls: "bad" }, "Paused: apps can pull but not push. ") : "Running. ", "Pause during risky database work: apps can still pull, but not push."),
           h("button", { cls: "act" + (o.syncPaused ? " main" : " bad"), disabled: !ME.actions, onclick: () => pauseSync(!o.syncPaused) }, o.syncPaused ? "Resume sync" : "Pause sync"),
-          h("p", { cls: "mut" }, "Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."))),
+          h("p", { cls: "mut" }, "Free plan limits: 5 GB storage, 5 million rows read and 100,000 written a day (row counts: Cloudflare dashboard › D1)."),
+          h("p", {}, h("button", { cls: "act", onclick: sandboxLink }, "Sandbox on Next"), " ", h("span", { cls: "mut" }, "opens the testing panel on this device")))),
       h("section", { cls: "pc-only" }, h("h2", {}, "Newest app errors"),
         errs.length ? table(["Last seen", "Times", "Version", "Error"], errs.map((x) => h("tr", {}, h("td", {}, ago(x.last_seen)), h("td", { cls: "n" }, x.count), h("td", {}, x.version), h("td", { cls: "mono" }, x.message))))
           : h("p", { cls: "mut" }, e ? "None." : "Couldn't load errors.")),

@@ -7,7 +7,7 @@ import api from "../src/index.ts";
 import admin from "../src/admin/index.ts";
 import { setAccessCertFetcher } from "../src/admin/access.ts";
 import { DELETE_GRACE_DAYS, daily, maskEmail } from "../src/admin/api.ts";
-import { b64urlEncode, setCertFetcher } from "../src/auth.ts";
+import { b64urlDecode, b64urlEncode, setCertFetcher } from "../src/auth.ts";
 import { D1Shim } from "./d1-shim.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -107,6 +107,29 @@ test("Access: no token, wrong key, team, audience, expiry or email are refused; 
     env[k] = "";
     assert.equal((await adm("GET", "/api/me")).status, 403, k);
     env[k] = saved;
+  }
+});
+
+test("sandbox link for Next: only through Access, refused without SANDBOX_KEY, signed so the app can check it", async () => {
+  assert.equal((await adm("GET", "/api/sandbox-link", undefined, { token: null })).status, 401, "no Access sign-in");
+  assert.equal((await adm("GET", "/api/sandbox-link", undefined, { token: await accessJwt({ email: "friend@example.com" }) })).status, 403, "not the admin");
+  assert.equal((await adm("GET", "/api/sandbox-link")).status, 403, "no key set: refused");
+  env.SANDBOX_KEY = "not json";
+  assert.equal((await adm("GET", "/api/sandbox-link")).status, 403, "a broken key: refused");
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  env.SANDBOX_KEY = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
+  try {
+    const r = await adm("GET", "/api/sandbox-link");
+    assert.equal(r.status, 200);
+    const m = /^https:\/\/next-learntw\.iamlaggingsobad\.workers\.dev\/#sbx=([\w-]+)\.([\w-]+)$/.exec(r.body.link);
+    assert.ok(m, r.body.link);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pair.publicKey, b64urlDecode(m[2]), new TextEncoder().encode(m[1]));
+    assert.ok(ok, "the signature checks out with the public key");
+    const claims = JSON.parse(new TextDecoder().decode(b64urlDecode(m[1])));
+    assert.equal(claims.h, "next-learntw.iamlaggingsobad.workers.dev");
+    assert.ok(claims.exp > Date.now() + 80 * 864e5, "lasts about 90 days");
+  } finally {
+    delete env.SANDBOX_KEY;
   }
 });
 

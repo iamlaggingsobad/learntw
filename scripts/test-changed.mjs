@@ -35,6 +35,7 @@ export const SRC = {
   "navigation": ["shell", "study"],
   "preview": ["preview-mark"],
   "quiz": ["practice", "help", "study"],
+  "sandbox": ["sandbox"],
   "save-file": ["settings-and-backup", "data-safety", "review-log"],
   "session-end": ["finish"],
   "session": ["study", "practice", "line"],
