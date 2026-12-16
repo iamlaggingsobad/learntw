@@ -1,5 +1,5 @@
 /* Feedback from the app (Settings › Send feedback, src/feedback.ts), stored in the `feedback` table
-   (migrations/0009_feedback.sql) and read in the admin panel's Feedback tab.
+   (migrations/0008_feedback.sql) and read in the admin panel's Feedback tab.
 
    No sign-in needed, so the route is careful, like POST /errors:
    - only from the app's own site or a phone preview of it (Origin), and FEEDBACK_LIMIT messages a minute per IP address;

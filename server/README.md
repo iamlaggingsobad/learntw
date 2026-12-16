@@ -117,7 +117,7 @@ idea, other), the message as typed, an optional screenshot (JPEG data URL the ap
 version, build, browser and the app details the person left on (scrubbed). Same origins as error reports (phone
 previews too, tagged `wip`). At most 50 new messages a day in all (429 after that; the app keeps it and retries), the
 newest 1000 rows kept, screenshots only on the newest 100; the app's id per message makes retries a no-op. Table
-`feedback` (migration 0009); read in the admin panel's Feedback tab (mark handled, delete; logged).
+`feedback` (migration 0008); read in the admin panel's Feedback tab (mark handled, delete; logged).
 
 ### Storage limit
 
