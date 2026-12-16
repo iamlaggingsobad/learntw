@@ -57,11 +57,15 @@ test("CI runs the app tests on the planned machines, and nothing is published un
   const ci = await readFile(new URL("../.github/workflows/test.yml", import.meta.url), "utf8");
   assert.match(ci, /\n  app:\n[^]*?needs: \[plan\][^]*?include: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix\) \}\}/);
   assert.match(ci, /npm run test:ci -- \$\{\{ matrix\.files \}\}/);
-  assert.match(ci, /\n  tag:\n[^\n]*\n\s+needs: \[server, app\]/);
+  assert.match(ci, /\n  admin:\n[^\n]*\n\s+needs: \[server, app\]/);
   assert.match(ci, /\n  preview:\n[^\n]*\n\s+needs: \[server, app\]/);
+  /* a release starts only from a CI run that passed (release.yml) */
+  const rel = await readFile(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
+  assert.match(rel, /workflows: \[CI\][^]*?conclusion == 'success'/);
   /* every browser test runs in Playwright's image, never after an install from the Ubuntu mirrors */
-  assert.doesNotMatch(ci, /playwright install/);
-  assert.equal(ci.match(/node scripts\/in-browsers\.mjs npm run test:(ci|preview|sync-live)/g).length, 3);
+  assert.doesNotMatch(ci + rel, /playwright install/);
+  assert.equal(ci.match(/node scripts\/in-browsers\.mjs npm run test:(ci|preview)/g).length, 2);
+  assert.equal(rel.match(/node scripts\/in-browsers\.mjs npm run test:sync-live/g).length, 1);
 });
 
 test("the browsers' image is the Playwright the tests use", async () => {

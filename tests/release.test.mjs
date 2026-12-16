@@ -150,16 +150,23 @@ test("CI publishes the built site, books included", async () => {
 });
 
 /* the move to Cloudflare (v1.10.0): the site is a Worker with only static assets, previewed before it goes live */
-test("CI uploads dist/ to Cloudflare as a preview, then makes that same version live", async () => {
+test("CI uploads dist/ to Cloudflare as a preview, then a release makes that same version live after the Approve", async () => {
   const ci = await read(".github/workflows/test.yml");
+  const rel = await read(".github/workflows/release.yml");
   const site = await read("wrangler.toml");
   assert.match(site, /^name = "learntw"$/m);
   assert.match(site, /^\[assets\]\ndirectory = "\.\/dist"$/m, "the site Worker serves dist/");
   assert.doesNotMatch(site, /^main = /m, "no Worker code: static asset requests stay free and unlimited");
   assert.match(ci, /wrangler versions upload --config \.\.\/wrangler\.toml --preview-alias/, "a preview link before live");
-  assert.match(ci, /versions deploy "\$VERSION@100%" --name learntw/, "live gets the version that was previewed");
-  assert.match(ci, /live:[\s\S]*?environment:\n\s+name: cloudflare\n/, "going live can wait for the owner's OK");
-  assert.match(ci, /\n  live:\n[^\n]*\n\s+needs: \[preview, smoke, tag\]/, "and only after the preview passed its smoke test");
+  assert.match(ci, /name: preview-version/, "CI keeps the previewed version's id for the release");
+  assert.match(rel, /versions deploy "\$VERSION@100%" --name learntw/, "live gets the version that was previewed");
+  assert.match(rel, /\n  live:\n[^]*?environment:\n\s+name: cloudflare\n/, "going live waits for the owner's OK");
+  /* after the OK: the API first (with its migrations), then the site, and the tag last */
+  const live = rel.slice(rel.indexOf("\n  live:"), rel.indexOf("\n  live-sync:"));
+  const at = (re) => live.search(re);
+  assert.ok(at(/time-travel info/) < at(/migrations apply/) && at(/migrations apply/) < at(/name: Deploy the API/));
+  assert.ok(at(/name: Deploy the API/) < at(/versions deploy/) && at(/versions deploy/) < at(/git push origin "\$TAG"/));
+  assert.doesNotMatch(ci, /git tag|wrangler deploy\n|name: Deploy the API/, "CI itself never tags or deploys the live API");
   assert.match(ci, /npm run test:preview/, "the smoke test runs on the preview link");
 });
 
@@ -254,6 +261,7 @@ test("the build tools are pinned to exact versions, and the site job installs th
     assert.match(v, /^\d+\.\d+\.\d+$/, `${name} is "${v}" in package.json: give an exact version`);
   }
   const ci = await read(".github/workflows/test.yml");
-  const site = ci.slice(ci.indexOf("\n  preview:"), ci.indexOf("\n  live:"));
+  const site = ci.slice(ci.indexOf("\n  preview:"), ci.indexOf("\n  smoke:"));
   assert.match(site, /npm install [^\n]*--ignore-scripts/, "the preview job installs with --ignore-scripts");
+  assert.doesNotMatch(site.slice(0, site.indexOf("    steps:")), /CLOUDFLARE_API_TOKEN:/, "no Cloudflare token for the whole job (npm install and the build)");
 });
