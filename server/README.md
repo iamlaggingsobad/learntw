@@ -110,7 +110,9 @@ the limit (`REVIEW_ROOM` in `src/reviews.ts`), so it can never crowd out progres
 `reviewsFull`, and the app keeps those answers on the device.
 
 To change the database, add a new file in `migrations/` (e.g. `0002_add_x.sql`) and run `npm run db:migrate`, always
-before deploying the code that uses it.
+before deploying the code that uses it. CI applies new migrations on every push to main (with the admin panel), while
+the live API is still the released code: so a migration only adds (tables, indexes, nullable or DEFAULT columns).
+Anything else starts with `-- release-only` and waits for a release (`test/migrations.test.ts` checks).
 Never edit a migration that has already run.
 
 ## How it works
