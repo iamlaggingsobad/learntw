@@ -11,7 +11,8 @@
 #      it then starts CI itself (a push with GITHUB_TOKEN starts no workflow, a dispatch does).
 #   4. That fix still red: a Sonnet fix gets one Opus try; an Opus fix, or Claude unsure, or anything off: a GitHub issue,
 #      and stop. So at most two automatic commits per red push.
-# A newer push to main than the red run: do nothing (its own CI decides).
+# A newer push to main than the red run: do nothing, not even the re-run (its own CI decides; a re-run of the older
+# commit's tests would stop the newer one's, see the app job in test.yml).
 # A red release push ("release: ..."): re-run once, then nothing automatic. A release is fixed by hand, so no
 # unreviewed code is ever offered for the release's Approve (release.yml).
 # Known fixes: when a Claude fix turns CI green, job "remember" adds one line to .github/autofix-known.tsv (signature,
@@ -45,12 +46,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      contents: read
     steps:
       - name: Re-run
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
-        run: gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$tip" != "$SHA" ]; then
+            echo "::notice::main moved past the red commit: its own CI decides."
+            exit 0
+          fi
+          gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
 
   fix:
     name: Fix red CI

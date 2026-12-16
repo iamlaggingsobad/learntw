@@ -40,10 +40,12 @@ on:
       - plan/**
       - .claude/**
 
-# one run per branch at a time; a newer push to the same branch replaces a run that hasn't finished
+# A pull request: one run at a time, a newer push replaces one that hasn't finished.
+# main: runs start at once, and only the app's test machines give way to a newer push (see the app job). The jobs that
+# change something (admin, preview) take turns and are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -125,6 +127,11 @@ jobs:
     name: App (${{ matrix.name }})
     needs: [plan]
     runs-on: ubuntu-latest
+    # A newer push stops an older commit's tests that are still running, so it doesn't wait for machines. The older run
+    # then deploys and previews nothing; the newer commit holds its changes too.
+    concurrency:
+      group: ci-app-${{ github.ref }}-${{ matrix.name }}
+      cancel-in-progress: true
     # a stuck machine fails in time, not after GitHub's 6 hours
     timeout-minutes: 12
     strategy:
@@ -208,6 +215,10 @@ jobs:
   admin:
     name: Deploy admin panel and Next API
     needs: [server, app]
+    # one at a time, never stopped halfway: it runs database migrations
+    concurrency:
+      group: ci-admin
+      cancel-in-progress: false
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
@@ -286,6 +297,10 @@ jobs:
   preview:
     name: Preview site (Cloudflare)
     needs: [server, app]
+    # one upload at a time to a preview link
+    concurrency:
+      group: ci-preview-${{ github.ref }}
+      cancel-in-progress: false
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # the token is given only to the steps that call Cloudflare, never to npm install or the build: their code comes

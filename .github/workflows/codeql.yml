@@ -1,6 +1,6 @@
 # CodeQL code scanning (free on a public repo): the app, server and scripts (JavaScript/TypeScript), and the
-# workflows themselves. Findings: Security › Code scanning. Runs on each push to main and weekly, so new rules catch
-# old code too.
+# workflows themselves. Findings: Security › Code scanning. Runs on each release push and weekly (not on every push:
+# its two machines made the tests wait), and by hand.
 name: CodeQL
 
 on:
@@ -21,6 +21,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'release:')
     runs-on: ubuntu-latest
     permissions:
       contents: read
