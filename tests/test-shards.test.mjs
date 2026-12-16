@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { image } from "../scripts/in-browsers.mjs";
-import { next, MAX_RETRIES } from "../scripts/test-ci.mjs";
+import { next, batches, ALONE, AT_ONCE, MAX_RETRIES } from "../scripts/test-ci.mjs";
 import { longestFirst, plan, matrix, merge, testFiles, MAX_MACHINES, DEFAULT_MACHINES, SEED } from "../scripts/test-shards.mjs";
 
 const files = (n) => Array.from({ length: n }, (_, i) => `tests/f${String(i).padStart(2, "0")}.test.mjs`);
@@ -90,4 +90,14 @@ test("a test file that fails runs once more; more than a few failing is a real b
   assert.equal(next(1, ["tests/a.test.mjs"]), "retry");
   assert.equal(next(1, files(MAX_RETRIES + 1)), "fail");
   assert.equal(next(1, []), "fail", "a run that broke without a failing file");
+});
+
+test("a machine runs its files two at once, and the speed check alone, after them", async () => {
+  assert.deepEqual(batches(["tests/a.test.mjs", ALONE[0], "tests/b.test.mjs"]), [
+    { files: ["tests/a.test.mjs", "tests/b.test.mjs"], atOnce: AT_ONCE },
+    { files: [ALONE[0]], atOnce: 1 },
+  ]);
+  assert.deepEqual(batches(["tests/a.test.mjs"]), [{ files: ["tests/a.test.mjs"], atOnce: AT_ONCE }]);
+  const all = await testFiles();
+  assert.ok(ALONE.every((f) => all.includes(f)), "the files that run alone exist");
 });
