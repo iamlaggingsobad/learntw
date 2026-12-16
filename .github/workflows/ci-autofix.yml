@@ -12,6 +12,8 @@
 #   4. That fix still red: a Sonnet fix gets one Opus try; an Opus fix, or Claude unsure, or anything off: a GitHub issue,
 #      and stop. So at most two automatic commits per red push.
 # A newer push to main than the red run: do nothing (its own CI decides).
+# A red release push ("release: ..."): re-run once, then nothing automatic. A release is fixed by hand, so no
+# unreviewed code is ever offered for the release's Approve (release.yml).
 # Known fixes: when a Claude fix turns CI green, job "remember" adds one line to .github/autofix-known.tsv (signature,
 # commit, message; newest 50 kept). The same signature later shows Claude that commit's diff as a hint only: the new
 # fix is still made, checked and gated the same way.
@@ -57,6 +59,7 @@ jobs:
       && github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.run_attempt > 1
       && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+      && !startsWith(github.event.workflow_run.head_commit.message, 'release:')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -72,7 +75,7 @@ jobs:
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           fetch-depth: 2
@@ -226,7 +229,7 @@ jobs:
 
       - name: Claude (Sonnet)
         if: (steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true') && steps.plan.outputs.tier == 'sonnet' && steps.trim.outputs.sensitive != 'true'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -259,7 +262,7 @@ jobs:
 
       - name: Claude (Opus)
         if: (steps.route.outputs.action == 'claude' || steps.lint.outputs.claude == 'true') && steps.check.outputs.opus == 'true'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -340,7 +343,7 @@ jobs:
       SHA: ${{ github.event.workflow_run.head_sha }}
       MSG: ${{ github.event.workflow_run.head_commit.message }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
       - name: Add the line

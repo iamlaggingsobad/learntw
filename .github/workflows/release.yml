@@ -1,0 +1,198 @@
+# Release: makes a new app-version live. Starts when CI (test.yml) passes on main for a commit whose app-version has
+# no tag yet, i.e. the weekly "release: vX.Y.Z" push (or a fix pushed after a release that didn't go live).
+#   1. check: the commit is still main's newest, its app-version is untagged, and CI's preview job left the Worker
+#      version it uploaded (artifact "preview-version"; the smoke test passed on exactly that version).
+#   2. live (environment "cloudflare", which needs the owner's Approve): checks again that nothing newer reached main,
+#      bookmarks the database (D1 Time Travel), applies migrations, deploys the API and the admin panel, makes the
+#      previewed site version live, and only then tags vX.Y.Z. Nothing reaches users before the Approve, and a release
+#      that fails or isn't approved leaves no tag, so the next push to main releases again.
+#   3. live-sync: sync codes against the real API on the live site (deletes the account it makes).
+# Its own queue: waiting for the Approve (days, at most) never holds CI or the Next preview. A newer release run
+# waits behind it; an older one that gets approved after main moved on stops at its re-check.
+# Re-run by hand (Actions > Release > Run workflow) to release main's newest commit again, e.g. after a failed deploy.
+# Rollback: plan/RELEASE.md > Rollback.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  check:
+    name: Is this a release?
+    runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'iamlaggingsobad/learntw'
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.conclusion == 'success'
+          && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      new: ${{ steps.check.outputs.new }}
+      sha: ${{ steps.check.outputs.sha }}
+      tag: ${{ steps.check.outputs.tag }}
+      run: ${{ steps.check.outputs.run }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SHA }}
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+      - name: Check
+        id: check
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$tip" != "$SHA" ]; then
+            echo "::notice::main has moved on from $SHA: its own CI run releases it"
+            exit 0
+          fi
+          # "v1.2.3" from <meta name="app-version" content="v1.2.3">
+          v=$(sed -n 's/.*<meta name="app-version" content="\(v[0-9][0-9.]*\)">.*/\1/p' index.html | head -n 1)
+          if ! [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Couldn't read app-version from index.html (got '$v')"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$v" > /dev/null; then
+            echo "$v is already live (tagged): not a release"
+            exit 0
+          fi
+          # started by hand: the newest passing CI run of this commit
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow test.yml --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -z "$RUN" ]; then
+              echo "::error::No passing CI run for $SHA"
+              exit 1
+            fi
+          fi
+          echo "::notice::Release $v ($SHA): waiting for the Approve"
+          { echo "new=true"; echo "sha=$SHA"; echo "tag=$v"; echo "run=$RUN"; } >> "$GITHUB_OUTPUT"
+
+  live:
+    name: Make the release live
+    needs: [check]
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: cloudflare
+      url: https://learntw.iamlaggingsobad.workers.dev
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SHA: ${{ needs.check.outputs.sha }}
+      TAG: ${{ needs.check.outputs.tag }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SHA }}
+          # shared/: the API types server/src imports (types only, but wrangler's bundler resolves the path)
+          sparse-checkout: |
+            server
+            shared
+      # the Approve can come days later: release only what is still main's newest commit
+      - name: Check main hasn't moved on
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$tip" != "$SHA" ]; then
+            echo "::error::main moved on since this was approved: approve the newer release run instead"
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::No CLOUDFLARE_API_TOKEN secret"
+            exit 1
+          fi
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: preview-version
+          run-id: ${{ needs.check.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pv
+      - name: Read the previewed site version
+        id: pv
+        run: |
+          v=$(tr -d '[:space:]' < "$RUNNER_TEMP/pv/preview-version.txt")
+          if ! [[ "$v" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo "::error::No previewed site version (got '$v')"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      # the point to restore to if this release's migrations go wrong (plan/RELEASE.md > Rollback)
+      - name: Bookmark the database
+        run: |
+          echo "### D1 before $TAG" >> "$GITHUB_STEP_SUMMARY"
+          npx wrangler d1 time-travel info learntw | tee -a "$GITHUB_STEP_SUMMARY"
+      # new files in server/migrations/ first, so the new code never runs against an old database
+      - name: Update the database
+        run: npx wrangler d1 migrations apply learntw --remote
+      - name: Deploy the API
+        run: npx wrangler deploy --message "$TAG $SHA"
+      # the admin panel: same database, own address, behind Cloudflare Access (plan/OPERATIONS.md > Admin panel)
+      - name: Deploy the admin panel
+        run: npx wrangler deploy --config wrangler.admin.toml
+      # exactly the version the preview showed and the smoke test checked, not a new build. Run outside the repo with
+      # --name: this job has no dist/, and wrangler.toml's [assets] directory must exist wherever that file is read.
+      - name: Make the previewed site version live
+        env:
+          VERSION: ${{ steps.pv.outputs.version }}
+        run: |
+          wr="$PWD/node_modules/.bin/wrangler"
+          cd "$RUNNER_TEMP"
+          "$wr" versions deploy "$VERSION@100%" --name learntw --message "$TAG $SHA" -y
+          echo "Live: $TAG, site version $VERSION" >> "$GITHUB_STEP_SUMMARY"
+      # last: a tag means "this is live". Next builds count their number from it (scripts/build.mjs).
+      - name: Tag the release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$SHA"
+          git push origin "$TAG"
+          echo "::notice::Tagged $TAG"
+
+  live-sync:
+    name: Check sync codes on the live site
+    needs: [live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          lfs: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - uses: ./.github/actions/browsers
+      - name: Make a code, enter it on a second device, delete the account
+        env:
+          SITE_URL: https://learntw.iamlaggingsobad.workers.dev/
+        run: node scripts/in-browsers.mjs npm run test:sync-live

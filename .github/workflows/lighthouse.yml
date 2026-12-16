@@ -31,14 +31,14 @@ jobs:
         || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_commit.message, 'release:')))
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: scripts
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: npm i --no-save --no-audit --no-fund --no-package-lock lighthouse@13.8.0
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: lighthouse-last.json
           key: lighthouse-${{ github.run_id }}
@@ -51,7 +51,7 @@ jobs:
       - name: Keep the scores
         if: always() && hashFiles('lighthouse-now.json') != ''
         run: mv lighthouse-now.json lighthouse-last.json
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: always() && hashFiles('lighthouse-last.json') != ''
         with:
           path: lighthouse-last.json
