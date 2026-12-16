@@ -15,7 +15,8 @@
 
    npm run build             builds dist/
    npm run build -- --decks  the same, with decks/ (what CI publishes)
-   BUILD_CHANNEL=next        labels the version as unreleased (CI's preview job; needs the tags and history) */
+   BUILD_CHANNEL=next        labels the version as unreleased and lists the commits since the release in What's new
+                             (CI's preview job; needs the tags and history) */
 import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +24,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import blank from "ts-blank-space";
 import { build as changelog } from "./changelog.mjs";
+import { unreleased } from "./release-notes.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(ROOT, "dist");
@@ -58,6 +60,21 @@ export function versionLabel(version, channel, since) {
 function commitsSince(tag) {
   try {
     return Number(execSync(`git rev-list --count refs/tags/${tag}..HEAD`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim());
+  } catch {
+    return null;
+  }
+}
+
+/* Next only: what changed since the release, for testers (What's new › Since the last release). From the commit
+   subjects, so nothing is written by hand; a release build (no commits since its tag) and every other build get none. */
+function sinceRelease(tag, since) {
+  if (!since) {
+    return null;
+  }
+  try {
+    const subjects = execSync(`git log --format=%s --no-merges refs/tags/${tag}..HEAD`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().split("\n").filter(Boolean);
+    const s = unreleased(subjects);
+    return s.length ? { since: tag, s } : null;
   } catch {
     return null;
   }
@@ -165,7 +182,8 @@ export async function build({ decks = false, out = DIST } = {}) {
     await cp(join(ROOT, d), join(out, d), { recursive: true });
   }
   const channel = process.env.BUILD_CHANNEL || "";
-  const label = versionLabel(version, channel, channel ? commitsSince(version) : null);
+  const since = channel ? commitsSince(version) : null;
+  const label = versionLabel(version, channel, since);
   await writeFile(join(out, "index.html"), html.replace('<meta name="app-build" content="dev">', `<meta name="app-build" content="${buildId()}">`)
     .replace('<meta name="app-label" content="">', `<meta name="app-label" content="${label}">`));
   if (decks) {
@@ -178,7 +196,7 @@ export async function build({ decks = false, out = DIST } = {}) {
       throw new Error(`index.html loads ${s}: scripts live in js/ (made from src/)`);
     }
     if (m[1] === "changelog") {
-      await writeFile(join(out, s), await changelog());
+      await writeFile(join(out, s), await changelog(channel === "next" ? sinceRelease(version, since) : null));
       continue;
     }
     const ts = join(ROOT, "src", m[1] + ".ts");

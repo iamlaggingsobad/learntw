@@ -140,9 +140,25 @@ function paintChanges() {
   if (box.childElementCount) {
     return;
   }
+  /* on Next: what testers can try that isn't in a release yet, on top and open */
+  const un = PREVIEW && typeof UNRELEASED !== "undefined" ? UNRELEASED : null;
+  if (un) {
+    const d = wnEl("details", "wn-un");
+    d.open = true;
+    const s = wnEl("summary");
+    s.append(wnEl("b", "", "Since " + un.since), wnEl("small", "", "On Next only, not released yet"));
+    d.append(s);
+    for (const [cat, L] of un.s) {
+      d.append(wnEl("p", "wnc", WN_CAT[cat] || cat));
+      const ul = wnEl("ul");
+      L.forEach(t => ul.append(wnEl("li", "", t)));
+      d.append(ul);
+    }
+    box.append(d);
+  }
   wnAll().forEach((c, i) => {
     const d = wnEl("details");
-    d.open = i === 0;
+    d.open = i === 0 && !un;
     const s = wnEl("summary");
     s.append(wnEl("b", "", c.v), wnEl("small", "", wnDate(c.d)));
     d.append(s);

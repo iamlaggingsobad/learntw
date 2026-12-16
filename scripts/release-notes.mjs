@@ -54,6 +54,21 @@ export function draft(subjects, current, date) {
   return { version: v, text: out.join("\n").trimEnd() + "\n" };
 }
 
+/* For testers on Next (What's new › Since the last release, scripts/build.mjs): the commits since the release, as
+   What's new sections, newest first. Only work people can see (feat, perf, fix); everything behind the scenes,
+   security fixes included, is left out. */
+export function unreleased(subjects) {
+  const groups = Object.fromEntries(ORDER.map((s) => [s, []]));
+  for (const s of subjects) {
+    const m = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/.exec(s);
+    const type = m ? m[1].toLowerCase() : "";
+    if (type === "feat" || type === "perf" || type === "fix") {
+      groups[SECTIONS[type]].push(m[2].charAt(0).toUpperCase() + m[2].slice(1));
+    }
+  }
+  return ORDER.filter((sec) => groups[sec].length).map((sec) => [sec, groups[sec]]);
+}
+
 function git(...args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
 }

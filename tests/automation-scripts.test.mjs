@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pickStale } from "../scripts/preview-cleanup.mjs";
-import { draft, nextVersion } from "../scripts/release-notes.mjs";
+import { draft, nextVersion, unreleased } from "../scripts/release-notes.mjs";
 import { countInserts, compare } from "../server/scripts/restore-check.mjs";
 import { gate, median } from "../scripts/lighthouse.mjs";
 
@@ -45,4 +45,10 @@ test("Lighthouse gate: accessibility may not fall, performance only fails on a b
     "today: performance fell 90 → 79",
   ]);
   assert.deepEqual(gate({ trip: { accessibility: 88 } }, null), ["trip: accessibility 88, under 90"]);
+});
+
+test("Next's Since the last release: only what people can see, from the commits", () => {
+  assert.deepEqual(unreleased(["ci: faster", "feat: dark map", "sec: tighter CSP", "fix: typo on Today", "docs: x", "feat(trip): zoom"]),
+    [["Added", ["Dark map", "Zoom"]], ["Fixed", ["Typo on Today"]]]);
+  assert.deepEqual(unreleased(["ci: x", "test: y"]), []);
 });

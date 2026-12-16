@@ -91,14 +91,16 @@ export function parseChangelog(md) {
   return out;
 }
 
-export function renderChangelog(list) {
+/* unreleased: on a Next build, the work since the last release ({ since: "v1.11.0", s: sections }), else null */
+export function renderChangelog(list, unreleased = null) {
   return "/* LearnTW · What's new: every version's changes, newest first, for the note after an update and Settings.\n"
-    + "   Made from CHANGELOG.md by the build (scripts/changelog.mjs). */\n"
-    + "const CHANGES = " + JSON.stringify(list, null, 2) + ";\n";
+    + "   Made from CHANGELOG.md by the build (scripts/changelog.mjs). UNRELEASED: Next only, from the commits. */\n"
+    + "const CHANGES = " + JSON.stringify(list, null, 2) + ";\n"
+    + "const UNRELEASED = " + JSON.stringify(unreleased) + ";\n";
 }
 
-export async function build() {
-  return renderChangelog(parseChangelog(await readFile(join(ROOT, "CHANGELOG.md"), "utf8")));
+export async function build(unreleased = null) {
+  return renderChangelog(parseChangelog(await readFile(join(ROOT, "CHANGELOG.md"), "utf8")), unreleased);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
