@@ -34,7 +34,7 @@ async function act(page, sel, ask = false) {
   await page.waitForTimeout(300);
 }
 /* every section of the panel open (they are shut but Presets by default) */
-const ALL = { sbxT: "1", sbxSecs: "pre,ed,dt,tu,dl,sy,sv,sd" };
+const ALL = { sbxT: "1", sbxSecs: "pre,ed,dt,tu,dl,sy,sv,nw,ld,ev,sd" };
 async function openPanel(page) {
   await page.evaluate(() => sbxOpen());
   await page.waitForSelector("#sbx #sbxst");
@@ -225,4 +225,55 @@ test("sync with a test account: two sandbox devices share it, the real account s
   assert.equal(await A.page.evaluate(() => clUser().nickname || ""), "", "back on the real account");
   assert.equal((await state(A.page)).learned, 1);
   assert.deepEqual([...real.errors, ...A.errors, ...B.errors], []);
+});
+
+test("network, device and failures are faked; load test, midnight, events and diagnostics", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards, local: ALL });
+  await openPanel(page);
+  await act(page, "[data-p=mid]", true);
+
+  /* offline: requests fail and the app is told; back to normal says online */
+  await page.selectOption("#sbxnet", "offline");
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  await assert.rejects(page.evaluate(() => fetch("decks/index.json")), /Failed to fetch/);
+  await page.selectOption("#sbxnet", "normal");
+  assert.equal(await page.evaluate(() => fetch("decks/index.json").then((r) => r.ok)), true);
+  assert.match(await page.textContent("#sbxev"), /net · online/);
+
+  /* storage full: saves are refused, as on a full phone */
+  await page.check("#sbxfull");
+  await assert.rejects(page.evaluate(() => dbPut("log", { id: "2020-01-01", n: 1, ok: 1 })), /quota/i);
+  await page.uncheck("#sbxfull");
+  await page.evaluate(() => dbPut("log", { id: "2020-01-01", n: 1, ok: 1 }));
+
+  await page.click("#sbx [data-a=err]");
+  await page.waitForFunction(() => /error · .*Sandbox test error/.test(document.querySelector("#sbxev").textContent));
+  errors.length = 0;
+
+  const before = await page.evaluate(() => logs().then((m) => Object.values(m).reduce((a, l) => a + l.n, 0)));
+  await page.fill("#sbxbn", "500");
+  await act(page, "[data-a=bulk]");
+  const after = await page.evaluate(() => logs().then((m) => Object.values(m).reduce((a, l) => a + l.n, 0)));
+  assert.equal(after - before, 500, "500 answers in the day log");
+  assert.equal(await page.evaluate(() => dbAll("revs").then((r) => r.filter((x) => x.q).length)), 500, "and the review log, to sync");
+
+  await page.selectOption("#sbxdev", "iphone");
+  await page.waitForFunction(() => !document.querySelector("#sbx #sbxdev") || typeof iosDevice === "function");
+  await page.waitForFunction(() => typeof appReady !== "undefined" && appReady && document.querySelector("#sbx #sbxst"));
+  assert.equal(await page.evaluate(() => iosDevice()), true, "looks like an iPhone");
+
+  await act(page, "[data-a=midn]");
+  const hm = await page.evaluate(() => new Date().getHours() * 60 + new Date().getMinutes());
+  assert.ok(hm >= 23 * 60 + 57, "just before midnight: " + hm);
+
+  await page.click("#sbx [data-a=upd]");
+  assert.equal(await page.evaluate(() => ["updc", "updr"].every((id) => !document.getElementById(id).classList.contains("hid"))), true, "Update ready shows");
+  await openPanel(page);
+  await page.click("#sbx [data-a=diag]");
+  const diag = await page.evaluate(() => sbxDiag());
+  assert.match(diag, /LearnTW v[\d.]+/);
+  assert.match(diag, /iPhone/);
+  assert.match(diag, /Events:/);
+  assert.deepEqual(errors, []);
 });

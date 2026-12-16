@@ -52,6 +52,178 @@ if (SBX_DT) {
   (globalThis as unknown as { Date: DateConstructor }).Date = SbxDate as unknown as DateConstructor;
 }
 
+/* ---------- the event log, and what the sandbox fakes from the start (only while it is on) ---------- */
+
+/* the last 60 events (sync, saves, network, errors), kept across reloads so a closed app's story survives */
+const SBX_EV_MAX = 60;
+function sbxEv(kind: string, text: string) {
+  if (!sbxOn()) {
+    return;
+  }
+  try {
+    const a = JSON.parse(sbxLs("sbxEv") || "[]") as [number, string, string][];
+    a.push([Date.now(), kind, text.slice(0, 200)]);
+    localStorage.setItem("sbxEv", JSON.stringify(a.slice(-SBX_EV_MAX)));
+  } catch {
+    /* a full or broken store: the log just misses this one */
+  }
+}
+
+/** the network as the app sees it: normal, offline (every request fails, navigator.onLine false), slow (3 s more per
+    request) or down (the account server answers 503) */
+type SbxNet = "normal" | "offline" | "slow" | "down";
+let sbxNet: SbxNet = sbxOn() ? (sbxLs("sbxNet") || "normal") as SbxNet : "normal";
+/* full storage: every IndexedDB save is refused as if the disk were full */
+let sbxFull = sbxOn() && sbxLs("sbxFull") === "1";
+const SBX_UA: Record<string, string> = {
+  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+  android: "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+};
+
+if (sbxOn()) {
+  const realFetch = window.fetch.bind(window);
+  const short = (u: string) => u.replace(/^https?:\/\/[^/]+/, "").slice(0, 80);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (sbxNet === "offline") {
+      sbxEv("net", "blocked, offline: " + short(url));
+      throw new TypeError("Failed to fetch");
+    }
+    if (sbxNet === "slow") {
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (sbxNet === "down" && new URL(url, location.href).origin !== location.origin) {
+      sbxEv("net", "server down (503): " + short(url));
+      return new Response(JSON.stringify({ error: "the server is down (sandbox)" }), { status: 503, headers: { "Content-Type": "application/json" } });
+    }
+    return realFetch(input, init);
+  };
+  const on = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => sbxNet !== "offline" && (on && on.get ? on.get.call(navigator) as boolean : true) });
+  const ua = SBX_UA[sbxLs("sbxDev") || ""];
+  if (ua) {
+    Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => ua });
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, get: () => 5 });
+  }
+  /* saves: refused while storage is "full", else counted into the log once a second */
+  const counts: Record<string, number> = {};
+  let flush = 0;
+  const count = (s: string) => {
+    counts[s] = (counts[s] || 0) + 1;
+    if (!flush) {
+      flush = window.setTimeout(() => {
+        sbxEv("save", Object.keys(counts).map(k => k + " ×" + counts[k]).join(", "));
+        for (const k in counts) {
+          delete counts[k];
+        }
+        flush = 0;
+      }, 1000);
+    }
+  };
+  const P = IDBObjectStore.prototype;
+  const realPut = P.put;
+  P.put = function (this: IDBObjectStore, ...a: [unknown, IDBValidKey?]) {
+    if (sbxFull) {
+      sbxEv("save", "refused, storage full: " + this.name);
+      throw new DOMException("The quota has been exceeded (sandbox).", "QuotaExceededError");
+    }
+    count(this.name);
+    return realPut.apply(this, a);
+  };
+  addEventListener("error", e => sbxEv("error", e.message || "a file failed to load"));
+  addEventListener("unhandledrejection", e => sbxEv("error", String((e.reason as Error | undefined)?.message || e.reason)));
+  addEventListener("online", () => sbxEv("net", "online"));
+  addEventListener("offline", () => sbxEv("net", "offline"));
+  document.addEventListener("visibilitychange", () => sbxEv("app", document.visibilityState === "hidden" ? "hidden (closed or switched away)" : "back"));
+  sbxEv("app", "started" + (SBX_DT ? ", date +" + Math.round(SBX_DT / 864e5) + " days" : "") + (sbxNet !== "normal" ? ", network " + sbxNet : "") + (ua ? ", as " + sbxLs("sbxDev") : "") + (sbxFull ? ", storage full" : ""));
+}
+
+/* the network changes at once: going back online fires "online", so the app syncs as it would for real */
+function sbxSetNet(n: SbxNet) {
+  const was = sbxNet;
+  sbxNet = n;
+  localStorage.setItem("sbxNet", n);
+  sbxEv("net", "set to " + n);
+  if (was === "offline" && n !== "offline") {
+    dispatchEvent(new Event("online"));
+  } else if (n === "offline" && was !== "offline") {
+    dispatchEvent(new Event("offline"));
+  }
+}
+function sbxSetFull(on: boolean) {
+  sbxFull = on;
+  localStorage.setItem("sbxFull", on ? "1" : "0");
+  sbxEv("save", on ? "storage set full" : "storage back to normal");
+}
+
+/* sync in the log: wraps the global cloudSync, which every caller (cloud.ts too) looks up by name */
+function sbxWatchSync() {
+  const g = globalThis as unknown as { cloudSync: typeof cloudSync };
+  const real = g.cloudSync;
+  g.cloudSync = async (quiet?: boolean) => {
+    const before = sbxLs("clLast");
+    const r = await real(quiet);
+    sbxEv("sync", r ? "done: " + r.pushed + " sent, " + r.pulled + " received" : sbxLs("clLast") !== before ? "done" : typeof clSignedIn === "function" && clSignedIn() ? "didn’t finish (offline, busy or failed: see the banner)" : "skipped: not signed in");
+    return r;
+  };
+}
+
+/* an app error on purpose: the error report (errors.ts) should reach the admin panel's Health tab */
+function sbxThrow() {
+  setTimeout(() => {
+    throw new Error("Sandbox test error " + new Date().toISOString());
+  });
+}
+
+/* an update as the app shows it (main.ts: controllerchange), with this version's What's new after the reload */
+function sbxFakeUpdate() {
+  const prev = wnAll()[1];
+  if (prev) {
+    LS.set("seenV", prev.v);
+  }
+  const v = $("ver");
+  v.textContent = "Update ready";
+  v.classList.add("upd");
+  $("updc").classList.remove("hid");
+  $("updr").classList.remove("hid");
+  $("tbset").classList.add("dot");
+}
+
+/* n answers over the last 30 days on book d, in the review log (to sync) and the day log: a load test */
+async function sbxBulk(d: Deck, n: number) {
+  const now = Date.now();
+  const revs: Rev[] = [];
+  const days: Record<string, [number, number]> = {};
+  for (let i = 0; i < n; i++) {
+    const k = d.cards[i % d.cards.length];
+    const t = addDays(now, -Math.floor(i * 30 / n)) - (i % 50) * 6e4;
+    const g = i % 7 === 0 ? 1 : 3;
+    revs.push({ id: newId(), deck: deckKey(d), card: kk(k), mode: sbxMode(d), t, g, v: 0, el: 3 * DAY, iv: g === 1 ? 0 : 3, ms: 3000 + (i % 9) * 700, q: 1 });
+    const id = new Date(t).toLocaleDateString("sv");
+    days[id] = [(days[id] ? days[id][0] : 0) + 1, (days[id] ? days[id][1] : 0) + (g > 1 ? 1 : 0)];
+  }
+  await putMany("revs", revs);
+  for (const id in days) {
+    await logBump(id, days[id][0], days[id][1]);
+  }
+}
+
+/* everything a bug report needs, as text */
+async function sbxDiag() {
+  let ev: [number, string, string][] = [];
+  try {
+    ev = JSON.parse(sbxLs("sbxEv") || "[]") as [number, string, string][];
+  } catch {
+    /* none */
+  }
+  return ["LearnTW " + ((document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || { content: "" }).content) + " (" + APP_BUILD + ") on " + location.hostname,
+    navigator.userAgent,
+    "Sandbox: " + sbxStatus() + " · network " + sbxNet + (sbxFull ? " · storage full" : ""),
+    sbxCountText(await sbxCount()),
+    await sbxSaveCheck().catch(e => "save check failed: " + String(e)),
+    "Events:", ...ev.slice(-30).map(([t, k, x]) => new Date(t).toLocaleTimeString("en-GB") + " " + k + ": " + x)].join("\n");
+}
+
 /** a seed: progress by card index for each book (matched by its install name), the day log, and localStorage. Times
     are moved by whole days on load, so a seed made on Monday and loaded on Friday still has the same days due. */
 interface Seed {
@@ -170,7 +342,8 @@ async function sbxLeave() {
   }
   await sbxDropTest();
   await sbxWipe();
-  for (const k of ["sbxOn", "sbxDt", "sbxAcct", "sbxSnap"]) {
+  /* everything the sandbox kept goes, but the unlock, the test flag and which sections were open */
+  for (const k of Object.keys(localStorage).filter(x => /^sbx/.test(x) && !/^sbx(Key|T|Secs)$/.test(x))) {
     localStorage.removeItem(k);
   }
   if (acct) {
@@ -606,7 +779,7 @@ function sbxStyle() {
 }
 
 const sbxDays = () => Math.round(SBX_DT / DAY);
-const sbxStatus = () => (sbxOn() ? "On · " + (sbxTestIn() ? "syncing with a test account" : sbxLs("sbxAcct") ? "real account signed out, sync paused" : "sync paused") : "Off") + " · date " + today() + (SBX_DT ? " (+" + sbxDays() + " days)" : "");
+const sbxStatus = () => (sbxOn() ? "On · " + (sbxNet !== "normal" ? "network " + sbxNet + " · " : "") + (sbxFull ? "storage full · " : "") + (sbxTestIn() ? "syncing with a test account" : sbxLs("sbxAcct") ? "real account signed out, sync paused" : "sync paused") : "Off") + " · date " + today() + (SBX_DT ? " (+" + sbxDays() + " days)" : "");
 
 /* runs a state change: the sandbox starts first (the sync guard), then the page reloads to show the new state */
 async function sbxDo(f: () => Promise<void> | void, reload = true) {
@@ -647,7 +820,7 @@ async function sbxOpen() {
       + "<div class=\"sbx-r\">Station <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
       + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
       + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
-    + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
+    + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-a=\"midn\"", "Just before midnight") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
     + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
     + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
       + "<p>Then install again from Trip › More books, to test the download. Its progress goes with it.</p>"
@@ -658,6 +831,13 @@ async function sbxOpen() {
     + sec("sv", "Saving", "<p class=\"sbx-o\" id=\"sbxcnt\"></p><p class=\"sbx-o\" id=\"sbxcmp\"></p>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"snap\"", "Take snapshot") + btn("data-a=\"check\"", "Save check") + btn("data-a=\"reload\"", "Reload app") + "</div>"
       + "<p>Snapshot, then study, close the app, reload, sync on another device: the counts above say what changed.</p><p class=\"sbx-o\" id=\"sbxchk\"></p>")
+    + sec("nw", "Network, device, failures", "<div class=\"sbx-r\">Network <select id=\"sbxnet\">" + opt("normal", "Normal") + opt("offline", "Offline") + opt("slow", "Slow (+3 s)") + opt("down", "Server down") + "</select></div>"
+      + "<div class=\"sbx-r\">Device <select id=\"sbxdev\">" + opt("", "This device") + opt("iphone", "iPhone") + opt("android", "Android") + "</select></div>"
+      + "<div class=\"sbx-r\"><label><input id=\"sbxfull\" type=\"checkbox\"> Storage full (saves refused)</label></div>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"err\"", "Throw a test error") + btn("data-a=\"upd\"", "Fake an update") + "</div>"
+      + "<p>Offline: study, then go back to Normal and watch the sync in Events. The test error should reach the admin panel’s Health tab. Fake an update: tap Update ready, What’s new follows.</p>")
+    + sec("ld", "Load test", "<div class=\"sbx-r\">Add <input id=\"sbxbn\" type=\"number\" min=\"1\" max=\"20000\" value=\"500\"> answers" + btn("data-a=\"bulk\"", "Add") + "</div><p>Spread over 30 days on the first book, in the review log and the day log: stats, stamps and sync under load.</p>")
+    + sec("ev", "Events", "<div class=\"sbx-r\">" + btn("data-a=\"diag\"", "Copy diagnostics") + btn("data-a=\"evclr\"", "Clear") + "</div><p class=\"sbx-o\" id=\"sbxev\"></p>")
     + sec("sd", "Seed", "<div class=\"sbx-r\">" + btn("data-a=\"copy\"", "Copy code") + btn("data-a=\"file\"", "Save file") + ("share" in navigator ? btn("data-a=\"share\"", "Share") : "") + "</div>"
       + "<textarea id=\"sbxcode\" placeholder=\"Paste a seed code here\" spellcheck=\"false\" autocomplete=\"off\"></textarea>"
       + "<div class=\"sbx-r\">" + btn("data-a=\"load\"", "Load code") + btn("data-a=\"loadf\"", "Load file") + "<input id=\"sbxf\" type=\"file\" accept=\".json,.txt,application/json,text/plain\" hidden></div><p>Install the same books first. Dates move to today.</p>")
@@ -681,6 +861,42 @@ async function sbxOpen() {
     q("#sbxcmp").textContent = snap ? sbxCompare(snap, c) : "No snapshot yet.";
   };
   void paintCount();
+  const paintEv = () => {
+    let ev: [number, string, string][] = [];
+    try {
+      ev = JSON.parse(sbxLs("sbxEv") || "[]") as [number, string, string][];
+    } catch {
+      /* none */
+    }
+    const box = q("#sbxev");
+    box.replaceChildren(...ev.slice(-20).reverse().map(([t, k, x]) => {
+      const l = document.createElement("div");
+      l.textContent = new Date(t).toLocaleTimeString("en-GB") + " · " + k + " · " + x;
+      return l;
+    }));
+    if (!ev.length) {
+      box.textContent = sbxOn() ? "Nothing yet." : "Starts with the sandbox.";
+    }
+  };
+  paintEv();
+  q<HTMLSelectElement>("#sbxnet").value = sbxNet;
+  q<HTMLSelectElement>("#sbxdev").value = sbxLs("sbxDev") || "";
+  q<HTMLInputElement>("#sbxfull").checked = sbxFull;
+  /* the network and full storage change at once while the sandbox is on; starting it reloads, to fake from the start */
+  const live = async (f: () => void) => {
+    if (sbxOn()) {
+      f();
+      paintEv();
+      q("#sbxst").textContent = sbxStatus();
+    } else {
+      await sbxDo(f);
+    }
+  };
+  q("#sbxnet").onchange = () => void live(() => sbxSetNet(q<HTMLSelectElement>("#sbxnet").value as SbxNet));
+  q("#sbxfull").onchange = () => void live(() => sbxSetFull(q<HTMLInputElement>("#sbxfull").checked));
+  q("#sbxdev").onchange = () => void sbxDo(() => {
+    localStorage.setItem("sbxDev", q<HTMLSelectElement>("#sbxdev").value);
+  });
   const bk = () => ds.find(d => d.id === q<HTMLSelectElement>("#sbxbk").value);
   const paintBook = async () => {
     const d = bk();
@@ -763,6 +979,28 @@ async function sbxOpen() {
       await sbxDo(SBX_TUTOR[b.dataset.u].run);
     } else if (a === "tuall") {
       await sbxDo(() => Object.values(SBX_TUTOR).forEach(x => x.run()));
+    } else if (a === "midn") {
+      await sbxDo(() => {
+        localStorage.setItem("sbxDt", String(SBX_DT + (addDays(sod(), 1) - 9e4 - Date.now())));
+      });
+    } else if (a === "err") {
+      sbxThrow();
+      toast("Test error thrown");
+      setTimeout(paintEv, 300);
+    } else if (a === "upd") {
+      sbxFakeUpdate();
+      close();
+      toast("Update ready: tap it to reload");
+    } else if (a === "bulk") {
+      const d = needBook();
+      if (d) {
+        await sbxDo(() => sbxBulk(d, Math.min(20000, Math.max(1, num("#sbxbn")))));
+      }
+    } else if (a === "diag") {
+      await copyText(await sbxDiag(), "Diagnostics");
+    } else if (a === "evclr") {
+      localStorage.removeItem("sbxEv");
+      paintEv();
     } else if (a === "close") {
       close();
     } else if (a === "jump") {
@@ -929,6 +1167,9 @@ async function sbxInit() {
     return;
   }
   sbxStyle();
+  if (sbxOn()) {
+    sbxWatchSync();
+  }
   const pv = document.getElementById("setpv");
   if (pv && !document.getElementById("setsbx")) {
     const b = document.createElement("button");
@@ -947,7 +1188,7 @@ async function sbxInit() {
     p.className = "sbx-pill";
     p.id = "sbxpill";
     p.type = "button";
-    p.textContent = "SANDBOX" + (SBX_DT ? " +" + sbxDays() + "d" : "");
+    p.textContent = "SANDBOX" + (SBX_DT ? " +" + sbxDays() + "d" : "") + (sbxNet !== "normal" ? " · " + sbxNet : "") + (sbxFull ? " · full" : "");
     p.onclick = () => void sbxOpen();
     document.body.append(p);
   }
