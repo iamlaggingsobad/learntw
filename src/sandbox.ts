@@ -3,9 +3,12 @@
    Next site. Shown on this PC (localhost) and the phone preview links (wip-…); on Next only after the owner's unlock
    link from the admin panel; never on the live site.
    Loaded first, before every other script, so the fake date is in place before anything reads the clock.
+   Sections: presets (an extensive list, each from a wiped device), edits, a fake date, tutorials again, books and the
+   offline copy removed (to test downloads), sync with a throwaway test account, checks that progress is saved, seeds.
    Sync guard: on a signed-in device, starting the sandbox syncs once, then signs this device out, keeping the session
-   aside, so no test data can reach the account; cloud.ts also refuses every request while it is on. Leaving wipes the
-   test data, signs back in and pulls the real progress back from the account. */
+   aside, so no test data can reach the account; cloud.ts refuses every request while it is on, except for a test
+   account made here. Leaving wipes the test data, deletes the test account, signs back in and pulls the real progress
+   back from the account. */
 
 /* (the panel sits under the app's dialogs, z-index 30, which ask before each change) */
 /* the sandbox's own hosts; Playwright (navigator.webdriver) gets it only when a test asks, so other tests never see it.
@@ -104,6 +107,22 @@ function sbxReload() {
 
 /* ---------- the sync guard ---------- */
 
+/* While the sandbox is on, cloud.ts sends a request only for a throwaway test account made here (nickname "sandbox-…",
+   its session token kept in sbxTest), or for the sandbox's own calls that make or link one (sbxAllow). The real
+   account's session waits aside in sbxAcct, so nothing can reach it. */
+const SBX_NICK = "sandbox-test";
+let sbxAllow = false;
+const sbxTestIn = () => sbxOn() && !!sbxLs("sbxTest") && sbxLs("clTok") === sbxLs("sbxTest");
+const sbxApiOk = () => !sbxOn() || sbxAllow || sbxTestIn();
+async function sbxApi<T>(f: () => Promise<T>): Promise<T> {
+  sbxAllow = true;
+  try {
+    return await f();
+  } finally {
+    sbxAllow = false;
+  }
+}
+
 async function sbxEnter(): Promise<boolean> {
   if (sbxOn()) {
     return true;
@@ -127,6 +146,17 @@ async function sbxEnter(): Promise<boolean> {
   return true;
 }
 
+/* the test account goes (deleted on the server, best effort) and this device forgets it */
+async function sbxDropTest() {
+  if (sbxTestIn()) {
+    await api("DELETE", "/me").catch(() => undefined);
+  }
+  if (sbxLs("sbxTest")) {
+    clForget();
+    localStorage.removeItem("sbxTest");
+  }
+}
+
 async function sbxLeave() {
   let acct: Record<string, string> | null;
   try {
@@ -134,15 +164,17 @@ async function sbxLeave() {
   } catch {
     acct = null;
   }
-  const ok = await uiConfirm("Leave the sandbox?", "The test data on this device is wiped." + (acct ? " Then this device signs back in and your progress comes back from your account." : ""), { ok: "Leave", danger: true });
+  const ok = await uiConfirm("Leave the sandbox?", "The test data on this device is wiped" + (sbxLs("sbxTest") ? ", and the test account deleted" : "") + "." + (acct ? " Then this device signs back in and your progress comes back from your account." : ""), { ok: "Leave", danger: true });
   if (!ok) {
     return;
   }
+  await sbxDropTest();
   await sbxWipe();
-  for (const k of ["sbxOn", "sbxDt", "sbxAcct"]) {
+  for (const k of ["sbxOn", "sbxDt", "sbxAcct", "sbxSnap"]) {
     localStorage.removeItem(k);
   }
   if (acct) {
+    clForget();
     for (const k of ["clTok", "clUser", "clCode"]) {
       if (acct[k]) {
         localStorage.setItem(k, acct[k]);
@@ -153,52 +185,91 @@ async function sbxLeave() {
   location.reload();
 }
 
+/* a test account: a new sync code named sandbox-test, so sync can be tried for real without the real account */
+async function sbxMakeTest() {
+  await sbxDropTest();
+  const r = await sbxApi(() => api<NewCodeResult>("POST", "/auth/code/new", { device: devId(), nickname: SBX_NICK + " " + today() }));
+  LS.set("clTok", r.token);
+  LS.set("clUser", JSON.stringify(r.user || {}));
+  LS.set("clCode", r.code);
+  localStorage.setItem("sbxTest", r.token);
+  await cloudSync(true);
+}
+
+/* another device's test code. A code of an account that isn't a test account is refused, and its new session ends at
+   once, before anything syncs. */
+async function sbxLinkTest(raw: string) {
+  if (codeState(raw) !== "ok") {
+    throw new Error("that isn’t a whole sync code");
+  }
+  await sbxDropTest();
+  const r = await sbxApi(() => api<SignInResult>("POST", "/auth/code", { code: normCode(raw), device: devId() }));
+  if (!String((r.user && r.user.nickname) || "").startsWith(SBX_NICK)) {
+    LS.set("clTok", r.token);
+    await sbxApi(() => api("POST", "/auth/logout", {})).catch(() => undefined);
+    clForget();
+    throw new Error("that code is a real account’s, not a test account’s: not linked");
+  }
+  LS.set("clTok", r.token);
+  LS.set("clUser", JSON.stringify(r.user || {}));
+  LS.set("clCode", fmtCode(raw));
+  localStorage.setItem("sbxTest", r.token);
+  await cloudSync(true);
+}
+
 /* ---------- making states ---------- */
 
 const sbxMode = (d: Deck) => {
   const m = LS.get("mode@" + d.id, LS.get("mode", "h"));
   return /^[hpe]{1,3}$/.test(m) ? m : "h";
 };
-/* the book the presets use: a Taipei Metro book (lesson tags), else the first */
-const sbxBook = (ds: Deck[]) => ds.find(d => d.pre !== false && d.cards.some(k => k.g)) || ds[0];
+/* the books that ride the Taipei Metro (lesson tags), else any */
+const sbxLines = (ds: Deck[]) => {
+  const l = ds.filter(d => d.pre !== false && d.cards.some(k => k.g)).sort((a, b) => a.name.localeCompare(b.name));
+  return l.length ? l : ds.slice();
+};
 const sbxLessons = (d: Deck) => [...new Set(d.cards.map(k => k.g || "").filter(g => g))].sort();
 /* card indexes in trip order: by lesson, then as in the book; cards without a lesson last */
 const sbxOrder = (d: Deck) => d.cards.map((k, i) => i).sort((a, b) => (d.cards[a].g || "~").localeCompare(d.cards[b].g || "~") || a - b);
+/* cards before lesson g (a station); "" counts every card with a lesson */
+const sbxBefore = (d: Deck, g: string) => d.cards.filter(k => k.g && (!g || k.g < g)).length;
+const sbxLesson = (d: Deck, n: number) => sbxLessons(d)[Math.max(0, Math.min(n, sbxLessons(d).length - 1))] || "";
 
-/* a learned card (step 2-6, so the counts spread over learning, reviewing and mastered); due: due now, else later */
-function sbxRec(now: number, i: number, due: boolean): Rec {
-  const iv = 3 + (i % 18);
-  const t = addDays(now, -(1 + (i % 5)));
-  const d = due ? now - (1 + (i % 20)) * 36e5 : addDays(now, iv);
-  return { b: 2 + (i % 5), d, s: 4 + (i % 3), r: 4, w: i % 3, t, S: iv, D: 5, L: t };
+/** when a learned card is next due: now (due), later, tomorrow, a month overdue, or (mastered) far off */
+type SbxDue = "due" | "later" | "tomorrow" | "old" | "master";
+
+/* a learned card (step 2-6, so the counts spread over learning, reviewing and mastered) */
+function sbxRec(now: number, i: number, k: SbxDue): Rec {
+  const iv = k === "master" ? 60 + (i % 40) : 3 + (i % 18);
+  const t = addDays(now, k === "old" ? -(40 + (i % 5)) : -(1 + (i % 5)));
+  const d = k === "due" ? now - (1 + (i % 20)) * 36e5 : k === "tomorrow" ? addDays(sod(), 1) + (8 + (i % 12)) * 36e5 : k === "old" ? addDays(now, -(25 + (i % 8))) : addDays(now, iv);
+  return { b: k === "master" ? 8 : 2 + (i % 5), d, s: 4 + (i % 3), r: 4, w: i % 3, t, S: iv, D: 5, L: t };
 }
 
-/* book d: the first `learned` cards in trip order learned, the first `due` of those due now; the rest new */
-async function sbxSetBook(d: Deck, learned: number, due: number) {
+/* book d: the first `learned` cards in trip order learned (the n-th one due as due(n) says); the rest new */
+async function sbxSetBook(d: Deck, learned: number, due: number | ((n: number) => SbxDue)) {
   const now = Date.now();
   const old = await dbGet("prog", d.id);
   const R: RecMap = {};
+  const k = typeof due === "function" ? due : (n: number) => (n < due ? "due" : "later") as SbxDue;
   sbxOrder(d).slice(0, Math.max(0, learned)).forEach((i, n) => {
-    R[i] = sbxRec(now, i, n < due);
+    R[i] = sbxRec(now, i, k(n));
   });
   await dbPut("prog", { id: d.id, c: {}, m: { [sbxMode(d)]: R }, ...(old && old.u ? { u: old.u } : {}) });
 }
 
-/* cards before lesson g (a station) */
-const sbxBefore = (d: Deck, g: string) => d.cards.filter(k => k.g && k.g < g).length;
-
-/* the day log: `days` days in a row of 20 answers, ending today or (today off) yesterday */
-async function sbxSetStreak(days: number, todayToo: boolean) {
+/* the day log: one day per entry, [days ago, answers] (8 of 10 right) */
+async function sbxLog(days: [number, number][]) {
   await tx("log", "readwrite", o => {
     o.clear();
   });
-  const out: LogDay[] = [];
-  for (let i = todayToo ? 0 : 1; out.length < days; i++) {
-    const id = new Date(addDays(Date.now(), -i)).toLocaleDateString("sv");
-    out.push({ id, n: 20, ok: 17, mn: 20, mok: 17 });
-  }
-  await putMany("log", out);
+  await putMany("log", days.filter(([, n]) => n > 0).map(([ago, n]) => {
+    const ok = Math.round(n * .85);
+    return { id: new Date(addDays(Date.now(), -ago)).toLocaleDateString("sv"), n, ok, mn: n, mok: ok };
+  }));
 }
+/* `days` days in a row of 20 answers, ending today or (today off) yesterday, `gap` more days back */
+const sbxStreak = (days: number, todayToo: boolean, gap = 0) => sbxLog(Array.from({ length: days }, (_, i) => [i + (todayToo ? 0 : 1) + gap, 20] as [number, number]));
 
 /* stamps follow the state: what it earns is stamped today, nothing earlier is kept */
 async function sbxStamps() {
@@ -207,31 +278,183 @@ async function sbxStamps() {
   LS.set("lastEdit", String(Date.now()));
 }
 
-const SBX_PRESETS: Record<string, { label: string; run: (d: Deck) => Promise<void> }> = {
-  newu: { label: "New user", run: async () => {
-    await sbxWipe();
-  } },
-  mid: { label: "Mid-trip", run: async d => {
-    const L = sbxLessons(d);
-    const n = sbxBefore(d, L[Math.floor(L.length / 2)] || "~");
-    await sbxSetBook(d, n, 8);
-    await sbxSetStreak(5, true);
-  } },
-  done: { label: "Line done", run: async d => {
-    await sbxSetBook(d, d.cards.length, 0);
-    await sbxSetStreak(12, true);
-  } },
-  due: { label: "Many due", run: async d => {
-    const n = Math.round(d.cards.length * 2 / 3);
-    await sbxSetBook(d, n, Math.min(n, 150));
-    await sbxSetStreak(3, false);
-  } },
-  risk: { label: "Streak at risk", run: async d => {
-    const L = sbxLessons(d);
-    await sbxSetBook(d, sbxBefore(d, L[Math.floor(L.length / 3)] || "~"), 5);
-    await sbxSetStreak(6, false);
-  } },
+/* each preset starts from a wiped device; d is the first Taipei Metro book, ds all of them (by name) */
+type SbxPreset = { label: string; hint: string; books?: number; run: (d: Deck, ds: Deck[]) => Promise<void> };
+const SBX_PRESETS: Record<string, Record<string, SbxPreset>> = {
+  "Start": {
+    fresh: { label: "Fresh install", hint: "No books, nothing seen: the first run, tips and guide from the start", books: 0, run: async () => {
+      for (const x of await dbAll("decks")) {
+        await removeDeck(x);
+      }
+      localStorage.removeItem("ghDecks");
+    } },
+    newu: { label: "New user", hint: "Books kept, no progress", run: async () => undefined },
+    l1half: { label: "Lesson 1 half done", hint: "First ride started today", run: async d => {
+      await sbxSetBook(d, Math.ceil(sbxBefore(d, sbxLesson(d, 1)) / 2), 0);
+      await sbxLog([[0, 10]]);
+    } },
+    l1: { label: "First station done", hint: "Lesson 1 learned: its stamp", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 1)), 0);
+      await sbxLog([[0, 25]]);
+    } },
+  },
+  "Trip": {
+    mid: { label: "Mid-trip", hint: "Half the line, 8 due, 5-day streak", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, Math.floor(sbxLessons(d).length / 2))), 8);
+      await sbxStreak(5, true);
+    } },
+    last: { label: "Last station next", hint: "All but the last lesson", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, sbxLessons(d).length - 1)), 3);
+      await sbxStreak(9, true);
+    } },
+    done: { label: "Line done", hint: "Every card learned, nothing due", run: async d => {
+      await sbxSetBook(d, d.cards.length, 0);
+      await sbxStreak(12, true);
+    } },
+    two: { label: "Two lines", hint: "First line done, second half way (2 books)", books: 2, run: async (d, ds) => {
+      await sbxSetBook(ds[0], ds[0].cards.length, 0);
+      await sbxSetBook(ds[1], sbxBefore(ds[1], sbxLesson(ds[1], Math.floor(sbxLessons(ds[1]).length / 2))), 6);
+      LS.set("lastDeck", ds[1].id);
+      await sbxStreak(20, true);
+    } },
+  },
+  "Reviews": {
+    due: { label: "Many due", hint: "Two thirds learned, up to 150 due", run: async d => {
+      const n = Math.round(d.cards.length * 2 / 3);
+      await sbxSetBook(d, n, Math.min(n, 150));
+      await sbxStreak(3, false);
+    } },
+    tom: { label: "Due tomorrow only", hint: "Nothing due today, 30 tomorrow", run: async d => {
+      await sbxSetBook(d, Math.round(d.cards.length / 2), n => n < 30 ? "tomorrow" : "later");
+      await sbxStreak(4, true);
+    } },
+    back: { label: "Back after a month", hint: "Everything overdue, last study 35 days ago", run: async d => {
+      await sbxSetBook(d, Math.round(d.cards.length * 2 / 3), () => "old");
+      await sbxLog([[35, 30], [36, 20], [37, 25]]);
+    } },
+    master: { label: "All mastered", hint: "Every card mastered, due in months", run: async d => {
+      await sbxSetBook(d, d.cards.length, () => "master");
+      await sbxStreak(40, true);
+    } },
+  },
+  "Streak and stamps": {
+    risk: { label: "Streak at risk", hint: "6 days, not today: study now for the 7-day stamp", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, Math.floor(sbxLessons(d).length / 3))), 5);
+      await sbxStreak(6, false);
+    } },
+    s29: { label: "29-day streak", hint: "One day to the 30-day stamp", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, Math.floor(sbxLessons(d).length / 2))), 10);
+      await sbxStreak(29, false);
+    } },
+    s99: { label: "99-day streak", hint: "One day to the 100-day stamp", run: async d => {
+      await sbxSetBook(d, d.cards.length, 20);
+      await sbxStreak(99, false);
+    } },
+    broke: { label: "Streak just broke", hint: "10 days, ending the day before yesterday", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 2)), 6);
+      await sbxStreak(10, false, 1);
+    } },
+    goal: { label: "Goal almost met", hint: "One answer short of today's goal", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 2)), 6);
+      await sbxLog([[0, Math.max(1, (+LS.get("goal", "20") || 20) - 1)], [1, 20]]);
+    } },
+    a99: { label: "99 answers", hint: "One answer to the 100-answers stamp", run: async d => {
+      await sbxSetBook(d, sbxBefore(d, sbxLesson(d, 1)), 4);
+      await sbxLog([[1, 20], [2, 20], [3, 20], [4, 20], [5, 19]]);
+    } },
+  },
 };
+const sbxPreset = (id: string) => Object.values(SBX_PRESETS).map(g => g[id]).find(p => p);
+
+/* tutorials and one-time notes, each shown again after the reload */
+const SBX_TUTOR: Record<string, { label: string; run: () => void }> = {
+  tips: { label: "First-ride tips again", run: () => {
+    localStorage.removeItem("tips");
+    localStorage.removeItem("tipx");
+  } },
+  guide: { label: "Guide unread", run: () => localStorage.removeItem("gread") },
+  wn: { label: "What's new again", run: () => localStorage.setItem("seenV", "v1.0.0") },
+  ios: { label: "Home Screen tip again", run: () => localStorage.removeItem("iosTip") },
+  kb: { label: "Keyboard tip again", run: () => localStorage.removeItem("kbTip") },
+  ob: { label: "Welcome screen again", run: () => localStorage.removeItem("ob") },
+};
+
+/* ---------- checking that progress is saved ---------- */
+
+/** what a device holds, counted: compared before and after a reload, a closed app or a sync */
+interface SbxCount {
+  books: number;
+  learned: number;
+  due: number;
+  answers: number;
+  days: number;
+  revs: number;
+  unsynced: number;
+  stamps: number;
+}
+async function sbxCount(): Promise<SbxCount> {
+  const ds = await dbAll("decks");
+  let learned = 0;
+  let due = 0;
+  const now = Date.now();
+  for (const d of ds) {
+    const p = await dbGet("prog", d.id);
+    if (!p) {
+      continue;
+    }
+    learned += learnedSet(p).size;
+    const R = (p.m || {})[sbxMode(d)] || {};
+    for (const i in R) {
+      if (R[i].d <= now) {
+        due++;
+      }
+    }
+  }
+  const log = await dbAll("log");
+  const revs = await dbAll("revs");
+  return { books: ds.length, learned, due, answers: log.reduce((a, l) => a + (l.n || 0), 0), days: log.filter(l => l.n).length, revs: revs.length, unsynced: revs.filter(r => r.q).length, stamps: Object.keys(stampsGot()).length };
+}
+const sbxCountText = (c: SbxCount) => c.books + " books · " + c.learned + " learned · " + c.due + " due · " + c.answers + " answers on " + c.days + " days · " + c.revs + " in review log (" + c.unsynced + " unsynced) · " + c.stamps + " stamps";
+function sbxCompare(a: SbxCount, b: SbxCount) {
+  const out: string[] = [];
+  for (const k of Object.keys(a) as (keyof SbxCount)[]) {
+    if (a[k] !== b[k]) {
+      out.push(k + " " + a[k] + " → " + b[k]);
+    }
+  }
+  return out.length ? "Changed since the snapshot: " + out.join(", ") : "Same as the snapshot.";
+}
+
+/* a write and a read back of IndexedDB and localStorage: is saving working at all on this browser? */
+async function sbxSaveCheck() {
+  const t = performance.now();
+  const id = "sbx-check";
+  await dbPut("log", { id, n: 1, ok: 1 });
+  const back = await dbGet("log", id);
+  await dbDel("log", id);
+  LS.set("sbxCheck", "1");
+  const ls = sbxLs("sbxCheck") === "1";
+  localStorage.removeItem("sbxCheck");
+  let est = "";
+  try {
+    const e = await navigator.storage.estimate();
+    est = " · using " + Math.round((e.usage || 0) / 1e6) + " MB of " + Math.round((e.quota || 0) / 1e6) + " MB";
+  } catch {
+    /* not reported */
+  }
+  const kept = await navigator.storage?.persisted?.().catch(() => false);
+  return "IndexedDB " + (back && back.n === 1 ? "OK" : "FAILED") + " · localStorage " + (ls ? "OK" : "FAILED") + " · " + Math.round(performance.now() - t) + " ms · " + (kept ? "kept by the browser (persisted)" : "not persisted: the browser may clear it") + est;
+}
+
+/* the app's offline copy: every cache and the service worker go, so the next load downloads the app again */
+async function sbxDropOffline() {
+  for (const k of await caches.keys()) {
+    await caches.delete(k);
+  }
+  for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) {
+    await r.unregister();
+  }
+}
 
 /* ---------- seeds ---------- */
 
@@ -349,22 +572,27 @@ async function sbxDecode(t: string): Promise<Seed> {
   return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text()) as Seed;
 }
 
+
 /* ---------- the panel ---------- */
 
 const SBX_CSS = `
-.sbx{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:16px 8px}
-.sbx-p{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;max-width:440px;width:100%;padding:14px;font-size:14px}
+.sbx{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:12px 8px calc(12px + env(safe-area-inset-bottom))}
+.sbx-p{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;max-width:480px;width:100%;padding:12px 14px;font-size:14px}
 .sbx-p h2{font-size:17px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
-.sbx-p h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 6px}
-.sbx-p p{margin:4px 0;color:var(--mut)}
+.sbx-p details{border-top:1px solid var(--bd);padding:6px 0}
+.sbx-p summary{font-weight:700;cursor:pointer;padding:4px 0}
+.sbx-p h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:8px 0 2px}
+.sbx-p p{margin:4px 0;color:var(--mut);font-size:13px}
 .sbx-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .sbx-p button{min-height:34px;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--page);color:var(--tx);font:inherit;cursor:pointer}
 .sbx-p input,.sbx-p select,.sbx-p textarea{font:inherit;color:var(--tx);background:var(--page);border:1px solid var(--bd);border-radius:6px;padding:5px 6px}
 .sbx-p input[type=number]{width:70px}
 .sbx-p select{max-width:200px}
+.sbx-p input.sbx-c{width:190px;font-family:monospace}
 .sbx-p textarea{width:100%;height:64px;font-size:11px;font-family:monospace;box-sizing:border-box}
 .sbx-p .sbx-x{border:0;font-size:20px;min-height:0}
 .sbx-p .sbx-lv{border-color:var(--bad);color:var(--bad)}
+.sbx-p .sbx-o{color:var(--tx);font-size:12px;word-break:break-word}
 .sbx-pill{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:28;background:#d81b1b;color:#fff;border:0;border-radius:99px;padding:5px 10px;font:600 12px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
 `;
 
@@ -378,47 +606,81 @@ function sbxStyle() {
 }
 
 const sbxDays = () => Math.round(SBX_DT / DAY);
-const sbxStatus = () => (sbxOn() ? "On" + (sbxLs("sbxAcct") ? " · signed out, sync paused" : " · sync paused") : "Off") + " · date " + today() + (SBX_DT ? " (+" + sbxDays() + " days)" : "");
+const sbxStatus = () => (sbxOn() ? "On · " + (sbxTestIn() ? "syncing with a test account" : sbxLs("sbxAcct") ? "real account signed out, sync paused" : "sync paused") : "Off") + " · date " + today() + (SBX_DT ? " (+" + sbxDays() + " days)" : "");
 
 /* runs a state change: the sandbox starts first (the sync guard), then the page reloads to show the new state */
-async function sbxDo(f: () => Promise<void>) {
+async function sbxDo(f: () => Promise<void> | void, reload = true) {
   try {
     if (!(await sbxEnter())) {
       return;
     }
     await f();
     LS.set("lastEdit", String(Date.now()));
-    sbxReload();
+    if (reload) {
+      sbxReload();
+    }
   } catch (e) {
     toast("Sandbox: " + ((e as Error).message || String(e)), 4000);
   }
 }
 
+/* which sections were open, kept across the reloads */
+const sbxOpenSecs = () => (sbxLs("sbxSecs") || "pre").split(",");
+
 async function sbxOpen() {
   sbxStyle();
   document.getElementById("sbx")?.remove();
   const ds = (await dbAll("decks")).sort((a, b) => a.name.localeCompare(b.name));
-  const d0 = ds.length ? sbxBook(ds) : null;
+  const lines = sbxLines(ds);
   const w = document.createElement("div");
   w.id = "sbx";
   w.className = "sbx";
   const opt = (v: string, t: string) => "<option value=\"" + escH(v) + "\">" + escH(t) + "</option>";
+  const btn = (attr: string, t: string, title = "") => "<button type=\"button\" " + attr + (title ? " title=\"" + escH(title) + "\"" : "") + ">" + escH(t) + "</button>";
+  const sec = (id: string, t: string, body: string) => "<details data-s=\"" + id + "\"" + (sbxOpenSecs().includes(id) ? " open" : "") + "><summary>" + t + "</summary>" + body + "</details>";
+  const presets = Object.keys(SBX_PRESETS).map(g => "<h4>" + escH(g) + "</h4><div class=\"sbx-r\">" + Object.keys(SBX_PRESETS[g]).map(k => btn("data-p=\"" + k + "\"", SBX_PRESETS[g][k].label, SBX_PRESETS[g][k].hint)).join("") + "</div>").join("");
+  const testCode = sbxTestIn() ? LS.get("clCode", "") : "";
   w.innerHTML = "<div class=\"sbx-p\" role=\"dialog\" aria-label=\"Sandbox\"><h2>Sandbox <button class=\"sbx-x\" type=\"button\" data-a=\"close\" aria-label=\"Close\">×</button></h2>"
-    + "<p id=\"sbxst\"></p><p>Testing only: never on the live site.</p>"
-    + "<h3>Presets</h3><div class=\"sbx-r\">" + Object.keys(SBX_PRESETS).map(k => "<button type=\"button\" data-p=\"" + k + "\">" + SBX_PRESETS[k].label + "</button>").join("") + "</div>"
-    + "<h3>Edit</h3><div class=\"sbx-r\">Book <select id=\"sbxbk\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select></div>"
-    + "<div class=\"sbx-r\">Station <select id=\"sbxst2\"></select><button type=\"button\" data-a=\"jump\">Jump here</button></div>"
-    + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\"><button type=\"button\" data-a=\"words\">Set</button></div>"
-    + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label><button type=\"button\" data-a=\"streak\">Set</button></div>"
-    + "<h3>Date</h3><div class=\"sbx-r\"><button type=\"button\" data-t=\"1\">+1 day</button><button type=\"button\" data-t=\"7\">+1 week</button><button type=\"button\" data-t=\"0\">Real date</button></div>"
-    + "<h3>Seed</h3><div class=\"sbx-r\"><button type=\"button\" data-a=\"copy\">Copy code</button><button type=\"button\" data-a=\"file\">Save file</button>" + ("share" in navigator ? "<button type=\"button\" data-a=\"share\">Share</button>" : "") + "</div>"
-    + "<textarea id=\"sbxcode\" placeholder=\"Paste a seed code here\" spellcheck=\"false\" autocomplete=\"off\"></textarea>"
-    + "<div class=\"sbx-r\"><button type=\"button\" data-a=\"load\">Load code</button><button type=\"button\" data-a=\"loadf\">Load file</button><input id=\"sbxf\" type=\"file\" accept=\".json,.txt,application/json,text/plain\" hidden></div>"
-    + (sbxOn() ? "<h3>Done</h3><div class=\"sbx-r\"><button class=\"sbx-lv\" type=\"button\" data-a=\"leave\">Leave sandbox</button></div>" : "")
+    + "<p id=\"sbxst\"></p><p>Testing only: never on the live site. Hold a preset for what it makes. Each one starts from a wiped device.</p>"
+    + sec("pre", "Presets", presets + "<p id=\"sbxhint\"></p>")
+    + sec("ed", "Edit", "<div class=\"sbx-r\">Book <select id=\"sbxbk\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select></div>"
+      + "<div class=\"sbx-r\">Station <select id=\"sbxst2\"></select>" + btn("data-a=\"jump\"", "Jump here") + "</div>"
+      + "<div class=\"sbx-r\">Words learned <input id=\"sbxw\" type=\"number\" min=\"0\" value=\"0\"> due now <input id=\"sbxdu\" type=\"number\" min=\"0\" value=\"0\">" + btn("data-a=\"words\"", "Set") + "</div>"
+      + "<div class=\"sbx-r\">Streak <input id=\"sbxsk\" type=\"number\" min=\"0\" value=\"5\"> days <label><input id=\"sbxtd\" type=\"checkbox\" checked> incl. today</label>" + btn("data-a=\"streak\"", "Set") + "</div>")
+    + sec("dt", "Date", "<div class=\"sbx-r\">" + btn("data-t=\"1\"", "+1 day") + btn("data-t=\"7\"", "+1 week") + btn("data-t=\"30\"", "+30 days") + btn("data-t=\"0\"", "Real date") + "</div><p>Due cards, streaks and stamps follow the fake date.</p>")
+    + sec("tu", "Tutorials and notes", "<div class=\"sbx-r\">" + Object.keys(SBX_TUTOR).map(k => btn("data-u=\"" + k + "\"", SBX_TUTOR[k].label)).join("") + btn("data-a=\"tuall\"", "All of them") + "</div><p>The first run (welcome, no books): preset Fresh install.</p>")
+    + sec("dl", "Books and downloads", "<div class=\"sbx-r\">Remove <select id=\"sbxrm\">" + ds.map(d => opt(d.id, prettyDeck(d.name))).join("") + "</select>" + btn("data-a=\"rm\"", "Remove") + btn("data-a=\"rmall\"", "Remove all") + "</div>"
+      + "<p>Then install again from Trip › More books, to test the download. Its progress goes with it.</p>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"offline\"", "Clear the offline copy") + "</div><p>Drops the app's cached files and service worker: the next load downloads the app again (test offline after it).</p>")
+    + sec("sy", "Sync (test account)", "<p>" + (sbxTestIn() ? "Signed in to test account " + escH(testCode) + "." : typeof clOn === "function" && clOn() ? "Make a throwaway account to test sync; the real one stays out of it. Link a second device with its code." : "Sync needs the server: on Next only (this site has none).") + "</p>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"tmake\"", sbxTestIn() ? "New test account" : "Make test account") + (sbxTestIn() ? btn("data-a=\"tsync\"", "Sync now") + btn("data-a=\"tcopy\"", "Copy code") + btn("data-a=\"tdrop\"", "Delete test account") : "") + "</div>"
+      + "<div class=\"sbx-r\"><input id=\"sbxtc\" class=\"sbx-c\" placeholder=\"Test account code\" autocomplete=\"off\" spellcheck=\"false\">" + btn("data-a=\"tlink\"", "Link") + "</div><p>Only codes of test accounts link here; a real account’s code is refused.</p>")
+    + sec("sv", "Saving", "<p class=\"sbx-o\" id=\"sbxcnt\"></p><p class=\"sbx-o\" id=\"sbxcmp\"></p>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"snap\"", "Take snapshot") + btn("data-a=\"check\"", "Save check") + btn("data-a=\"reload\"", "Reload app") + "</div>"
+      + "<p>Snapshot, then study, close the app, reload, sync on another device: the counts above say what changed.</p><p class=\"sbx-o\" id=\"sbxchk\"></p>")
+    + sec("sd", "Seed", "<div class=\"sbx-r\">" + btn("data-a=\"copy\"", "Copy code") + btn("data-a=\"file\"", "Save file") + ("share" in navigator ? btn("data-a=\"share\"", "Share") : "") + "</div>"
+      + "<textarea id=\"sbxcode\" placeholder=\"Paste a seed code here\" spellcheck=\"false\" autocomplete=\"off\"></textarea>"
+      + "<div class=\"sbx-r\">" + btn("data-a=\"load\"", "Load code") + btn("data-a=\"loadf\"", "Load file") + "<input id=\"sbxf\" type=\"file\" accept=\".json,.txt,application/json,text/plain\" hidden></div><p>Install the same books first. Dates move to today.</p>")
+    + (sbxOn() ? "<div class=\"sbx-r\" style=\"margin-top:10px\">" + btn("class=\"sbx-lv\" data-a=\"leave\"", "Leave sandbox") + "</div>" : "")
     + "</div>";
   document.body.append(w);
   const q = <T extends HTMLElement>(s: string) => w.querySelector<T>(s)!;
   q("#sbxst").textContent = sbxStatus();
+  w.querySelectorAll("details").forEach(x => x.addEventListener("toggle", () => {
+    localStorage.setItem("sbxSecs", [...w.querySelectorAll<HTMLDetailsElement>("details[open]")].map(e => e.dataset.s).join(","));
+  }));
+  const paintCount = async () => {
+    const c = await sbxCount();
+    q("#sbxcnt").textContent = sbxCountText(c);
+    let snap: SbxCount | null;
+    try {
+      snap = JSON.parse(sbxLs("sbxSnap") || "null") as SbxCount | null;
+    } catch {
+      snap = null;
+    }
+    q("#sbxcmp").textContent = snap ? sbxCompare(snap, c) : "No snapshot yet.";
+  };
+  void paintCount();
   const bk = () => ds.find(d => d.id === q<HTMLSelectElement>("#sbxbk").value);
   const paintBook = async () => {
     const d = bk();
@@ -442,8 +704,8 @@ async function sbxOpen() {
     q<HTMLInputElement>("#sbxw").value = String(l);
     q<HTMLInputElement>("#sbxdu").value = String(due);
   };
-  if (d0) {
-    q<HTMLSelectElement>("#sbxbk").value = d0.id;
+  if (lines.length) {
+    q<HTMLSelectElement>("#sbxbk").value = lines[0].id;
     await paintBook();
   }
   q("#sbxbk").onchange = () => void paintBook();
@@ -456,6 +718,14 @@ async function sbxOpen() {
     return d;
   };
   const close = () => w.remove();
+  const fail = (e: unknown) => toast("Sandbox: " + ((e as Error).message || String(e)), 4000);
+  /* a preset's hint shows while it is pressed or hovered */
+  w.addEventListener("pointerover", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-p]");
+    if (b) {
+      q("#sbxhint").textContent = sbxPreset(b.dataset.p!)!.hint;
+    }
+  });
   w.onclick = async e => {
     const t = e.target as HTMLElement;
     if (t === w) {
@@ -468,24 +738,31 @@ async function sbxOpen() {
     }
     const a = b.dataset.a;
     if (b.dataset.p) {
-      const p = SBX_PRESETS[b.dataset.p];
-      const d = b.dataset.p === "newu" ? null : needBook();
-      if (b.dataset.p !== "newu" && !d) {
+      const p = sbxPreset(b.dataset.p)!;
+      const need = p.books ?? 1;
+      if (lines.length < need) {
+        toast(need === 2 ? "Install two books first" : "Install a book first", 3000);
         return;
       }
       await sbxDo(async () => {
         await sbxWipe();
-        await p.run(d!);
-        if (d) {
-          LS.set("lastDeck", d.id);
+        await p.run(lines[0], lines);
+        if (need && !LS.get("lastDeck", "")) {
+          LS.set("lastDeck", lines[0].id);
+        }
+        if (need) {
           await sbxStamps();
         }
       });
     } else if (b.dataset.t) {
       const n = +b.dataset.t;
-      await sbxDo(async () => {
+      await sbxDo(() => {
         localStorage.setItem("sbxDt", n ? String(SBX_DT + n * DAY) : "0");
       });
+    } else if (b.dataset.u) {
+      await sbxDo(SBX_TUTOR[b.dataset.u].run);
+    } else if (a === "tuall") {
+      await sbxDo(() => Object.values(SBX_TUTOR).forEach(x => x.run()));
     } else if (a === "close") {
       close();
     } else if (a === "jump") {
@@ -507,9 +784,53 @@ async function sbxOpen() {
       }
     } else if (a === "streak") {
       await sbxDo(async () => {
-        await sbxSetStreak(num("#sbxsk"), q<HTMLInputElement>("#sbxtd").checked);
+        await sbxStreak(num("#sbxsk"), q<HTMLInputElement>("#sbxtd").checked);
         await sbxStamps();
       });
+    } else if (a === "rm" || a === "rmall") {
+      const gone = a === "rm" ? ds.filter(d => d.id === q<HTMLSelectElement>("#sbxrm").value) : ds;
+      if (gone.length) {
+        await sbxDo(async () => {
+          for (const d of gone) {
+            await removeDeck(d);
+          }
+        });
+      }
+    } else if (a === "offline") {
+      await sbxDo(sbxDropOffline);
+    } else if (a === "tmake" || a === "tlink") {
+      const code = q<HTMLInputElement>("#sbxtc").value;
+      await sbxDo(async () => {
+        if (a === "tmake") {
+          await sbxMakeTest();
+        } else {
+          await sbxLinkTest(code);
+        }
+      });
+    } else if (a === "tsync") {
+      try {
+        const r = await cloudSync() as unknown as { pushed?: number; pulled?: number } | undefined;
+        toast("Synced" + (r ? ": " + (r.pushed || 0) + " sent, " + (r.pulled || 0) + " received" : ""));
+        await paintCount();
+      } catch (err) {
+        fail(err);
+      }
+    } else if (a === "tcopy") {
+      await copyText(LS.get("clCode", ""), "Test code");
+    } else if (a === "tdrop") {
+      await sbxDo(sbxDropTest);
+    } else if (a === "snap") {
+      localStorage.setItem("sbxSnap", JSON.stringify(await sbxCount()));
+      await paintCount();
+      toast("Snapshot taken");
+    } else if (a === "check") {
+      try {
+        q("#sbxchk").textContent = await sbxSaveCheck();
+      } catch (err) {
+        q("#sbxchk").textContent = "Save check failed: " + ((err as Error).message || String(err));
+      }
+    } else if (a === "reload") {
+      sbxReload();
     } else if (a === "copy" || a === "share" || a === "file") {
       try {
         const s = await sbxMake();
@@ -534,7 +855,7 @@ async function sbxOpen() {
           setTimeout(() => URL.revokeObjectURL(u), 5000);
         }
       } catch (err) {
-        toast("Sandbox: " + ((err as Error).message || String(err)), 4000);
+        fail(err);
       }
     } else if (a === "load") {
       const text = q<HTMLTextAreaElement>("#sbxcode").value;

@@ -1,5 +1,6 @@
-/* The sandbox (testing panel, src/sandbox.ts): presets, a seed code that rebuilds the same state, the fake date, the
-   sync guard (test data never reaches the account), and it staying hidden where it must (live, Next without the
+/* The sandbox (testing panel, src/sandbox.ts): every preset, a seed code that rebuilds the same state, the fake date,
+   tutorials again, removing books, the save check, the sync guard (test data never reaches the real account), sync
+   with a throwaway test account across two devices, and it staying hidden where it must (live, Next without the
    owner's unlock). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -32,6 +33,8 @@ async function act(page, sel, ask = false) {
   await page.waitForFunction(() => !window.__old && typeof home === "function" && document.querySelector("#sbx #sbxst"));
   await page.waitForTimeout(300);
 }
+/* every section of the panel open (they are shut but Presets by default) */
+const ALL = { sbxT: "1", sbxSecs: "pre,ed,dt,tu,dl,sy,sv,sd" };
 async function openPanel(page) {
   await page.evaluate(() => sbxOpen());
   await page.waitForSelector("#sbx #sbxst");
@@ -39,7 +42,7 @@ async function openPanel(page) {
 
 test("presets make a state, its seed code rebuilds it after a reset, and the date can run ahead", async () => {
   const { page, errors } = await openApp(app);
-  await seed(page, { cards, local: { sbxT: "1" } });
+  await seed(page, { cards, local: ALL });
   assert.ok(await page.$("#setsbx"), "the way in sits under Help and about");
   await openPanel(page);
   await act(page, "[data-p=mid]", true);
@@ -97,7 +100,7 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
 test("sync guard: the sandbox signs out, sends nothing, and leaving brings the account's progress back", async () => {
   const { page, errors } = await openApp(app, { cloud: { api: api.url, googleClientId: api.clientId } });
   const T = Date.now() - 864e5;
-  await seed(page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } }, local: { sbxT: "1" } });
+  await seed(page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } }, local: ALL });
   await page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("me"));
   assert.equal((await state(page)).learned, 1);
 
@@ -123,4 +126,103 @@ test("sync guard: the sandbox signs out, sends nothing, and leaving brings the a
   assert.equal(await page.evaluate(() => localStorage.getItem("sbxOn")), null);
   assert.equal((await state(page)).learned, 1, "the real progress is back from the account");
   assert.deepEqual([...errors, ...other.errors], []);
+});
+
+test("every preset runs; tutorials, removing books and the save check work", async () => {
+  const { page, errors } = await openApp(app);
+  await seed(page, { cards, local: ALL });
+  await openPanel(page);
+  const ids = await page.$$eval("#sbx [data-p]", (bs) => bs.map((b) => b.dataset.p));
+  assert.ok(ids.length >= 18, "an extensive list: " + ids.length);
+  let first = true;
+  const got = {};
+  for (const id of ids.filter((x) => x !== "fresh" && x !== "two")) {
+    await act(page, "[data-p=" + id + "]", first);
+    first = false;
+    got[id] = await state(page);
+  }
+  assert.deepEqual(got.newu, { learned: 0, streak: 0, due: 0 });
+  assert.equal(got.l1.learned, cards.filter((c) => c.g === "B1L01").length, "first station: lesson 1");
+  assert.equal(got.done.learned, cards.length);
+  assert.equal(got.tom.due, 0, "nothing due today");
+  assert.equal(got.back.streak, 0);
+  assert.ok(got.back.due > 0, "a month away: everything overdue");
+  assert.equal(got.risk.streak, 6);
+  assert.equal(got.s29.streak, 29);
+  assert.equal(got.s99.streak, 99);
+  assert.equal(got.broke.streak, 0);
+  assert.equal(await page.evaluate(() => Object.values(stampsGot()).length > 0), true, "stamps follow the state");
+
+  /* two lines needs two books: it says so and changes nothing */
+  await page.click("#sbx [data-p=two]");
+  await page.waitForTimeout(300);
+  assert.ok(await page.$("#sbx"), "no reload");
+
+  await page.evaluate(() => localStorage.setItem("tipx", "1"));
+  await act(page, "[data-a=tuall]");
+  /* (tipx is set again by the test helper on each load, so tips don't cover the screen) */
+  assert.deepEqual(await page.evaluate(() => ["tips", "gread", "iosTip", "kbTip", "ob"].map((k) => localStorage.getItem(k))), [null, null, null, null, null]);
+  await page.waitForFunction(() => !document.querySelector("#wn").classList.contains("hid"));
+  await page.evaluate(() => hideWhatsNew());
+
+  await page.click("#sbx [data-a=snap]");
+  await page.click("#sbx [data-a=check]");
+  await page.waitForFunction(() => /IndexedDB OK · localStorage OK/.test(document.querySelector("#sbxchk").textContent));
+  assert.match(await page.textContent("#sbxcmp"), /Same as the snapshot/);
+
+  await act(page, "[data-a=rmall]");
+  assert.equal(await page.evaluate(() => dbAll("decks").then((d) => d.length)), 0, "books removed, to download again");
+  assert.match(await page.textContent("#sbxcmp"), /books 1 → 0/, "the snapshot shows what changed");
+
+  await act(page, "[data-p=fresh]");
+  assert.equal(await page.evaluate(() => localStorage.getItem("ob")), null, "a fresh install: the welcome comes back");
+  assert.deepEqual(errors, []);
+});
+
+test("sync with a test account: two sandbox devices share it, the real account stays out, a real code is refused", async () => {
+  const cloud = { api: api.url, googleClientId: api.clientId };
+  /* the real account, with one learned card and a sync code */
+  const real = await openApp(app, { cloud });
+  const T = Date.now() - 864e5;
+  await seed(real.page, { cards, prog: { m: { h: { 0: { b: 3, d: T + 3 * 864e5, s: 3, r: 3, w: 0, t: T } } } } });
+  await real.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("me"));
+  const realCode = await real.page.evaluate(() => api("POST", "/me/code", {}).then((r) => r.code));
+
+  const A = await openApp(app, { cloud });
+  await seed(A.page, { cards, local: ALL });
+  await A.page.evaluate((c) => onGoogle({ credential: c }), await api.googleToken("me"));
+  await openPanel(A.page);
+  await act(A.page, "[data-p=done]", true);
+  await act(A.page, "[data-a=tmake]");
+  assert.equal(await A.page.evaluate(() => sbxTestIn()), true, "signed in to a test account");
+  assert.match(await A.page.evaluate(() => clUser().nickname), /^sandbox-test/);
+  assert.deepEqual(await A.page.evaluate(() => cloudSync()), { pushed: 0, pulled: 0 }, "the start-up sync already sent it");
+  const testCode = await A.page.evaluate(() => localStorage.getItem("clCode"));
+
+  const B = await openApp(app, { cloud });
+  await seed(B.page, { cards, local: ALL });
+  await openPanel(B.page);
+  await act(B.page, "[data-p=newu]", true);
+  await B.page.fill("#sbxtc", realCode);
+  await B.page.click("#sbx [data-a=tlink]");
+  await B.page.waitForSelector(".toast");
+  assert.match(await B.page.textContent(".toast"), /real account/);
+  assert.equal(await B.page.evaluate(() => clSignedIn()), false, "a real code doesn't link");
+  await B.page.fill("#sbxtc", testCode);
+  await act(B.page, "[data-a=tlink]");
+  await B.page.waitForFunction(() => sbxTestIn() && localStorage.getItem("clLast"));
+  await B.page.evaluate(() => cloudSync());
+  assert.equal((await state(B.page)).learned, cards.length, "B gets A's test progress");
+
+  await real.page.evaluate(() => cloudSync());
+  assert.equal((await state(real.page)).learned, 1, "the real account never saw it");
+
+  await A.page.click("#sbx [data-a=leave]");
+  await A.page.evaluate(() => (window.__old = 1));
+  await A.page.click("#dlgo");
+  await A.page.waitForFunction(() => !window.__old && typeof appReady !== "undefined" && appReady);
+  await A.page.waitForFunction(() => clSignedIn() && localStorage.getItem("clLast"));
+  assert.equal(await A.page.evaluate(() => clUser().nickname || ""), "", "back on the real account");
+  assert.equal((await state(A.page)).learned, 1);
+  assert.deepEqual([...real.errors, ...A.errors, ...B.errors], []);
 });
