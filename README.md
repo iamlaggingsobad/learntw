@@ -278,6 +278,9 @@ When they pass on `main`, CI also deploys the account server, tags the release `
 preview (https://next-learntw.iamlaggingsobad.workers.dev), smoke-tests it on phones (`tests/preview.smoke.mjs`),
 then makes that same version live. See the comments at
 the top of the workflow.
+If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it
+from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one commit on `main`, or opens an issue
+(needs the `CLAUDE_CODE_OAUTH_TOKEN` secret; at most two tries per red push).
 Tests never touch the internet: GitHub, Google and fonts are blocked, and the server runs locally on SQLite.
 
 ## License

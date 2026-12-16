@@ -1,0 +1,237 @@
+# CI auto-fix: when CI (test.yml) goes red on main, try to fix it, cheaply, and never loop.
+#   1. Red on its first attempt: re-run only the failed jobs once (flakes, e.g. a runner's apt mirror). No Claude.
+#   2. Still red: trim the logs to the failed jobs' error lines (scripts/ci-failure-summary.mjs), then Claude (Sonnet,
+#      few turns) fixes it from that page, the files it names and the map below; no crawl of the repo.
+#      Opus instead when the failure or Sonnet's fix touches sync, sign-in, storage, the server or security.
+#   3. The fix is one commit on main, authored as the owner, no AI lines, marked [autofix:sonnet] or [autofix:opus];
+#      it then starts CI itself (a push with GITHUB_TOKEN starts no workflow, a dispatch does).
+#   4. That fix still red: a Sonnet fix gets one Opus try; an Opus fix, or Claude unsure, or anything off: a GitHub issue,
+#      and stop. So at most two automatic commits per red push.
+# A newer push to main than the red run: do nothing (its own CI decides).
+# Needs: secret CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`; uses the Claude plan, no API billing). Without it,
+# step 2 skips to an issue.
+name: CI auto-fix
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# one at a time, none cancelled: a fix in flight must finish (or file its issue)
+concurrency:
+  group: ci-autofix
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Re-run the failed jobs once
+    if: >-
+      github.repository == 'iamlaggingsobad/learntw'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt == 1
+      && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
+
+  fix:
+    name: Fix red CI
+    if: >-
+      github.repository == 'iamlaggingsobad/learntw'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt > 1
+      && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 2
+
+      - name: Decide
+        id: plan
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            echo "::notice::main moved past the red commit: its own CI decides."
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          msg="$(git log -1 --format=%s)"
+          case "$msg" in
+            *"[autofix:opus]"*) echo "mode=issue" >> "$GITHUB_OUTPUT"; echo "why=the Opus fix is still red" >> "$GITHUB_OUTPUT" ;;
+            *"[autofix:sonnet]"*) echo "mode=fix" >> "$GITHUB_OUTPUT"; echo "tier=opus" >> "$GITHUB_OUTPUT"; echo "retry=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "mode=fix" >> "$GITHUB_OUTPUT"; echo "tier=sonnet" >> "$GITHUB_OUTPUT"; echo "retry=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+          if [ "$HAS_TOKEN" != "true" ] && ! grep -q "mode=issue" "$GITHUB_OUTPUT"; then
+            echo "mode=issue" >> "$GITHUB_OUTPUT"
+            echo "why=no CLAUDE_CODE_OAUTH_TOKEN secret" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trim the failure
+        id: trim
+        if: steps.plan.outputs.mode != 'skip'
+        run: |
+          mkdir -p .autofix
+          echo ".autofix/" >> .git/info/exclude
+          node scripts/ci-failure-summary.mjs "$RUN" "$ATTEMPT" .autofix/failure.md
+
+      - name: Install the build tools
+        if: steps.plan.outputs.mode == 'fix'
+        run: npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+
+      - name: Prompt
+        id: prompt
+        if: steps.plan.outputs.mode == 'fix'
+        env:
+          RETRY: ${{ steps.plan.outputs.retry }}
+        run: |
+          {
+            echo "text<<PROMPT_END"
+            cat <<'EOF'
+          CI is red on main of LearnTW, an offline-first PWA (TypeScript in src/, no framework, classic scripts sharing
+          globals; built by scripts/build.mjs into dist/). Fix it with the smallest correct change.
+
+          Start from .autofix/failure.md: the failed jobs and their error lines, already trimmed. Then read only the
+          failing test files and the source files those errors name. Do not explore the repo; no README beyond its
+          "Folders" section if you must.
+
+          Map: src/*.ts app code (main/shell/navigation start and tabs; home, trip/metro/landmarks, stamps;
+          session/quiz/answer/grading/fsrs practice; deck-install/anki-import books; db IndexedDB; cloud/config sync
+          and sign-in; errors; settings*; sw service worker; types.d.ts, dom-ids.d.ts). css/ styles. shared/api.ts API
+          types. server/ Cloudflare Worker + D1 (src/, migrations/, test/). scripts/ build. tests/*.test.mjs
+          node:test + Playwright, helpers in tests/helpers/app.mjs; tests/screenshots/ baselines.
+
+          Rules:
+          - Fix the cause, in app code or a test that is truly wrong. Never weaken, skip or delete a test to pass.
+          - Never touch .github/, package.json versions, CHANGELOG.md, index.html's app-version, or screenshot baselines.
+          - Code style: one statement per line, braces always, 2 spaces, comments say why. CSS: one rule per line.
+          - You may run: npm run typecheck, npm run build. Not the browser tests: CI checks the fix.
+          - When done, write .autofix/message.txt: one line, a commit message like "fix: <what>", nothing else, no
+            attribution of any kind.
+          - If you are not sure of the cause or the fix, change nothing and write the reason to .autofix/unsure.md.
+          EOF
+            if [ "$RETRY" = "true" ]; then
+              echo "The last commit on main was an earlier automatic fix that is still red: check it, keep or revert it."
+            fi
+            echo "PROMPT_END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Claude (Sonnet)
+        if: steps.plan.outputs.mode == 'fix' && steps.plan.outputs.tier == 'sonnet' && steps.trim.outputs.sensitive != 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model sonnet --max-turns 15
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm run typecheck),Bash(npm run build),Bash(git diff:*),Bash(git status)"
+
+      # Opus when: the earlier Sonnet fix is still red, the failure is in a sensitive area, or Sonnet's change is
+      - name: Check Sonnet's change
+        id: check
+        if: steps.plan.outputs.mode == 'fix'
+        env:
+          TIER: ${{ steps.plan.outputs.tier }}
+          SENSITIVE: ${{ steps.trim.outputs.sensitive }}
+        run: |
+          if [ "$TIER" = "opus" ] || [ "$SENSITIVE" = "true" ]; then
+            echo "opus=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git status --porcelain | cut -c4- | grep -Eq '^(server/|shared/|src/(cloud|config|db|sw|errors|sandbox)\.ts)'; then
+            echo "::notice::Sonnet's fix touches a sensitive area: Opus redoes it."
+            git checkout -- .
+            git clean -fdq -e .autofix
+            rm -f .autofix/message.txt .autofix/unsure.md
+            echo "opus=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "opus=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Claude (Opus)
+        if: steps.plan.outputs.mode == 'fix' && steps.check.outputs.opus == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model opus --max-turns 20
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm run typecheck),Bash(npm run build),Bash(git diff:*),Bash(git status)"
+
+      - name: Commit and push the fix
+        id: push
+        if: steps.plan.outputs.mode == 'fix'
+        env:
+          MARK: ${{ steps.check.outputs.opus == 'true' && 'opus' || 'sonnet' }}
+        run: |
+          set -e
+          changed="$(git status --porcelain | cut -c4-)"
+          if [ -f .autofix/unsure.md ]; then
+            echo "why=Claude is not sure: $(head -c 300 .autofix/unsure.md | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [ -z "$changed" ]; then
+            echo "why=Claude changed nothing" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if echo "$changed" | grep -Eq '^(\.github/|tests/screenshots/|CHANGELOG\.md$)'; then
+            echo "why=the fix touched a file it must not ($(echo $changed | tr '\n' ' '))" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          # one typed line, no attribution, whatever Claude wrote
+          msg="$(head -n 1 .autofix/message.txt 2>/dev/null | tr -d '\r' | sed -E 's/[Cc]o-[Aa]uthored-[Bb]y.*//; s/[Cc]laude-[Ss]ession.*//' | cut -c1-120)"
+          if ! echo "$msg" | grep -Eq '^(fix|test|refactor|perf|chore|ci): .+'; then
+            msg="fix: red CI on main"
+          fi
+          git config user.name "iamlaggingsobad"
+          git config user.email "358224546+iamlaggingsobad@users.noreply.github.com"
+          git add -A
+          git commit -q -m "$msg [autofix:$MARK]"
+          if ! git push -q origin HEAD:main; then
+            echo "why=push refused (main moved or is protected)" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          gh workflow run test.yml --ref main --repo "$GITHUB_REPOSITORY"
+          echo "::notice::Pushed $(git rev-parse --short HEAD): $msg [autofix:$MARK]; CI started."
+
+      - name: Open an issue
+        if: >-
+          always() && steps.plan.outputs.mode != 'skip'
+          && (steps.plan.outputs.mode == 'issue' || steps.push.outcome != 'success')
+        env:
+          WHY: ${{ steps.push.outputs.why || steps.plan.outputs.why || 'the auto-fix failed' }}
+        run: |
+          {
+            echo "CI is red on main at $SHA and the auto-fix stopped: $WHY."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            if [ -f .autofix/failure.md ]; then
+              cat .autofix/failure.md
+            fi
+          } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "CI red on main: ${SHA:0:7}" --body-file issue.md
