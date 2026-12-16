@@ -1,0 +1,8 @@
+#!/bin/sh
+# Before a push to GitHub's public repo: lint and typecheck, so CI doesn't go red over something checkable here.
+# Turn on once per clone:  git config core.hooksPath scripts/hooks
+# It checks the files as they are on disk. Backups to other remotes are not held up.
+[ "$1" = "origin" ] || exit 0
+npm run --silent lint && npm run --silent typecheck && npm --prefix server run --silent typecheck && exit 0
+echo "pre-push: lint or typecheck failed, nothing pushed (skip once: git push --no-verify)" >&2
+exit 1

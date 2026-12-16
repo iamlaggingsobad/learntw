@@ -1,0 +1,119 @@
+/* Runs only the tests that the changes since origin/main can break, with a quiet reporter. CI still runs them all.
+
+   npm run test:changed              build, then run them
+   npm run test:changed -- --list    only say which
+   npm run test:changed -- <ref>     compare with another commit */
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/* each src/ file and the tests that exercise it; tests/test-changed.test.mjs fails when a file is missing here */
+export const SRC = {
+  "anki-import": ["data-safety", "word-info"],
+  "answer-help": ["help", "practice"],
+  "answer": ["practice", "study", "review-log"],
+  "cloud": ["sync", "sync-code", "failures"],
+  "config": ["sync", "failures"],
+  "core": ["shell", "study", "settings-and-backup"],
+  "db": ["storage", "data-safety", "review-log"],
+  "deck-install": ["deck-list", "data-safety", "failures"],
+  "dialog": ["shell", "data-safety"],
+  "draw": ["draw"],
+  "errors": ["errors"],
+  "fsrs": ["study", "review-log"],
+  "grading": ["grading", "practice"],
+  "guide": ["guide"],
+  "home": ["shell", "line", "deck-list"],
+  "ios-tip": ["ios-tip"],
+  "landmarks": ["trip", "metro"],
+  "main": ["shell", "pwa", "whats-new"],
+  "measure-words": ["measure-words"],
+  "metro": ["metro", "line", "trip"],
+  "navigation": ["shell", "study"],
+  "preview": ["preview-mark"],
+  "quiz": ["practice", "help", "study"],
+  "save-file": ["settings-and-backup", "data-safety", "review-log"],
+  "session-end": ["finish"],
+  "session": ["study", "practice", "line"],
+  "settings-sheet": ["settings-pages"],
+  "settings": ["settings-and-backup", "settings-pages"],
+  "sfx": ["finish"],
+  "shell": ["shell", "devices"],
+  "stamps": ["trip", "finish"],
+  "stats": ["study", "line"],
+  "sw": ["pwa", "release"],
+  "tone-drill": ["finish", "settings-and-backup"],
+  "tones": ["settings-and-backup", "practice"],
+  "trip": ["trip", "speed"],
+  "whats-new": ["whats-new"],
+  "word-info": ["word-info"],
+};
+
+/* other files; the first rule that matches wins. An empty list: nothing to run for it. */
+const OTHER = [
+  [/^(README|server\/README|CLAUDE)\.md$|^(docs|plan|\.claude)\//, []],
+  [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional"]],
+  [/^(icons|sounds|vendor)\/|^manifest.*\.json$|^_headers$|^scripts\/build\.mjs$/, ["release", "pwa"]],
+  [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new"]],
+  [/^data\//, ["word-info", "traditional"]],
+  [/^decks\//, ["deck-list", "grading", "measure-words"]],
+  [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release"]],
+  [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors"]],
+  [/^server\//, []],
+];
+
+/** what to run for these changed files: app test names, whether the server's tests too, and what nothing covers */
+export function pick(changed) {
+  const tests = new Set();
+  const unknown = [];
+  let server = false;
+  for (const f of changed) {
+    if (/^(server|shared)\//.test(f) && f !== "server/README.md") {
+      server = true;
+    }
+    const own = /^tests\/([\w-]+)\.test\.mjs$/.exec(f);
+    const src = /^src\/([\w-]+)\.ts$/.exec(f);
+    const found = own ? [own[1]] : src ? SRC[src[1]] : OTHER.find(([re]) => re.test(f))?.[1];
+    if (!found) {
+      unknown.push(f);
+      continue;
+    }
+    for (const t of found) {
+      tests.add(t);
+    }
+  }
+  return { tests: [...tests].sort(), server, unknown };
+}
+
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const base = args.find((a) => !a.startsWith("--")) ?? "origin/main";
+  const changed = [...git("diff", "--name-only", base), ...git("ls-files", "--others", "--exclude-standard")]
+    .filter((f) => f !== "package-lock.json");
+  const { tests, server, unknown } = pick(changed);
+  const files = tests.map((t) => "tests/" + t + ".test.mjs").filter((f) => existsSync(join(ROOT, f)));
+  console.log(changed.length + " files changed since " + base);
+  console.log("app tests: " + (files.map((f) => f.slice(6, -9)).join(" ") || "none"));
+  console.log("server tests: " + (server ? "yes" : "no"));
+  if (unknown.length) {
+    console.log("no tests picked for (CI covers): " + unknown.join(" "));
+  }
+  if (args.includes("--list")) {
+    process.exit(0);
+  }
+  const run = (argv, cwd) => spawnSync(process.execPath, argv, { cwd, stdio: "inherit" }).status === 0;
+  const node = ["--import", "tsx", "--test", "--test-reporter=dot"];
+  let ok = true;
+  if (server) {
+    ok = run([...node, "test/*.test.ts"], join(ROOT, "server"));
+  }
+  if (files.length) {
+    ok = run(["scripts/build.mjs"], ROOT) && run([...node, "--test-concurrency=1", ...files], ROOT) && ok;
+  }
+  process.exit(ok ? 0 : 1);
+}
