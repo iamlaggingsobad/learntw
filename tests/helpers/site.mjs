@@ -154,8 +154,9 @@ export async function openSite(site, { device = null, onlyFrom = null, init = nu
      test then checks the fonts are still saved */
   /* It also reports a download that a reload cut short (the list of books, while an update reloads the page) as
      "cannot load … due to access control checks": the app catches it, nothing is wrong */
+  /* And "Service Worker context closed", when the old worker is stopped as the new one takes over after an update */
   page.on("pageerror", (e) => {
-    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*(\.woff2|fonts\.css)|Response served by service worker is an error|cannot load .* due to access control checks/.test(String(e))) {
+    if (!/FetchEvent\.respondWith received an error: TypeError: Load failed|^(Error: )?Cannot load .*(\.woff2|fonts\.css)|Response served by service worker is an error|cannot load .* due to access control checks|Service Worker context closed/.test(String(e))) {
       errors.push(String(e));
     }
   });

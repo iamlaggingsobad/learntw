@@ -70,14 +70,27 @@ test("feedback: empty is refused in the form; app details can be left out", asyn
 
 test("feedback: offline it waits on the device and goes out once the app is online again", async () => {
   api.exec("DELETE FROM feedback");
-  const { page, context } = await open();
+  /* the test's routing can answer for the network while WebKit is "offline", leaving the request hanging: refuse it */
+  let down = false;
+  const { page, context } = await openApp(app, {
+    cloud: { api: api.url, googleClientId: "" },
+    fake: async (route, u) => {
+      if (down && u.startsWith(api.url)) {
+        await route.abort();
+        return true;
+      }
+      return false;
+    },
+  });
   await openForm(page);
+  down = true;
   await context.setOffline(true);
   await page.fill("#fbm", "Sent from the train");
   await page.click("#fbgo");
   await page.getByText("Saved. It will be sent when you’re back online.").waitFor();
   assert.equal(rows().length, 0);
   assert.equal(await page.evaluate(() => fbQueue().length), 1);
+  down = false;
   await context.setOffline(false);
   await page.evaluate(() => fbFlush());
   for (let i = 0; i < 20 && !rows().length; i++) {

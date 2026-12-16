@@ -60,6 +60,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.waitForTimeout(400);
   assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "true", "a tap opens it");
   const row = page.locator("#decks .deck").first();
+  /* the list is unreadable until it has slid open, which a busy machine can take longer than the pause above to do */
+  await page.waitForFunction(() => /淡水信義線/.test(document.querySelector("#decks .deck")?.innerText ?? ""));
   assert.match(await row.innerText(), /淡水信義線/);
   assert.match(await row.innerText(), /淡水信義線\s*Book 1/);
   assert.match(await row.innerText(), /1\/6/);
