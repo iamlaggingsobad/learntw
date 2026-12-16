@@ -12,6 +12,10 @@ updates:
     open-pull-requests-limit: 1
     commit-message:
       prefix: chore
+    # TypeScript 7 breaks typescript-eslint, so major versions wait for a hand-made upgrade
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns:
