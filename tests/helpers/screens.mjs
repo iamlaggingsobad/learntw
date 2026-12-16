@@ -3,6 +3,8 @@
      Fonts draw a little differently on each system, so a picture is only compared with one from the same kind.
    - No baseline yet: this run's picture becomes it, and the test passes (it says so in the log).
    - UPDATE_SCREENSHOTS=1 rewrites the baselines.
+   - SKIP_SCREENSHOTS=1 compares nothing (the pre-push hook: this PC's baselines aren't kept in git, so they go stale);
+     the test's other checks still run.
    - Every picture and any difference image also go to test-results/screenshots/, which CI uploads, so a person can
      look at the screens of a release without running anything.
    The comparison runs in the browser (a canvas), so no image library is needed. */
@@ -83,6 +85,9 @@ export async function matchScreen(page, name, { mask = [] } = {}) {
   await mkdir(OUT_DIR, { recursive: true });
   const shot = await page.screenshot({ animations: "disabled", caret: "hide", scale: "css", mask: ["#ver", ...mask].map((s) => page.locator(s)) });
   await writeFile(join(OUT_DIR, name + ".png"), shot);
+  if (process.env.SKIP_SCREENSHOTS) {
+    return;
+  }
   const base = join(BASE_DIR, name + ".png");
   if (process.env.UPDATE_SCREENSHOTS || !(await exists(base))) {
     await mkdir(BASE_DIR, { recursive: true });

@@ -24,7 +24,8 @@
     "deck-index": "node scripts/deck-index.mjs",
     "changelog": "node scripts/changelog.mjs",
     "release-notes": "node scripts/release-notes.mjs",
-    "serve": "node scripts/build.mjs && node -e \"import('./tests/helpers/app.mjs').then(async m=>{const s=await m.serveApp();console.log('LearnTW at '+s.url)})\""
+    "serve": "node scripts/serve.mjs",
+    "ci:why": "node scripts/ci-why.mjs"
   },
   "engines": {
     "node": ">=22.5"

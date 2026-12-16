@@ -1,8 +1,20 @@
 #!/bin/sh
-# Before a push to GitHub's public repo: lint and typecheck, so CI doesn't go red over something checkable here.
+# Before a push to GitHub's public repo: lint, typecheck and the tests the changes can break (npm run test:changed),
+# so CI doesn't go red over something checkable here.
 # Turn on once per clone:  git config core.hooksPath scripts/hooks
 # It checks the files as they are on disk. Backups to other remotes are not held up.
+# Without the tests:  SKIP_TESTS=1 git push   (PowerShell: $env:SKIP_TESTS=1, then push). Without anything: --no-verify.
 [ "$1" = "origin" ] || exit 0
-npm run --silent lint && npm run --silent typecheck && npm --prefix server run --silent typecheck && exit 0
-echo "pre-push: lint or typecheck failed, nothing pushed (skip once: git push --no-verify)" >&2
-exit 1
+# git gives one line per ref pushed. Only branches get tested: a tag or a deleted branch changes no code.
+branches=$(awk '$3 ~ /^refs\/heads\// && $2 !~ /^0+$/' | wc -l)
+[ "$branches" -gt 0 ] || exit 0
+# to stderr: plan/ship.ps1 keeps git's standard output to itself, which would hide why a push was refused
+exec 1>&2
+fail() {
+  echo "pre-push: $1 failed, nothing pushed (skip once: git push --no-verify)"
+  exit 1
+}
+npm run --silent lint && npm run --silent typecheck && npm --prefix server run --silent typecheck || fail "lint or typecheck"
+[ -z "$SKIP_TESTS" ] || exit 0
+echo "pre-push: testing what changed (SKIP_TESTS=1 skips this)"
+SKIP_SCREENSHOTS=1 SKIP_SPEED=1 npm run --silent test:changed || fail "tests"

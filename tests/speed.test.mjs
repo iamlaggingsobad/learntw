@@ -1,7 +1,8 @@
 /* Speed check: on a phone-sized Chromium with its CPU slowed to a low-end phone's (4×), dragging and zooming the metro
    map keeps its frames short, and Settings opens soon after the tap, from Today and from Trip (the map behind it).
    Fails when a change makes one of them slower than its limit, so new features can't quietly add lag. Each run prints
-   its numbers (look for "speed:" in the log). Chromium only: the CPU slow-down is Chromium's (DevTools protocol). */
+   its numbers (look for "speed:" in the log). Chromium only: the CPU slow-down is Chromium's (DevTools protocol).
+   SKIP_SPEED=1 leaves it out (the pre-push hook: the limits are CI's, and a PC's own speed would refuse the push). */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { serveApp, openApp, closeBrowser, fixture, seed, BROWSER } from "./helpers/app.mjs";
@@ -25,7 +26,7 @@ after(async () => {
   await app.close();
 });
 
-const skip = BROWSER !== "chromium" && "the CPU slow-down is Chromium's";
+const skip = (BROWSER !== "chromium" && "the CPU slow-down is Chromium's") || (!!process.env.SKIP_SPEED && "SKIP_SPEED is set");
 
 async function phone() {
   const o = await openApp(app, { device: "android" });

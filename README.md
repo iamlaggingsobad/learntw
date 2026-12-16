@@ -72,7 +72,7 @@ You need Node.js 22.5 or newer and git.
 git clone https://github.com/iamlaggingsobad/learntw.git
 cd learntw
 npm install
-npm run serve      # builds the site into dist/ and serves it; open the address it prints
+npm run serve      # builds the site into dist/ and serves it, rebuilding on save; open the address it prints
 npm run preview:phone -- <name>   # uploads it, unpushed, to a link to open on a phone
 ```
 
@@ -203,7 +203,7 @@ dist/             the built site (`npm run build`, not in git): what CI publishe
 ### Making changes
 
 1. Edit the file you need, then `npm run typecheck` (the app, its service worker, and the API types it shares with
-   the server). `npm run build` makes the site in `dist/`; `npm run serve` builds and serves it.
+   the server). `npm run build` makes the site in `dist/`; `npm run serve` builds and serves it, and rebuilds when you save.
 2. If you add, rename or remove a file in `src/` or `css/`, also update the `<script>` / `<link>` list in
    `index.html` (a new `src/x.ts` is loaded as `js/x.js`). The service worker's lists are made by the build.
 3. Bump `app-version` in `index.html` (for example `v1.0.0` → `v1.0.1`) so installed copies update; the build gives
@@ -287,7 +287,7 @@ from a trimmed page of the errors (`scripts/ci-failure-summary.mjs`) as one comm
 in an open issue gets a comment, a runner or network failure only re-runs, a lint-only failure gets `eslint --fix`;
 a fix that turns CI green is remembered by its failure's signature (`.github/autofix-known.tsv`, newest 50) and
 shown to Claude as a hint if that failure comes back.
-Other workflows: CodeQL code scanning (`codeql.yml`, each push and weekly), Dependabot (`.github/dependabot.yml`, one
+Other workflows: CodeQL code scanning (`codeql.yml`, each release push and weekly), Dependabot (`.github/dependabot.yml`, one
 grouped PR a week per ecosystem), Lighthouse on the Next preview (`lighthouse.yml`, weekly and after a release),
 removal of phone previews older than 14 days (`preview-cleanup.yml`), and the D1 backup and its monthly restore test
 (`d1-backup.yml`, `d1-restore-test.yml`). `npm run release-notes` drafts the next CHANGELOG section from the commits.

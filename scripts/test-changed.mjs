@@ -1,12 +1,15 @@
 /* Runs only the tests that the changes since origin/main can break, with a quiet reporter. CI still runs them all.
+   The pre-push hook runs it too (scripts/hooks/pre-push). An app test file that fails runs once more on its own, as
+   in CI, so a flaky test doesn't hold up a push.
 
    npm run test:changed              build, then run them
    npm run test:changed -- --list    only say which
    npm run test:changed -- <ref>     compare with another commit */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { next } from "./test-ci.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -93,6 +96,33 @@ export function pick(changed) {
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 
+/* the app's test files; false only when they fail twice, or too many fail for it to be a flake */
+function runApp(files, run, node) {
+  const list = join("test-results", "failed.json");
+  mkdirSync(join(ROOT, "test-results"), { recursive: true });
+  rmSync(join(ROOT, list), { force: true });
+  const passed = run([...node, "--test-reporter-destination=stdout", "--test-reporter=./scripts/test-failed.mjs",
+    "--test-reporter-destination=" + list, "--test-concurrency=1", ...files], ROOT);
+  if (passed) {
+    return true;
+  }
+  let bad = [];
+  try {
+    bad = JSON.parse(readFileSync(join(ROOT, list), "utf8"));
+  } catch {
+    // no list: the run itself broke
+  }
+  if (next(1, bad) !== "retry") {
+    return false;
+  }
+  console.log("\nonce more: " + bad.join(" "));
+  const again = run([...node, "--test-concurrency=1", ...bad], ROOT);
+  if (again) {
+    console.log("\nflaky (failed, then passed on its own): " + bad.join(" "));
+  }
+  return again;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const base = args.find((a) => !a.startsWith("--")) ?? "origin/main";
@@ -116,7 +146,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ok = run([...node, "test/*.test.ts"], join(ROOT, "server"));
   }
   if (files.length) {
-    ok = run(["scripts/build.mjs"], ROOT) && run([...node, "--test-concurrency=1", ...files], ROOT) && ok;
+    ok = run(["scripts/build.mjs"], ROOT) && runApp(files, run, node) && ok;
   }
   process.exit(ok ? 0 : 1);
 }
