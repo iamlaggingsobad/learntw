@@ -29,6 +29,9 @@ export const DIST = join(ROOT, "dist");
 const STATIC_FILES = ["index.html", "manifest.json", "manifest-next.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers"];
 /* the commit being built, shown in Settings and on the preview's strip: CI's GITHUB_SHA, else git, else "dev" */
 export function buildId() {
+  if (process.env.BUILD_ID) {
+    return process.env.BUILD_ID;
+  }
   if (process.env.GITHUB_SHA) {
     return process.env.GITHUB_SHA.slice(0, 7);
   }

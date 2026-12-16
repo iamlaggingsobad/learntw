@@ -1,0 +1,47 @@
+/* Puts the working tree (committed or not) on a link to open on a phone, without pushing:
+     npm run preview:phone -- <name>     → https://wip-<name>-learntw.iamlaggingsobad.workers.dev
+   It uploads a version of the site Worker that is never deployed, so the live and Next sites don't change. Each name
+   has its own link (and so its own books and progress); the same name again updates it. Sign-in and sync don't work
+   there: the API only allows the live and Next addresses. Needs `npx wrangler login` once, and `npm ci` in server/. */
+import { spawnSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ROOT, build, buildId } from "./build.mjs";
+
+/* the link for a name; a name that wouldn't make a valid address is refused */
+export function previewLink(name) {
+  /* "wip-" + name + "-learntw" is one DNS label: 63 characters at most */
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name ?? "") || name.length > 40) {
+    throw new Error("give a short name in small letters, digits and dashes: npm run preview:phone -- option-a");
+  }
+  return { alias: "wip-" + name, url: `https://wip-${name}-learntw.iamlaggingsobad.workers.dev` };
+}
+
+async function main(name) {
+  const { alias, url } = previewLink(name);
+  /* its own folder: tests and other builds rewrite dist/ */
+  const out = await mkdtemp(join(tmpdir(), "learntw-preview-"));
+  /* shown on the preview's strip: the commit and the time, so an updated link can be told from the old one */
+  process.env.BUILD_ID = buildId() + " " + new Date().toTimeString().slice(0, 5);
+  try {
+    await build({ decks: true, out });
+    const wrangler = join(ROOT, "server", "node_modules", "wrangler", "bin", "wrangler.js");
+    const r = spawnSync(process.execPath, [wrangler, "versions", "upload", "--config", join(ROOT, "wrangler.toml"),
+      "--assets", out, "--preview-alias", alias, "--message", "phone preview " + name], { cwd: join(ROOT, "server"), stdio: "inherit" });
+    if (r.status !== 0) {
+      throw new Error("the upload failed (wrangler's message is above)");
+    }
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+  console.log("\nOpen on the phone: " + url);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  await main(process.argv[2]).catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}

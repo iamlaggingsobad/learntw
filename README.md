@@ -73,6 +73,7 @@ git clone https://github.com/iamlaggingsobad/learntw.git
 cd learntw
 npm install
 npm run serve      # builds the site into dist/ and serves it; open the address it prints
+npm run preview:phone -- <name>   # uploads it, unpushed, to a link to open on a phone
 ```
 
 Local copies keep their own progress, separate from the live site. With `src/config.ts` left empty there are no

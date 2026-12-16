@@ -7,8 +7,10 @@
    turns yellow (css/base.css, css/shell.css; canvas board MT17). Each address keeps its own books, progress and
    offline copy; sign-in syncs the same account as live, so the strip says so. */
 
+/* a phone preview of unfinished work (scripts/preview-phone.mjs): the API refuses its address, so nothing syncs */
+const WIP = /^wip-/.test(location.hostname);
 /* preview links are "<alias>-learntw.<account>.workers.dev"; "pv" in localStorage forces it (tests run on localhost) */
-const PREVIEW = /^(next|pr-\d+)-learntw\./.test(location.hostname) || (() => {
+const PREVIEW = /^(next|pr-\d+|wip-[a-z0-9-]+)-learntw\./.test(location.hostname) || (() => {
   try {
     return localStorage.getItem("pv") === "1";
   } catch {
@@ -91,11 +93,11 @@ function markPreview() {
   rest.textContent = ` Under construction · Next ${v} · ${APP_BUILD}`;
   const real = document.createElement("span");
   real.className = "pvw";
-  real.textContent = " · syncs your real account";
+  real.textContent = WIP ? " · no sync" : " · syncs your real account";
   t1.append(tag, rest, real);
   const t2 = document.createElement("div");
   t2.className = "pv2";
-  t2.textContent = "The next version, being tested. Syncs your real account.";
+  t2.textContent = WIP ? "Unfinished work, to try out. No sign-in or sync here." : "The next version, being tested. Syncs your real account.";
   const x = document.createElement("button");
   x.type = "button";
   x.className = "pvx";

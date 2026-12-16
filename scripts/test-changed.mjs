@@ -60,6 +60,7 @@ const OTHER = [
   [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new"]],
   [/^data\//, ["word-info", "traditional"]],
   [/^decks\//, ["deck-list", "grading", "measure-words"]],
+  [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
   [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release"]],
   [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors"]],
   [/^server\//, []],
