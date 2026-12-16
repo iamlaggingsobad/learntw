@@ -189,6 +189,7 @@ scripts/          build.mjs: builds the site into dist/ (`npm run build`)
                   changelog.mjs: the app's What's new from CHANGELOG.md (lines for people using the app only); a Next
                   build adds "Since v1.x.y" from the commits since the release (release-notes.mjs unreleased())
                   dom-ids.mjs: makes src/dom-ids.d.ts from index.html
+                  docs.mjs: before a push, warns which docs the changes probably need
                   deck-index.mjs: makes decks/index.json, the list of books the app shows (`npm run deck-index`)
                   deck-meta.mjs: makes data/deck-meta.json from the books in decks/
                   fetch-fonts.mjs: downloads the fonts from Google Fonts into fonts/
@@ -238,6 +239,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 
 | File | What it checks |
 |---|---|
+| `tests/docs.test.mjs` | Every command, workflow and secret has a description for the owner's guide; the out-of-date-docs warning names the right files |
 | `tests/release.test.mjs` | Release check, no browser: versions match and follow the naming rules, every src/css file is in `index.html` and `CORE`, CHANGELOG has this version, fonts are all there; the build keeps every line and column, refuses what it can't blank out, and cuts books into parts; CI previews the site before making it live; the API accepts the site's addresses |
 | `tests/test-shards.test.mjs` | CI's split of the test files between machines (`scripts/test-shards.mjs`): balanced by each file's last time, no more machines than help (at most 9 a browser, free), new files guessed, times averaged run to run; nothing is published until every machine passes; browser tests run in Playwright's image of the `package.json` version |
 | `tests/whats-new.test.mjs` | What's new: only lines for people using the app reach `js/changelog.js`; the note shows once after an update (not on a first install), and Settings lists every version |

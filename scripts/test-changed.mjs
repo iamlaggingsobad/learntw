@@ -66,7 +66,8 @@ const OTHER = [
   [/^data\//, ["word-info", "traditional"]],
   [/^decks\//, ["deck-list", "grading", "measure-words"]],
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],
-  [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release"]],
+  [/^scripts\/docs\.mjs$|^package\.json$/, ["docs"]],
+  [/^scripts\/(test-|in-browsers)|^\.github\//, ["test-shards", "release", "docs"]],
   [/^shared\/|^server\/(src|migrations)\//, ["sync", "sync-code", "errors", "feedback"]],
   [/^server\//, []],
 ];

@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { report } from "./docs.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SECTIONS = { feat: "Added", perf: "Changed", fix: "Fixed", sec: "Security" };
@@ -88,4 +89,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { version, text } = draft(subjects, current, new Date().toISOString().slice(0, 10));
   console.log(`${subjects.length} commits since v${current} → v${version} (draft: reword for app users)\n`);
   console.log(text);
+  const stale = last ? report(last) : [];
+  if (stale.length) {
+    console.log("Docs not touched since the last release:\n" + stale.join("\n"));
+  }
 }

@@ -10,6 +10,8 @@ branches=$(awk '$3 ~ /^refs\/heads\// && $2 !~ /^0+$/' | wc -l)
 [ "$branches" -gt 0 ] || exit 0
 # to stderr: plan/ship.ps1 keeps git's standard output to itself, which would hide why a push was refused
 exec 1>&2
+# only warns: docs the changes probably need (and refreshes the lists in plan/GUIDE.md)
+node scripts/docs.mjs || true
 fail() {
   echo "pre-push: $1 failed, nothing pushed (skip once: git push --no-verify)"
   exit 1
