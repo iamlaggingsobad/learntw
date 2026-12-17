@@ -36,7 +36,6 @@ export const SRC = {
   "main": ["shell", "pwa", "whats-new"],
   "measure-words": ["measure-words"],
   "metro": ["metro", "line", "trip"],
-  "moved": ["moved"],
   "navigation": ["shell", "study"],
   "preview": ["preview-mark"],
   "quiz": ["practice", "help", "study"],
