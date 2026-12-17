@@ -197,7 +197,9 @@ html.admin #pvbar .pvx{color:var(--pv-haz)}
 .vb-c{opacity:.75}
 .vb-next{padding-bottom:4px}
 .vb-next::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(135deg,var(--pv-ink) 0 5px,var(--pv-haz) 5px 10px)}
-.vb-next{--vb-c:var(--pv-haz);--vb-on:var(--pv-ink);border-color:var(--ink)}
-.vb-admin{--vb-c:var(--pv-haz);--vb-on:var(--pv-ink);border:2px solid var(--pv-haz);box-shadow:0 0 0 1.5px var(--pv-ink);background:var(--pv-ink);color:var(--pv-haz)}
+/* Next and admin share one frame, yellow with an ink edge (kleo, 2026-12-17): 施工中 vs a locked 管理 tells them apart */
+.vb-next,.vb-admin{border:2px solid var(--pv-haz);box-shadow:0 0 0 1.5px var(--pv-ink)}
+.vb-next{--vb-c:var(--pv-haz);--vb-on:var(--pv-ink)}
+.vb-admin{--vb-c:var(--pv-haz);--vb-on:var(--pv-ink);background:var(--pv-ink);color:var(--pv-haz)}
 .vb-admin .vb-z{display:flex;align-items:center;gap:4px}
 .vb-admin .vb-z .i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
