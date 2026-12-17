@@ -4,7 +4,7 @@
    EXPECT_VERSION (CI sets it from index.html) checks that the link shows the version just pushed.
    Acceptance checks, on a phone (iPhone in WebKit, Android in Chromium):
    - The site opens, shows the expected version, and its service worker takes over.
-   - At a preview link (next-…, pr-N-…), the "Preview" strip shows; at the live address it doesn't.
+   - At a preview link (next.…, wip-….zhantai-app.pages.dev, or the old next-learntw.…), the "Preview" strip shows; at the live address it doesn't.
    - Book 1 installs from the site (downloaded in parts, unpacked in the browser).
    - Three cards can be answered right by typing their pinyin, and the answers are saved.
    - With the network off, a reload still opens the app with the book on it.
@@ -37,7 +37,7 @@ test(`${PHONE}: ${URL_} opens, installs Book 1, answers three cards and works of
   if (process.env.EXPECT_VERSION) {
     assert.equal(version, process.env.EXPECT_VERSION, "the link shows the version just pushed");
   }
-  const preview = /^(next|pr-\d+)-learntw\./.test(new URL(URL_).hostname);
+  const preview = /^(next|pr-\d+|wip-[a-z0-9-]+)(-learntw\.|\.zhantai-app\.)/.test(new URL(URL_).hostname);
   assert.equal(await page.isVisible("#pvbar"), preview, preview ? "the preview strip shows" : "no preview strip on the live site");
 
   /* install Book 1 the way a person does: its row under More books, then Install */
