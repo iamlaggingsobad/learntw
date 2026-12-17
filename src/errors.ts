@@ -19,7 +19,7 @@ const ERR_AGAIN = 864e5;
 const ERR_V = (document.querySelector<HTMLMetaElement>('meta[name="app-version"]') || {} as { content?: string }).content || "";
 /* the build (preview.ts), so the admin panel tells Next and phone previews from live: v1.12.0-next.7+abc1234 */
 const ERR_L = typeof APP_FULL === "string" ? APP_FULL : ERR_V;
-/* "https://learntw.iamlaggingsobad.workers.dev/": cut from file names, so they read js/answer.js */
+/* "https://zhantai-app.pages.dev/": cut from file names, so they read js/answer.js */
 const ERR_BASE = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 /* errors waiting to be sent, by hash (h); n: how many times it happened */
 const errQ = new Map<string, ErrorItem & { h: string }>();

@@ -77,18 +77,18 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
   await seed(plain.page, { cards });
   assert.equal(await plain.page.$("#setsbx"), null, "Playwright runs don't see it unless asked");
 
-  const live = await openApp(app, { at: "https://learntw.iamlaggingsobad.workers.dev/" });
+  const live = await openApp(app, { at: "https://zhantai-app.pages.dev/" });
   await seed(live.page, { cards, local: { sbxT: "1", sbxOn: "1", sbxDt: String(7 * 864e5) } });
   assert.equal(await live.page.$("#setsbx"), null, "never on live");
   assert.equal(await live.page.evaluate(() => sbxOn()), false, "nor its pause");
   assert.ok(Math.abs((await live.page.evaluate(() => Date.now())) - Date.now()) < 6e4, "nor its fake date");
 
-  const next = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/" });
+  const next = await openApp(app, { at: "https://next.zhantai-app.pages.dev/" });
   await seed(next.page, { cards, local: { sbxT: "1", sbxKey: "e30.AAAA" } });
   assert.equal(await next.page.$("#setsbx"), null, "Next: a forged key opens nothing");
   assert.equal(await next.page.evaluate(() => localStorage.getItem("sbxKey")), null, "and is dropped");
-  const forged = "eyJoIjoibmV4dC1sZWFybnR3LmlhbWxhZ2dpbmdzb2JhZC53b3JrZXJzLmRldiIsImV4cCI6OTk5OTk5OTk5OTk5OX0." + "A".repeat(86);
-  await next.page.goto("https://next-learntw.iamlaggingsobad.workers.dev/?n=1#sbx=" + forged);
+  const forged = "eyJoIjoibmV4dC56aGFudGFpLWFwcC5wYWdlcy5kZXYiLCJleHAiOjk5OTk5OTk5OTk5OTl9." + "A".repeat(86);
+  await next.page.goto("https://next.zhantai-app.pages.dev/?n=1#sbx=" + forged);
   await next.page.waitForFunction(() => typeof home === "function");
   await next.page.waitForTimeout(500);
   assert.equal(await next.page.$("#setsbx"), null, "a link with a made-up signature opens nothing");
@@ -98,7 +98,7 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
 
   /* the signing key is private, so the signature check is stubbed to stand in for the owner's link */
   await next.page.addInitScript(() => (crypto.subtle.verify = async () => true));
-  await next.page.goto("https://next-learntw.iamlaggingsobad.workers.dev/?n=2#sbx=" + forged);
+  await next.page.goto("https://next.zhantai-app.pages.dev/?n=2#sbx=" + forged);
   await next.page.waitForSelector("html.admin");
   assert.match(await next.page.textContent("#pvbar"), /管理 Admin · Next/);
   assert.equal(await next.page.title(), "Zhàntái Next · Admin");

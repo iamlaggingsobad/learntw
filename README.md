@@ -13,7 +13,7 @@ Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6), eac
 [![Version](https://img.shields.io/github/v/tag/iamlaggingsobad/learntw?label=version&sort=semver)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-### [Open the app →](https://learntw.iamlaggingsobad.workers.dev/)
+### [Open the app →](https://zhantai-app.pages.dev/)
 
 Free · no account needed · works offline · installs on iPhone, Android and PC
 
@@ -283,7 +283,7 @@ A newer push to `main` stops the older commit's app tests. Before a push, `scrip
 typecheck and only the affected tests (`npm run test:changed`; turn it on once per clone:
 `git config core.hooksPath scripts/hooks`). `npm run ci:why` shows why CI is red.
 When the tests pass on `main`, CI deploys the admin panel and the Next API, uploads the site as a preview
-(https://next-learntw.iamlaggingsobad.workers.dev) and smoke-tests it on phones (`tests/preview.smoke.mjs`). A new
+(https://next.zhantai-app.pages.dev) and smoke-tests it on phones (`tests/preview.smoke.mjs`). A new
 `app-version` also releases (`release.yml`): after the owner's Approve the API and that same site version go live,
 then it is tagged `vX.Y.Z`. See the comments at the top of the workflows.
 If CI is red on `main`, `.github/workflows/ci-autofix.yml` re-runs the failed jobs once; still red, Claude fixes it

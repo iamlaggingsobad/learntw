@@ -1,5 +1,5 @@
 /* LearnTW · Marks the preview copy of the site so it can't be mistaken for the live one.
-   CI uploads one build, shows it at the preview link (next-learntw…, or pr-N-learntw… for a pull request), and
+   CI uploads one build, shows it at the preview link (next.zhantai-app.pages.dev, or pr-N.zhantai-app… for a pull request), and
    Approve makes that same build live. So the build can't know which it is: the page checks its own address.
    Preview: named "Zhàntái Next" (tab, Home Screen, installed app), its own icons (ink seal on construction yellow with
    a hazard band), a yellow status bar, and a yellow 施工中 ("under construction") strip at the top with a black and
@@ -9,8 +9,9 @@
 
 /* a phone preview of unfinished work (scripts/preview-phone.mjs): the API refuses its address, so nothing syncs */
 const WIP = /^wip-/.test(location.hostname);
-/* preview links are "<alias>-learntw.<account>.workers.dev"; "pv" in localStorage forces it (tests run on localhost) */
-const PREVIEW = /^(next|pr-\d+|wip-[a-z0-9-]+)-learntw\./.test(location.hostname) || (() => {
+/* preview links are "<alias>.zhantai-app.pages.dev" (and, until the old address closes, "<alias>-learntw.<account>.workers.dev");
+   "pv" in localStorage forces it (tests run on localhost) */
+const PREVIEW = /^(next|pr-\d+|wip-[a-z0-9-]+)(-learntw\.|\.zhantai-app\.)/.test(location.hostname) || (() => {
   try {
     return localStorage.getItem("pv") === "1";
   } catch {

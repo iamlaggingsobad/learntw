@@ -27,6 +27,6 @@ crons = ["17 3 * * *"]  # daily: wipe accounts deleted over 7 days ago (src/admi
 # "on" lets the panel change things (reset codes, block, delete...). "off": read-only.
 ADMIN_ACTIONS = "on"
 # the app's address: a new sync code made for someone comes with a link that signs them in there
-APP_URL = "https://learntw.iamlaggingsobad.workers.dev"
+APP_URL = "https://zhantai-app.pages.dev"
 GOOGLE_CLIENT_ID = ""
 ALLOWED_ORIGINS = ""

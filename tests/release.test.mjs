@@ -166,6 +166,8 @@ test("CI uploads dist/ to Cloudflare as a preview, then a release makes that sam
   const at = (re) => live.search(re);
   assert.ok(at(/time-travel info/) < at(/migrations apply/) && at(/migrations apply/) < at(/name: Deploy the API/));
   assert.ok(at(/name: Deploy the API/) < at(/versions deploy/) && at(/versions deploy/) < at(/git push origin "\$TAG"/));
+  assert.match(rel, /pages deploy "\$RUNNER_TEMP\/site" --project-name zhantai-app --branch main/, "Pages gets the files that were previewed");
+  assert.ok(at(/name: Deploy the API/) < at(/pages deploy/) && at(/pages deploy/) < at(/git push origin "\$TAG"/));
   assert.doesNotMatch(ci, /git tag|wrangler deploy\n|name: Deploy the API/, "CI itself never tags or deploys the live API");
   assert.match(ci, /npm run test:preview/, "the smoke test runs on the preview link");
 });
@@ -173,8 +175,9 @@ test("CI uploads dist/ to Cloudflare as a preview, then a release makes that sam
 test("the account API accepts the site and its preview link, and not the closed GitHub Pages address", async () => {
   const toml = await read("server/wrangler.toml");
   const origins = /^ALLOWED_ORIGINS = "([^"]+)"/m.exec(toml)[1].split(",");
-  assert.ok(origins.includes("https://learntw.iamlaggingsobad.workers.dev"), "the site");
-  assert.ok(origins.includes("https://next-learntw.iamlaggingsobad.workers.dev"), "its preview link");
+  assert.ok(origins.includes("https://zhantai-app.pages.dev"), "the site");
+  assert.ok(origins.includes("https://next.zhantai-app.pages.dev"), "its preview link");
+  assert.ok(origins.includes("https://learntw.iamlaggingsobad.workers.dev"), "the old address, until it closes");
   assert.ok(!origins.some((o) => o.includes("github.io")), "not the old address");
 });
 

@@ -798,6 +798,13 @@ test("feedback: refuses other sites, bad fields and images that aren't images", 
   assert.equal(w.status, 200);
   assert.equal(w.headers.get("Access-Control-Allow-Origin"), WIP);
   assert.equal(fbRows()[0].channel, "wip");
+  // a phone preview on Pages is a subdomain of an allowed Pages site, and only of one
+  env.ALLOWED_ORIGINS = was + ",https://zhantai-app.pages.dev";
+  const PG = "https://wip-a.zhantai-app.pages.dev";
+  const p = await fbSend(fb({ q: "pages-wip" }), PG);
+  assert.equal(p.status, 200);
+  assert.equal(p.headers.get("Access-Control-Allow-Origin"), PG);
+  assert.equal((await fbSend(fb({ q: "other-pages" }), "https://wip-a.other.pages.dev")).status, 403);
   env.ALLOWED_ORIGINS = was;
 });
 

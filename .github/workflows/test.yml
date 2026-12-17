@@ -4,11 +4,12 @@
 # Playwright's own image, browsers ready (scripts/in-browsers.mjs), so no machine waits on installing them.
 # On a push to main that passes, it then:
 #   - applies new (add-only) database migrations, deploys the admin panel and uploads the Next API (never live);
-#   - uploads the built site (dist/) to Cloudflare as a preview (https://next-learntw.iamlaggingsobad.workers.dev),
-#     and smoke-tests that link on an iPhone and an Android phone (tests/preview.smoke.mjs).
+#   - uploads the built site (dist/) to Cloudflare Pages as a preview (https://next.zhantai-app.pages.dev), and the
+#     same build to the old site Worker (next-learntw…, whose moved note sends people on), and smoke-tests the Pages
+#     link on an iPhone and an Android phone (tests/preview.smoke.mjs).
 # A push with a new app-version is a release: once this run passes, release.yml waits for the owner's Approve, then
 # deploys the API and makes that same previewed version live. Other pushes stop at the preview.
-# A pull request from this repo gets its own preview link too (pr-N-learntw...), and never goes live.
+# A pull request from this repo gets its own preview link too (pr-N.zhantai-app.pages.dev), and never goes live.
 # The app is TypeScript (src/): `npm run build` makes the site in dist/, and every job that runs the app builds it
 # first (npm test does). The branch itself has no js/ folder, so the site is only ever published from this workflow.
 name: CI
@@ -289,10 +290,12 @@ jobs:
         run: npx wrangler versions upload --preview-alias next --tag "${GITHUB_SHA::12}" --message "next $GITHUB_SHA"
 
 
-  # The site on Cloudflare (wrangler.toml at the top: a Worker with only static assets). Step 1: upload the built site
-  # as a new version that isn't live yet, with a preview link. On main the link is always
-  # https://next-learntw.iamlaggingsobad.workers.dev (Google sign-in and the API accept it); a pull request gets
-  # pr-N-learntw.... The books are cut into parts under Cloudflare's 25 MiB limit by the build (scripts/build.mjs).
+  # The site on Cloudflare Pages (project zhantai-app). Step 1: upload the built site as a preview deployment on branch
+  # next, never production. On main the link is always https://next.zhantai-app.pages.dev (Google sign-in and the API
+  # accept it); a pull request gets pr-N.zhantai-app.pages.dev. The same build goes to the old site Worker
+  # (wrangler.toml at the top) as a version that isn't live, so a release can make it live there too: at the old
+  # address it only says the app has moved (src/moved.ts). The built site is kept as an artifact: a release puts exactly
+  # these files live. The books are cut into parts under Cloudflare's 25 MiB limit by the build (scripts/build.mjs).
   # Skipped with a note without the token (and on pull requests from forks, which get no secrets).
   preview:
     name: Preview site (Cloudflare)
@@ -304,13 +307,13 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # the token is given only to the steps that call Cloudflare, never to npm install or the build: their code comes
-    # from npm. CLOUDFLARE_SITE_TOKEN (Workers Scripts Edit only) when it exists, else the main token.
+    # from npm. CLOUDFLARE_SITE_TOKEN (Workers Scripts Edit and Cloudflare Pages Edit only) when it exists, else the
+    # main token.
     env:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN != '' || secrets.CLOUDFLARE_API_TOKEN != '' }}
       ALIAS: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'next' }}
     outputs:
       version: ${{ steps.upload.outputs.version }}
-      first: ${{ steps.upload.outputs.first }}
       url: ${{ steps.upload.outputs.url }}
     environment:
       name: preview
@@ -351,8 +354,7 @@ jobs:
         if: steps.token.outputs.ok == 'true'
         working-directory: server
         run: npm ci
-      # A version that isn't live yet, with a preview link. The very first time (no site Worker yet) there is nothing
-      # to preview against, so it is deployed straight away: nobody uses the new address yet.
+      # A version of the old site Worker that isn't live yet, then the Pages preview deployment.
       - name: Upload the site
         id: upload
         if: steps.token.outputs.ok == 'true'
@@ -361,29 +363,37 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if ! npx wrangler deployments list --config ../wrangler.toml > /dev/null 2>&1; then
-            npx wrangler deploy --config ../wrangler.toml --message "first deploy, $GITHUB_SHA"
-            echo "first=true" >> "$GITHUB_OUTPUT"
-            echo "url=https://learntw.iamlaggingsobad.workers.dev" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           npx wrangler versions upload --config ../wrangler.toml --preview-alias "$ALIAS" --tag "${GITHUB_SHA::12}" --message "${GITHUB_REF_NAME}" | tee upload.txt
           v=$(grep -oE 'Worker Version ID: [0-9a-f-]+' upload.txt | awk '{print $4}')
           if [ -z "$v" ]; then
             echo "::error::Couldn't read the Worker Version ID from wrangler's output"
             exit 1
           fi
-          url="https://$ALIAS-learntw.iamlaggingsobad.workers.dev"
           echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Preview: $url (version $v)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Old address: https://$ALIAS-learntw.iamlaggingsobad.workers.dev (version $v)" >> "$GITHUB_STEP_SUMMARY"
           echo "$v" > "$RUNNER_TEMP/preview-version.txt"
+          # Pages, run outside the repo: a wrangler.toml nearby would turn "pages deploy" into a Worker deploy
+          wr="$PWD/node_modules/.bin/wrangler"
+          dist="$(cd .. && pwd)/dist"
+          (cd "$RUNNER_TEMP" && "$wr" pages deploy "$dist" --project-name zhantai-app --branch "$ALIAS" \
+            --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_REF_NAME}" --commit-dirty=true)
+          url="https://$ALIAS.zhantai-app.pages.dev"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
       # the version a release makes live (release.yml reads it after the Approve, which can take days)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.upload.outputs.version != '' && github.event_name != 'pull_request'
         with:
           name: preview-version
           path: ${{ runner.temp }}/preview-version.txt
+          retention-days: 30
+      # the built site itself, which a release deploys to Pages production (release.yml)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.upload.outputs.version != '' && github.event_name != 'pull_request'
+        with:
+          name: preview-site
+          path: dist/
+          include-hidden-files: true
           retention-days: 30
 
   # Step 2: test the preview link like a person on a phone, before anyone is asked to approve it: the version just

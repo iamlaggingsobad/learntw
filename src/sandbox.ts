@@ -14,8 +14,8 @@
 /* the sandbox's own hosts; Playwright (navigator.webdriver) gets it only when a test asks, so other tests never see it.
    Open on this PC and the phone preview links (only kleo makes those). Next is public (beta testers): there the panel
    needs the owner's unlock (sbxUnlocked). The live site never has it. */
-const SBX_OPEN = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /^wip-[a-z0-9-]+-learntw\./.test(location.hostname);
-const SBX_NEXT = /^next-learntw\./.test(location.hostname);
+const SBX_OPEN = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /^wip-[a-z0-9-]+(-learntw\.|\.zhantai-app\.)/.test(location.hostname);
+const SBX_NEXT = /^next(-learntw\.|\.zhantai-app\.)/.test(location.hostname);
 const SBX = (SBX_OPEN || SBX_NEXT) && (!navigator.webdriver || sbxLs("sbxT") === "1");
 /* the public half of the key that signs unlock links (SANDBOX_KEY of the admin panel, server/src/admin/sandbox.ts) */
 const SBX_PUB: JsonWebKey = { kty: "EC", crv: "P-256", x: "pn04-h0Rc4PsSUZZYMogul9HcqsfxyxvxifE0hj-9WY", y: "3MeXb2ceHaqsXUmJxeI61Rd2KlIEg8dWnr6l6xzeIU0" };

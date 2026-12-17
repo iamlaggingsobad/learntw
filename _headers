@@ -1,4 +1,4 @@
-# Response headers Cloudflare adds to every file of the site (Workers static assets read this
+# Response headers Cloudflare adds to every file of the site (Pages and Workers static assets read this
 # file). The page's own Content-Security-Policy is a <meta> in index.html; a <meta> can't say who may frame the
 # page, so that part is here: no other site can show LearnTW inside a frame (clickjacking).
 /*

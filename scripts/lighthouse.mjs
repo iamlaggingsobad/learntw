@@ -5,7 +5,7 @@
    Gates: accessibility must not fall below the last run's score on any page (and never under 90); performance fails
    only on a drop of more than 10 points from the last run (scores jitter by a few points between runs).
      npm i --no-save lighthouse@13.8.0
-     SITE_URL=https://next-learntw.iamlaggingsobad.workers.dev/ node scripts/lighthouse.mjs [last.json] [out.json]
+     SITE_URL=https://next.zhantai-app.pages.dev/ node scripts/lighthouse.mjs [last.json] [out.json]
    last.json: the previous run's scores (none on the first run: then only the floor counts); out.json: this run's.
    Run weekly and after each release by .github/workflows/lighthouse.yml (not part of CI, so no auto-fix). */
 import { readFile, writeFile } from "node:fs/promises";
@@ -146,7 +146,7 @@ async function main(url, lastPath, outPath) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const url = process.env.SITE_URL || "https://next-learntw.iamlaggingsobad.workers.dev/";
+  const url = process.env.SITE_URL || "https://next.zhantai-app.pages.dev/";
   await main(url, process.argv[2], process.argv[3]).catch((e) => {
     console.error("Lighthouse check FAILED: " + e.message);
     process.exit(1);

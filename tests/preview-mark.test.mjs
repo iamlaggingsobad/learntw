@@ -30,7 +30,7 @@ const marks = (page) => page.evaluate(() => ({
 
 test("the preview link is marked Zhàntái Next, with its own name, icons and a strip on top", async () => {
   /* past the first run, so the tabs show */
-  const { page, context, errors } = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/", init: () => localStorage.setItem("ob", "1") });
+  const { page, context, errors } = await openApp(app, { at: "https://next.zhantai-app.pages.dev/", init: () => localStorage.setItem("ob", "1") });
   const m = await marks(page);
   const v = await page.evaluate(() => document.querySelector('meta[name="app-version"]').content);
   assert.equal(m.title, "Zhàntái Next");
@@ -76,7 +76,7 @@ test("the preview link is marked Zhàntái Next, with its own name, icons and a 
 });
 
 test("the live address shows plain Zhàntái, with no strip", async () => {
-  const { page, context, errors } = await openApp(app, { at: "https://learntw.iamlaggingsobad.workers.dev/" });
+  const { page, context, errors } = await openApp(app, { at: "https://zhantai-app.pages.dev/" });
   const m = await marks(page);
   assert.equal(m.title, "站臺 Zhàntái");
   assert.equal(m.iosTitle, "Zhàntái");

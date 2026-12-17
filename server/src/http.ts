@@ -36,14 +36,19 @@ export const json = (data: unknown, status = 200): Response =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-/** A phone preview of an allowed site (scripts/preview-phone.mjs: https://wip-<name>-learntw.<sub>.workers.dev).
+/** A phone preview of an allowed site (scripts/preview-phone.mjs: https://wip-<name>.zhantai-app.pages.dev, or the old
+    https://wip-<name>-learntw.<sub>.workers.dev).
     Only error reports are taken from these: they can't sign in or sync. Only the account owner can make such an
     address. */
 export function wipOrigin(origin: string | null, env: Env): boolean {
   if (!origin) return false;
+  const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
+  /* Pages: a branch alias is a subdomain of the site (wip-<name>.<site>) */
+  const p = /^https:\/\/wip-[a-z0-9]+(?:-[a-z0-9]+)*\.([a-z0-9-]+\.pages\.dev)$/.exec(origin);
+  if (p && allowed.includes("https://" + p[1])) return true;
   const m = /^https:\/\/wip-[a-z0-9]+(?:-[a-z0-9]+)*-([a-z0-9-]+\.[a-z0-9.-]+)$/.exec(origin);
   if (!m) return false;
-  return env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).some((a) => a === "https://" + m[1]);
+  return allowed.some((a) => a === "https://" + m[1]);
 }
 
 export type Channel = "live" | "next" | "wip" | "dev";
@@ -58,7 +63,7 @@ export function originChannel(origin: string | null): Channel | null {
     return null;
   }
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) return "dev";
-  if (host.startsWith("next-")) return "next";
+  if (host.startsWith("next-") || host.startsWith("next.")) return "next";
   if (host.startsWith("wip-")) return "wip";
   return "live";
 }

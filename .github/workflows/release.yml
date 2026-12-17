@@ -1,10 +1,12 @@
 # Release: makes a new app-version live. Starts when CI (test.yml) passes on main for a commit whose app-version has
 # no tag yet, i.e. the weekly "release: vX.Y.Z" push (or a fix pushed after a release that didn't go live).
-#   1. check: the commit is still main's newest, its app-version is untagged, and CI's preview job left the Worker
-#      version it uploaded (artifact "preview-version"; the smoke test passed on exactly that version).
+#   1. check: the commit is still main's newest, its app-version is untagged, and CI's preview job left what it
+#      uploaded: the built site (artifact "preview-site", the files the smoke test passed on at next.zhantai-app.pages.dev)
+#      and the old site Worker's version (artifact "preview-version").
 #   2. live (environment "cloudflare", which needs the owner's Approve): checks again that nothing newer reached main,
-#      bookmarks the database (D1 Time Travel), applies migrations, deploys the API and the admin panel, makes the
-#      previewed site version live, and only then tags vX.Y.Z. Nothing reaches users before the Approve, and a release
+#      bookmarks the database (D1 Time Travel), applies migrations, deploys the API and the admin panel, puts the
+#      previewed site live on Pages (zhantai-app.pages.dev) and its version on the old address (which then only says the
+#      app has moved), and only then tags vX.Y.Z. Nothing reaches users before the Approve, and a release
 #      that fails or isn't approved leaves no tag, so the next push to main releases again.
 #   3. live-sync: sync codes against the real API on the live site (deletes the account it makes).
 # Its own queue: waiting for the Approve (days, at most) never holds CI or the Next preview. A newer release run
@@ -89,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare
-      url: https://learntw.iamlaggingsobad.workers.dev
+      url: https://zhantai-app.pages.dev
     permissions:
       contents: write
       actions: read
@@ -127,12 +129,22 @@ jobs:
           run-id: ${{ needs.check.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/pv
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-site
+          run-id: ${{ needs.check.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/site
       - name: Read the previewed site version
         id: pv
         run: |
           v=$(tr -d '[:space:]' < "$RUNNER_TEMP/pv/preview-version.txt")
           if ! [[ "$v" =~ ^[0-9a-f-]{36}$ ]]; then
             echo "::error::No previewed site version (got '$v')"
+            exit 1
+          fi
+          if [ ! -f "$RUNNER_TEMP/site/index.html" ]; then
+            echo "::error::No previewed site files (artifact preview-site)"
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
@@ -155,9 +167,17 @@ jobs:
       # the admin panel: same database, own address, behind Cloudflare Access (plan/OPERATIONS.md > Admin panel)
       - name: Deploy the admin panel
         run: npx wrangler deploy --config wrangler.admin.toml
-      # exactly the version the preview showed and the smoke test checked, not a new build. Run outside the repo with
-      # --name: this job has no dist/, and wrangler.toml's [assets] directory must exist wherever that file is read.
-      - name: Make the previewed site version live
+      # exactly the files the preview showed and the smoke test checked, not a new build. Run outside the repo: a
+      # wrangler.toml nearby would turn "pages deploy" into a Worker deploy.
+      - name: Make the previewed site live (Pages)
+        run: |
+          wr="$PWD/node_modules/.bin/wrangler"
+          cd "$RUNNER_TEMP"
+          "$wr" pages deploy "$RUNNER_TEMP/site" --project-name zhantai-app --branch main --commit-hash "$SHA" --commit-message "$TAG" --commit-dirty=true
+          echo "Live: $TAG at https://zhantai-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+      # the same build on the old address, where it only says the app has moved (src/moved.ts). Run outside the repo
+      # with --name: this job has no dist/, and wrangler.toml's [assets] directory must exist wherever that file is read.
+      - name: Make the previewed site version live (old address)
         env:
           VERSION: ${{ steps.pv.outputs.version }}
         run: |
@@ -194,5 +214,5 @@ jobs:
       - uses: ./.github/actions/browsers
       - name: Make a code, enter it on a second device, delete the account
         env:
-          SITE_URL: https://learntw.iamlaggingsobad.workers.dev/
+          SITE_URL: https://zhantai-app.pages.dev/
         run: node scripts/in-browsers.mjs npm run test:sync-live

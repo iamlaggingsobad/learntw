@@ -1,6 +1,6 @@
 /* Sync codes on a published site against the real API (CI runs it on the live site after each release, once the API
    is deployed: preview links of later pushes still talk to the released API). Not part of npm test. Run it with
-     SITE_URL=https://learntw.iamlaggingsobad.workers.dev/ npm run test:sync-live
+     SITE_URL=https://zhantai-app.pages.dev/ npm run test:sync-live
    Device A makes a code and pushes a card, device B enters the code and pulls it, then A deletes the account, so the
    check leaves nothing behind. */
 import { test, after } from "node:test";
@@ -10,7 +10,7 @@ import { openSite } from "./helpers/site.mjs";
 
 const URL_ = process.env.SITE_URL;
 if (!URL_) {
-  throw new Error("set SITE_URL to the site to check, such as https://learntw.iamlaggingsobad.workers.dev/");
+  throw new Error("set SITE_URL to the site to check, such as https://zhantai-app.pages.dev/");
 }
 after(closeBrowser);
 

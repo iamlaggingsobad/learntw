@@ -139,7 +139,7 @@ test("a book installed without the example's pinyin and English is offered as an
 
 /* Cloudflare refuses files over 25 MiB, so the site keeps each book in parts (v1.10.0): the app joins them, with
    progress counted across the parts, at the live address */
-const SITE = "https://learntw.iamlaggingsobad.workers.dev/";
+const SITE = "https://zhantai-app.pages.dev/";
 
 test("a book the site keeps in parts downloads as one file, without GitHub", async () => {
   const name = "ACICC_Book9.apkg";

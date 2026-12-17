@@ -1,8 +1,7 @@
-# The site on Cloudflare: a Worker with only static assets (no code), serving what `npm run build -- --decks` puts
-# in dist/. Address: https://learntw.iamlaggingsobad.workers.dev (free workers.dev subdomain, no domain to pay for).
-# CI publishes it (.github/workflows/test.yml): each push to main uploads a new version with a preview link
-# (https://next-learntw.iamlaggingsobad.workers.dev), then makes that same version live.
-# The account API is a separate Worker, server/wrangler.toml. Static asset requests are free and unlimited.
+# The OLD site address: a Worker with only static assets (no code), https://learntw.iamlaggingsobad.workers.dev.
+# The app moved to Cloudflare Pages (https://zhantai-app.pages.dev, project zhantai-app). CI still uploads each build
+# here as a version with a preview link (next-learntw…), and a release makes it live, so the old address shows the
+# moved note (src/moved.ts). Close it (and this file) once nobody uses it.
 name = "learntw"
 compatibility_date = "2025-06-01"
 workers_dev = true

@@ -256,6 +256,16 @@ interface DomIds {
   "iots": HTMLElementTagNameMap["p"];
   "iota": HTMLElementTagNameMap["div"];
   "iotin": HTMLElementTagNameMap["button"];
+  "mv": HTMLElementTagNameMap["section"];
+  "mvt": HTMLElementTagNameMap["b"];
+  "mvx": HTMLElementTagNameMap["button"];
+  "mvb": HTMLElementTagNameMap["div"];
+  "mvaddr": HTMLElementTagNameMap["a"];
+  "mvin": HTMLElementTagNameMap["p"];
+  "mvout": HTMLElementTagNameMap["p"];
+  "mvios": HTMLElementTagNameMap["p"];
+  "mvcode": HTMLElementTagNameMap["button"];
+  "mvgo": HTMLElementTagNameMap["a"];
   "td": HTMLElementTagNameMap["div"];
   "tkln": HTMLElementTagNameMap["button"];
   "ticket": HTMLElementTagNameMap["div"];

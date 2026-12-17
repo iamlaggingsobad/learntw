@@ -1,6 +1,6 @@
 /* Smoke test of a published copy of the site (CI runs it on the preview link before "Make site live" may go ahead).
    Not part of npm test: it needs the internet and a real book download. Run it with
-     SITE_URL=https://next-learntw.iamlaggingsobad.workers.dev/ npm run test:preview          (BROWSER=webkit for iPhone)
+     SITE_URL=https://next.zhantai-app.pages.dev/ npm run test:preview          (BROWSER=webkit for iPhone)
    EXPECT_VERSION (CI sets it from index.html) checks that the link shows the version just pushed.
    Acceptance checks, on a phone (iPhone in WebKit, Android in Chromium):
    - The site opens, shows the expected version, and its service worker takes over.
@@ -16,7 +16,7 @@ import { openSite } from "./helpers/site.mjs";
 
 const URL_ = process.env.SITE_URL;
 if (!URL_) {
-  throw new Error("set SITE_URL to the site to check, such as https://next-learntw.iamlaggingsobad.workers.dev/");
+  throw new Error("set SITE_URL to the site to check, such as https://next.zhantai-app.pages.dev/");
 }
 const BOOK = "ACICC_Book1.apkg";
 

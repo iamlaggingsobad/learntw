@@ -11,7 +11,8 @@
      the tests serve decks/ straight from the repo. Cloudflare refuses files over 25 MiB and every book is bigger, so
      each book is cut into parts of DECK_PART bytes (Book1.apkg.1, .2, …), and decks/index.json says how many
      (deck-install.ts joins them again).
-   - _headers: response headers Cloudflare adds to every file.
+   - _headers: response headers Cloudflare adds to every file. 404.html: Pages answers a missing file with it (and a
+     404), instead of the app's page.
 
    npm run build             builds dist/
    npm run build -- --decks  the same, with decks/ (what CI publishes)
@@ -29,7 +30,7 @@ import { unreleased } from "./release-notes.mjs";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(ROOT, "dist");
 /* copied as they are */
-const STATIC_FILES = ["index.html", "manifest.json", "manifest-next.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers"];
+const STATIC_FILES = ["index.html", "manifest.json", "manifest-next.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md", "_headers", "404.html"];
 /* the commit being built, shown in Settings and on the preview's strip: CI's GITHUB_SHA, else git, else "dev" */
 export function buildId() {
   if (process.env.BUILD_ID) {

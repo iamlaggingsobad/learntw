@@ -11,7 +11,7 @@ export interface SandboxEnv {
   SANDBOX_KEY?: string;
 }
 
-export const SANDBOX_HOST = "next-learntw.iamlaggingsobad.workers.dev";
+export const SANDBOX_HOST = "next.zhantai-app.pages.dev";
 /* a device keeps the panel this long, then needs a new link */
 export const SANDBOX_DAYS = 90;
 
