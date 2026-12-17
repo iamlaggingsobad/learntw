@@ -392,6 +392,8 @@ async function openBook(target?: string | null) {
   list.textContent = "";
   box.textContent = "";
   empty.classList.toggle("hid", any);
+  /* no stamp yet: the empty book says it, so no "0 of N stamps" over it */
+  $("bkn").classList.toggle("hid", !any);
   if (!any) {
     [list, head, box, $("bknote"), $("bkr")].forEach(el => el.classList.add("hid"));
     paintBookEmpty(ds);

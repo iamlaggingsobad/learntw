@@ -229,3 +229,16 @@ test("on a computer, Today's welcome for someone with no book sits in the middle
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("Stamps with no stamp yet: no 0-of-N count over the empty book, and its button is a pill like Today's", async () => {
+  const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 800 } });
+  await page.evaluate(() => localStorage.setItem("ob", "1"));
+  await page.reload();
+  await page.click("#tbbook");
+  await page.waitForSelector("#bkgo");
+  assert.equal(await page.isVisible("#bkn"), false, "no count");
+  const [go, choose] = await page.evaluate(() => ["#bkgo", "#emptt"].map((s) => document.querySelector(s).getBoundingClientRect().width));
+  assert.ok(go < 260, `the button hugs its label (${go}px, Today's is ${choose}px)`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

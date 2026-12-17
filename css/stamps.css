@@ -103,7 +103,7 @@
 .bkx-s{display:grid;place-items:center;width:130px;height:130px;border:2.5px dashed var(--empty);border-radius:20px;color:var(--empty);font:900 30px/1 var(--tc);rotate:-4deg}
 .bkx h2{margin:20px 0 0;font-size:26px;font-weight:700}
 .bkx p{margin:8px 0 0;max-width:340px;color:var(--mut);font-size:17px;line-height:1.4}
-.bkx .btn{align-self:stretch;max-width:420px;width:100%;margin:22px auto 0}
+.bkx .btn{display:inline-flex;margin:22px auto 0}
 @media (min-width:560px){
   .bkg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1024px){
