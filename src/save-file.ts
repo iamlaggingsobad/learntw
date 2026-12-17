@@ -105,7 +105,7 @@ async function revsRestore(list: unknown) {
 }
 
 /* ---------- backup files: a copy of your progress you keep yourself (works without an account) ---------- */
-const BK_PRE = "LearnTW backup ";
+const BK_PRE = "Zhantai backup ";
 
 /* what a backup holds, in words people use: books, words studied, when it was made */
 
@@ -430,7 +430,7 @@ $("imf").onchange = async (e) => {
     }
   }
   catch (x) {
-    paintBackup("“" + f.name + "” isn’t a LearnTW backup file.");
+    paintBackup("“" + f.name + "” isn’t a Zhàntái backup file.");
     return;
   }
   const sm = bkSummary(o);

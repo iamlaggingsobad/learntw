@@ -216,7 +216,7 @@ async function sbxDiag() {
   } catch {
     /* none */
   }
-  return ["LearnTW " + APP_LABEL + " (" + APP_BUILD + ") on " + location.hostname,
+  return ["Zhàntái " + APP_LABEL + " (" + APP_BUILD + ") on " + location.hostname,
     navigator.userAgent,
     "Sandbox: " + sbxStatus() + " · network " + sbxNet + (sbxFull ? " · storage full" : ""),
     sbxCountText(await sbxCount()),
@@ -659,7 +659,7 @@ async function sbxMake(): Promise<Seed> {
 
 async function sbxLoad(s: Seed) {
   if (!s || s.k !== "learntw-seed" || s.v !== 1 || !Array.isArray(s.books) || !Array.isArray(s.log) || !s.ls || typeof s.ls !== "object") {
-    throw new Error("not a LearnTW seed");
+    throw new Error("not a Zhàntái seed");
   }
   const ds = await dbAll("decks");
   const byKey = new Map(ds.map(d => [deckKey(d), d]));
@@ -1083,7 +1083,7 @@ async function sbxOpen() {
             toast("Select and copy the code", 3000);
           }
         } else if (a === "share") {
-          await navigator.share({ title: "LearnTW seed", text: code }).catch(() => undefined);
+          await navigator.share({ title: "Zhàntái seed", text: code }).catch(() => undefined);
         } else {
           const u = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: "application/json" }));
           const l = document.createElement("a");

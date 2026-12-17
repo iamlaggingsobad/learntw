@@ -151,7 +151,7 @@ test("installable admin app: manifest and icons, behind Access too", async () =>
   assert.equal(m.status, 200);
   assert.match(m.headers.get("Content-Type") ?? "", /application\/manifest\+json/);
   const man = JSON.parse(m.text);
-  assert.equal(man.name, "LearnTW Admin");
+  assert.equal(man.name, "Zhàntái Admin");
   assert.equal(man.display, "standalone");
   for (const ic of [...man.icons.map((i: { src: string }) => i.src), "/icons/apple-touch-icon.png", "/icons/favicon-64.png"]) {
     const res = await adm("GET", ic);

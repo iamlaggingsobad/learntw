@@ -5,19 +5,19 @@
    Everything shown is put in with textContent, never as HTML, since nicknames and error messages come from users.
    Style: the app's (css/base.css tokens, light and dark) with Taipei Metro blue (the BL line) as the admin's colour and a
    station-sign band over each page; sidebar on PC (1024 px and wider), tab chips on phones (design canvas, boards AD-*
-   and MT15). It installs as its own app ("LearnTW Admin": manifest and blue 管 seal icons, see index.ts and icons.ts);
+   and MT15). It installs as its own app ("Zhàntái Admin": manifest and blue 管 seal icons, see index.ts and icons.ts);
    it has no service worker, so nothing is kept offline. */
 
 export const HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><title>LearnTW admin</title>
+<meta name="robots" content="noindex"><title>Zhàntái admin</title>
 <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#131412" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" href="/icons/favicon-64.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LT Admin">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ZT Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/admin.css"></head>
-<body><aside id="side"><div class="brand"><span class="mk" aria-hidden="true">管</span><span class="zh">LearnTW</span> <span class="adm">admin</span></div>
+<body><aside id="side"><div class="brand"><span class="mk" aria-hidden="true">管</span><span class="zh">Zhàntái</span> <span class="adm">admin</span></div>
 <nav id="tabs" aria-label="Admin"></nav><div id="foot" class="foot"></div></aside>
 <div id="col"><header id="top"><h1 id="ttl">Overview</h1><span id="sync" class="pill" hidden></span></header>
 <div id="banner" hidden></div><main id="main">Loading…</main></div><div id="toast" role="status" hidden></div>
@@ -181,7 +181,7 @@ async function show() {
   if (!VIEWS[t]) t = "overview";
   tabs(t);
   $("ttl").textContent = TABS[t];
-  document.title = TABS[t] + " · LearnTW admin";
+  document.title = TABS[t] + " · Zhàntái admin";
   main("Loading…");
   try { await VIEWS[t](); } catch (e) { fail(e); }
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of LearnTW, newest first. The version is the one shown in the app's header.
+What changed in each version of Zhàntái (站臺, formerly LearnTW), newest first. The version is the one shown in the app's header.
 
 ## How versions are named
 

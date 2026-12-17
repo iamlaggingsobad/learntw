@@ -197,7 +197,7 @@ test("a backup file saves, and restores on another device", async () => {
   await a.page.evaluate(() => openSettings("sync"));
   const [download] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exp")]);
   /* WebKit on Linux turns the spaces of a download's name into underscores */
-  assert.match(download.suggestedFilename(), /^LearnTW[ _]backup[ _]\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(download.suggestedFilename(), /^Zhantai[ _]backup[ _]\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const saved = JSON.parse(await readFile(path, "utf8"));
   assert.equal(saved.decks.length, 1);
@@ -216,7 +216,7 @@ test("a backup file saves, and restores on another device", async () => {
 
   await b.page.setInputFiles("#imf", { name: "notes.json", mimeType: "application/json", buffer: Buffer.from('{"hello":1}') });
   await b.page.waitForTimeout(300);
-  assert.match(await b.page.innerText("#bks"), /isn’t a LearnTW backup/);
+  assert.match(await b.page.innerText("#bks"), /isn’t a Zhàntái backup/);
   assert.deepEqual([...a.errors, ...b.errors], []);
 });
 

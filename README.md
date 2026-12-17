@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/readme/logo.svg" alt="LearnTW logo: six Taipei Metro lines running through a 學 seal" width="320">
+<img src="docs/readme/logo.svg" alt="站臺 Zhàntái logo: six Taipei Metro lines running through a 站 station tile" width="320">
 
-# 學台灣 · LearnTW
+# 站臺 · Zhàntái
 
-**Learn Traditional Chinese one metro stop at a time.**
+**你的中文月台 · Your platform to Taiwan Mandarin.** Learn Traditional Chinese one metro stop at a time.
 
 See a word, type its hanzi, pinyin or English, and spaced repetition brings it back at the right time.<br>
 Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6), each book a real Taipei Metro line.
@@ -101,7 +101,7 @@ docs/readme/              this file's logo, line strip and screenshots (not part
 ── the site ──
 index.html        the page: markup only, loads the styles and scripts below
 manifest.json     app name, colours and icons for "Install app" / "Add to Home screen"
-manifest-next.json the same for the preview link ("LearnTW Next", gold icons; src/preview.ts switches to it)
+manifest-next.json the same for the preview link ("Zhàntái Next", gold icons; src/preview.ts switches to it)
 _headers          response headers Cloudflare adds to every file (no framing by other sites)
 wrangler.toml     the site on Cloudflare: a Worker with only static assets, serving dist/ (CI publishes it)
 
@@ -155,7 +155,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   feedback.ts       Settings › Send feedback: message, screenshot, app details; waits offline, sent to the server's /feedback
   (changelog.js     every version's changes, for What's new: made by the build from CHANGELOG.md)
   whats-new.ts      the "Updated to …" note after an update, and Settings › What's new
-  preview.ts        marks the preview link (next-…, pr-N-…): "LearnTW Next", its own icons, a gold strip with
+  preview.ts        marks the preview link (next-…, pr-N-…): "Zhàntái Next", its own icons, a gold strip with
                     the version and build. Same build as live, so it checks its own address
   ios-tip.ts        on an iPhone's browser, a one-time tip to add the app to the Home Screen (Safari can delete
                     a site's data after about a week without a visit)
@@ -265,7 +265,7 @@ run's `screenshots-chromium-N` / `screenshots-webkit-N` artifacts (one per test 
 | `tests/word-info.test.mjs` | Word types and people's names: the label, its legend, the setting, older books getting the labels |
 | `tests/draw.test.mjs` | "Draw after the answer": the practice pad under the answer |
 | `tests/ios-tip.test.mjs` | The iPhone tip: shows once in an iPhone's browser with a book on it; never when opened from the Home Screen, on Android or a computer; waits for the Updated note; Sign in when accounts are on |
-| `tests/preview-mark.test.mjs` | The preview link shows "LearnTW Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
+| `tests/preview-mark.test.mjs` | The preview link shows "Zhàntái Next" with its own manifest, icons, bar colour and a strip with version and build; the live address shows none of it; Settings shows the build |
 | `tests/preview.smoke.mjs` | Not in `npm test`: CI runs it on the preview link before it can go live (`SITE_URL=… npm run test:preview`). On an iPhone and an Android phone: the new version shows with the preview strip, Book 1 installs from the site, three cards are answered, it opens offline, no errors |
 | `server/test/api.test.ts` | Sign-in checks, data isolation, conflict rules, paging, input validation, rate limits, error reports, feedback |
 

@@ -153,7 +153,7 @@ function paintSettings() {
   /* the preview's strip, chips and yellow can be hidden to see it as the live app looks (preview.ts) */
   $("setpv").classList.toggle("hid", !PREVIEW);
   $("setpv").lastChild!.textContent = pvLook() ? "Hide preview strip" : "Show preview strip";
-  $("setv").textContent = (PREVIEW ? "LearnTW Next · " : "LearnTW · ") + APP_LABEL + " (" + APP_BUILD + ")";
+  $("setv").textContent = (PREVIEW ? "Zhàntái Next · " : "Zhàntái · ") + APP_LABEL + " (" + APP_BUILD + ")";
 }
 document.querySelectorAll(".setb").forEach(b => b.addEventListener("click", () => openSettings()));
 $("setx").onclick = closeSettings;

@@ -191,14 +191,8 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #set .sh-h .ib{width:36px;height:36px;border:0;background:none;color:var(--mut)}
 #setx{margin-right:-8px}
 #set .sh-b{padding-top:4px;gap:10px}
-/* phone: the full logo and its name at the top of Settings, and Update ready under it (PC has both in the sidebar) */
-.sbr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 10px;color:var(--ink)}
-.sbr .logo-s{display:block;width:150px;height:48px}
-.sbr-n{display:flex;align-items:center;gap:10px}
-.sbr-n b{font:900 17px/1 var(--tc);letter-spacing:.06em}
-.sbr-n i{width:1.5px;height:16px;background:var(--empty)}
-.sbr-n span{font:700 17px/1 var(--sans);letter-spacing:-.01em}
-@media (min-width:1024px){.sbr,#updr{display:none}}
+/* phone: Update ready at the top of Settings (PC has it in the sidebar) */
+@media (min-width:1024px){#updr{display:none}}
 #sp-main .sp-gh{margin:4px 2px -4px;font-size:11px;line-height:1;letter-spacing:.08em}
 #sp-main .sacc{gap:11px;min-height:50px;padding:6px 12px;border-radius:14px}
 #sp-main .sav{width:28px;height:28px;font-size:13px}
@@ -258,11 +252,18 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 .syc .btn,.syd .btn{margin-top:6px}
 .syd{align-items:center;text-align:center;padding-top:24px}
 .syd-s{width:170px;height:auto}
-/* Help and about: the app icon as on the Home Screen, a rounded tile with a soft shadow */
-.sab-i{width:96px;height:96px;margin-bottom:10px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px var(--rule)}
-.sab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 0 8px;text-align:center}
-.sab-zh{font:900 22px/1.2 var(--tc)}
-.sab-en{font-weight:600;color:var(--mut)}
+/* Help and about: the full logo, 站臺 | Zhàntái, the tagline, the 臺 = 台 tip and the version badge (on a phone the
+   logo lives only here, so Settings opens on your account) */
+.sab{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 0 8px;text-align:center;color:var(--ink)}
+.sab .logo-s{display:block;width:196px;height:63px}
+.sab-n{display:flex;align-items:center;gap:12px}
+.sab-n b{font:900 22px/1 var(--tc);letter-spacing:.06em}
+.sab-n i{width:1.5px;height:20px;background:var(--empty)}
+.sab-n span{font:700 22px/1 var(--sans);letter-spacing:-.01em}
+.sab-tg{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--mut)}
+.sab-tg b{display:block;font:700 15px/1.4 var(--tc);color:var(--ink)}
+.sab-tip{margin:4px 0;padding:6px 12px;border:1px dashed var(--rule);border-radius:10px;font-size:13.5px;line-height:1.4;color:var(--mut)}
+.sab-tip b{font:900 15px/1 var(--tc);color:var(--ink);margin-right:4px}
 .sab .ob{margin-top:14px}
 .sab .ob.busy{opacity:.65;pointer-events:none}
 #sp-new .sg{padding-top:4px}

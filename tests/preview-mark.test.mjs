@@ -1,9 +1,9 @@
 /* The preview copy of the site is marked, the live one isn't (src/preview.ts). CI publishes one build to both
    addresses, so the page tells them apart by its own address.
    Acceptance checks:
-   - At the preview link the tab says "LearnTW Next", a yellow 施工中 (under construction) strip on top shows the version
+   - At the preview link the tab says "Zhàntái Next", a yellow 施工中 (under construction) strip on top shows the version
      and build and warns that sign-in syncs the real account (no 試營運 Next chip, on phone or PC), and the install manifest, Home Screen name and icons are the "Next" ones.
-   - At the live address none of that shows: plain "LearnTW", its own manifest and icons, no strip.
+   - At the live address none of that shows: plain "站臺 Zhàntái", its own manifest and icons, no strip.
    - Settings shows the version with the build it came from. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -28,13 +28,13 @@ const marks = (page) => page.evaluate(() => ({
   bar2: document.querySelector('meta[name="theme-color"]').content,
 }));
 
-test("the preview link is marked LearnTW Next, with its own name, icons and a strip on top", async () => {
+test("the preview link is marked Zhàntái Next, with its own name, icons and a strip on top", async () => {
   /* past the first run, so the tabs show */
   const { page, context, errors } = await openApp(app, { at: "https://next-learntw.iamlaggingsobad.workers.dev/", init: () => localStorage.setItem("ob", "1") });
   const m = await marks(page);
   const v = await page.evaluate(() => document.querySelector('meta[name="app-version"]').content);
-  assert.equal(m.title, "LearnTW Next");
-  assert.equal(m.iosTitle, "LearnTW Next");
+  assert.equal(m.title, "Zhàntái Next");
+  assert.equal(m.iosTitle, "Zhàntái Next");
   assert.match(m.bar, new RegExp(`^施工中 Under construction · Next ${v} · \\S+ · syncs your real account`));
   assert.equal(await page.$(".pvchip"), null, "no 試營運 Next chip by the title");
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -49,7 +49,7 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
     assert.equal((await page.request.get(app.url + f)).status(), 200, f);
   }
   const man = await (await page.request.get(app.url + "manifest-next.json")).json();
-  assert.equal(man.name, "LearnTW Next");
+  assert.equal(man.name, "Zhàntái Next");
   for (const i of man.icons) {
     assert.equal((await page.request.get(app.url + i.src)).status(), 200, i.src);
   }
@@ -75,10 +75,11 @@ test("the preview link is marked LearnTW Next, with its own name, icons and a st
   await context.close();
 });
 
-test("the live address shows plain LearnTW, with no strip", async () => {
+test("the live address shows plain Zhàntái, with no strip", async () => {
   const { page, context, errors } = await openApp(app, { at: "https://learntw.iamlaggingsobad.workers.dev/" });
   const m = await marks(page);
-  assert.equal(m.title, "LearnTW");
+  assert.equal(m.title, "站臺 Zhàntái");
+  assert.equal(m.iosTitle, "Zhàntái");
   assert.equal(m.bar, "");
   assert.equal(await page.$(".pvchip"), null);
   assert.equal(m.manifest, "manifest.json");
@@ -87,7 +88,7 @@ test("the live address shows plain LearnTW, with no strip", async () => {
   assert.notEqual(m.bar2, "#ffd100");
   /* Settings: version and the build it came from */
   await page.evaluate(() => openSettings());
-  assert.match(await page.textContent("#setv"), /^LearnTW · v\d+\.\d+\.\d+ \(\S+\)$/);
+  assert.match(await page.textContent("#setv"), /^Zhàntái · v\d+\.\d+\.\d+ \(\S+\)$/);
   assert.deepEqual(errors, []);
   /* the page may still be loading fonts and books through the `at` route: drop those, don't fail on them */
   await context.unrouteAll({ behavior: "ignoreErrors" });

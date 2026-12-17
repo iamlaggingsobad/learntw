@@ -1,7 +1,7 @@
 /* The iPhone tip: Safari can delete a site's data after about 7 days without a visit, unless it was added to the Home
    Screen. Acceptance checks:
    - On an iPhone, in the browser (not added to the Home Screen), with a book on the device, the home screen shows a
-     tip that says to add LearnTW to the Home Screen (Share, then Add to Home Screen).
+     tip that says to add Zhàntái to the Home Screen (Share, then Add to Home Screen).
    - It shows once: after closing it, or just after a reload, it doesn't come back.
    - It never shows when the app was opened from the Home Screen, on Android or on a computer, or before any book is
      on the device (nothing to lose yet).
@@ -42,7 +42,7 @@ async function seedFresh(page, opts) {
   await page.waitForFunction(() => typeof home === "function");
 }
 
-test("iPhone in the browser: the tip says to add LearnTW to the Home Screen, and shows only once", async () => {
+test("iPhone in the browser: the tip says to add Zhàntái to the Home Screen, and shows only once", async () => {
   const { page, context, errors } = await openApp(app, { device: "iphone" });
   await seedFresh(page, { cards, local: LOCAL });
   await settle(page);

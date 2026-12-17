@@ -66,7 +66,7 @@ $("ver").onclick = async () => {
   setTimeout(() => {
     v.classList.remove("chk");
     if (!v.classList.contains("upd")) {
-      toast("LearnTW " + APPV + (swReg ? " · up to date" : ""));
+      toast("Zhàntái " + APPV + (swReg ? " · up to date" : ""));
     }
   }, 700);
 };
@@ -130,7 +130,7 @@ async function updateApp() {
   const newer = meta("app-version") !== APPV || meta("app-build") !== APP_BUILD;
   if (!newer) {
     done();
-    const go = await uiDialog({ title: "LearnTW is up to date", body: "You have " + APP_LABEL + " (" + APP_BUILD + "). If something still looks old or broken, reload the app’s files from the site. Your books, progress and settings stay.", ok: "Reload app files", cancel: "Close", zi: "新" });
+    const go = await uiDialog({ title: "Zhàntái is up to date", body: "You have " + APP_LABEL + " (" + APP_BUILD + "). If something still looks old or broken, reload the app’s files from the site. Your books, progress and settings stay.", ok: "Reload app files", cancel: "Close", zi: "新" });
     if (!go) {
       return;
     }

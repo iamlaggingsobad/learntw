@@ -783,7 +783,7 @@ async function home(to?: "trip") {
     LS.set("rideln", "");
     $("decks").innerHTML = `<div class="empty"><svg class="seal lg" aria-hidden="true"><use href="#logo"/></svg><b>No books yet</b>Install a book below, or import an Anki deck.<br><button class="btn" type="button" id="empt">${ic("plus")}Add a deck</button></div>`;
     $("empt")!.onclick = () => $("new").click();
-    $("today").innerHTML = `<div class="empty"><span class="emp-ic" aria-hidden="true"><img src="icons/favicon-192.png" alt=""><img src="icons/favicon-192-dark.png" alt=""></span><b>Welcome to LearnTW</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
+    $("today").innerHTML = `<div class="empty"><span class="emp-ic" aria-hidden="true"><img src="icons/favicon-192.png" alt=""><img src="icons/favicon-192-dark.png" alt=""></span><b>Welcome to Zhàntái</b>Pick a book to ride: each one is a line, each lesson a station.<br><button class="btn" type="button" id="emptt">${ic("map")}Choose a line</button></div>`;
     $("emptt")!.onclick = () => trip();
     return;
   }

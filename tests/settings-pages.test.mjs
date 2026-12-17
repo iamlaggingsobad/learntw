@@ -33,7 +33,7 @@ test("the first page, then every group's page one tap away, each setting visible
   await page.tap("#tbset");
   await page.waitForTimeout(400);
   assert.equal(await page.textContent("#sett"), "Settings");
-  assert.equal(await page.isVisible(".sbr .logo-s"), true, "the logo and 學台灣 | LearnTW sit at the top of Settings");
+  assert.equal(await page.isVisible("#sp-main .logo-s"), false, "no logo on top of Settings on a phone: it lives in Help and about");
   assert.equal(await page.isVisible("#setbk"), false, "no back button on the first page");
   assert.equal(await page.isVisible("#sacc"), true, "the account card is on top");
   assert.match(await page.textContent("#sum-plan"), /Smart schedule · 10 new words a day/);
@@ -68,6 +68,22 @@ test("the first page, then every group's page one tap away, each setting visible
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
   assert.equal(await page.isVisible("#set"), false, "and from the first page closes Settings");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Help and about shows the logo, 站臺 | Zhàntái, the tagline, the 臺 = 台 tip and the version badge", async () => {
+  const { page, context, errors } = await openApp(app, { device: "android" });
+  await seed(page, { cards, local: { ob: "1" } });
+  await page.tap("#tbset");
+  await page.waitForTimeout(400);
+  await page.click('#sp-main [data-go="help"]');
+  await page.waitForTimeout(80);
+  assert.equal(await page.isVisible(".sab .logo-s"), true, "the logo");
+  assert.match(await page.innerText(".sab-n"), /站臺\s*Zhàntái/);
+  assert.match(await page.innerText(".sab-tg"), /你的中文月台\s*Your platform to Taiwan Mandarin/);
+  assert.match(await page.innerText(".sab-tip"), /臺 = 台/);
+  assert.equal(await page.isVisible(".sab .vb"), true, "the version badge");
   assert.deepEqual(errors, []);
   await context.close();
 });

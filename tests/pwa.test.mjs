@@ -176,7 +176,7 @@ test("Settings > Update app: up to date says so; Reload app files saves the app 
       updateApp();
     });
     await page.waitForSelector("#dlg:not(.hid)");
-    assert.equal(await page.textContent("#dlgt"), "LearnTW is up to date");
+    assert.equal(await page.textContent("#dlgt"), "Zhàntái is up to date");
     const n0 = site.log.filter((r) => r.path === "css/base.css").length;
     const fontsSaved = () => page.evaluate((f) => caches.open(f).then((c) => c.match("fonts/fonts.css")).then(Boolean), FONTS);
     const f0 = await fontsSaved();

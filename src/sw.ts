@@ -215,6 +215,6 @@ async function bgKeep(e: BgFetchEvent, title: string): Promise<void> {
   }
 }
 const bgOn = (type: string, fn: (e: BgFetchEvent) => void) => (self as unknown as EventTarget).addEventListener(type, ev => fn(ev as BgFetchEvent));
-bgOn("backgroundfetchsuccess", e => e.waitUntil(bgKeep(e, "Downloaded: open LearnTW to finish")));
-bgOn("backgroundfetchfail", e => e.waitUntil(bgKeep(e, "Download stopped: open LearnTW to carry on")));
+bgOn("backgroundfetchsuccess", e => e.waitUntil(bgKeep(e, "Downloaded: open Zhàntái to finish")));
+bgOn("backgroundfetchfail", e => e.waitUntil(bgKeep(e, "Download stopped: open Zhàntái to carry on")));
 bgOn("backgroundfetchclick", e => e.waitUntil(self.clients.openWindow("./").then(() => {})));

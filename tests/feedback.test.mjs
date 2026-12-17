@@ -37,7 +37,7 @@ test("feedback: the message, its kind, a screenshot and the app details shown be
   await page.locator("#fbshot:not(.hid)").waitFor();
   await page.click(".fb-dt summary");
   const shown = await page.locator("#fbdp").textContent();
-  assert.match(shown, /^LearnTW v\d+\.\d+\.\d+/);
+  assert.match(shown, /^Zhàntái v\d+\.\d+\.\d+/);
   assert.match(shown, /Recent errors: none/);
   await page.click("#fbgo");
   await page.getByText("Thank you! Your feedback was sent.").waitFor();

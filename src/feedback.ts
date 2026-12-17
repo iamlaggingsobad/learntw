@@ -70,7 +70,7 @@ function fbId(): string {
 async function fbDetails(): Promise<string> {
   const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const out = [
-    "LearnTW " + (typeof APP_FULL === "string" ? APP_FULL : ERR_V) + " on " + location.hostname,
+    "Zhàntái " + (typeof APP_FULL === "string" ? APP_FULL : ERR_V) + " on " + location.hostname,
     errBrowser() + " · " + screen.width + "x" + screen.height + " @" + (devicePixelRatio || 1) + "x · " + (standalone ? "installed app" : "browser tab") + " · " + (navigator.onLine ? "online" : "offline") + " · " + navigator.language,
     "Recent errors: " + (errRecent.length ? "" : "none"),
     ...errRecent.map(e => "  " + e),

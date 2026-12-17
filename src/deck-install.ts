@@ -155,7 +155,7 @@ async function bgStart(f: GhFile): Promise<BgFetchReg | null> {
     if (!need.length) {
       return null;
     }
-    return await m.fetch(id, need, { title: prettyDeck(f.name) + " · LearnTW" });
+    return await m.fetch(id, need, { title: prettyDeck(f.name) + " · Zhàntái" });
   }
   catch (e) {
     return null;

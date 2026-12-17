@@ -33,7 +33,7 @@ const dbp = new Promise<IDBDatabase>((res, rej) => {
       /* a newer version opened in another tab wants to upgrade: let it, instead of blocking it until this tab closes */
       d.onversionchange = () => {
         d.close();
-        warn("LearnTW was updated in another tab. Reload this page to keep saving.");
+        warn("Zhàntái was updated in another tab. Reload this page to keep saving.");
       };
       res(d);
     };

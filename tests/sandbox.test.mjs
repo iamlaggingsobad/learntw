@@ -101,7 +101,7 @@ test("hidden in other tests, on the live site, and on Next without the owner's u
   await next.page.goto("https://next-learntw.iamlaggingsobad.workers.dev/?n=2#sbx=" + forged);
   await next.page.waitForSelector("html.admin");
   assert.match(await next.page.textContent("#pvbar"), /管理 Admin · Next/);
-  assert.equal(await next.page.title(), "LearnTW Next · Admin");
+  assert.equal(await next.page.title(), "Zhàntái Next · Admin");
   assert.equal(await next.page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), "#24231f");
   assert.deepEqual([...plain.errors, ...live.errors, ...next.errors], []);
 });
@@ -283,7 +283,7 @@ test("network, device and failures are faked; load test, midnight, events and di
   await openPanel(page);
   await page.click("#sbx [data-a=diag]");
   const diag = await page.evaluate(() => sbxDiag());
-  assert.match(diag, /LearnTW v[\d.]+/);
+  assert.match(diag, /Zhàntái v[\d.]+/);
   assert.match(diag, /iPhone/);
   assert.match(diag, /Events:/);
   assert.deepEqual(errors, []);

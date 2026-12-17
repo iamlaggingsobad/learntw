@@ -1,7 +1,7 @@
 /* LearnTW · Marks the preview copy of the site so it can't be mistaken for the live one.
    CI uploads one build, shows it at the preview link (next-learntw…, or pr-N-learntw… for a pull request), and
    Approve makes that same build live. So the build can't know which it is: the page checks its own address.
-   Preview: named "LearnTW Next" (tab, Home Screen, installed app), its own icons (ink seal on construction yellow with
+   Preview: named "Zhàntái Next" (tab, Home Screen, installed app), its own icons (ink seal on construction yellow with
    a hazard band), a yellow status bar, and a yellow 施工中 ("under construction") strip at the top with a black and
    yellow hazard edge, the version and build. The tab bar gets a hazard edge and the loading screen
    turns yellow (css/base.css, css/shell.css; canvas board MT17). Each address keeps its own books, progress and
@@ -105,7 +105,7 @@ function markPreview() {
   if (!pvHidden()) {
     root.classList.add("preview");
   }
-  document.title = "LearnTW Next";
+  document.title = "Zhàntái Next";
   /* Chrome reads the manifest when it offers to install, and Safari the icon and title when added to the Home
      Screen: both after this runs */
   document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href = "manifest-next.json";
@@ -113,12 +113,7 @@ function markPreview() {
     l.href = l.sizes.value === "64x64" ? "icons/next-favicon-64.png" : "icons/next-favicon-192.png";
   });
   document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!.href = "icons/next-apple-touch-icon.png";
-  /* Help and about shows the app icon, so the preview's own (picked 2026-12-15, H1) */
-  document.querySelector<HTMLImageElement>(".sab-i")!.src = "icons/next-icon-192.png";
-  const t = document.createElement("meta");
-  t.name = "apple-mobile-web-app-title";
-  t.content = "LearnTW Next";
-  document.head.append(t);
+  document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')!.content = "Zhàntái Next";
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
   if (m && pvLook()) {
     m.content = PREVIEW_BAR;
@@ -162,7 +157,7 @@ function markAdmin() {
   }
   pvAdmin = true;
   document.documentElement.classList.add("admin");
-  document.title = "LearnTW Next · Admin";
+  document.title = "Zhàntái Next · Admin";
   paintBadge();
   tag.textContent = "管理";
   tag.nextElementSibling!.textContent = ` Admin · Next ${APP_LABEL} · ${APP_BUILD}`;

@@ -1,6 +1,6 @@
 # Privacy
 
-LearnTW is a personal study app. This is what it stores and where.
+Zhàntái (站臺, formerly LearnTW) is a personal study app. This is what it stores and where.
 
 **Without an account** everything stays in your browser on your device: your decks, progress, notes and settings.
 

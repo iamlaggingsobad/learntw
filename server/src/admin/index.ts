@@ -2,7 +2,7 @@
    Cloudflare Access (see access.ts and plan/OPERATIONS.md). Not linked from the app.
 
    Pages:  GET /  (the panel), /admin.js, /admin.css
-   App:    GET /manifest.webmanifest, /icons/*.png  (installable as "LearnTW Admin"; behind Access like everything else,
+   App:    GET /manifest.webmanifest, /icons/*.png  (installable as "Zhàntái Admin"; behind Access like everything else,
            so the page links the manifest with crossorigin="use-credentials")
    API:    GET  /api/overview | /api/users?q= | /api/errors?channel= | /api/fails | /api/usage | /api/junk | /api/log
            GET  /api/users/:id/email      the full email (logged)
@@ -41,12 +41,12 @@ const SECURITY = {
 
 const page = (body: string, type: string) => new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8` } });
 
-/* the admin app's manifest: its own name, id and blue 管 seal icons (scripts/icons.mjs), so it installs apart from LearnTW */
+/* the admin app's manifest: its own name, id and blue 管 seal icons (scripts/icons.mjs), so it installs apart from the app */
 const MANIFEST = JSON.stringify({
   id: "/",
-  name: "LearnTW Admin",
-  short_name: "LT Admin",
-  description: "LearnTW admin panel",
+  name: "Zhàntái Admin",
+  short_name: "ZT Admin",
+  description: "Zhàntái admin panel",
   start_url: "/",
   scope: "/",
   display: "standalone",
