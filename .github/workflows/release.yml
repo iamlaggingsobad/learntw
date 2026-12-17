@@ -139,8 +139,8 @@ jobs:
         id: pv
         run: |
           v=$(tr -d '[:space:]' < "$RUNNER_TEMP/pv/preview-version.txt")
-          if ! [[ "$v" =~ ^[0-9a-f-]{36}$ ]]; then
-            echo "::error::No previewed site version (got '$v')"
+          if [ "$v" != "$SHA" ]; then
+            echo "::error::The previewed build is not this commit (got '$v')"
             exit 1
           fi
           if [ ! -f "$RUNNER_TEMP/site/index.html" ]; then
@@ -175,16 +175,6 @@ jobs:
           cd "$RUNNER_TEMP"
           "$wr" pages deploy "$RUNNER_TEMP/site" --project-name zhantai-app --branch main --commit-hash "$SHA" --commit-message "$TAG" --commit-dirty=true
           echo "Live: $TAG at https://zhantai-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
-      # the same build on the old address, where it only says the app has moved (src/moved.ts). Run outside the repo
-      # with --name: this job has no dist/, and wrangler.toml's [assets] directory must exist wherever that file is read.
-      - name: Make the previewed site version live (old address)
-        env:
-          VERSION: ${{ steps.pv.outputs.version }}
-        run: |
-          wr="$PWD/node_modules/.bin/wrangler"
-          cd "$RUNNER_TEMP"
-          "$wr" versions deploy "$VERSION@100%" --name learntw --message "$TAG $SHA" -y
-          echo "Live: $TAG, site version $VERSION" >> "$GITHUB_STEP_SUMMARY"
       # last: a tag means "this is live". Next builds count their number from it (scripts/build.mjs).
       - name: Tag the release
         run: |

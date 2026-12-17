@@ -34,7 +34,7 @@ You need Node.js 20 or newer, a free Cloudflare account and a Google account.
      Alternatively, press **Publish app**: sign-in only asks for name and email, which needs no review from Google.
    - Under **Clients**, create a client of type **Web application**. Under **Authorized JavaScript origins**, add
      the site `https://zhantai-app.pages.dev`, its preview link `https://next.zhantai-app.pages.dev` and
-     `http://localhost:8000` (and, until it closes, the old `https://learntw.iamlaggingsobad.workers.dev`). No redirect URIs are needed.
+     `http://localhost:8000`. No redirect URIs are needed.
    - Copy the **Client ID** (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `wrangler.toml`.
 
 4. **Deploy**

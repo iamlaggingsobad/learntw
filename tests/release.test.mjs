@@ -149,23 +149,19 @@ test("CI publishes the built site, books included", async () => {
   assert.doesNotMatch(ci, /deploy-pages|upload-pages-artifact/, "the old GitHub Pages address is closed");
 });
 
-/* the move to Cloudflare (v1.10.0): the site is a Worker with only static assets, previewed before it goes live */
-test("CI uploads dist/ to Cloudflare as a preview, then a release makes that same version live after the Approve", async () => {
+/* the site on Cloudflare Pages (v1.12.0; the old Worker address closed 2026-12-17) */
+test("CI uploads dist/ to Cloudflare as a preview, then a release makes that same build live after the Approve", async () => {
   const ci = await read(".github/workflows/test.yml");
   const rel = await read(".github/workflows/release.yml");
-  const site = await read("wrangler.toml");
-  assert.match(site, /^name = "learntw"$/m);
-  assert.match(site, /^\[assets\]\ndirectory = "\.\/dist"$/m, "the site Worker serves dist/");
-  assert.doesNotMatch(site, /^main = /m, "no Worker code: static asset requests stay free and unlimited");
-  assert.match(ci, /wrangler versions upload --config \.\.\/wrangler\.toml --preview-alias/, "a preview link before live");
-  assert.match(ci, /name: preview-version/, "CI keeps the previewed version's id for the release");
-  assert.match(rel, /versions deploy "\$VERSION@100%" --name learntw/, "live gets the version that was previewed");
+  assert.match(ci, /pages deploy "\$dist" --project-name zhantai-app --branch "\$ALIAS"/, "a preview link before live");
+  assert.match(ci, /name: preview-version/, "CI keeps the previewed commit for the release");
+  assert.match(rel, /if \[ "\$v" != "\$SHA" \]/, "live gets the commit that was previewed");
+  assert.doesNotMatch(ci + rel, /versions upload --config|--name learntw\b/, "no more uploads to the old site Worker");
   assert.match(rel, /\n  live:\n[^]*?environment:\n\s+name: cloudflare\n/, "going live waits for the owner's OK");
   /* after the OK: the API first (with its migrations), then the site, and the tag last */
   const live = rel.slice(rel.indexOf("\n  live:"), rel.indexOf("\n  live-sync:"));
   const at = (re) => live.search(re);
   assert.ok(at(/time-travel info/) < at(/migrations apply/) && at(/migrations apply/) < at(/name: Deploy the API/));
-  assert.ok(at(/name: Deploy the API/) < at(/versions deploy/) && at(/versions deploy/) < at(/git push origin "\$TAG"/));
   assert.match(rel, /pages deploy "\$RUNNER_TEMP\/site" --project-name zhantai-app --branch main/, "Pages gets the files that were previewed");
   assert.ok(at(/name: Deploy the API/) < at(/pages deploy/) && at(/pages deploy/) < at(/git push origin "\$TAG"/));
   assert.doesNotMatch(ci, /git tag|wrangler deploy\n|name: Deploy the API/, "CI itself never tags or deploys the live API");
@@ -177,7 +173,7 @@ test("the account API accepts the site and its preview link, and not the closed 
   const origins = /^ALLOWED_ORIGINS = "([^"]+)"/m.exec(toml)[1].split(",");
   assert.ok(origins.includes("https://zhantai-app.pages.dev"), "the site");
   assert.ok(origins.includes("https://next.zhantai-app.pages.dev"), "its preview link");
-  assert.ok(origins.includes("https://learntw.iamlaggingsobad.workers.dev"), "the old address, until it closes");
+  assert.ok(!origins.some((o) => o.includes("learntw.iamlaggingsobad.workers.dev")), "not the closed Worker address");
   assert.ok(!origins.some((o) => o.includes("github.io")), "not the old address");
 });
 

@@ -292,9 +292,7 @@ jobs:
 
   # The site on Cloudflare Pages (project zhantai-app). Step 1: upload the built site as a preview deployment on branch
   # next, never production. On main the link is always https://next.zhantai-app.pages.dev (Google sign-in and the API
-  # accept it); a pull request gets pr-N.zhantai-app.pages.dev. The same build goes to the old site Worker
-  # (wrangler.toml at the top) as a version that isn't live, so a release can make it live there too: at the old
-  # address it only says the app has moved (src/moved.ts). The built site is kept as an artifact: a release puts exactly
+  # accept it); a pull request gets pr-N.zhantai-app.pages.dev. The built site is kept as an artifact: a release puts exactly
   # these files live. The books are cut into parts under Cloudflare's 25 MiB limit by the build (scripts/build.mjs).
   # Skipped with a note without the token (and on pull requests from forks, which get no secrets).
   preview:
@@ -354,7 +352,7 @@ jobs:
         if: steps.token.outputs.ok == 'true'
         working-directory: server
         run: npm ci
-      # A version of the old site Worker that isn't live yet, then the Pages preview deployment.
+      # the Pages preview deployment; "version" is the commit it was built from (release.yml checks it)
       - name: Upload the site
         id: upload
         if: steps.token.outputs.ok == 'true'
@@ -363,14 +361,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx wrangler versions upload --config ../wrangler.toml --preview-alias "$ALIAS" --tag "${GITHUB_SHA::12}" --message "${GITHUB_REF_NAME}" | tee upload.txt
-          v=$(grep -oE 'Worker Version ID: [0-9a-f-]+' upload.txt | awk '{print $4}')
-          if [ -z "$v" ]; then
-            echo "::error::Couldn't read the Worker Version ID from wrangler's output"
-            exit 1
-          fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "Old address: https://$ALIAS-learntw.iamlaggingsobad.workers.dev (version $v)" >> "$GITHUB_STEP_SUMMARY"
+          v="$GITHUB_SHA"
           echo "$v" > "$RUNNER_TEMP/preview-version.txt"
           # Pages, run outside the repo: a wrangler.toml nearby would turn "pages deploy" into a Worker deploy
           wr="$PWD/node_modules/.bin/wrangler"
@@ -379,6 +370,7 @@ jobs:
             --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_REF_NAME}" --commit-dirty=true)
           url="https://$ALIAS.zhantai-app.pages.dev"
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
       # the version a release makes live (release.yml reads it after the Approve, which can take days)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

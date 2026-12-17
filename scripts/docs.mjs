@@ -50,7 +50,6 @@ export const WORKFLOWS = {
   "ci-autofix.yml": "red checks: re-runs, then tries a fix or opens an issue",
   "codeql.yml": "security scan: each release and Wednesdays",
   "lighthouse.yml": "speed and accessibility score of the Next site: Thursdays and after a release",
-  "preview-cleanup.yml": "Sundays: deletes old phone preview links",
   "d1-backup.yml": "Mondays: encrypted copy of the sync database",
   "d1-restore-test.yml": "monthly: proves that copy can be restored",
   "error-digest.yml": "daily: emails you about new errors",
