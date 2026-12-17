@@ -62,7 +62,30 @@ const APP_LABEL = (document.querySelector<HTMLMetaElement>('meta[name="app-label
 /* APP_LABEL and the commit: v1.12.0-next.7+abc1234 (a build without git, or "dev", has no commit) */
 const APP_FULL = APP_LABEL + (/^[0-9a-f]{7,40}$/.test(APP_BUILD.split(" ")[0]) ? "+" + APP_BUILD.split(" ")[0] : "");
 
+/* the version badge under the logo (Settings on a phone, the sidebar on a computer): always shown, no way to hide it,
+   so a tester can hide the strip (which takes height) and still tell the builds apart. Release: 版本 on a blue
+   station-code tag; Next: 施工中 on hazard yellow with a hazard edge; the owner's unlocked Next: a locked 管理 on ink in a yellow frame
+   (css/base.css) */
+function paintBadge() {
+  const kind = pvAdmin ? "admin" : PREVIEW ? "next" : "rel";
+  const zh = { rel: "版本", next: "施工中", admin: "管理" }[kind];
+  const en = { rel: "Version", next: WIP ? "Preview" : "Next", admin: "Admin" }[kind];
+  const commit = APP_BUILD.split(" ")[0];
+  const v = APP_LABEL + (kind !== "rel" && commit !== "dev" ? " · " + commit : "");
+  document.querySelectorAll<HTMLElement>(".vb").forEach(b => {
+    b.className = "vb vb-" + kind;
+    b.ariaLabel = en + " " + v;
+    const z = b.querySelector(".vb-z")!;
+    z.textContent = zh;
+    /* admin: a lock, like a staff-only door, so it reads apart from Next's hazard tag at a glance */
+    if (kind === "admin") {
+      z.insertAdjacentHTML("afterbegin", '<svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>');
+    }
+    b.querySelector(".vb-v")!.textContent = v;
+  });
+}
 function markPreview() {
+  paintBadge();
   if (!PREVIEW) {
     return;
   }
@@ -128,6 +151,7 @@ function markAdmin() {
   pvAdmin = true;
   document.documentElement.classList.add("admin");
   document.title = "LearnTW Next · Admin";
+  paintBadge();
   tag.textContent = "管理";
   tag.nextElementSibling!.textContent = ` Admin · Next ${APP_LABEL} · ${APP_BUILD}`;
   const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');

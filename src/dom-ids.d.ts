@@ -5,6 +5,7 @@ interface DomIds {
   "ink": SVGElementTagNameMap["filter"];
   "inkt": SVGElementTagNameMap["filter"];
   "i-back": SVGElementTagNameMap["symbol"];
+  "i-lock": SVGElementTagNameMap["symbol"];
   "i-x": SVGElementTagNameMap["symbol"];
   "i-plus": SVGElementTagNameMap["symbol"];
   "i-minus": SVGElementTagNameMap["symbol"];
