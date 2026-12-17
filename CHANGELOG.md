@@ -25,6 +25,14 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.12.1 · 2026-12-17
+
+### Fixed
+- On a computer, the welcome on Today (before your first book) sits in the middle of the screen.
+- Stamps before your first stamp: no "0 of N stamps" over the empty book, and its button fits its label.
+- Internal: the old address learntw.iamlaggingsobad.workers.dev is closed: its moved note, CI uploads and API access are gone.
+- Internal: the admin panel's Worker is zhantai-admin.
+
 ## v1.12.0 · 2026-12-17
 
 ### Added
