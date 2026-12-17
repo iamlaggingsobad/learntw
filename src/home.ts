@@ -21,12 +21,12 @@ let cal: CalState = { y: new Date().getFullYear(), m: new Date().getMonth(), v: 
 
 function calLabel() {
   const x = !!cal.exp;
-  $("calh").innerHTML = x ? '<span class="zh">時刻表</span> Timetable' : '<span class="zh">本週</span> This week';
+  $("calh").innerHTML = x ? '<span class="zh" lang="zh-TW">時刻表</span> Timetable' : '<span class="zh" lang="zh-TW">本週</span> This week';
   const t = $("calt");
   t.setAttribute("aria-expanded", x);
   t.setAttribute("aria-label", x ? "Back to this week" : "Show the whole month");
   /* one button that names where it goes, character first: 月 Month on the week, 週 Week on the month */
-  t.innerHTML = x ? '<span class="zh">週</span><small>Week</small>' : '<span class="zh">月</span><small>Month</small>';
+  t.innerHTML = x ? '<span class="zh" lang="zh-TW">週</span><small>Week</small>' : '<span class="zh" lang="zh-TW">月</span><small>Month</small>';
   $("hm").classList.toggle("collapsed", !x);
   $("tdwk").classList.toggle("x", x);
   paintBoard();
@@ -74,12 +74,12 @@ function paintBoard() {
   }
   /* short board labels; the whole meaning is the title (a tooltip on a computer) */
   const st = [[n, z, "Answers", (n === 1 ? "answer " : "answers ") + lab], [pct(ok, n), "正確", "Right", "right"], [wkN.tom, "明日", "Due", "due tomorrow"], [wkN.lrn, "已學", "Learned", "words learned"]];
-  el.firstElementChild!.innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
-  el.querySelector("table")!.innerHTML = '<thead><tr><th><span class="zh">日期</span> Day</th><th class="n"><span class="zh">答題</span> Answers</th><th class="n"><span class="zh">正確</span> Right</th><th class="s"><span class="zh">狀態</span> Status</th></tr></thead><tbody>' + days.map((k, i) => {
+  el.firstElementChild!.innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh" lang="zh-TW">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
+  el.querySelector("table")!.innerHTML = '<thead><tr><th><span class="zh" lang="zh-TW">日期</span> Day</th><th class="n"><span class="zh" lang="zh-TW">答題</span> Answers</th><th class="n"><span class="zh" lang="zh-TW">正確</span> Right</th><th class="s"><span class="zh" lang="zh-TW">狀態</span> Status</th></tr></thead><tbody>' + days.map((k, i) => {
     const r = L[k] || { n: 0, ok: 0 };
     const [zh, en, c] = dayRun(k, tk, r.n, g);
     const d = +k.slice(8);
-    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh">${zh}</span> <small>${en}</small></td></tr>`;
+    return `<tr class="${c}"><td>${WD[i]} ${d}</td><td class="n">${r.n || c === "now" ? r.n : "—"}</td><td class="n">${r.n ? pct(r.ok || 0, r.n) : "—"}</td><td class="s"><span class="zh" lang="zh-TW">${zh}</span> <small>${en}</small></td></tr>`;
   }).join("") + "</tbody>";
 }
 
@@ -157,7 +157,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   const tt = document.createElement("button");
   tt.type = "button";
   tt.className = "cal-t";
-  tt.innerHTML = cal.v === "y" ? '<span class="zh">' + cal.y + "年</span> " + cal.y : '<span class="zh">' + ZM[cal.m] + "</span> " + MONTHS[cal.m] + " " + cal.y;
+  tt.innerHTML = cal.v === "y" ? '<span class="zh" lang="zh-TW">' + cal.y + "年</span> " + cal.y : '<span class="zh" lang="zh-TW">' + ZM[cal.m] + "</span> " + MONTHS[cal.m] + " " + cal.y;
   tt.title = cal.v === "y" ? "Back to the month" : "Show the whole year";
   tt.onclick = () => {
     cal.v = cal.v === "y" ? "m" : "y";
@@ -198,7 +198,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
       b.className = "cal-m" + (cal.y === now.getFullYear() && q === now.getMonth() ? " cur" : "");
       b.setAttribute("aria-label", MONTHS[q] + " " + cal.y);
       const t = document.createElement("b");
-      t.innerHTML = '<span class="zh">' + ZM[q] + "</span> " + MONTHS[q].slice(0, 3);
+      t.innerHTML = '<span class="zh" lang="zh-TW">' + ZM[q] + "</span> " + MONTHS[q].slice(0, 3);
       const mg = document.createElement("div");
       mg.className = "mg";
       let h = "";
@@ -229,7 +229,7 @@ function paintCal(L: Record<string, LogDay>, goal: number, dir?: number) {
   w.className = "cal-w";
   WD.forEach((x, i) => {
     const s2 = document.createElement("span");
-    s2.innerHTML = '<span class="zh">' + "一二三四五六日"[i] + "</span>" + x;
+    s2.innerHTML = '<span class="zh" lang="zh-TW">' + "一二三四五六日"[i] + "</span>" + x;
     w.append(s2);
   });
   el.append(w);
@@ -363,7 +363,7 @@ function paintSign(li: number, d: Deck, g: string, mins: number) {
   $("tkt").style.setProperty("--n", z ? nameW(z.zh) : "4");
   $("tkt").lang = z ? "zh-TW" : "";
   /* the lesson: its number on the label, its title under it; a review counts its stations and names its lessons */
-  $("tklk").textContent = rt ? (rt.stops.length === 1 ? "Station" : "Stations") : st && s!.no ? "Lesson " + s!.no : "Lesson";
+  $("tklk").replaceChildren(...(rt ? [rt.stops.length === 1 ? "Station" : "Stations"] : st && s!.no ? ["Lesson ", zhSpan(s!.no)] : ["Lesson"]));
   $("tkl").textContent = rt ? rt.stops.length + (rt.span ? " · " + rt.span : "") : st ? s!.title || "" : "";
   $("tkl").lang = rt ? "" : "zh-TW";
   $("tklw").classList.toggle("hid", !$("tkl").textContent);
@@ -394,7 +394,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
   /* the book and its stamps sit right: the count in a chip of the line's colour, filled once every station is stamped,
      and an arrow, as the row opens the book (picked 2026-12-15, B) */
   const nd = ls.filter(done).length;
-  ln.innerHTML = '<span class="td-sq" aria-hidden="true"></span><b lang="zh-TW"></b><small></small>'
+  ln.innerHTML = '<span class="td-sq" aria-hidden="true" lang="zh-TW"></span><b lang="zh-TW"></b><small></small>'
     + (ls.length ? '<span class="td-ct" aria-hidden="true">' + ic("stamp") + "<span></span></span>" : "") + ic("chev");
   ln.querySelector(".td-sq")!.textContent = l.zi;
   ln.querySelector("b")!.textContent = l.zh;
@@ -441,7 +441,7 @@ function paintRoute(d: Deck, p: Prog, g: string, li: number) {
     stopName(li_.querySelector(".st-nm")!, s, "Lesson " + (o.num || i + 1));
     /* short, so the lesson's title still fits on a phone: how many words, and how many learned once you've started */
     const sub = ok ? "Stamped" : o.prog ? (o.prog.l ? o.prog.l + " of " + o.prog.n + " words" : o.prog.n + " words") : "";
-    li_.querySelector("small")!.textContent = s ? [s.no, s.title, sub].filter(Boolean).join(" · ") : sub;
+    li_.querySelector("small")!.replaceChildren(...(s ? [zhSpan([s.no, s.title].filter(Boolean).join(" · ")), sub ? " · " + sub : ""] : [sub]));
     if (i === ci) {
       li_.setAttribute("aria-current", "step");
     }
@@ -792,9 +792,9 @@ async function home(to?: "trip") {
   rideLine(li);
   {
     paintSign(li, rideD, rideG, mins);
-    /* the button names the station the ride goes to (canvas MT5 Today): one text node, so it stays one line in the flex button */
+    /* the button names the station the ride goes to (canvas MT5 Today): one span, so it stays one line in the flex button */
     const sp = deckStop(rideD, rideG);
-    b.textContent = sp ? "Depart · " + sp.zh : "Depart";
+    departText(b, sp ? sp.zh : "");
     /* Change ride: the line's page with its Change ride sheet open */
     $("tkbk").onclick = async () => {
       await openDeck(rideD.id);
@@ -896,7 +896,7 @@ function renderDeck() {
     });
     const lrn = learnedSet(prog!).size;
     const st: [number | string, string, string, string][] = [[s.due, "待複習", "Due", "due now"], [pct(s.ok, s.s), "正確", "Right", "right"], [lrn, "已學", "Learned", "words learned"], [s.m, "熟練", "Mastered", "words mastered"]];
-    $("lbd").innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
+    $("lbd").innerHTML = st.map(([v, zh, l, t]) => `<div class="ws" title="${v} ${t}"><span class="zh" lang="zh-TW">${zh}</span><b>${v}</b><small>${l}</small></div>`).join("");
     $("lsxm").textContent = tom + " due tomorrow";
     const seg: [number, string, string][] = [[s.m, "var(--ok)", "Mastered"], [s.r, "var(--gold)", "Reviewing"], [s.l, "var(--ln)", "Learning"], [s.n, "var(--rule)", "New"]];
     $("lsg").innerHTML = '<div class="lsg-b" aria-hidden="true">' + seg.map(([n, c]) => n ? `<i style="width:${100 * n / tot}%;background:${c}"></i>` : "").join("") + '</div><div class="lsg-k">'
@@ -934,7 +934,7 @@ function renderDeck() {
     const n = document.createElement("span");
     n.className = "tw-c";
     n.title = "Missed " + c.w + "×" + (c.tw ? " (" + c.tw + " for tones)" : "") + (c.w >= LEECH ? ". Leech: paused for 3 days" : "");
-    n.innerHTML = (c.w >= LEECH ? '<span class="lc" aria-label="leech">難</span>' : '<span class="zi">錯</span>') + "<span>" + c.w + "×</span>";
+    n.innerHTML = (c.w >= LEECH ? '<span class="lc" lang="zh-TW" aria-label="leech">難</span>' : '<span class="zi" lang="zh-TW">錯</span>') + "<span>" + c.w + "×</span>";
     r.append(h, e, n);
     $("dw").querySelector(".trk-l")!.appendChild(r);
   });
@@ -1252,7 +1252,7 @@ function paintDkTicket() {
     }
   }
   /* Depart names the station the ride goes to */
-  $("start").textContent = z ? "Depart · " + z.zh : "Depart";
+  departText($("start"), z ? z.zh : "");
 }
 
 /* ⋯: line colour, rename, reset, delete, all settings */

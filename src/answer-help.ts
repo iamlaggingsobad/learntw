@@ -409,7 +409,7 @@ function paintLookup(c: Card) {
     a.href = u;
     a.target = "_blank";
     a.rel = "noopener";
-    a.innerHTML = '<span class="zi" aria-hidden="true">' + z + '</span>';
+    a.innerHTML = '<span class="zi" lang="zh-TW" aria-hidden="true">' + z + '</span>';
     a.append(n);
     k.append(a);
   });

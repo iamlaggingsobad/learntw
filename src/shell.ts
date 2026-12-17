@@ -182,6 +182,7 @@ const BOOK_LINES = METRO_LINES.length;
 /* a line's Hanzi in its square: two (高鐵) take a smaller size */
 function ziSet(el: Element, li: number) {
   el.textContent = OB_LINES[li].zi;
+  (el as HTMLElement).lang = "zh-TW";
   el.classList.toggle("z2", OB_LINES[li].zi.length > 1);
 }
 const isFree = (li: number) => li >= BOOK_LINES && li < OB_LINES.length;

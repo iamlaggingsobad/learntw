@@ -485,7 +485,7 @@ function openPeek(k: number) {
   const tag = document.createElement("div");
   tag.className = "pk-tag";
   const back = H.length - peekAt;
-  tag.innerHTML = '<span class="zi">回</span>';
+  tag.innerHTML = '<span class="zi" lang="zh-TW">回</span>';
   tag.append(back === 1 ? "The card before" : back + " cards back");
   const L = lastRec;
   if (back === 1 && L && !L.undone && L.s === sess && L.card === h.card && !checked) {
@@ -623,7 +623,7 @@ function paintTag() {
   if (isNew) {
     const n = document.createElement("span");
     n.className = "qnew";
-    n.innerHTML = '<span class="zi" aria-hidden="true">新</span>New word';
+    n.innerHTML = '<span class="zi" lang="zh-TW" aria-hidden="true">新</span>New word';
     t.append(n);
   }
   if (ln) {

@@ -388,7 +388,7 @@ function mapSvg(mode: MMMode, only = -1) {
     const col = on ? lnFill(li) : "var(--rule)";
     o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : !on && mode === "far" ? .45 : 1}"><path d="M${f1(ex)},${f1(ey)} L${f1(bx)},${f1(by)}" style="stroke:${col}"/>`
       + `<rect x="${f1(bx - hs)}" y="${f1(by - hs)}" width="${f1(2 * hs)}" height="${f1(2 * hs)}" rx="${f1(4 * fz)}" style="fill:${col};stroke-width:${f1(1.6 * fz)}"/>`
-      + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
+      + `<text x="${f1(bx)}" y="${f1(by + (ALL_LINES[li].short.length > 1 ? 3.6 : 5) * fz)}" font-size="${f1((ALL_LINES[li].short.length > 1 ? 9.5 : 14) * fz)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
   /* which stations are named: with a line picked, its stations; close in, all; further out only your lessons, the rest
      a faded tag or marker with no name, so the map stays calm (2026-12-15). Before any lesson: further out all, right
@@ -516,7 +516,7 @@ function mapSvg(mode: MMMode, only = -1) {
       const [bx, by, w, , anc] = labelBox(sid, sides[sid], en, fz, ext[sid]);
       const fzh = 13 * fz * mmNameK;
       const zx = anc === "start" ? bx : anc === "end" ? bx + w : bx + w / 2;
-      o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${escH(v.zh)}</text>`);
+      o.push(`<text class="mm-z${lessonSt.has(sid) ? " k" : " n"}" lang="zh-TW" x="${f1(zx)}" y="${f1(by + fzh * .88)}" text-anchor="${anc}" font-size="${f1(fzh)}">${escH(v.zh)}</text>`);
       if (en) {
         o.push(`<text class="mm-e${lessonSt.has(sid) ? "" : " n"}" x="${f1(zx)}" y="${f1(by + fzh + 8.5 * fz + .5)}" text-anchor="${anc}" font-size="${f1(8.5 * fz)}">${escH(v.en)}</text>`);
       }
@@ -528,7 +528,7 @@ function mapSvg(mode: MMMode, only = -1) {
     const fill = xl >= 0 ? lnFill(xl) : "var(--mut)";
     const tc = xl >= 0 ? lnOn(xl) : "var(--card)";
     o.push(`<g class="mm-xm"><rect x="${f1(x - ms / 2)}" y="${f1(y - ms / 2)}" width="${f1(ms)}" height="${f1(ms)}" rx="${f1(4 * fz)}" style="fill:${fill};stroke-width:${f1(1.4 * fz)}"/>`
-      + `<text x="${f1(x)}" y="${f1(y + ([...t].length > 1 ? 2.9 : 3.6) * fz)}" font-size="${f1(([...t].length > 1 ? 7.6 : 11) * fz)}" style="fill:${tc}">${t}</text></g>`);
+      + `<text x="${f1(x)}" y="${f1(y + ([...t].length > 1 ? 2.9 : 3.6) * fz)}" font-size="${f1(([...t].length > 1 ? 7.6 : 11) * fz)}" lang="zh-TW" style="fill:${tc}">${t}</text></g>`);
   }
   return o.join("");
 }
@@ -1476,12 +1476,12 @@ function twSvg() {
     const [k, side] = TW_LABEL[L.code];
     const [x, y] = pts[(k + pts.length) % pts.length];
     const [dx, dy, anc] = ({ s: [0, 18, "middle"], n: [0, -9, "middle"], w: [-9, 4, "end"], e: [9, 4, "start"] } as Record<string, [number, number, string]>)[side];
-    o.push(`<text class="tw-lb" x="${f1(x + dx)}" y="${f1(y + dy)}" text-anchor="${anc}" style="fill:${on ? lnText(li) : "var(--mut)"}">${L.zh}</text></g>`);
+    o.push(`<text class="tw-lb" lang="zh-TW" x="${f1(x + dx)}" y="${f1(y + dy)}" text-anchor="${anc}" style="fill:${on ? lnText(li) : "var(--mut)"}">${L.zh}</text></g>`);
   }
   for (const [zh, en, lon, lat, side] of TW_CITIES) {
     const [x, y] = twP([lon, lat]);
     const e = side === "e";
-    o.push(`<text class="tw-ct" x="${f1(e ? x + 9 : x - 9)}" y="${f1(y + 4)}" text-anchor="${e ? "start" : "end"}">${zh}<tspan dx="3">${en}</tspan></text>`);
+    o.push(`<text class="tw-ct" x="${f1(e ? x + 9 : x - 9)}" y="${f1(y + 4)}" text-anchor="${e ? "start" : "end"}"><tspan lang="zh-TW">${zh}</tspan><tspan dx="3">${en}</tspan></text>`);
   }
   // Taipei: a star of the six lines, joined to the inset of the real network
   const [tx, ty] = twP(TW_TAIPEI);
@@ -1497,7 +1497,7 @@ function twSvg() {
   const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => TAIPEI_NET.routes[li].map(p => `<path d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
   o.push(`<g data-net="taipei" class="tw-in"><rect x="${ix}" y="${iy}" width="${iw}" height="${iw + 22}" rx="12"/>`
     + `<svg x="${ix + 6}" y="${iy + 6}" width="${iw - 12}" height="${iw - 12}" viewBox="0 0 ${f1(g.w)} ${f1(g.h)}" class="tw-mini">${mini}</svg>`
-    + `<text x="${ix + 10}" y="${iy + iw + 12}" class="tw-cap">台北捷運<tspan dx="4">Taipei Metro</tspan></text></g>`);
+    + `<text x="${ix + 10}" y="${iy + iw + 12}" class="tw-cap"><tspan lang="zh-TW">台北捷運</tspan><tspan dx="4">Taipei Metro</tspan></text></g>`);
   return o.join("");
 }
 

@@ -247,7 +247,7 @@ async function finishSession(o: SessionResult) {
   }
   const rd = $("redo");
   rd.classList.toggle("hid", !mm.length || drill);
-  rd.innerHTML = '<span class="zi">再</span>' + (mm.length === 1 ? "Practise this word again" : "Practise these " + mm.length + " again");
+  rd.innerHTML = '<span class="zi" lang="zh-TW">再</span>' + (mm.length === 1 ? "Practise this word again" : "Practise these " + mm.length + " again");
   rd.onclick = () => {
     queue = mm.map(x => ({ i: x.i, c: x.c }));
     total0 = queue.length;

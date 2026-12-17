@@ -7,7 +7,7 @@ const weakScore = (c: Rec) => c.w * 2 + Math.max(0, 4 - c.b) + (c.tw || 0);
 function paintWeak(sent: boolean, m: string, key: string) {
   const n = viewOf(deck!, sent).filter((k, i) => usable(k, m, $("ao").checked) && inL(k, deck) && isWeak(getRec(prog!, key, i))).length;
   const b = $("weak");
-  b.innerHTML = '<span class="zi">弱</span><span><b>Weak spots' + (n ? " · " + n : "") + '</b><small>' + (n ? "The cards you miss most, due or not" : "Nothing yet: cards you miss land here") + "</small></span>";
+  b.innerHTML = '<span class="zi" lang="zh-TW">弱</span><span><b>Weak spots' + (n ? " · " + n : "") + '</b><small>' + (n ? "The cards you miss most, due or not" : "Nothing yet: cards you miss land here") + "</small></span>";
   b.disabled = !n;
   b.title = n ? "Practise the cards you miss most, whether or not they are due" : "No weak spots yet. Cards you miss will show up here.";
 }
@@ -349,7 +349,7 @@ function renderEx(x: HTMLElement, c: Card, a: string, blank: boolean, all: boole
   x.textContent = "";
   const hd = document.createElement("div");
   hd.className = "ex-h";
-  hd.innerHTML = '<span class="zi">例</span><span>Example sentence</span>';
+  hd.innerHTML = '<span class="zi" lang="zh-TW">例</span><span>Example sentence</span>';
   x.appendChild(hd);
   const showP = !bare && (all || a !== "p");
   const showE = !bare && (all || a !== "e");

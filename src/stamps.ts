@@ -555,8 +555,10 @@ function paintBookEmpty(ds: Deck[]) {
   const g = [...new Set(d.cards.map(k => k.g).filter(Boolean))].sort()[0] as string | undefined;
   const sp = g ? deckStop(d, g) : null;
   const stn = (g && lessonName(g, d)) || prettyDeck(d.name);
-  p.textContent = "Finish a station to press your first stamp here. Station 01 is " + (sp ? sp.zh + " " + sp.en : stn) + ".";
-  b.textContent = "Depart for " + (sp ? sp.zh : stn);
+  p.replaceChildren("Finish a station to press your first stamp here. Station 01 is ", ...(sp ? [zhSpan(sp.zh), " " + sp.en] : [stn]), ".");
+  const bt = document.createElement("span");
+  bt.append("Depart for ", sp ? zhSpan(sp.zh) : stn);
+  b.replaceChildren(bt);
   b.onclick = async () => {
     await home();
     if (!$("ticket").classList.contains("hid")) {

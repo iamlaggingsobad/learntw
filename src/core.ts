@@ -6,6 +6,19 @@ const $ = ((id: string) => document.getElementById(id)) as {
   <K extends keyof DomIds>(id: K): DomIds[K];
   (id: string): HTMLElement | null;
 };
+/* Chinese inside English text: a span with lang zh-TW, so the glyphs are Taiwan's and a screen reader reads it in Mandarin */
+const zhSpan = (t: string) => {
+  const s = document.createElement("span");
+  s.lang = "zh-TW";
+  s.textContent = t;
+  return s;
+};
+/* Depart, or Depart · 淡水: one span inside the button, so a flex button keeps it on one line */
+const departText = (b: HTMLElement, zh: string) => {
+  const s = document.createElement("span");
+  s.append("Depart", ...(zh ? [" · ", zhSpan(zh)] : []));
+  b.replaceChildren(s);
+};
 /* the screens; a ride (a session, a drill, its end), the first run and the error screen hide the tab bar */
 const SCREENS = ["home", "trip", "imp", "dk", "quiz", "done", "tn", "mw", "book", "ob", "crash"];
 const NO_TABS = ["quiz", "done", "tn", "mw", "ob", "crash"];
