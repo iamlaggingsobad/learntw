@@ -776,6 +776,8 @@ async function home(to?: "trip") {
   if (!$("ticket").classList.contains("hid")) {
     guideTicket();
   }
+  /* no book yet: one column, so the welcome sits in the middle of a computer's screen */
+  $("td").classList.toggle("td-0", !ds.length);
   if (!ds.length) {
     (["tkln", "tdrt", "tdwd", "tdwk", "tdmp"] as const).forEach(id => $(id).classList.add("hid"));
     $("home").removeAttribute("style");

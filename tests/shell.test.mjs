@@ -218,3 +218,14 @@ test("computer Today (D2): two columns; Where you are shows your line alone and 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("on a computer, Today's welcome for someone with no book sits in the middle of the screen", async () => {
+  const { page, context, errors } = await openApp(app, { viewport: { width: 1280, height: 800 } });
+  await page.evaluate(() => localStorage.setItem("ob", "1"));
+  await page.reload();
+  await page.waitForSelector("#today .empty");
+  const [td, em] = await page.evaluate(() => ["#td", "#today .empty"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => r.left + r.width / 2));
+  assert.ok(Math.abs(td - em) < 4, `welcome centred under Today (${em} vs ${td})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

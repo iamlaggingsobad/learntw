@@ -334,6 +334,7 @@ html.preview .hd.ph{min-height:52px;padding-top:0}
      map and the week on the right */
   .td{display:grid;grid-template-columns:560px minmax(0,1fr);gap:32px;max-width:none;align-items:start}
   .td-a,.td-b{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .td.td-0{grid-template-columns:minmax(0,1fr)}
   /* the line page's ticket keeps its wide layout */
   .tix{grid-template-columns:142px minmax(0,1fr) auto}
   .tix-l b{font-size:56px}
