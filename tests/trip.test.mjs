@@ -34,16 +34,8 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "it opens close in, with station tags");
   assert.equal(await page.locator("#tmap .mm-st").count(), await page.evaluate(() => Object.keys(METRO_STATIONS).length), "every station");
   assert.equal(await page.locator("#tmap .mm-pl.here").count(), 1, "the station you're at sits on its plate");
-  // a name faded exactly when it sits under the map's buttons
-  const wrong = await page.evaluate(async () => {
-    // once the fonts are in and the map has had its frame to check
-    await document.fonts.ready;
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const keep = [...document.querySelectorAll("#tmap .mm-ctl, #tmap .mm-sw, #tmap .mm-cp")].map(e => e.getBoundingClientRect());
-    const over = (r) => keep.some(k => r.right > k.left - 4 && r.left < k.right + 4 && r.bottom > k.top - 4 && r.top < k.bottom + 4);
-    return [...document.querySelectorAll("#tmap .mm-st")].filter(g => [...g.querySelectorAll(".mm-z, .mm-e")].some(t => over(t.getBoundingClientRect())) !== g.classList.contains("mm-under")).map(g => g.dataset.st);
-  });
-  assert.deepEqual(wrong, [], "names under the buttons fade, the rest don't");
+  // every name stays at full strength, also under the map's buttons (2026-12-17: never hide station names)
+  assert.equal(await page.locator("#tmap .mm-under").count(), 0, "no name faded under the buttons");
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /Your lines: Tamsui-Xinyi Line \(ACICC Book 1\)\. You are at station 2 of 6, Hongshulin, on the Tamsui-Xinyi Line\./);
   /* Trip A: the map runs from the header down to Your lines, shut in a bar over the tabs with your lines' squares */
   const box = (s) => page.locator(s).boundingBox();

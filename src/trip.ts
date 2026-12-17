@@ -800,9 +800,6 @@ function drawMap(force = false) {
   svg.setAttribute("viewBox", [v.x - v.w * MM_PAD, v.y - v.h * MM_PAD, v.w * (1 + 2 * MM_PAD), v.h * (1 + 2 * MM_PAD)].map(f1).join(" "));
   svg.style.transform = "";
   mmAt = { ...v };
-  if (!mmMoving) {
-    fadeUnderCtl();
-  }
 }
 
 /* while the map moves (a finger, the wheel, a glide), the SVG drawn last is only moved and scaled (a transform the GPU
@@ -832,11 +829,10 @@ function moveMap() {
   svg.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
 }
 
-/* while a finger or the wheel moves the map: the view is drawn at most once a frame (a phone sends more moves than
-   that), and the names under the buttons are checked once it stops, as that check measures every name on the map */
-let mmMoving = false, mmQ = 0, mmStill = 0;
+/* while a finger or the wheel moves the map: it moves at most once a frame (a phone sends more moves than that), and
+   is drawn for real once it stops */
+let mmQ = 0, mmStill = 0;
 function drawSoon() {
-  mmMoving = true;
   if (!mmQ) {
     mmQ = requestAnimationFrame(() => {
       mmQ = 0;
@@ -845,30 +841,8 @@ function drawSoon() {
   }
   clearTimeout(mmStill);
   mmStill = setTimeout(() => {
-    mmMoving = false;
     drawMap();
   }, 150);
-}
-
-let mmFadeQ = 0;
-
-/** a station name under the map's buttons fades, so neither the name nor the buttons are a jumble to read; a pan
-    brings it back. Checked once a frame however often the view moves. */
-function fadeUnderCtl() {
-  cancelAnimationFrame(mmFadeQ);
-  mmFadeQ = requestAnimationFrame(() => {
-    const box = $("tmap");
-    const keep = [...box.querySelectorAll<HTMLElement>(".mm-ctl, .mm-sw, .mm-cp")].filter(e => !e.classList.contains("mm-cp") || e.offsetParent).map(e => e.getBoundingClientRect());
-    if (!box.clientWidth || keep.some(k => !k.width)) {
-      // hidden: nothing has a place to compare yet, and the next draw checks again
-      return;
-    }
-    const over = (r: DOMRect) => keep.some(k => r.right > k.left - 4 && r.left < k.right + 4 && r.bottom > k.top - 4 && r.top < k.bottom + 4);
-    for (const g of box.querySelectorAll<SVGGElement>(".mm-st")) {
-      const ts = [...g.querySelectorAll<SVGTextElement>(".mm-z, .mm-e")];
-      g.classList.toggle("mm-under", ts.some(t => over(t.getBoundingClientRect())));
-    }
-  });
 }
 
 /** keeps the view on the map, between the whole map and close in, and the box's shape */
@@ -943,12 +917,10 @@ function glideTo(from: MMView, anim: boolean) {
     return;
   }
   tm.view = from;
-  mmMoving = true;
   glide(v => {
     tm.view = v;
     moveMap();
   }, from, to, () => {
-    mmMoving = false;
     drawMap();
   });
 }
@@ -2205,8 +2177,6 @@ function paintTripMap(lines: MapLine[], cur: number) {
         mapHome();
       }
     })).observe(box);
-    // a font arriving late makes the names wider, so what sits under the buttons changes
-    document.fonts.addEventListener("loadingdone", () => fadeUnderCtl());
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {

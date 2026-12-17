@@ -134,10 +134,6 @@
 .mm-end rect{stroke:var(--outl)}
 .mm-end text{font-family:var(--tc);font-weight:900;text-anchor:middle}
 .mm-st{cursor:pointer}
-/* a name under the map's buttons fades (fadeUnderCtl) */
-.mm-st .mm-z{transition:opacity .15s}
-.mm-st.mm-under .mm-z{opacity:.12}
-.mm-st.mm-under .mm-e{opacity:calc(var(--en,1)*.12)}
 .mm-tap{fill:transparent}
 .mm-tg,.mm-tn{font-family:var(--sans);text-anchor:middle;pointer-events:none}
 /* the traced Taipei map (layoutSvg) is drawn once: English names and the tags' letters and numbers fade in with the zoom

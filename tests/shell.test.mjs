@@ -196,6 +196,8 @@ test("computer Today (D2): two columns; Where you are shows your line alone and 
   const vb = () => page.evaluate(() => $("tdmpb").querySelector("svg").getAttribute("viewBox").split(" ").map(Number));
   const v0 = await vb();
   await page.click('#tdmpb [data-z="1"]');
+  // + glides in, about a quarter of a second
+  await page.waitForTimeout(400);
   const v1 = await vb();
   assert.ok(v1[2] < v0[2], "+ zooms in: " + v0 + " → " + v1);
   const box = await page.locator("#tdmpb").boundingBox();
