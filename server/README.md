@@ -1,6 +1,6 @@
-# LearnTW API
+# Zhàntái API
 
-Accounts and synced progress for LearnTW: a Cloudflare Worker (TypeScript) with a D1 database (SQLite).
+Accounts and synced progress for Zhàntái (站臺, was LearnTW): a Cloudflare Worker (TypeScript) with a D1 database (SQLite).
 The app is a static site (Cloudflare static assets, `wrangler.toml` at the top of the repo); this is the only server.
 
 ## Setting it up (once, about 20 minutes)
