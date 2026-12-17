@@ -54,7 +54,7 @@ export const SRC = {
   "tone-drill": ["finish", "settings-and-backup"],
   "tones": ["settings-and-backup", "practice"],
   "trip": ["trip", "speed", "lang"],
-  "whats-new": ["whats-new"],
+  "whats-new": ["whats-new", "lang"],
   "word-info": ["word-info"],
 };
 
@@ -63,7 +63,7 @@ const OTHER = [
   [/^(README|server\/README|CLAUDE)\.md$|^(docs|plan|\.claude)\//, []],
   [/^(css|fonts)\/|^index\.html$/, ["screens", "shell", "practice", "traditional", "lang"]],
   [/^(icons|sounds|vendor)\/|^manifest.*\.json$|^_headers$|^scripts\/build\.mjs$/, ["release", "pwa"]],
-  [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new"]],
+  [/^CHANGELOG\.md$|^scripts\/changelog\.mjs$/, ["release", "whats-new", "lang"]],
   [/^data\//, ["word-info", "traditional"]],
   [/^decks\//, ["deck-list", "grading", "measure-words"]],
   [/^scripts\/preview-phone\.mjs$/, ["preview-phone"]],

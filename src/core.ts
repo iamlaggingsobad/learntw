@@ -13,6 +13,8 @@ const zhSpan = (t: string) => {
   s.textContent = t;
   return s;
 };
+/* English text with Chinese in it (a What's new line): each run of hanzi in its own zh-TW span */
+const zhRuns = (t: string) => t.split(/([\u3400-\u9fff\uf900-\ufaff][\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff01-\uff60]*)/).map((x, i) => i % 2 ? zhSpan(x) : x).filter(x => x !== "");
 /* Depart, or Depart · 淡水: one span inside the button, so a flex button keeps it on one line */
 const departText = (b: HTMLElement, zh: string) => {
   const s = document.createElement("span");

@@ -39,7 +39,7 @@ function wnEl<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?
     e.className = cls;
   }
   if (text != null) {
-    e.textContent = text;
+    e.replaceChildren(...zhRuns(text));
   }
   return e;
 }
