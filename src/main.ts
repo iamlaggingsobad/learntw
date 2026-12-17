@@ -13,12 +13,14 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
     });
   }).catch(() => {
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && swReg) {
-      swReg.update().catch(() => {
-      });
-    }
-  });
+  /* a phone app often stays open for days and a phone browser checks for a new version less often than a computer's,
+     so the app asks itself: on coming back to it, on focus, back online, on opening Settings, and every 15 minutes
+     while on screen */
+  document.addEventListener("visibilitychange", () => swCheck());
+  addEventListener("focus", () => swCheck());
+  addEventListener("pageshow", () => swCheck());
+  addEventListener("online", () => swCheck());
+  setInterval(() => swCheck(), 15 * 60e3);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!swHad) {
       swHad = true;
@@ -33,6 +35,17 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
     $("updc").classList.remove("hid");
     $("updr").classList.remove("hid");
     $("tbset").classList.add("dot");
+  });
+}
+/* asks the server for a newer sw.js, at most once a minute; a new one installs in the background, then controllerchange
+   shows Update ready */
+let swLast = 0;
+function swCheck() {
+  if (!swReg || document.visibilityState !== "visible" || Date.now() - swLast < 60e3) {
+    return;
+  }
+  swLast = Date.now();
+  swReg.update().catch(() => {
   });
 }
 $("updc").onclick = $("updr").onclick = () => location.reload();

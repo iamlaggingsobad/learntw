@@ -190,9 +190,11 @@ html.admin #pvbar .pvx{color:var(--pv-haz)}
 /* the version badge under the logo (src/preview.ts paintBadge), a two-part station-code tag: the kind in Chinese on a
    fill, the version beside it. Always shown, even with the strip hidden. Release: blue line; Next: hazard yellow with
    the strip's hazard edge; the owner's Next: ink in a yellow frame with a lock, no hazard edge */
-.vb{--vb-c:var(--l3);--vb-on:var(--on-dk);--pv-ink:#24231f;--pv-haz:#ffd100;position:relative;display:inline-flex;align-items:stretch;min-height:26px;border:1.5px solid var(--vb-c);border-radius:4px;overflow:hidden;background:var(--card);color:var(--ink);font:700 12px/1 var(--sans);letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.vb-z{display:grid;place-items:center;padding:0 8px;background:var(--vb-c);color:var(--vb-on);font:900 14px/1 var(--tc);letter-spacing:.06em}
-.vb-v{display:grid;place-items:center;padding:0 8px}
+.vb{--vb-c:var(--l3);--vb-on:var(--on-dk);--pv-ink:#24231f;--pv-haz:#ffd100;position:relative;display:inline-flex;align-items:stretch;min-height:26px;border:1.5px solid var(--vb-c);border-radius:4px;overflow:hidden;background:var(--card);color:var(--ink);font:700 12px/1 var(--sans);letter-spacing:.02em;font-variant-numeric:tabular-nums;max-width:100%}
+.vb-z{white-space:nowrap;flex:none;display:grid;place-items:center;padding:0 8px;background:var(--vb-c);color:var(--vb-on);font:900 14px/1 var(--tc);letter-spacing:.06em}
+.vb-v{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;min-width:0;padding:4px 8px;line-height:1.2}
+.vb-v span{white-space:nowrap}
+.vb-c{opacity:.75}
 .vb-next{padding-bottom:4px}
 .vb-next::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(135deg,var(--pv-ink) 0 5px,var(--pv-haz) 5px 10px)}
 .vb-next{--vb-c:var(--pv-haz);--vb-on:var(--pv-ink);border-color:var(--ink)}

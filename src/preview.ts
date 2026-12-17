@@ -71,7 +71,8 @@ function paintBadge() {
   const zh = { rel: "版本", next: "施工中", admin: "管理" }[kind];
   const en = { rel: "Version", next: WIP ? "Preview" : "Next", admin: "Admin" }[kind];
   const commit = APP_BUILD.split(" ")[0];
-  const v = APP_LABEL + (kind !== "rel" && commit !== "dev" ? " · " + commit : "");
+  const c = kind !== "rel" && commit !== "dev" ? commit : "";
+  const v = APP_LABEL + (c ? " · " + c : "");
   document.querySelectorAll<HTMLElement>(".vb").forEach(b => {
     b.className = "vb vb-" + kind;
     b.ariaLabel = en + " " + v;
@@ -81,7 +82,18 @@ function paintBadge() {
     if (kind === "admin") {
       z.insertAdjacentHTML("afterbegin", '<svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>');
     }
-    b.querySelector(".vb-v")!.textContent = v;
+    /* the version and the commit, each kept whole: the commit drops under the version when both don't fit */
+    const vv = b.querySelector(".vb-v")!;
+    vv.textContent = "";
+    const s1 = document.createElement("span");
+    s1.textContent = APP_LABEL;
+    vv.append(s1);
+    if (c) {
+      const s2 = document.createElement("span");
+      s2.className = "vb-c";
+      s2.textContent = c;
+      vv.append(s2);
+    }
   });
 }
 function markPreview() {

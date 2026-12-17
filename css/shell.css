@@ -46,7 +46,8 @@ html.tabs-on .app{padding-bottom:calc(78px + env(safe-area-inset-bottom) + var(-
   .tb[aria-current],.tb[aria-current]:hover{background:var(--ln-soft);color:var(--ln-tx)}
   .tb[aria-current] .i{color:var(--ln-tx,var(--ln))}
   .tb-brand .vb{display:flex;width:fit-content;max-width:100%;margin:14px auto 0;letter-spacing:0}
-  .tb-brand .vb-z,.tb-brand .vb-v{padding:0 6px}
+  .tb-brand .vb-z{padding:0 6px}
+  .tb-brand .vb-v{padding:4px 6px}
   .tb-brand .upc{margin:14px 0 0}
   /* the dot is a phone's: a computer has the card under the name */
   .tb.dot::after{display:none}}

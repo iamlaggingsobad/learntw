@@ -88,6 +88,10 @@ function paintSumm() {
 
 function openSettings(pg?: SetPage) {
   const s = $("set");
+  /* the Update ready card sits at the top of Settings on a phone: look for a new version now (main.ts) */
+  if (typeof swCheck === "function") {
+    swCheck();
+  }
   /* reopened while still sliding away: stop the close and open afresh */
   if (s.classList.contains("out")) {
     clearTimeout(setCloseT);
