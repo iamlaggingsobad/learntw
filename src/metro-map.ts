@@ -163,7 +163,7 @@ const TAIPEI_MAP: MetroMap = {
       ["beitou","xinbeitou"],
     ],
     G: [
-      ["xindian","xindiando","qizhang","dapinglin","jingmei","wanlong",[719.12,1231.62],"gongguan","taipower","guting",[570.19,1077.38],[570.19,1082.75],"cks","xiaonanmen",[435.94,1031.12],"ximen","beimen",[435.75,852.88],[457,831.62],"zhongshan","songjiang","nanjingfx","arena","nanjingsm","songshan"],
+      ["xindian","xindiando","qizhang","dapinglin","jingmei","wanlong",[707.5,1220],"gongguan","taipower","guting",[570.19,1077.38],[570.19,1082.75],"cks","xiaonanmen",[435.94,1031.12],"ximen","beimen",[435.75,852.88],[457,831.62],"zhongshan","songjiang","nanjingfx","arena","nanjingsm","songshan"],
       ["qizhang","xiaobitan"],
     ],
     BL: [

@@ -602,7 +602,7 @@ function layoutSvg(L: MetroMap, only = -1) {
     const on = tm.lines.has(li);
     const [bx, by] = mmP(bx0, by0);
     o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><rect x="${f1(bx - bs / 2)}" y="${f1(by - bs / 2)}" width="${f1(bs)}" height="${f1(bs)}" rx="${f1(bs * .24)}" style="fill:${on ? lnFill(li) : "var(--rule)"};stroke-width:${f1(2.4 * k)}"/>`
-      + `<text x="${f1(bx)}" y="${f1(by + bs * .34)}" font-size="${f1(bs * .68)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
+      + `<text x="${f1(bx)}" y="${f1(by)}" dominant-baseline="central" font-size="${f1(bs * .68)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
   }
   const TH = L.TH * k;
   const tw = (c: string) => (tagParts(c)[1].length > 2 ? 1.25 : 1) * L.TW * k;
