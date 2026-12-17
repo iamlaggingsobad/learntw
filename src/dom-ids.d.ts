@@ -114,6 +114,7 @@ interface DomIds {
   "san": HTMLElementTagNameMap["b"];
   "sas": HTMLElementTagNameMap["small"];
   "thseg": HTMLElementTagNameMap["div"];
+  "mtseg": HTMLElementTagNameMap["div"];
   "sgm": HTMLElementTagNameMap["button"];
   "sgv": HTMLElementTagNameMap["b"];
   "sgp": HTMLElementTagNameMap["button"];

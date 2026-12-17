@@ -5,13 +5,15 @@
 
    - Lines run on 45° and 90° only, with rounded bends; a station sitting on a bend keeps a sharp joint so its marker
      sits on the line. Each line ends in a square with its Hanzi, like the station maps.
-   - Close in, stations are number tags (R over 15) with their names in Chinese and English; further out they are
-     round markers with the Chinese only; right out, only your lesson stations and changes are named. Names are placed
-     round their station so they don't sit on a line, a marker or another name.
+   - Taipei is the traced layout (N7b, src/metro-map.ts, layoutSvg): every station a number tag (R over 15) and every
+     name in its place at every zoom; English and the tags' letters and numbers fade in as you zoom in. A city map:
+     close in, tags with Chinese and English names; further out round markers with the Chinese only; right out, only
+     your lesson stations and changes are named, placed round their station off the lines and other names.
    - A line with no book is grey. A lesson station is outlined in its line's colour, a stamped one is filled.
-   - Drag or swipe to move, pinch, scroll or the +/- buttons to zoom. Tap a line: its panel (Depart and the list of its
-     stations). Tap a station: its card (Depart from here). The map is a picture with one label for screen readers;
-     the panel and the list of lines under the map are what a screen reader uses. */
+   - Drag or swipe to move (it glides on when let go), pinch, scroll, double-tap or the +/- buttons to zoom. Tap a
+     line: its panel (Depart and the list of its stations). Tap a station: its card (Depart from here). The map is a
+     picture with one label for screen readers; the panel and the list of lines under the map are what a screen
+     reader uses. */
 
 /** a line of yours on the map: the deck riding it and its lessons on this line, in order (g: "B1L03"), each with its
     station (sid), its number in the deck (n) and the book's title for it, if any */
@@ -25,18 +27,26 @@ interface MapLine {
 }
 
 /* map units → SVG units, as metro_svg.py's P(): a margin round the map, and room for the end squares. Each map (Taipei,
-   a city) has its own; G is the one on show */
+   a city) has its own; G is the one on show. Taipei's traced layout (src/metro-map.ts) is in smaller units, so it is
+   scaled to about the same size on screen, its names and end squares inside the map's box */
 const MM_K = 1.35;
+const MM_KL = .945;
+/* room above the traced map, for the 全台 / 台北 switch over the whole map (SVG units) */
+const MM_TOP = 150;
 interface MMGeo {
   x0: number;
   y0: number;
   w: number;
   h: number;
+  /** SVG units per map unit, and where map unit (x0, y0) lands */
+  k: number;
+  ox: number;
+  oy: number;
   segs: [number, number, number, number][];
 }
 const mmGeos = new Map<string, MMGeo>();
-let G: MMGeo = { x0: 0, y0: 0, w: 1, h: 1, segs: [] };
-const mmP = (x: number, y: number): [number, number] => [(x - G.x0) * MM_K + 190, (y - G.y0) * MM_K + 70];
+let G: MMGeo = { x0: 0, y0: 0, w: 1, h: 1, k: MM_K, ox: 190, oy: 70, segs: [] };
+const mmP = (x: number, y: number): [number, number] => [(x - G.x0) * G.k + G.ox, (y - G.y0) * G.k + G.oy];
 const mmXY = (p: MetroPoint): [number, number] => typeof p === "string" ? mmP(tm.net.st[p].x, tm.net.st[p].y) : mmP(p[0], p[1]);
 function geoOf(net: MetroNet): MMGeo {
   let g = mmGeos.get(net.id);
@@ -44,9 +54,20 @@ function geoOf(net: MetroNet): MMGeo {
     return g;
   }
   const vs = Object.values(net.st);
+  const L = net.layout;
+  if (L) {
+    // the whole drawing: tags, names and end squares, 30 SVG units clear round it
+    const bs = Object.values(L.P).map(q => q.b);
+    const xs = [...vs.map(v => v.x), ...bs.map(b => b[0]), ...bs.map(b => b[0] + b[2]), ...L.BADGE.map(b => b[1])];
+    const ys = [...vs.map(v => v.y), ...bs.map(b => b[1]), ...bs.map(b => b[1] + b[3]), ...L.BADGE.map(b => b[2])];
+    const [x0, y0] = [Math.min(...xs) - 20, Math.min(...ys) - 20];
+    g = { x0, y0, w: (Math.max(...xs) + 20 - x0) * MM_KL + 60, h: (Math.max(...ys) + 20 - y0) * MM_KL + MM_TOP + 30, k: MM_KL, ox: 30, oy: MM_TOP, segs: [] };
+    mmGeos.set(net.id, g);
+    return g;
+  }
   const x0 = Math.min(...vs.map(v => v.x));
   const y0 = Math.min(...vs.map(v => v.y));
-  g = { x0, y0, w: (Math.max(...vs.map(v => v.x)) - x0) * MM_K + 400, h: (Math.max(...vs.map(v => v.y)) - y0) * MM_K + 150, segs: [] };
+  g = { x0, y0, w: (Math.max(...vs.map(v => v.x)) - x0) * MM_K + 400, h: (Math.max(...vs.map(v => v.y)) - y0) * MM_K + 150, k: MM_K, ox: 190, oy: 70, segs: [] };
   const was = G;
   G = g;
   /* every straight piece of every line, for keeping names off the lines */
@@ -324,6 +345,9 @@ function hereSt() {
 /** the map's SVG for a mode and the current selection (the view is only the viewBox, set apart). only: draw that line
     alone, with its stations (Where you are on Today) */
 function mapSvg(mode: MMMode, only = -1) {
+  if (tm.net.layout) {
+    return layoutSvg(tm.net.layout, only);
+  }
   const fz = MM_FZ[mode] / (mode === "far" ? 1 : mmK());
   /* on a phone, zoomed out and one step in, names shrink a little and any that would still sit on another name or
      station drop out (picked 2026-12-15, option C); a big screen has the room, so it keeps them all */
@@ -533,6 +557,142 @@ function mapSvg(mode: MMMode, only = -1) {
   return o.join("");
 }
 
+/** Taipei's map from its traced layout (N7b, src/metro-map.ts): drawn once at one size, as every name and tag has its
+    place at every zoom; zooming only moves the view, and English names and the tags' letters and numbers fade in as
+    they grow big enough to read (--en, --tn, set by drawMap). A line you ride is in its colour, the rest a grey dotted
+    trace; a lesson station is outlined in its line's colour, a stamped one filled. only: that line alone (Where you are) */
+function layoutSvg(L: MetroMap, only = -1) {
+  const k = G.k;
+  const sel = tm.selLine;
+  const dim = sel >= 0;
+  const here = hereSt();
+  const net = tm.net;
+  const lessonSt = new Set<string>();
+  tm.lines.forEach(ml => ml.les.forEach(x => lessonSt.add(x.sid)));
+  const onSel = (sid: string) => sel >= 0 && linesAt(sid).includes(sel);
+  const keep = (sid: string) => only < 0 || linesAt(sid).includes(only);
+  const o: string[] = [];
+  const draw = net.draw ?? net.routes;
+  net.lis.forEach(li => {
+    if (only >= 0 && li !== only) {
+      return;
+    }
+    const on = tm.lines.has(li);
+    const col = on ? lnFill(li) : "var(--rule)";
+    const op = dim && li !== sel ? .22 : 1;
+    draw[li].forEach(p => {
+      const d = mmPath(p);
+      o.push(`<path d="${d}" class="mm-hit" data-line="${li}"/>`);
+      if (ALL_LINES[li].code === "Y" && on) {
+        o.push(`<path d="${d}" class="mm-case" opacity="${op}"/>`);
+      }
+      if (li === sel) {
+        o.push(`<path d="${d}" class="mm-glow" style="stroke:${col}"/>`);
+      }
+      o.push(`<path d="${d}" class="mm-ln${!on ? " mm-off" : ""}" style="stroke:${col}" opacity="${op}"/>`);
+    });
+  });
+  // the end squares, apart from the end tag (E2), with the line's Hanzi at both ends (B1)
+  const bs = 18 * k;
+  for (const [code, bx0, by0] of L.BADGE) {
+    const li = ALL_LINES.findIndex(l => l.code === code);
+    if (only >= 0 && li !== only) {
+      continue;
+    }
+    const on = tm.lines.has(li);
+    const [bx, by] = mmP(bx0, by0);
+    o.push(`<g class="mm-end" data-line="${li}" opacity="${dim && li !== sel ? .22 : 1}"><rect x="${f1(bx - bs / 2)}" y="${f1(by - bs / 2)}" width="${f1(bs)}" height="${f1(bs)}" rx="${f1(bs * .24)}" style="fill:${on ? lnFill(li) : "var(--rule)"};stroke-width:${f1(2.4 * k)}"/>`
+      + `<text x="${f1(bx)}" y="${f1(by + bs * .34)}" font-size="${f1(bs * .68)}" lang="zh-TW" style="fill:${on ? lnOn(li) : "var(--paper)"}">${ALL_LINES[li].short}</text></g>`);
+  }
+  const TH = L.TH * k;
+  const tw = (c: string) => (tagParts(c)[1].length > 2 ? 1.25 : 1) * L.TW * k;
+  const gap = L.GAP * k;
+  /* one tag: letter over number, in its state's colours (as mapSvg's tags) */
+  const tag = (c: string, sid: string, cx: number, y: number) => {
+    const li = codeLine(c);
+    const st = stState(sid, li);
+    const w = tw(c);
+    const [head, num] = tagParts(c);
+    const fade = (x: string, n: number) => "color-mix(in srgb," + x + " " + n + "%,var(--card))";
+    const fill = st === "done" ? lnFill(li) : "var(--card)";
+    const bd = st === "off" ? "var(--rule)" : st === "other" ? fade(lnFill(li), 50) : lnFill(li);
+    const tc = st === "done" ? lnOn(li) : st === "todo" ? lnText(li) : st === "other" ? fade(lnText(li), 65) : "var(--mut)";
+    const bw = st === "done" ? 0 : st === "todo" ? 2.4 * k : 1.6 * k;
+    return `<rect x="${f1(cx - w / 2 + bw / 2)}" y="${f1(y - TH / 2 + bw / 2)}" width="${f1(w - bw)}" height="${f1(TH - bw)}" rx="${f1(TH * .2)}" style="fill:${fill};stroke:${bd};stroke-width:${f1(bw)}"/>`
+      + `<text class="mm-tg" x="${f1(cx)}" y="${f1(y - TH * .06)}" font-size="${f1(TH * .34)}" style="fill:${tc}">${head}</text>`
+      + `<text class="mm-tn" x="${f1(cx)}" y="${f1(y + TH * .36)}" font-size="${f1(TH * .44)}" style="fill:${tc}">${num}</text>`;
+  };
+  for (const sid of Object.keys(net.st)) {
+    if (!keep(sid)) {
+      continue;
+    }
+    const [x, y] = mmXY(sid);
+    const codes = L.C[sid] ?? net.st[sid].codes;
+    const split = L.SPLIT[sid];
+    const lit = sid === tm.selSt || sid === here;
+    o.push(`<g class="mm-st" data-st="${sid}" opacity="${!dim || onSel(sid) ? 1 : .3}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(TH)}" class="mm-tap"/>`);
+    if (split) {
+      // 板橋: its tags apart, joined by a dotted passage, as on the poster
+      for (const p of Object.values(split)) {
+        const [px, py] = mmP(p[0], p[1]);
+        o.push(`<path d="M${f1(x)},${f1(y)} L${f1(px)},${f1(py)}" class="mm-pass" style="stroke-width:${f1(4 * k)};stroke-dasharray:${f1(4 * k)} ${f1(3 * k)}"/><circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(TH * .8)}" class="mm-tap"/>`);
+      }
+    }
+    const parts: [string, number, number][] = split ? codes.map(c => {
+      const p = split[c];
+      return [c, ...(p ? mmP(p[0], p[1]) : [x, y])] as [string, number, number];
+    }) : [];
+    const tot = split ? 0 : codes.reduce((a, c) => a + tw(c), 0) + gap * (codes.length - 1);
+    /* the station you're at and the one picked each get one highlight: the tags lift onto a plate that hugs them, ink
+       when picked, the line's colour where you are (as mapSvg's) */
+    if (lit) {
+      const col = sid === here ? lnFill(tm.cur) : "var(--ink)";
+      const g = MM_GAP * k * 1.15;
+      const boxes = split ? parts.map(([c, px, py]) => [px, py, tw(c) / 2, TH / 2]) : [[x, y, tot / 2, TH / 2]];
+      const pl = (b: number[], d: number) => `x="${f1(b[0] - b[2] * MM_LIFT - g - d)}" y="${f1(b[1] - b[3] * MM_LIFT - g - d)}" width="${f1(2 * (b[2] * MM_LIFT + g + d))}" height="${f1(2 * (b[3] * MM_LIFT + g + d))}" rx="${f1(TH * .24 + g + d)}"`;
+      o.push(`<g class="mm-pl${sid === here ? " here" : ""}" style="--c:${col}">`
+        + boxes.map(b => [[7, .06], [4.6, .12], [2.4, .22]].map(([d, op]) => `<rect ${pl(b, d * k)} opacity="${op}"/>`).join("")
+          + `<rect ${pl(b, 0)} class="mm-pl-b" style="stroke-width:${f1(1.6 * k)}"/>`
+          + (sid === here ? `<rect ${pl(b, 1.2 * k - g)} class="mm-pl-g"/>` : "")).join("") + "</g>"
+        + `<g transform="translate(${f1(x)} ${f1(y)}) scale(${MM_LIFT}) translate(${f1(-x)} ${f1(-y)})">`);
+    }
+    if (split) {
+      for (const [c, px, py] of parts) {
+        o.push(tag(c, sid, px, py));
+      }
+    } else {
+      if (codes.length > 1) {
+        o.push(`<rect x="${f1(x - tot / 2)}" y="${f1(y - TH / 2)}" width="${f1(tot)}" height="${f1(TH)}" rx="${f1(TH * .22)}" class="mm-fb"/>`);
+      }
+      let cx = x - tot / 2;
+      for (const c of codes) {
+        o.push(tag(c, sid, cx + tw(c) / 2, y));
+        cx += tw(c) + gap;
+      }
+      if (codes.length > 1) {
+        const lw = 2 * k;
+        o.push(`<rect x="${f1(x - tot / 2 - lw * .6)}" y="${f1(y - TH / 2 - lw * .6)}" width="${f1(tot + lw * 1.2)}" height="${f1(TH + lw * 1.2)}" rx="${f1(TH * .24)}" class="mm-fr" style="stroke-width:${f1(lw)}"/>`);
+      }
+    }
+    if (lit) {
+      o.push("</g>");
+    }
+    const q = L.P[sid];
+    if (q) {
+      const [bx, by] = mmP(q.b[0], q.b[1]);
+      const bw = q.b[2] * k;
+      const fz = L.fz * k;
+      const fe = L.fe * k;
+      const tx = q.an === "start" ? bx : q.an === "end" ? bx + bw : bx + bw / 2;
+      const ls = lessonSt.has(sid);
+      q.zl.forEach((t, i) => o.push(`<text class="mm-z${ls ? " k" : " n"}" lang="zh-TW" x="${f1(tx)}" y="${f1(by + fz * 1.05 * i + fz * .88)}" text-anchor="${q.an}" font-size="${f1(fz)}">${escH(t)}</text>`));
+      q.el.forEach((t, j) => o.push(`<text class="mm-e${ls ? "" : " n"}" x="${f1(tx)}" y="${f1(by + q.zl.length * fz * 1.05 + fe * 1.1 * j + fe * .9)}" text-anchor="${q.an}" font-size="${f1(fe)}">${escH(t)}</text>`));
+    }
+    o.push("</g>");
+  }
+  return o.join("");
+}
+
 /* screen px per SVG unit decides the mode */
 const mmScale = () => $("tmap").clientWidth / tm.view.w;
 /** px down the map's right side that the zoom buttons take */
@@ -544,9 +704,9 @@ const mmPhone = () => !(mmMq ??= matchMedia("(min-width:1024px)")).matches;
 const mmK = () => mmPhone() ? .75 : 1;
 const modeAt = (s: number): MMMode => s >= .8 * mmK() ? "tag" : s >= .4 * mmK() ? "mini" : "far";
 /** a zoom button's step: 1.6×, and on a phone always far enough to reach the next view, or to leave this one */
-function mmStep(s: number, z: number) {
+function mmStep(s: number, z: number, net = tm.net) {
   const k = z > 0 ? 1.6 : 1 / 1.6;
-  if (!mmPhone() || tm.tw || !s) {
+  if (!mmPhone() || tm.tw || !s || net.layout) {
     return k;
   }
   const t = [.4 * mmK(), .8 * mmK()];
@@ -558,6 +718,67 @@ function mmStep(s: number, z: number) {
   return p ? Math.min(k, p * .95 / s) : k;
 }
 
+/** the closest a map goes, in screen px per SVG unit: a traced map until its names are about 22 px */
+const mmMaxS = (net: MetroNet) => net.layout ? 22 / (net.layout.fz * MM_KL) : 2.6;
+const mmRamp = (a: number, b: number, t: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+/** on a traced map, English names fade in as they grow from 4 to 6.5 px on screen, tag letters and numbers from 3 to
+    5 px (the zoom demo's picks); other maps show or hide them by mode, so they stay at full */
+function mmFade(box: HTMLElement, net: MetroNet | undefined, s: number) {
+  const L = net && net.layout;
+  const en = L ? mmRamp(4, 6.5, L.fe * MM_KL * s).toFixed(2) : "";
+  const tn = L ? mmRamp(3, 5, L.TH * .44 * MM_KL * s).toFixed(2) : "";
+  if (box.style.getPropertyValue("--en") !== en) {
+    box.style.setProperty("--en", en);
+  }
+  if (box.style.getPropertyValue("--tn") !== tn) {
+    box.style.setProperty("--tn", tn);
+  }
+  // faded right out, they aren't drawn at all: the whole city draws faster
+  box.classList.toggle("en0", en === "0.00");
+  box.classList.toggle("tn0", tn === "0.00");
+}
+
+interface MMView {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** moves a view to another in about 250 ms, easing out, round the one point the two views share (so a zoom stays on
+    the finger or cursor); with reduced motion it jumps there. A finger, the wheel or another glide stops it */
+let mmGl = 0;
+function glide(set: (v: MMView) => void, from: MMView, to: MMView, done: () => void, ms = 250) {
+  cancelAnimationFrame(mmGl);
+  mmGl = 0;
+  if (lessMotion() || Math.abs(to.w - from.w) < 1e-3 && Math.hypot(to.x - from.x, to.y - from.y) < .5) {
+    set(to);
+    done();
+    return;
+  }
+  const t0 = performance.now();
+  const zoom = Math.abs(to.w - from.w) > 1e-6 * from.w;
+  const px = zoom ? (to.x * from.w - from.x * to.w) / (from.w - to.w) : 0;
+  const py = zoom ? (to.y * from.h - from.y * to.h) / (from.h - to.h) : 0;
+  const step = (t: number) => {
+    const p = Math.min(1, (t - t0) / ms);
+    const e = 1 - Math.pow(1 - p, 3);
+    const w = from.w * Math.pow(to.w / from.w, e);
+    const h = w * from.h / from.w;
+    set(p >= 1 ? to : zoom ? { x: px - (px - from.x) * w / from.w, y: py - (py - from.y) * h / from.h, w, h } : { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w, h });
+    if (p < 1) {
+      mmGl = requestAnimationFrame(step);
+    } else {
+      mmGl = 0;
+      done();
+    }
+  };
+  mmGl = requestAnimationFrame(step);
+}
+const stopGlide = () => {
+  cancelAnimationFrame(mmGl);
+  mmGl = 0;
+};
+
 /** sets the view, and draws the map again only when the mode or what is picked changed (or force) */
 function drawMap(force = false) {
   const svg = $("tmap").querySelector("svg");
@@ -565,17 +786,50 @@ function drawMap(force = false) {
     return;
   }
   const mode = modeAt(mmScale() || 1);
-  const key = (tm.tw ? "tw" : tm.net.id + "|" + mode) + "|" + tm.selLine + "|" + tm.selSt + "|" + tm.cur;
+  // a traced map is drawn once whatever the zoom
+  const key = (tm.tw ? "tw" : tm.net.id + "|" + (tm.net.layout ? "" : mode)) + "|" + tm.selLine + "|" + tm.selSt + "|" + tm.cur;
+  mmFade($("tmap"), tm.tw ? undefined : tm.net, mmScale());
   if (force || key !== tm.drawn) {
     svg.querySelector(".mm-g")!.innerHTML = tm.tw ? twSvg() : mapSvg(mode);
     tm.drawn = key;
     $("tmap").dataset.mode = tm.tw ? "tw" : mode;
+    $("tmap").classList.toggle("lay", !tm.tw && !!tm.net.layout);
   }
   const v = tm.view;
-  svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
+  // the SVG reaches a quarter of the box past each edge (css/stamps.css), so a move shows map, not blank, until drawn
+  svg.setAttribute("viewBox", [v.x - v.w * MM_PAD, v.y - v.h * MM_PAD, v.w * (1 + 2 * MM_PAD), v.h * (1 + 2 * MM_PAD)].map(f1).join(" "));
+  svg.style.transform = "";
+  mmAt = { ...v };
   if (!mmMoving) {
     fadeUnderCtl();
   }
+}
+
+/* while the map moves (a finger, the wheel, a glide), the SVG drawn last is only moved and scaled (a transform the GPU
+   does; css: will-change), and drawn again for real once it stops, or sooner when the move would show past its edge or
+   blur it. Drawing it is the slow part: with the traced map every name is always there (2026-12-17: zooming took
+   150-270 ms a frame on a slow phone) */
+const MM_PAD = .25;
+let mmAt: MMView | null = null;
+function moveMap() {
+  const box = $("tmap");
+  const svg = box.querySelector("svg");
+  const v = tm.view;
+  const bw = box.clientWidth;
+  if (!svg || !mmAt || !bw || !v.w) {
+    drawMap();
+    return;
+  }
+  const k = mmAt.w / v.w;
+  const sv = bw / v.w;
+  const tx = (mmAt.x - v.x) * sv;
+  const ty = (mmAt.y - v.y) * sv;
+  // out past the drawn quarter round the box, or blurred past 3 times: drawn again now
+  if (k < .66 || k > 3 || Math.abs(tx) > bw * .2 || Math.abs(ty) > box.clientHeight * .2) {
+    drawMap();
+    return;
+  }
+  svg.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
 }
 
 /* while a finger or the wheel moves the map: the view is drawn at most once a frame (a phone sends more moves than
@@ -586,13 +840,13 @@ function drawSoon() {
   if (!mmQ) {
     mmQ = requestAnimationFrame(() => {
       mmQ = 0;
-      drawMap();
+      moveMap();
     });
   }
   clearTimeout(mmStill);
   mmStill = setTimeout(() => {
     mmMoving = false;
-    fadeUnderCtl();
+    drawMap();
   }, 150);
 }
 
@@ -604,7 +858,7 @@ function fadeUnderCtl() {
   cancelAnimationFrame(mmFadeQ);
   mmFadeQ = requestAnimationFrame(() => {
     const box = $("tmap");
-    const keep = [...box.querySelectorAll<HTMLElement>(".mm-ctl, .mm-sw")].map(e => e.getBoundingClientRect());
+    const keep = [...box.querySelectorAll<HTMLElement>(".mm-ctl, .mm-sw, .mm-cp")].filter(e => !e.classList.contains("mm-cp") || e.offsetParent).map(e => e.getBoundingClientRect());
     if (!box.clientWidth || keep.some(k => !k.width)) {
       // hidden: nothing has a place to compare yet, and the next draw checks again
       return;
@@ -624,13 +878,21 @@ function clampView() {
   const bh = box.clientHeight || 400;
   const v = tm.view;
   const [W, H] = tm.tw ? [TW_W, TW_H] : [G.w, G.h];
-  const w = Math.min(maxW(), Math.max(bw / (tm.tw ? 6 : 2.6), v.w));
+  const w = Math.min(maxW(), Math.max(bw / (tm.tw ? 6 : mmMaxS(tm.net)), v.w));
   const cx = v.x + v.w / 2;
   const cy = v.y + v.h / 2;
   v.w = w;
   v.h = w * bh / bw;
   v.x = Math.min(Math.max(cx - v.w / 2, -v.w / 3), W - v.w * 2 / 3);
   v.y = Math.min(Math.max(cy - v.h / 2, -v.h / 3), H - v.h * 2 / 3);
+  // the whole map fits one way: it sits in the middle that way (of the part not under a card)
+  const vh = v.h * visH() / bh;
+  if (v.w >= W * .999) {
+    v.x = (W - v.w) / 2;
+  }
+  if (vh >= H * .999) {
+    v.y = (H - vh) / 2;
+  }
 }
 
 /** the view's widest: the whole map in the box */
@@ -658,23 +920,45 @@ function visH() {
 }
 
 /** centres the view on a point (SVG units) at a scale (screen px per unit) */
-function viewAt(x: number, y: number, s: number) {
+function viewAt(x: number, y: number, s: number, anim = false) {
   const box = $("tmap");
   if (!box.clientWidth) {
     return;
   }
   const bw = box.clientWidth || 360;
   const bh = box.clientHeight || 400;
+  const from = { ...tm.view };
   /* the point sits in the middle of the map left of the zoom buttons, so they don't cover it or its name */
   tm.view = { x: x - (bw - MM_CTL) / s / 2, y: y - bh / s / 2, w: bw / s, h: bh / s };
   clampView();
-  drawMap();
+  glideTo(from, anim);
+}
+
+/** from a view to the one now set: glides there (anim and a view to start from), else draws it */
+function glideTo(from: MMView, anim: boolean) {
+  const to = { ...tm.view };
+  if (!anim || !from.w) {
+    stopGlide();
+    drawMap();
+    return;
+  }
+  tm.view = from;
+  mmMoving = true;
+  glide(v => {
+    tm.view = v;
+    moveMap();
+  }, from, to, () => {
+    mmMoving = false;
+    drawMap();
+  });
 }
 
 /** zooms by k round a point of the box (px from its top left; default its middle), which stays put */
-function zoomBy(k: number, px?: number, py?: number, soon = false) {
+function zoomBy(k: number, px?: number, py?: number, soon = false, anim = false) {
   const box = $("tmap");
-  const v = tm.view;
+  // a zoom while one glides goes on from where that one was heading
+  const v = anim && mmGl && mmTo ? mmTo : tm.view;
+  const from = { ...tm.view };
   const fx = (px ?? box.clientWidth / 2) / box.clientWidth;
   const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
   const ax = v.x + v.w * fx;
@@ -683,12 +967,18 @@ function zoomBy(k: number, px?: number, py?: number, soon = false) {
   const h = v.h / k;
   tm.view = { x: ax - w * fx, y: ay - h * fy, w, h };
   clampView();
-  if (soon) {
+  if (anim) {
+    mmTo = { ...tm.view };
+    glideTo(from, true);
+  } else if (soon) {
+    stopGlide();
     drawSoon();
   } else {
+    stopGlide();
     drawMap();
   }
 }
+let mmTo: MMView | null = null;
 
 /** the scale that fits points (SVG units) in the box, with room round them */
 function fitScale(pts: [number, number][], pad = 160) {
@@ -705,16 +995,16 @@ const midOf = (pts: [number, number][]): [number, number] => {
 
 /** close in on the station you're at (or Taipei Main Station before any book). A city map opens halfway between your
     next station and your whole line there; all of Taiwan shows whole */
-function mapHome() {
+function mapHome(anim = false) {
   if (tm.tw) {
-    viewAt(TW_W / 2, TW_H / 2, .01);
+    viewAt(TW_W / 2, TW_H / 2, .01, anim);
     return;
   }
   const net = tm.net;
   const sid = hereSt();
   if (net === TAIPEI_NET) {
     const [x, y] = mmXY(sid || "taipeimain");
-    viewAt(x, y, 1);
+    viewAt(x, y, 1, anim);
     return;
   }
   const li = net.lis.find(x => x === tm.cur) ?? net.lis.find(x => tm.lines.has(x));
@@ -722,12 +1012,12 @@ function mapHome() {
   const s0 = Math.min(fitScale(all), 1);
   if (!sid) {
     const [x, y] = midOf(all);
-    viewAt(x, y, s0);
+    viewAt(x, y, s0, anim);
     return;
   }
   const [hx, hy] = mmXY(sid);
   const [mx, my] = midOf(all);
-  viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)));
+  viewAt((hx + mx) / 2, (hy + my) / 2, Math.sqrt(s0 * Math.max(s0, 1)), anim);
 }
 
 /* Today on a computer: Where you are (canvas MT5-PC-Today D2). The line you ride alone, so it is light to draw, to drag,
@@ -761,7 +1051,7 @@ function whClamp() {
   const ys = pts.map(p => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs) - 120, Math.max(...xs) + 120, Math.min(...ys) - 120, Math.max(...ys) + 120];
   const v = wh.view;
-  const w = Math.min(Math.max(x1 - x0, (y1 - y0) * bw / bh), Math.max(bw / 2.6, v.w));
+  const w = Math.min(Math.max(x1 - x0, (y1 - y0) * bw / bh), Math.max(bw / mmMaxS(wh.net), v.w));
   const cx = v.x + v.w / 2;
   const cy = v.y + v.h / 2;
   v.w = w;
@@ -793,7 +1083,8 @@ function whDraw(force = false) {
     return;
   }
   const mode = modeAt($("tdmpb").clientWidth / wh.view.w);
-  const key = wh.li + "|" + mode + "|" + wh.sel + "|" + tm.cur;
+  const key = wh.li + "|" + (wh.net.layout ? "" : mode) + "|" + wh.sel + "|" + tm.cur;
+  mmFade($("tdmpb"), wh.net, $("tdmpb").clientWidth / wh.view.w);
   if (force || key !== wh.drawn) {
     svg.querySelector(".mm-g")!.innerHTML = onWh(() => mapSvg(mode, wh.li));
     wh.drawn = key;
@@ -802,16 +1093,26 @@ function whDraw(force = false) {
   svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].map(f1).join(" "));
 }
 
-function whZoom(k: number, px?: number, py?: number) {
+function whZoom(k: number, px?: number, py?: number, anim = false) {
   const box = $("tdmpb");
   const v = wh.view;
+  const from = { ...v };
   const fx = (px ?? box.clientWidth / 2) / box.clientWidth;
   const fy = (py ?? box.clientHeight / 2) / box.clientHeight;
   const ax = v.x + v.w * fx;
   const ay = v.y + v.h * fy;
   wh.view = { x: ax - v.w / k * fx, y: ay - v.h / k * fy, w: v.w / k, h: v.h / k };
   whClamp();
-  whDraw();
+  if (!anim) {
+    whDraw();
+    return;
+  }
+  const to = { ...wh.view };
+  wh.view = from;
+  glide(q => {
+    wh.view = q;
+    whDraw();
+  }, from, to, () => whDraw());
 }
 
 /** a tapped station: its names and lesson, and Open in Trip; none puts the card away */
@@ -901,7 +1202,7 @@ function paintWhere() {
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {
-        whZoom(mmStep($("tdmpb").clientWidth / wh.view.w, z));
+        whZoom(mmStep($("tdmpb").clientWidth / wh.view.w, z, wh.net), undefined, undefined, true);
       } else {
         whHome();
         whDraw();
@@ -927,18 +1228,64 @@ function paintWhere() {
    change, not a "ResizeObserver loop" error */
 new ResizeObserver(() => requestAnimationFrame(() => paintWhere())).observe($("tdmpb"));
 
-/* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map */
+/* drag, pinch, scroll; a tap that hardly moved picks a station or a line, or puts back the whole map. Like a maps app
+   (a beta tester's idea, 2026-12-16): a drag let go while moving glides on and slows down, a pinch also moves the map
+   with the fingers, a double tap zooms in on that spot, a mouse wheel's notch zooms smoothly. Reduced motion: no glide,
+   each zoom a jump */
 function mapGestures(svg: SVGSVGElement) {
   const pts = new Map<number, { x: number; y: number }>();
   let down: { x: number; y: number; t: number; moved: boolean } | null = null;
   let pinch = 0;
+  let mid: [number, number] | null = null;
+  // the last moves of a drag, for its speed when let go
+  let trail: [number, number, number][] = [];
+  let lastTap: { x: number; y: number; t: number } | null = null;
+  // a tap waits this long for a second one before it picks (as a maps app's): a double tap only zooms
+  let tapT = 0;
+  let fl = 0;
+  const stopFling = () => {
+    cancelAnimationFrame(fl);
+    fl = 0;
+  };
+  /* glides on at the speed it was let go (px per ms), slowing by about 6% a frame; stops when slow or at the map's edge */
+  const fling = (vx: number, vy: number) => {
+    let last = performance.now();
+    const step = (t: number) => {
+      const dt = Math.min(40, t - last);
+      last = t;
+      const r = $("tmap").getBoundingClientRect();
+      const v = tm.view;
+      const [x0, y0] = [v.x, v.y];
+      v.x -= vx * dt * v.w / r.width;
+      v.y -= vy * dt * v.h / r.height;
+      clampView();
+      // against an edge that way stops
+      if (Math.abs(tm.view.x - x0) < 1e-3) {
+        vx = 0;
+      }
+      if (Math.abs(tm.view.y - y0) < 1e-3) {
+        vy = 0;
+      }
+      drawSoon();
+      const f = Math.pow(.94, dt / 16);
+      vx *= f;
+      vy *= f;
+      fl = Math.hypot(vx, vy) > .02 ? requestAnimationFrame(step) : 0;
+    };
+    fl = requestAnimationFrame(step);
+  };
   svg.addEventListener("pointerdown", e => {
     svg.setPointerCapture(e.pointerId);
+    stopFling();
+    stopGlide();
+    clearTimeout(tapT);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     down = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: Date.now(), moved: false } : null;
+    trail = [[performance.now(), e.clientX, e.clientY]];
     if (pts.size === 2) {
       const [a, b] = [...pts.values()];
       pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      mid = [(a.x + b.x) / 2, (a.y + b.y) / 2];
     }
   });
   svg.addEventListener("pointermove", e => {
@@ -946,7 +1293,7 @@ function mapGestures(svg: SVGSVGElement) {
     if (!p) {
       return;
     }
-    const r = svg.getBoundingClientRect();
+    const r = $("tmap").getBoundingClientRect();
     if (pts.size === 1) {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
         down.moved = true;
@@ -956,6 +1303,10 @@ function mapGestures(svg: SVGSVGElement) {
         tm.view.y -= (e.clientY - p.y) * tm.view.h / r.height;
         clampView();
         drawSoon();
+        trail.push([performance.now(), e.clientX, e.clientY]);
+        if (trail.length > 6) {
+          trail.shift();
+        }
       }
     }
     p.x = e.clientX;
@@ -963,44 +1314,53 @@ function mapGestures(svg: SVGSVGElement) {
     if (pts.size === 2) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const m: [number, number] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      if (mid) {
+        // the map moves with the fingers' middle, then zooms round it
+        tm.view.x -= (m[0] - mid[0]) * tm.view.w / r.width;
+        tm.view.y -= (m[1] - mid[1]) * tm.view.h / r.height;
+      }
       if (pinch) {
-        zoomBy(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, true);
+        zoomBy(d / pinch, m[0] - r.left, m[1] - r.top, true);
       }
       pinch = d;
+      mid = m;
     }
   });
   const up = (e: PointerEvent) => {
+    const had = pts.size;
     pts.delete(e.pointerId);
     if (pts.size < 2) {
       pinch = 0;
+      mid = null;
     }
-    if (e.type === "pointerup" && down && !down.moved && Date.now() - down.t < 600) {
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const nt = el ? el.closest<SVGElement>("[data-net]") : null;
-      if (nt) {
-        showNet(METRO_NETS[nt.dataset.net!]);
-        down = null;
-        return;
-      }
-      let st = el ? el.closest<SVGElement>("[data-st]") : null;
-      let ln = el ? el.closest<SVGElement>("[data-line]") : null;
-      /* a station's tap circle reaches past its dot: there, a line under the finger wins (2026-12-16), so a line is
-         easy to pick between close stations; right on the dot, the station does */
-      if (st && el!.classList.contains("mm-tap")) {
-        const under = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest<SVGElement>("[data-line]")).find(Boolean);
-        const c = el!.getBoundingClientRect();
-        if (under && Math.hypot(e.clientX - (c.left + c.width / 2), e.clientY - (c.top + c.height / 2)) > 11) {
-          st = null;
-          ln = under;
+    if (e.type === "pointerup" && had === 1 && down && down.moved && !lessMotion()) {
+      // its speed over the last tenth of a second
+      const now = performance.now();
+      const a = trail.find(q => now - q[0] < 100) ?? trail[trail.length - 1];
+      if (a && now - a[0] > 0 && now - a[0] < 150) {
+        const vx = (e.clientX - a[1]) / (now - a[0]);
+        const vy = (e.clientY - a[2]) / (now - a[0]);
+        if (Math.hypot(vx, vy) > .15) {
+          fling(vx, vy);
         }
       }
-      if (st) {
-        openStation(st.dataset.st!);
-      } else if (ln) {
-        openLine(+ln.dataset.line!);
-      } else if (tm.selLine >= 0 || tm.selSt) {
-        closePanel();
+    }
+    if (e.type === "pointerup" && down && !down.moved && Date.now() - down.t < 600) {
+      const r = $("tmap").getBoundingClientRect();
+      // a second tap soon after the first, near it: zoom in there, twice as close
+      if (lastTap && Date.now() - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        lastTap = null;
+        down = null;
+        zoomBy(2, e.clientX - r.left, e.clientY - r.top, false, true);
+        return;
       }
+      lastTap = { x: e.clientX, y: e.clientY, t: Date.now() };
+      const [x, y] = [e.clientX, e.clientY];
+      tapT = setTimeout(() => {
+        lastTap = null;
+        tapAt(x, y);
+      }, 250);
     }
     down = null;
   };
@@ -1008,9 +1368,72 @@ function mapGestures(svg: SVGSVGElement) {
   svg.addEventListener("pointercancel", up);
   svg.addEventListener("wheel", e => {
     e.preventDefault();
-    const r = svg.getBoundingClientRect();
-    zoomBy(Math.exp(-e.deltaY * (e.deltaMode ? 40 : 1) / 400), e.clientX - r.left, e.clientY - r.top, true);
+    stopFling();
+    const r = $("tmap").getBoundingClientRect();
+    const px = e.clientX - r.left;
+    const py = e.clientY - r.top;
+    // a mouse wheel's notch glides a step; a trackpad (small steps, or a pinch: ctrl) follows the fingers
+    if (!e.ctrlKey && (e.deltaMode || Math.abs(e.deltaY) >= 40)) {
+      zoomBy(Math.exp(-Math.sign(e.deltaY) * .35), px, py, false, true);
+    } else {
+      zoomBy(Math.exp(-e.deltaY / (e.ctrlKey ? 100 : 400)), px, py, true);
+    }
   }, { passive: false });
+}
+
+/** a tap that hardly moved, at a point of the screen: picks a station or a line, or puts back the whole map */
+function tapAt(cx: number, cy: number) {
+  const r = $("tmap").getBoundingClientRect();
+  const el = document.elementFromPoint(cx, cy);
+  const nt = el ? el.closest<SVGElement>("[data-net]") : null;
+  if (nt) {
+    showNet(METRO_NETS[nt.dataset.net!]);
+    return;
+  }
+  let st = el ? el.closest<SVGElement>("[data-st]") : null;
+  let ln = el ? el.closest<SVGElement>("[data-line]") : null;
+  /* a station's tap circle reaches past its dot: there, a line under the finger wins (2026-12-16), so a line is easy
+     to pick between close stations; right on the dot, the station does */
+  if (st && el!.classList.contains("mm-tap")) {
+    const under = document.elementsFromPoint(cx, cy).map(x => x.closest<SVGElement>("[data-line]")).find(Boolean);
+    const c = el!.getBoundingClientRect();
+    if (under && Math.hypot(cx - (c.left + c.width / 2), cy - (c.top + c.height / 2)) > 11) {
+      st = null;
+      ln = under;
+    }
+  }
+  /* zoomed out, the tags are smaller than a finger: a tap near one (within 22 px) picks it, unless it is right on a
+     line and further than 11 px from the station */
+  const sid = st ? st.dataset.st! : tm.tw ? "" : nearSt(cx - r.left, cy - r.top, ln ? 11 : 22);
+  if (sid) {
+    openStation(sid);
+  } else if (ln) {
+    openLine(+ln.dataset.line!);
+  } else if (tm.selLine >= 0 || tm.selSt) {
+    closePanel();
+  }
+}
+
+/** the station nearest a point of the map's box (px), if one is within reach px (a station of the line picked, when
+    one is) */
+function nearSt(px: number, py: number, reach: number) {
+  const box = $("tmap");
+  const v = tm.view;
+  const s = box.clientWidth / v.w;
+  let best = "";
+  let bd = reach;
+  for (const sid of Object.keys(tm.net.st)) {
+    if (tm.selLine >= 0 && !linesAt(sid).includes(tm.selLine)) {
+      continue;
+    }
+    const [x, y] = mmXY(sid);
+    const d = Math.hypot((x - v.x) * s - px, (y - v.y) * s - py);
+    if (d < bd) {
+      bd = d;
+      best = sid;
+    }
+  }
+  return best;
 }
 
 /* a line's square badge: its Hanzi on its colour (two, 高鐵, smaller) */
@@ -1494,7 +1917,7 @@ function twSvg() {
   }
   o.push(`<circle cx="${f1(tx)}" cy="${f1(ty)}" r="14" class="tw-ring"/><circle cx="${f1(tx)}" cy="${f1(ty)}" r="22" class="mm-tap"/></g>`);
   const g = geoOf(TAIPEI_NET);
-  const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => TAIPEI_NET.routes[li].map(p => `<path d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
+  const mini = withNet(TAIPEI_NET, () => TAIPEI_NET.lis.flatMap(li => (TAIPEI_NET.draw ?? TAIPEI_NET.routes)[li].map(p => `<path d="${mmPath(p)}" style="stroke:${tm.lines.has(li) ? lnFill(li) : "var(--rule)"}"/>`)).join(""));
   o.push(`<g data-net="taipei" class="tw-in"><rect x="${ix}" y="${iy}" width="${iw}" height="${iw + 22}" rx="12"/>`
     + `<svg x="${ix + 6}" y="${iy + 6}" width="${iw - 12}" height="${iw - 12}" viewBox="0 0 ${f1(g.w)} ${f1(g.h)}" class="tw-mini">${mini}</svg>`
     + `<text x="${ix + 10}" y="${iy + iw + 12}" class="tw-cap"><tspan lang="zh-TW">台北捷運</tspan><tspan dx="4">Taipei Metro</tspan></text></g>`);
@@ -1760,6 +2183,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
   tm.cur = cur;
   if (!box.querySelector("svg")) {
     box.innerHTML = '<svg role="img"><g class="mm-g"></g></svg><div class="mm-sw" role="group" aria-label="Map"></div>'
+      + '<div class="mm-cp" aria-hidden="true"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13.5"/><path d="M15,4.5 L18.6,15 L11.4,15Z"/><text x="15" y="24">N</text></svg></div>'
       + '<div class="mm-ctl"><div class="mm-zm">'
       + '<button class="ib" type="button" data-z="1" aria-label="Zoom in" title="Zoom in">' + ic("plus") + "</button>"
       + '<button class="ib" type="button" data-z="-1" aria-label="Zoom out" title="Zoom out">' + ic("minus") + "</button>"
@@ -1786,7 +2210,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
     box.querySelectorAll<HTMLElement>(".mm-ctl button").forEach(b => b.onclick = () => {
       const z = +b.dataset.z!;
       if (z) {
-        zoomBy(mmStep(mmScale(), z));
+        zoomBy(mmStep(mmScale(), z), undefined, undefined, false, true);
       } else {
         // back to the map you ride, at the station you're at
         const net = tm.cur >= 0 ? netOf(tm.cur) : TAIPEI_NET;
@@ -1794,7 +2218,7 @@ function paintTripMap(lines: MapLine[], cur: number) {
           dropPanel();
           setNet(net);
         }
-        mapHome();
+        mapHome(true);
       }
     });
   }

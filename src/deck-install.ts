@@ -447,7 +447,7 @@ function ghDrop(r: HTMLElement | undefined) {
     if (!r.isConnected) {
       return;
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (lessMotion()) {
       r.remove();
       return;
     }

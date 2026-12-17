@@ -129,6 +129,7 @@ src/              app code in TypeScript; the build makes js/<name>.js of each, 
   anki-import.ts    reading .apkg / .txt / .csv / .tsv decks
   stats.ts          audio playback, quiz modes, per-deck statistics
   word-info.ts      word types (part of speech) and their legend, the People's names setting
+  metro-map.ts      the Taipei Metro map's layout, traced from the official map (lines, bends, tags, name spots)
   metro.ts          the metro data: the six Taipei Metro lines the books ride (stations, codes, colours, the
                     station of each lesson), the free lines other decks ride with their city maps, Taiwan's outline
   landmarks.ts      landmark stamps: our own drawing for each lesson station

@@ -179,6 +179,18 @@ const LS = { get<T extends string | null>(k: string, d: T): string | T {
     }
   } };
 
+/* less motion: Settings › Reduce motion On (LS motion "less"), or on Auto the device's own Reduce Motion
+   (design/DESIGN-RULES.md D9). html.rm says the same to the CSS (set early by index.html's head script, kept here when
+   either changes) */
+const rmMq = matchMedia("(prefers-reduced-motion:reduce)");
+function paintMotion() {
+  const m = LS.get("motion", "");
+  document.documentElement.classList.toggle("rm", m === "less" || rmMq.matches);
+}
+const lessMotion = () => document.documentElement.classList.contains("rm");
+rmMq.addEventListener("change", paintMotion);
+paintMotion();
+
 /* a bottom sheet on a phone closes by pulling its top bar down, as well as by its ×: the panel follows the finger,
    and letting go past 80px (or after a quick flick down) closes it; less springs it back. Wide screens (the sheet
    comes in from the right) and the bar's buttons are left alone. */

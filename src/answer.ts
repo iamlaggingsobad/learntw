@@ -307,7 +307,7 @@ function reveal(r: Res, skip: boolean, res: Record<string, Res>) {
   paintMore(true);
   /* a miss: bring the answer and its help into view (on a laptop screen they can sit under the fold) */
   if (r !== "ok") {
-    requestAnimationFrame(() => $("fb").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    requestAnimationFrame(() => $("fb").scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }));
   }
   sfx(r === "ok" ? "stamp" : r === "warn" ? "warn" : "wrong", r === "ok" ? .3 : 0);
   const writing = startWrite();

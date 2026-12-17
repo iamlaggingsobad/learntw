@@ -1,6 +1,7 @@
 /* The Taipei Metro: the six lines the six ACICC books ride, their stations, and which station each lesson is.
-   Our own schematic redraw (plan/design/gen/metro/metro_data.py): x and y are map units (y down), never traced from the
-   official map. Names and codes are Taipei Metro's own. METRO_LINES[i] is line --l(i+1) and ACICC Book i+1.
+   x, y and side here are our older schematic redraw (plan/design/gen/metro/metro_data.py, map units, y down), no longer
+   drawn: the Trip map draws Taipei from the traced layout in src/metro-map.ts (TAIPEI_NET below). Names and codes are Taipei Metro's own.
+   METRO_LINES[i] is line --l(i+1) and ACICC Book i+1.
    Lesson word counts are not kept here: the app counts them from the installed deck, so they always match it. */
 
 interface MetroLine {
@@ -379,15 +380,31 @@ interface MetroNet {
   st: Record<string, MetroStation>;
   /** each line's paths, by line index */
   routes: Record<number, MetroPoint[][]>;
+  /** the paths drawn, where they differ from routes (Taipei: a split station's other tag) */
+  draw?: Record<number, MetroPoint[][]>;
+  /** a traced layout with every name placed (Taipei); without one, names are placed as the map is drawn */
+  layout?: MetroMap;
 }
 
+/* Taipei's map is the traced layout (src/metro-map.ts): its stations sit where the layout puts them, and its routes are
+   the layout's, with each station of a split change (板橋) in line order, so a line's stations read as in METRO_ROUTES.
+   draw keeps the layout's own routes, which reach a split station's other tag */
 const TAIPEI_NET: MetroNet = {
   id: "taipei",
   zh: "台北捷運",
   en: "Taipei Metro",
   lis: METRO_LINES.map((_, i) => i),
-  st: METRO_STATIONS,
-  routes: Object.fromEntries(METRO_LINES.map((l, i) => [i, METRO_ROUTES[l.code]])),
+  st: Object.fromEntries(Object.entries(METRO_STATIONS).map(([id, v]) => [id, { ...v, x: TAIPEI_MAP.S[id][0], y: TAIPEI_MAP.S[id][1] }])),
+  routes: Object.fromEntries(METRO_LINES.map((l, i) => [i, TAIPEI_MAP.R[l.code].map(r => r.map(p => {
+    if (typeof p === "string") {
+      return p;
+    }
+    // a bend on a split station's tag (BL07 or Y16) is that station
+    const at = Object.keys(TAIPEI_MAP.SPLIT).find(id => [TAIPEI_MAP.S[id], ...Object.values(TAIPEI_MAP.SPLIT[id])].some(q => q[0] === p[0] && q[1] === p[1]));
+    return at ?? p;
+  }))])),
+  draw: Object.fromEntries(METRO_LINES.map((l, i) => [i, TAIPEI_MAP.R[l.code]])),
+  layout: TAIPEI_MAP,
 };
 
 /* the city maps: our own octilinear sketch, one step of 40 map units per station; station order and rough shape follow

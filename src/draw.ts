@@ -73,7 +73,7 @@ function drawStart(c: Card | null | undefined, mode?: string) {
     moreStrokes(false);
     drawChar(0, R.mode === "live" ? "quiz" : "show");
     if (R.mode === "live") {
-      $("draw").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+      $("draw").scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" });
     }
   }).catch(() => {
     /* the stroke library isn't saved yet (first use while offline): stay quiet, the answer card is enough */

@@ -120,7 +120,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tmap{--mapbg:#181917}}
 /* the map takes every drag and pinch itself: the page doesn't scroll or zoom under a finger on it. It sits over the box rather
    in it, so its viewBox's shape never sizes the box (with the list docked, the box had shrunk to the map's own shape) */
-.tmap>svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+/* the map reaches a quarter of the box past each edge, and moves as one picture while a finger moves it (trip.ts moveMap) */
+.tmap>svg{position:absolute;left:-25%;top:-25%;display:block;width:150%;height:150%;transform-origin:calc(100% / 6) calc(100% / 6);will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .tmap>svg:active{cursor:grabbing}
 /* a line's tap area: about a finger wide on screen at every zoom (2026-12-16) */
 .mm-hit{fill:none;stroke:transparent;stroke-width:30;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
@@ -134,10 +135,28 @@
 .mm-end text{font-family:var(--tc);font-weight:900;text-anchor:middle}
 .mm-st{cursor:pointer}
 /* a name under the map's buttons fades (fadeUnderCtl) */
-.mm-st .mm-z,.mm-st .mm-e{transition:opacity .15s}
-.mm-st.mm-under .mm-z,.mm-st.mm-under .mm-e{opacity:.12}
+.mm-st .mm-z{transition:opacity .15s}
+.mm-st.mm-under .mm-z{opacity:.12}
+.mm-st.mm-under .mm-e{opacity:calc(var(--en,1)*.12)}
 .mm-tap{fill:transparent}
 .mm-tg,.mm-tn{font-family:var(--sans);text-anchor:middle;pointer-events:none}
+/* the traced Taipei map (layoutSvg) is drawn once: English names and the tags' letters and numbers fade in with the zoom
+   (--en, --tn, set by drawMap; unset elsewhere, so full) */
+.mm-tg,.mm-tn{opacity:var(--tn,1)}
+.en0 .mm-e,.tn0 :is(.mm-tg,.mm-tn){display:none}
+/* its names sit off the lines, so they need no paper edge: drawing one round every name made each frame slow */
+.lay :is(.mm-z,.mm-e){stroke:none}
+/* text laid out once for every zoom, not hinted again at each new size: about three times faster to draw (2026-12-17) */
+.mm-g text{text-rendering:geometricPrecision}
+.mm-fb{fill:var(--card)}
+.mm-pass{fill:none;stroke:var(--mut)}
+/* the compass (C1): a small N in a circle, top right, not turning; Taipei only */
+.mm-cp{position:absolute;right:10px;top:10px;width:30px;height:30px;pointer-events:none;color:var(--ink);opacity:.9}
+.mm-cp svg{display:block;width:100%;height:100%}
+.mm-cp circle{fill:var(--paper);stroke:currentColor;stroke-width:1.4}
+.mm-cp path{fill:currentColor}
+.mm-cp text{fill:currentColor;font:900 8px var(--sans);text-anchor:middle}
+.tmap:not(.lay) .mm-cp{display:none}
 .mm-tg{font-weight:700}
 .mm-tn{font-weight:800;font-variant-numeric:tabular-nums}
 .mm-fr{fill:none;stroke:var(--ink)}
@@ -149,8 +168,8 @@
 .mm-z.k{font-weight:900}
 /* no lesson here: greyed, so your lessons' stations stand out */
 .mm-z.n{fill:color-mix(in srgb,var(--mut) 70%,var(--mapbg));font-weight:500}
-.mm-e.n{opacity:.55}
-.mm-e{fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--mapbg);stroke-width:2.5px;stroke-linejoin:round}
+.mm-e.n{opacity:calc(var(--en,1)*.55)}
+.mm-e{opacity:var(--en,1);fill:var(--mut);font-family:var(--sans);font-weight:500;paint-order:stroke;stroke:var(--mapbg);stroke-width:2.5px;stroke-linejoin:round}
 .mm-ctl{position:absolute;right:10px;bottom:10px}
 /* zoom in and out as one tall card, as on the board, so the pair takes less of the map */
 .mm-zm{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:10px;background:var(--paper);overflow:hidden}
@@ -281,7 +300,7 @@
   /* the screen arrives with a fade, not the usual rise: an element moved by an animation holds its fixed children
      (the bar, the sheets) to itself instead of the screen, which put the bar a tab bar's height too high */
   #trip:not(.hid):has(.trw.dock){animation-name:fade}}
-@media (prefers-reduced-motion:reduce){.trw.dock .trl{transition:none}}
+.rm .trw.dock .trl{transition:none}
 #decks.ln-list{background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
 .ln-list .deck{gap:11px;min-height:56px;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .ln-list .deck:last-child{border-bottom:0}

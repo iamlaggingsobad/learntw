@@ -68,7 +68,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .grip i:first-child{left:0;transform-origin:18px 1.5px;transform:rotate(calc(var(--b) * 15deg))}
 .grip i:last-child{right:0;transform-origin:1.5px 1.5px;transform:rotate(calc(var(--b) * -15deg))}
 .grip.live,.grip.live i{transition:none}
-@media (prefers-reduced-motion:reduce){.grip,.grip i{transition:none}}
+.rm :is(.grip,.grip i){transition:none}
 @media (min-width:900px){
   .sh-h::before,.sh-h>.grip{display:none}}
 .sh-h h2{flex:1;font-family:var(--serif);font-size-adjust:none;font-size:20px;font-weight:560;font-optical-sizing:none;font-variation-settings:"opsz" 30}
@@ -208,11 +208,11 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #sp-main .sg-top :is(.sw,.sg-r)+:is(.sw,.sg-r){border-top-color:var(--rule)}
 #sp-main .sg-top .sg-r>span,#sp-main .sg-top .sw>span{font-size:15px;font-weight:600;line-height:1.25}
 #sp-main .sg-top small{font-size:12px;font-weight:400;line-height:1.35}
-#thseg{gap:0;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
-#thseg label{padding:7px 10px;border:0;border-radius:0;background:none;color:var(--mut)}
-#thseg label+label{border-left:1px solid var(--rule)}
-#thseg small{font:600 12.5px/1 var(--sans)}
-#thseg label:has(input:checked){background:var(--ln);color:var(--on-ln)}
+#thseg,#mtseg{gap:0;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+#thseg label,#mtseg label{padding:7px 10px;border:0;border-radius:0;background:none;color:var(--mut)}
+#thseg label+label,#mtseg label+label{border-left:1px solid var(--rule)}
+#thseg small,#mtseg small{font:600 12.5px/1 var(--sans)}
+#thseg label:has(input:checked),#mtseg label:has(input:checked){background:var(--ln);color:var(--on-ln)}
 #sp-main .step.sm{width:auto;height:32px;padding:0;border-radius:9px;background:none}
 #sp-main .step.sm .ib{width:32px;height:30px;color:var(--ink)}
 #sp-main .step.sm .ib .i{width:15px;height:15px}
@@ -269,7 +269,7 @@ html[data-py=b] .tkey .rb{line-height:1.2}
 #sp-new .sg{padding-top:4px}
 @media (min-width:1024px){
   .syc,.syd{max-width:380px;margin:0 auto;width:100%}}
-@media (prefers-reduced-motion:reduce){.spg{animation:none}}
+.rm .spg{animation:none}
 .sgp .fh{border-top:0;padding-top:0;margin-top:0}
 /* the backup status shares a class name with the stamp book's stamp: undo that one's box */
 #bks{width:auto;height:auto;display:block;place-items:initial}
@@ -341,7 +341,8 @@ ol.gd-tn li:first-child{border-top:0}
 .tip-a .lnk{color:var(--paper);text-decoration:underline;min-height:44px}
 .tip-go{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--paper);color:var(--ink);font:700 15px/1 var(--sans);cursor:pointer}
 .tip-go:focus-visible,.tip-a .lnk:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.tipl,.tip-b{animation:none}.tip-o{transition:none}}
+.rm :is(.tipl,.tip-b){animation:none}
+.rm .tip-o{transition:none}
 :is(.tip-p,.gd-pg) .tn1{color:var(--t1)}:is(.tip-p,.gd-pg) .tn2{color:var(--t2)}:is(.tip-p,.gd-pg) .tn3{color:var(--t3)}:is(.tip-p,.gd-pg) .tn4{color:var(--t4)}:is(.tip-p,.gd-pg) .tn5{color:var(--t5)}
 :root[data-theme="dark"] .tip-o{box-shadow:0 0 0 3px var(--ink),0 0 0 9999px rgba(0,0,0,.62)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tip-o{box-shadow:0 0 0 3px var(--ink),0 0 0 9999px rgba(0,0,0,.62)}}

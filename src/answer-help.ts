@@ -431,7 +431,7 @@ function startWrite() {
   wrStep = { n: [...c.h].filter(x => CJK.test(x)).length, i: 0, m: 0, L };
   m.open = true;
   $("hwm").textContent = "Write it: draw the strokes in order.";
-  setTimeout(() => m.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }), 260);
+  setTimeout(() => m.scrollIntoView({ block: "start", behavior: lessMotion() ? "auto" : "smooth" }), 260);
   return true;
 }
 

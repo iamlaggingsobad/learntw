@@ -16,7 +16,7 @@ after(async () => {
 
 /* every setting that was in the old sheet, by the page it now lives on */
 const PAGES = {
-  main: ["thseg", "sgm", "sgp", "sfx"],
+  main: ["thseg", "mtseg", "sgm", "sgp", "sfx"],
   plan: ["scseg", "ln", "nwm", "nwp", "rf", "si", "aa", "nmseg"],
   py: ["pyseg", "tcseg", "rb"],
   card: ["sb", "sx", "pk", "wr", "dr"],

@@ -144,6 +144,8 @@ function closeSettings() {
 function paintSettings() {
   const t = LS.get("theme", "") || "system";
   document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.checked = i.value === t);
+  const m = LS.get("motion", "") || "auto";
+  document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.checked = i.value === m);
   $("sgv").textContent = LS.get("goal", "20");
   paintReading();
   paintSched();
@@ -199,6 +201,20 @@ document.querySelectorAll<HTMLInputElement>('#thseg input').forEach(i => i.oncha
   if (typeof paintAcct === "function") {
     paintAcct();
   }
+});
+/* Reduce motion: Auto follows the device's own setting; On drops the map's glide and animated zoom, and turns slides
+   and stamps into fades (html.rm) */
+document.querySelectorAll<HTMLInputElement>('#mtseg input').forEach(i => i.onchange = () => {
+  if (i.value === "auto") {
+    try {
+      localStorage.removeItem("motion");
+    }
+    catch (e) {
+    }
+  } else {
+    LS.set("motion", i.value);
+  }
+  paintMotion();
 });
 const goalStep = (d: number) => {
   const v = Math.max(5, Math.min(500, (+LS.get("goal", "20") || 20) + d));

@@ -39,7 +39,7 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
     // once the fonts are in and the map has had its frame to check
     await document.fonts.ready;
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const keep = [...document.querySelectorAll("#tmap .mm-ctl, #tmap .mm-sw")].map(e => e.getBoundingClientRect());
+    const keep = [...document.querySelectorAll("#tmap .mm-ctl, #tmap .mm-sw, #tmap .mm-cp")].map(e => e.getBoundingClientRect());
     const over = (r) => keep.some(k => r.right > k.left - 4 && r.left < k.right + 4 && r.bottom > k.top - 4 && r.top < k.bottom + 4);
     return [...document.querySelectorAll("#tmap .mm-st")].filter(g => [...g.querySelectorAll(".mm-z, .mm-e")].some(t => over(t.getBoundingClientRect())) !== g.classList.contains("mm-under")).map(g => g.dataset.st);
   });
@@ -73,27 +73,48 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await page.mouse.up();
   await page.waitForTimeout(400);
   assert.equal(await page.getAttribute("#trltg", "aria-expanded"), "false", "pulled down: shut");
-  /* zooming out drops the English names (tags stay), then swaps tags for round markers and names only your lessons */
+  /* the traced map (N7b): every station keeps its name at every zoom; zooming out fades the English, then the tags'
+     letters and numbers. + and − glide there (about a quarter of a second) */
+  const named = () => page.evaluate(() => [...document.querySelectorAll("#tmap .mm-st")].filter(g => !g.querySelector(".mm-z")).map(g => g.dataset.st));
+  const fade = () => page.evaluate(() => [+getComputedStyle($("tmap")).getPropertyValue("--en"), +getComputedStyle($("tmap")).getPropertyValue("--tn")]);
+  assert.deepEqual(await named(), [], "close in, every station is named");
+  assert.deepEqual(await fade(), [1, 1], "close in, English and tag numbers show");
+  const w0 = await page.evaluate(() => tm.view.w);
   await page.tap("#tmap .mm-ctl [data-z='-1']");
-  assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini");
-  /* on a phone, zoomed out, a name that would sit on another name waits for a closer zoom */
+  assert.ok(await page.evaluate((w) => tm.view.w < w * 1.5, w0), "− glides out, not a jump");
+  await page.waitForTimeout(400);
+  assert.ok(await page.evaluate((w) => Math.abs(tm.view.w - w * 1.6) < 1, w0), "one step out: 1.6 times as much map");
+  /* the whole city: zooming out stops there, still in Taipei, every name there and nothing on top of another */
+  for (let i = 0; i < 5; i++) {
+    await page.tap("#tmap .mm-ctl [data-z='-1']");
+    await page.waitForTimeout(320);
+  }
+  assert.equal(await page.evaluate(() => Math.abs(tm.view.w - maxW()) < 1 && !tm.tw), true, "out as far as the city goes, no jump to Taiwan");
+  assert.deepEqual(await named(), [], "the whole city: every station is still named");
+  assert.deepEqual(await fade(), [0, 0], "the whole city: Chinese names only, blank tags");
   assert.equal(await page.evaluate(() => {
     const r = [...document.querySelectorAll("#tmap .mm-z")].map(t => t.getBoundingClientRect()).map(b => [b.left, b.top + b.height * .15, b.right, b.bottom - b.height * .15]);
     return r.some((a, i) => r.some((b, j) => j > i && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]));
   }), false, "no names on top of each other");
-  /* the map now fills the phone, so the whole city has room for round markers: zooming out stops there, still in Taipei */
-  for (let i = 0; i < 4; i++) {
-    await page.tap("#tmap .mm-ctl [data-z='-1']");
-  }
-  assert.equal(await page.evaluate(() => Math.abs(tm.view.w - maxW()) < 1 && !tm.tw), true, "out as far as the city goes, no jump to Taiwan");
-  assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tag");
-  /* on a phone each tap in reaches the next view: names and tags, then English */
-  await page.tap("#tmap .mm-ctl [data-z='1']");
-  assert.equal(await page.getAttribute("#tmap", "data-mode"), "mini", "one tap in from the whole city");
-  await page.tap("#tmap .mm-ctl [data-z='1']");
-  assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "two taps in");
+  /* a double tap zooms in on that spot, twice as close, and the spot stays under the finger */
+  const mp2 = await box("#tmap");
+  const [tx, ty] = [mp2.x + mp2.width * .4, mp2.y + mp2.height * .45];
+  const at = () => page.evaluate(([x, y]) => {
+    const b = $("tmap").getBoundingClientRect();
+    return [tm.view.x + (x - b.left) * tm.view.w / b.width, tm.view.y + (y - b.top) * tm.view.h / b.height];
+  }, [tx, ty]);
+  const [ax, ay] = await at();
+  const w1 = await page.evaluate(() => tm.view.w);
+  await page.touchscreen.tap(tx, ty);
+  await page.waitForTimeout(60);
+  await page.touchscreen.tap(tx, ty);
+  await page.waitForTimeout(400);
+  assert.ok(await page.evaluate((w) => Math.abs(tm.view.w - w / 2) < 1, w1), "a double tap: twice as close");
+  const [bx, by] = await at();
+  assert.ok(Math.hypot(bx - ax, by - ay) < 2, `the spot stays put (${ax},${ay} → ${bx},${by})`);
   await page.tap("#tmap .mm-ctl [data-z='0']");
-  assert.equal(await page.getAttribute("#tmap", "data-mode"), "tag", "Where you are goes back close in");
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => Math.abs(mmScale() - 1) < .01), true, "Where you are goes back close in");
   await page.tap("#trlgr");
   await page.waitForTimeout(400);
   await row.locator(".dk-op").tap();
@@ -104,6 +125,58 @@ test("Trip: the metro map with your stations, and the list of lines", async () =
   await context.close();
 });
 
+test("Trip map, motion: a quick drag glides on; Settings › Reduce motion On (or the device's own on Auto) stops glides and makes each zoom a jump", async () => {
+  const fling = async (page) => {
+    const b = await page.locator("#tmap").boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y, { steps: 6 });
+    const v0 = await page.evaluate(() => tm.view.x);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    return await page.evaluate((v) => tm.view.x - v, v0);
+  };
+  const plus = async (page) => {
+    const w = await page.evaluate(() => tm.view.w);
+    await page.tap("#tmap .mm-ctl [data-z='1']");
+    return await page.evaluate((w0) => w0 / tm.view.w, w);
+  };
+  {
+    const { page, context, errors } = await app0({ lastDeck: "d1" });
+    await page.evaluate(() => trip());
+    await page.waitForSelector("#tmap[data-mode]");
+    await page.evaluate(() => zoomBy(.5));
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("rm")), false);
+    assert.ok(await fling(page) > 5, "let go while moving: the map glides on");
+    assert.ok(await plus(page) < 1.5, "+ glides in");
+    /* Settings › Reduce motion › On */
+    await page.evaluate(() => openSettings());
+    await page.waitForTimeout(300);
+    await page.locator("#mtseg label:has(input[value='less'])").click();
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("rm") && localStorage.getItem("motion")), "less");
+    await page.evaluate(() => closeSettings());
+    await page.waitForTimeout(400);
+    assert.ok(Math.abs(await fling(page)) < 1, "On: no glide after a drag");
+    assert.ok(Math.abs(await plus(page) - 1.6) < .01, "On: + jumps straight there");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
+    /* the device asks for less: Auto follows it */
+    const { page, context, errors } = await app0({ lastDeck: "d1" }, null, { reducedMotion: "reduce" });
+    assert.equal(await page.evaluate(() => lessMotion()), true, "Auto: the device's Reduce Motion");
+    await page.evaluate(() => openSettings());
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#mtseg input[value='auto']").isChecked(), true);
+    await page.locator("#mtseg label:has(input[value='less'])").click();
+    await page.locator("#mtseg label:has(input[value='auto'])").click();
+    assert.equal(await page.evaluate(() => lessMotion() && localStorage.getItem("motion")), null, "back to Auto: nothing kept, the device's setting still holds");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("Trip map: a line's panel, a station's card, and Depart from here", async () => {
   const stamps = JSON.stringify({ "L:ACICC_Book1:B1L01": "2026-12-01" });
   const { page, context, errors } = await app0({ stamps, lastDeck: "d1" }, lessonOneDone());
@@ -112,7 +185,8 @@ test("Trip map: a line's panel, a station's card, and Depart from here", async (
   /* tap the station you're at */
   // the tap lands on the station's tag, drawn over its tap area
   await page.locator('#tmap [data-st="hongshulin"] .mm-tap').tap({ force: true });
-  await page.waitForTimeout(100);
+  // a tap waits a quarter of a second for a second tap (a double tap zooms) before it picks
+  await page.waitForTimeout(400);
   const pan = page.locator("#tpan");
   assert.equal(await pan.isVisible(), true, "the station's card");
   assert.match(await pan.innerText(), /紅樹林\s+Hongshulin\s+紅02 · Book 1, lesson 2/);
@@ -396,7 +470,8 @@ test("Trip map: a deck that isn't a book rides a free line on its own city map; 
   await page.tap("#tmap .mm-sw [data-sw='tw']");
   assert.equal(await page.isVisible("#trlinfo"), false, "a tap anywhere else shuts it");
   await page.locator("#tmap .tw-in rect").tap({ force: true });
-  await page.waitForTimeout(200);
+  // after the quarter second a tap waits for a second one
+  await page.waitForTimeout(450);
   assert.match(await page.getAttribute("#tmap svg", "aria-label"), /^Taipei Metro map\./);
   assert.notEqual(await page.getAttribute("#tmap", "data-mode"), "tw");
   await page.tap("#new");

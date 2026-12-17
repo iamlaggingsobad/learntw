@@ -10,7 +10,8 @@ import { ROOT, DIST } from "../scripts/build.mjs";
 let M;
 let css;
 before(async () => {
-  const js = await readFile(join(DIST, "js", "metro.js"), "utf8");
+  // metro.js builds Taipei's map from the traced layout, which loads before it
+  const js = await readFile(join(DIST, "js", "metro-map.js"), "utf8") + "\n" + await readFile(join(DIST, "js", "metro.js"), "utf8");
   const ctx = {};
   vm.createContext(ctx);
   /* const at the top of a script is not a property of the context, so hand the tables out at the end */
