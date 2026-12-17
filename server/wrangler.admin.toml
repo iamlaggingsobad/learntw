@@ -3,7 +3,7 @@
 #   Secrets (npx wrangler secret put NAME --config wrangler.admin.toml): ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAILS;
 #   SANDBOX_KEY (optional: the private key that signs sandbox links for Next, src/admin/sandbox.ts).
 #   Without the first three, every request is refused.
-name = "learntw-admin"
+name = "zhantai-admin"
 main = "src/admin/index.ts"
 compatibility_date = "2025-06-01"
 workers_dev = true
