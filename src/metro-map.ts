@@ -6,7 +6,9 @@
    S: each station's tag centre (a change: its frame's centre). R: each line's routes, station ids and [x, y] bends, in
    order. C: a station's codes in tag order, left to right. SPLIT: a station drawn as two tags joined by a dotted passage
    (板橋: BL07 at S, Y16 here). P: each name's box [x, y, w, h], its anchor, Chinese lines (zl) and English lines (el).
-   BADGE: the end squares, apart from the end tag. fz, fe: name sizes; TW x TH a tag, GAP between the tags of a change. */
+   BADGE: the end squares, apart from the end tag, on the line's own axis 36 units past it (2026-12-17; 大坪林's after
+   its name, 南港展覽館's two side by side under it).
+   fz, fe: name sizes; TW x TH a tag, GAP between the tags of a change. */
 
 interface MetroMapName {
   b: [number, number, number, number];
@@ -320,18 +322,18 @@ const TAIPEI_MAP: MetroMap = {
     ntip: { b: [62.74,794.61,106.51,26.04], an: "end", zl: ["新北產業園區"], el: ["New Taipei Industrial Park"] },
   },
   BADGE: [
-    ["R",102.25,-31],
-    ["R",1054.25,1032.5],
-    ["G",708,1599.5],
-    ["G",1027.5,830.75],
-    ["O",475,1402.5],
-    ["O",-29,1140.75],
-    ["O",161,476.5],
-    ["BL",197.5,1610.75],
-    ["BL",1202.5,891.5],
-    ["BR",1230,891.5],
-    ["BR",1107,1257.75],
-    ["Y",184.5,766.5],
-    ["Y",806.75,1362.5],
+    ["R",105.54,-25.46],
+    ["R",1057.75,1030.41],
+    ["G",707.64,1600.5],
+    ["G",1030.73,827.2],
+    ["O",475.11,1403],
+    ["O",-26.15,1133.49],
+    ["O",164.77,481.32],
+    ["BL",197.28,1610],
+    ["BL",1203.37,891.5],
+    ["BR",1230.87,891.5],
+    ["BR",1111,1258.07],
+    ["Y",184.97,769.75],
+    ["Y",806.75,1362.69],
   ],
 };
