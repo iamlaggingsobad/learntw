@@ -25,6 +25,38 @@ Versions are `vMAJOR.MINOR.PATCH`, and the number that goes up says what kind of
 - Commit messages start with the kind of change: `feat:` (new), `fix:`, `sec:` (security), `perf:`, `refactor:`,
   `test:`, `ci:`, `docs:`, `chore:`, and `release: vX.Y.Z` for the commit that bumps the version.
 
+## v1.12.0 · 2026-12-17
+
+### Added
+- New name: 站臺 Zhàntái, "station platform". New address: zhantai-app.pages.dev. The old address shows a note with a sync code, so your progress comes with you.
+- Your books are now Taipei Metro lines: each lesson is a station, and finishing one presses its stamp on your ticket.
+- Trip: a metro map of the lines you ride, with Where you are. Pinch to zoom, tap a station to ride from there.
+- Stamps: a stamp for every station you finish, a red 滿分 seal for a perfect ride, and milestones to work toward.
+- Other decks ride Taiwan's other lines: Taoyuan Airport MRT, Taichung, Kaohsiung and the high speed rail.
+- A beginner's guide: tips on your first ride, and short chapters on tones and typing pinyin in Help and about.
+- Send feedback from Settings, with an optional screenshot. It waits and sends when you're back online.
+- A version badge under the logo, and Settings › Update app checks for a new version right away.
+- Internal: admin panel actions, sandbox testing panel, Next and phone preview builds, error reports by channel.
+
+### Changed
+- A new look all over: tabs for Today, Trip, Stamps and Settings (a sidebar on a computer), new colours and logo.
+- Today shows your next ride as a ticket: the station, how many words wait, Depart and Change ride.
+- A ride shows the track from the last station to the next; a wrong answer shows the right one with tone help.
+- The finish screen stamps your ticket with a sound and a buzz, and names the next station and tomorrow's words.
+- Each line has its own page: its stations, side trips (flashcards, tone drill, measure words and more), and its ⋯ menu.
+- Settings are pages: Look, Study plan (Smart or Simple), Pinyin and tones, Practice card, Sound, Sync and backup.
+- Chinese text is marked as Taiwan Mandarin, so phones draw Taiwan's character shapes and screen readers read it in Mandarin.
+- ci: tests split across machines, retries for flaky ones, Playwright's image cached.
+
+### Fixed
+- An empty answer after moving on by itself is no longer marked wrong.
+- Book downloads carry on in the background, and the progress bar only moves forward.
+- Buttons keep their labels on one line, and the ride fits short phones.
+- Updates are found on every deploy, and Update app can reload the app's files without losing books or progress.
+
+### Security
+- Internal: unbiased review ids, and book descriptions strip nested tags.
+
 ## v1.11.0 · 2026-12-13
 
 ### Added
