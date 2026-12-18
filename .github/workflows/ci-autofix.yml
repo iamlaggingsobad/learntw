@@ -3,6 +3,7 @@
 #   2. Still red: trim the logs to the failed jobs' error lines, deduped across browsers and shards, with ~10 code lines
 #      around each error (scripts/ci-failure-summary.mjs). Then, cheapest first:
 #      - an open issue already has this failure's signature: comment on it, stop (no Claude);
+#      - only screenshot comparisons failed: an issue at once (baselines are the owner's call, no Claude);
 #      - only the runner, network or a registry failed: one more re-run, then an issue (never Claude);
 #      - only the Lint step failed: `eslint --fix`, commit if it changed anything (no Claude);
 #      - else Claude (Sonnet, few turns) fixes it from that page, the files it names and the map below; no crawl.
@@ -137,6 +138,9 @@ jobs:
           elif [ "$KIND" = "infra" ]; then
             echo "action=issue" >> "$GITHUB_OUTPUT"
             echo "why=the runner, network or a registry failed three times (not the code)" >> "$GITHUB_OUTPUT"
+          elif [ "$KIND" = "screenshot" ]; then
+            echo "action=issue" >> "$GITHUB_OUTPUT"
+            echo "why=a screenshot no longer matches its baseline. If the new look is right: UPDATE_SCREENSHOTS=1 on CI (artifact screenshots-*) and commit tests/screenshots/linux-*; if not, it is a real regression. Baselines are never changed automatically" >> "$GITHUB_OUTPUT"
           elif [ "$MODE" = "issue" ]; then
             echo "action=issue" >> "$GITHUB_OUTPUT"
           elif [ "$KIND" = "lint" ] && [ "$NOLINT" != "true" ]; then

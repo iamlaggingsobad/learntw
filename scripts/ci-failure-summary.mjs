@@ -5,7 +5,8 @@
 // Writes to GITHUB_OUTPUT, when set:
 //   files=<failing test files and source files the errors name, space-separated>
 //   sensitive=true|false (a failed job or a named file is in sync, sign-in, storage, the server or security)
-//   kind=lint|infra|code (only the Lint step failed / only the runner, network or a registry failed / anything else)
+//   kind=lint|infra|screenshot|code (only the Lint step failed / only the runner, network or a registry failed / only screenshot
+//   comparisons failed: baselines are the owner's call, never an auto-fix / anything else)
 //   sig=<12 hex> (the same failure gets the same signature, so an open issue for it isn't opened twice)
 import { writeFileSync, appendFileSync, readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -19,7 +20,7 @@ const PER_JOB = 60;
 const TOTAL = 220;
 const CONTEXT = 2;
 // error lines from node:test, Playwright, tsc, eslint, npm and the runner
-const ERROR = /(^\s*not ok |✖|\bError\b|AssertionError|\berror TS\d+|\berror\b.*\(|Expected|Received|expected|actual:|##\[error\]|npm ERR!|\bFAIL\b|failed|Timeout|timed out|at .*\.(m?[jt]s):\d+)/;
+const ERROR = /(^\s*not ok |✖|\bError\b|AssertionError|\berror TS\d+|\berror\b.*\(|Expected|Received|expected|actual:|##\[error\]|npm ERR!|\bFAIL\b|failed|Timeout|timed out|^\s*error: '|at .*\.(m?[jt]s):\d+)/;
 // lines that look like errors but are noise
 const NOISE = /(^Received \d+ of |^Cache |^\[command\]|node_modules\/|node:internal|^\s*at (async )?(Test|Suite|process|new Promise|Promise\.)|^\s*ok \d+ -|# (pass|skip|todo)|##\[group\]|##\[endgroup\])/;
 // the areas where a wrong fix costs most: sync, sign-in, storage, the server, security
@@ -96,6 +97,8 @@ let total = 0;
 let onlyLint = failed.length > 0;
 let infra = false;
 let code = false;
+let shot = false;
+let hard = false;
 // lines shown for an earlier job (the same failure in Chromium and WebKit, or in two shards) aren't repeated
 const shown = new Set();
 const snips = new Map();
@@ -116,6 +119,12 @@ for (const job of failed) {
     lines = t.lines;
     if (t.all.some((l) => CODE.test(l))) {
       code = true;
+    }
+    if (t.all.some((l) => /of the screen changed/.test(l))) {
+      shot = true;
+    }
+    if (t.all.some((l) => /AssertionError|\berror TS\d+|^\s*\d+:\d+\s+error\s/.test(l))) {
+      hard = true;
     }
     if (t.all.some((l) => INFRA.test(l))) {
       infra = true;
@@ -156,7 +165,7 @@ if (snips.size > 0) {
     parts.push(...t, "");
   }
 }
-const kind = onlyLint ? "lint" : infra && !code ? "infra" : "code";
+const kind = onlyLint ? "lint" : infra && !code ? "infra" : shot && !hard ? "screenshot" : "code";
 // failed job names without shard numbers, plus the error lines: the same failure on another commit matches
 const sig = createHash("sha256")
   .update([...new Set(failed.map((j) => j.name.replace(/\s*\d+\/\d+/g, "")))].sort().join("|") + "\n" + [...new Set(sigLines)].sort().join("\n"))
