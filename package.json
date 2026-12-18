@@ -1,5 +1,5 @@
 {
-  "name": "learntw",
+  "name": "zhantai",
   "private": true,
   "type": "module",
   "description": "Typing practice for Traditional Chinese, built on Anki decks. Static PWA + Cloudflare Worker.",

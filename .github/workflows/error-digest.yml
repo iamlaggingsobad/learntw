@@ -19,7 +19,7 @@ jobs:
   digest:
     name: New errors in the last day
     runs-on: ubuntu-latest
-    if: github.repository == 'iamlaggingsobad/learntw'
+    if: github.repository == 'iamlaggingsobad/zhantai'
     defaults:
       run:
         working-directory: server

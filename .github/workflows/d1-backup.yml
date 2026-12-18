@@ -1,9 +1,9 @@
-# Weekly backup of the sync database (Cloudflare D1 "learntw") into the private repo iamlaggingsobad/learntw-private,
+# Weekly backup of the sync database (Cloudflare D1 "learntw") into the private repo iamlaggingsobad/zhantai-private,
 # branch "d1-backup", folder d1/. The export is gzipped and encrypted with age to BACKUP_AGE_RECIPIENT (a public key);
 # only the owner's offline private key can read it. Plain SQL never leaves the runner and is never printed or uploaded
 # as an artifact: this repo is public, so its logs are too.
 # Needs: secrets CLOUDFLARE_D1_TOKEN (D1 Edit only; else CLOUDFLARE_API_TOKEN, CI's) and BACKUP_DEPLOY_KEY (an SSH key whose
-# public half is a write deploy key on learntw-private only), and the variable BACKUP_AGE_RECIPIENT (age1..., or several
+# public half is a write deploy key on zhantai-private only), and the variable BACKUP_AGE_RECIPIENT (age1..., or several
 # space-separated: the owner's key and the monthly restore test's).
 # Without them the job skips with a note. A failed run emails the owner (GitHub's default for scheduled runs).
 # Restore: plan/OPERATIONS.md > D1 backup.
@@ -26,7 +26,7 @@ jobs:
     name: Back up the sync database
     runs-on: ubuntu-latest
     # forks never get the secrets; don't even try there
-    if: github.repository == 'iamlaggingsobad/learntw'
+    if: github.repository == 'iamlaggingsobad/zhantai'
     defaults:
       run:
         working-directory: server
@@ -93,7 +93,7 @@ jobs:
           umask 077
           printf '%s\n' "$BACKUP_DEPLOY_KEY" > deploy_key
           export GIT_SSH_COMMAND="ssh -i $PWD/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          repo="git@github.com:iamlaggingsobad/learntw-private.git"
+          repo="git@github.com:iamlaggingsobad/zhantai-private.git"
           if git ls-remote --exit-code --heads "$repo" d1-backup > /dev/null; then
             git clone -q --depth 1 --branch d1-backup "$repo" private
           else
@@ -105,6 +105,6 @@ jobs:
           cd private
           ls -1 d1/*.age | sort -r | tail -n +13 | xargs -r git rm -q --
           git add d1
-          git -c user.name="LearnTW backup" -c user.email="actions@users.noreply.github.com" commit -q -m "d1: $NAME"
+          git -c user.name="Zhantai backup" -c user.email="actions@users.noreply.github.com" commit -q -m "d1: $NAME"
           git push -q origin d1-backup
           rm -f ../deploy_key

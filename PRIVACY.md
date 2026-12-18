@@ -31,4 +31,4 @@ on the newest 100.
 - **Deleting it**: Settings › Sync and save files › **Delete account** removes your account and everything stored
   for it on the server straight away. Progress on your devices is left alone.
 
-Questions: open an issue at https://github.com/iamlaggingsobad/learntw/issues.
+Questions: open an issue at https://github.com/iamlaggingsobad/zhantai/issues.

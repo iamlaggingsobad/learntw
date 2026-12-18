@@ -1,4 +1,4 @@
-/* LearnTW · Deck screen, statistics panels, import screen */
+/* Zhàntái · Deck screen, statistics panels, import screen */
 /* ---------- deck screen ---------- */
 .stg-t{display:flex;align-items:center;gap:9px;width:100%;margin-top:14px;padding:12px 0 6px;border:0;border-top:1px dashed var(--rule);border-radius:0;background:none;text-align:left}
 .stg-t:hover{border-color:var(--rule)}

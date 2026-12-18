@@ -9,8 +9,8 @@
 See a word, type its hanzi, pinyin or English, and spaced repetition brings it back at the right time.<br>
 Built on the Anki decks of *A Course in Contemporary Chinese* (books 1–6), each book a real Taipei Metro line.
 
-[![Tests](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iamlaggingsobad/learntw/actions/workflows/test.yml)
-[![Version](https://img.shields.io/github/v/tag/iamlaggingsobad/learntw?label=version&sort=semver)](CHANGELOG.md)
+[![Tests](https://github.com/iamlaggingsobad/zhantai/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iamlaggingsobad/zhantai/actions/workflows/test.yml)
+[![Version](https://img.shields.io/github/v/tag/iamlaggingsobad/zhantai?label=version&sort=semver)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ### [Open the app →](https://zhantai-app.pages.dev/)
@@ -69,8 +69,8 @@ Other decks you import ride free lines with their own city maps.
 You need Node.js 22.5 or newer and git.
 
 ```
-git clone https://github.com/iamlaggingsobad/learntw.git
-cd learntw
+git clone https://github.com/iamlaggingsobad/zhantai.git
+cd zhantai
 npm install
 npm run serve      # builds the site into dist/ and serves it, rebuilding on save; open the address it prints
 npm run preview:phone -- <name>   # uploads it, unpushed, to a link to open on a phone

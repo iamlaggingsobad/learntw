@@ -31,14 +31,14 @@ async function rebuild(out) {
 }
 
 async function main() {
-  const out = await mkdtemp(join(tmpdir(), "learntw-serve-"));
+  const out = await mkdtemp(join(tmpdir(), "zhantai-serve-"));
   const clean = () => rm(out, { recursive: true, force: true }).finally(() => process.exit(0));
   process.on("SIGINT", clean);
   process.on("SIGTERM", clean);
   await build();
   const { serveApp } = await import("../tests/helpers/app.mjs");
   const server = await serveApp();
-  console.log("LearnTW at " + server.url + "  (saved changes rebuild; reload the page)");
+  console.log("Zhàntái at " + server.url + "  (saved changes rebuild; reload the page)");
 
   let timer;
   let busy = false;

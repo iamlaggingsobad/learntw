@@ -1,4 +1,4 @@
-# Monthly restore test of the D1 backup (d1-backup.yml): takes the newest encrypted backup from learntw-private,
+# Monthly restore test of the D1 backup (d1-backup.yml): takes the newest encrypted backup from zhantai-private,
 # decrypts it, loads it into a throwaway local D1 on the runner and checks every table's row count against the dump
 # (server/scripts/restore-check.mjs). Never touches the live database: no Cloudflare token here, and --local only.
 # Fails loudly (a red run emails the owner) when: the newest backup is over 8 days old, it can't be decrypted, the
@@ -24,7 +24,7 @@ jobs:
   restore:
     name: Restore the newest backup and check it
     runs-on: ubuntu-latest
-    if: github.repository == 'iamlaggingsobad/learntw'
+    if: github.repository == 'iamlaggingsobad/zhantai'
     defaults:
       run:
         working-directory: server
@@ -60,7 +60,7 @@ jobs:
           printf '%s\n' "$BACKUP_DEPLOY_KEY" > deploy_key
           printf '%s\n' "$AGE_IDENTITY" > age_key
           export GIT_SSH_COMMAND="ssh -i $PWD/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          git clone -q --depth 1 --branch d1-backup git@github.com:iamlaggingsobad/learntw-private.git private
+          git clone -q --depth 1 --branch d1-backup git@github.com:iamlaggingsobad/zhantai-private.git private
           rm -f deploy_key
           newest="$(ls -1 private/d1/*.age | sort | tail -n 1)"
           day="$(basename "$newest" | sed -E 's/learntw-([0-9-]+)\..*/\1/')"

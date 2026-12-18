@@ -93,7 +93,7 @@ export function parseChangelog(md) {
 
 /* unreleased: on a Next build, the work since the last release ({ since: "v1.11.0", s: sections }), else null */
 export function renderChangelog(list, unreleased = null) {
-  return "/* LearnTW · What's new: every version's changes, newest first, for the note after an update and Settings.\n"
+  return "/* Zhàntái · What's new: every version's changes, newest first, for the note after an update and Settings.\n"
     + "   Made from CHANGELOG.md by the build (scripts/changelog.mjs). UNRELEASED: Next only, from the commits. */\n"
     + "const CHANGES = " + JSON.stringify(list, null, 2) + ";\n"
     + "const UNRELEASED = " + JSON.stringify(unreleased) + ";\n";

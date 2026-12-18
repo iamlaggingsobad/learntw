@@ -23,7 +23,7 @@ export function previewLink(name) {
 async function main(name) {
   const { alias, url } = previewLink(name);
   /* its own folder: tests and other builds rewrite dist/ */
-  const out = await mkdtemp(join(tmpdir(), "learntw-preview-"));
+  const out = await mkdtemp(join(tmpdir(), "zhantai-preview-"));
   /* shown on the preview's strip: the commit and the time, so an updated link can be told from the old one */
   process.env.BUILD_ID = buildId() + " " + new Date().toTimeString().slice(0, 5);
   process.env.BUILD_CHANNEL = alias.replace("-", ".");

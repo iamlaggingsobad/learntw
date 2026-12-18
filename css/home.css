@@ -1,4 +1,4 @@
-/* LearnTW · Header, Today ticket, books, calendar, stamp-book row */
+/* Zhàntái · Header, Today ticket, books, calendar, stamp-book row */
 /* ---------- printed header ---------- */
 .hd{display:flex;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 0 16px;margin-bottom:12px;border:0;border-image:linear-gradient(to top,var(--ln) 4px,color-mix(in srgb,var(--ln) var(--bandk),var(--paper)) 4px) fill 0//0 100vmax}
 .hd-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}

@@ -1,4 +1,4 @@
-/* LearnTW · Switches, steppers, chips */
+/* Zhàntái · Switches, steppers, chips */
 /* ---------- switches, steppers, chips ---------- */
 .sw{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer}
 .sw+.sw{border-top:1px solid var(--rule2)}

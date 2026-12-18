@@ -1,4 +1,4 @@
-/* LearnTW · Quiz card, answers, pinyin over hanzi, tone drill */
+/* Zhàntái · Quiz card, answers, pinyin over hanzi, tone drill */
 /* ---------- quiz ---------- */
 .top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 0 10px}
 .bar{flex:1;height:6px;background:var(--rule);border-radius:3px;overflow:hidden}

@@ -49,7 +49,7 @@ function d1(persist, args) {
 
 async function main(dump) {
   const expected = countInserts(await readFile(dump, "utf8"));
-  const persist = await mkdtemp(join(tmpdir(), "learntw-restore-"));
+  const persist = await mkdtemp(join(tmpdir(), "zhantai-restore-"));
   try {
     d1(persist, ["--file", dump, "--yes"]);
     const tables = JSON.parse(d1(persist, ["--json", "--command",

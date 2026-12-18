@@ -39,7 +39,7 @@ jobs:
   rerun:
     name: Re-run the failed jobs once
     if: >-
-      github.repository == 'iamlaggingsobad/learntw'
+      github.repository == 'iamlaggingsobad/zhantai'
       && github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.run_attempt == 1
       && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
@@ -64,7 +64,7 @@ jobs:
   fix:
     name: Fix red CI
     if: >-
-      github.repository == 'iamlaggingsobad/learntw'
+      github.repository == 'iamlaggingsobad/zhantai'
       && github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.run_attempt > 1
       && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
@@ -208,7 +208,7 @@ jobs:
           {
             echo "text<<PROMPT_END"
             cat <<'EOF'
-          CI is red on main of LearnTW, an offline-first PWA (TypeScript in src/, no framework, classic scripts sharing
+          CI is red on main of Zhàntái (站臺, was LearnTW), an offline-first PWA (TypeScript in src/, no framework, classic scripts sharing
           globals; built by scripts/build.mjs into dist/). Fix it with the smallest correct change.
 
           Start from .autofix/failure.md: the failed jobs and their error lines, already trimmed. Then read only the
@@ -341,7 +341,7 @@ jobs:
   remember:
     name: Remember the fix
     if: >-
-      github.repository == 'iamlaggingsobad/learntw'
+      github.repository == 'iamlaggingsobad/zhantai'
       && github.event.workflow_run.conclusion == 'success'
       && contains(github.event.workflow_run.head_commit.message, '[autofix:')
       && contains(github.event.workflow_run.head_commit.message, '(sig ')

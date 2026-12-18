@@ -229,7 +229,7 @@ export async function exportUser(env: Env, admin: string, id: string): Promise<R
     reviews: reviews.results,
   };
   return new Response(JSON.stringify(body, null, 1), {
-    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="learntw-account-${id.slice(0, 8)}.json"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="zhantai-account-${id.slice(0, 8)}.json"`, "Cache-Control": "no-store" },
   });
 }
 

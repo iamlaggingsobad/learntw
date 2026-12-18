@@ -33,7 +33,7 @@ async function main() {
   /* each rule is "/* subset *\/ @font-face { ... }" for the Latin fonts, and a bare "@font-face { ... }" for hanzi */
   const rules = [...css.matchAll(/(?:\/\*\s*([^*]+?)\s*\*\/\s*)?@font-face\s*\{([^}]*)\}/g)];
   const count = {};
-  let out = "/* LearnTW web fonts, self-hosted. Made by scripts/fetch-fonts.mjs from Google Fonts: don't edit by hand.\n"
+  let out = "/* Zhàntái web fonts, self-hosted. Made by scripts/fetch-fonts.mjs from Google Fonts: don't edit by hand.\n"
     + "   Source Sans 3, Source Serif 4, Noto Serif TC and Noto Sans TC (700 to 900 only: station names, seals) are under the SIL Open Font License 1.1 (fonts/OFL.txt). */\n";
   for (const [, subset, body] of rules) {
     const family = /font-family:\s*'([^']+)'/.exec(body)[1];

@@ -43,7 +43,7 @@ const env = { ...process.env, GH_TOKEN: gh("auth", "token"), GITHUB_REPOSITORY: 
 /* the trimmer writes its outputs for a workflow when told where: not wanted here */
 delete env.GITHUB_OUTPUT;
 
-const dir = mkdtempSync(join(tmpdir(), "learntw-ci-why-"));
+const dir = mkdtempSync(join(tmpdir(), "zhantai-ci-why-"));
 const out = join(dir, "why.md");
 const r = spawnSync(process.execPath, [join(ROOT, "scripts", "ci-failure-summary.mjs"), id, attempt, out], { cwd: ROOT, env, stdio: ["ignore", "ignore", "inherit"] });
 if (existsSync(out)) {
